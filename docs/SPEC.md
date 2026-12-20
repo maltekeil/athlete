@@ -57,7 +57,7 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 - **[MVP]** Übungskatalog aus freigegebenen wger-Datensätzen plus eigene Übungen und Varianten. Vergleiche („letztes Mal“, Bestleistung) gelten je Variante und Gerät.
 - **[MVP]** Vorlagen. Frühere Werte bleiben zum Vergleich sichtbar. Für den ersten Satz darf die App das Gewicht aus dem letzten vergleichbaren Training oder der Vorlage vorschlagen. Ab dem zweiten Satz übernimmt sie das zuletzt bestätigte Gewicht dieser Übung in der laufenden Einheit. Das gilt auch für eine manuelle Senkung und für bewusst leeres Zusatzgewicht. Keine automatische Steigerung oder Korrektur. Wiederholungsvorgaben bleiben davon unabhängig. Die ausdrückliche Übernahme einer ganzen Satzfolge ist in Abschnitt 6 beschrieben.
 - **Früheres Training wiederholen** (2026-12-16). Die Auswahl nummeriert abgeschlossene Krafttrainings mit mindestens einem zählenden Satz ab 1, neuestes zuerst. Nach einer Vorschau startet eine neue Einheit mit den ausgeführten Übungen und Supersätzen. Die korrigierten Werte der gewählten Einheit dienen je Satz als änderbarer Vorschlag. Bestätigt wird jeder Satz neu. Das beendete Training steht seinerseits als Vorlage zur Verfügung.
-- **[MVP]** Pausentimer misst die Zeit seit der Satzbestätigung. Eine echte Satzpause wird nur ausgewiesen, wenn auch der Satzbeginn erfasst ist.
+- **[MVP] Satzprotokoll ohne Zeitvorgabe (20.12.2026).** Regelmäßiges Training und nachvollziehbare Gewichte, Wiederholungen und Sätze haben Vorrang vor sekundengenauer Protokollierung. Mehrere bereits ausgeführte Sätze dürfen direkt nacheinander eingetragen werden. Die Bestätigung dokumentiert den Eingabezeitpunkt. Beginn, Ende und tatsächliche Pause zwischen Sätzen bleiben unbekannt. Aus Bestätigungsabständen dürfen keine Satzpausen, Erholungsgrade oder Empfehlungen abgeleitet werden. Falls eine Uhr angezeigt wird, ist sie ausdrücklich als Zeit seit der Eingabe zu bezeichnen. Es gibt keine Pflicht, einen Timer zu starten oder auf eine Freigabe zu warten.
 - **[MVP]** Bei Übungen mit Körpergewicht wird das zeitlich passende Körpergewicht mit Quelle gespeichert.
 - **[MVP]** Kennzahlen:
   - *Bestleistungen je Wiederholungszahl:* höchste Last für 1, 2, 3 … Wiederholungen und meiste Wiederholungen je Last. Das sind gemessene Werte; sie zeigen Fortschritt über verschiedene Wiederholungsbereiche, ohne etwas hochzurechnen.
@@ -360,9 +360,9 @@ Laufende Aufzeichnungen, Krafttrainings und Morgenmessungen bleiben über diesel
 
 Verbindliche Bedienanforderungen vom 20.12.2026 für jede Implementierung
 
-- **Parallel trainieren.** Mindestens zwei Übungen müssen gleichzeitig aktiv und direkt bedienbar sein. Zur laufenden Übung lässt sich eine zweite aus derselben Einheit wählen oder neu hinzufügen. Beide zeigen gleichzeitig ihre Namen, aktuellen Eingaben, nächste Satznummer und Zeit seit dem jeweils letzten bestätigten Satz. Jeder Satz ist der zugehörigen Übung eindeutig zugeordnet. Beide Bestätigungstasten bleiben ohne Scrollen oder Umschalten erreichbar.
-- Die Reihenfolge ist frei, auch mehrere Sätze derselben Übung hintereinander sind möglich. Eine Bestätigung lässt die andere Eingabe, deren offene Sätze und deren Pausenuhr unberührt. Keine Übung wird automatisch abgeschlossen. Das Ändern oder Auflösen des Paars verändert weder das Protokoll noch die Reihenfolge im Plan oder die Supersatzgruppen.
-- **Gleiche Trefferfläche.** Nach der Bestätigung bleibt die Taste für den Folgesatz bei unveränderter Tastatur und Fenstergröße an derselben Bildschirmposition. Die Liste darf wachsen, der Pausentimer erscheinen und die letzte offene Zeile verschwinden. Kein Nachscrollen zum Bestätigen. Das gilt auch beim Übergang vom letzten übernommenen zum frei erfassten Satz.
+- **Parallel trainieren.** Mindestens zwei Übungen müssen gleichzeitig aktiv und direkt bedienbar sein. Zur laufenden Übung lässt sich eine zweite aus derselben Einheit wählen oder neu hinzufügen. Beide zeigen gleichzeitig ihre Namen, aktuellen Eingaben und nächste Satznummer. Jeder Satz ist der zugehörigen Übung eindeutig zugeordnet. Beide Bestätigungstasten bleiben ohne Scrollen oder Umschalten erreichbar.
+- Die Reihenfolge ist frei, auch mehrere Sätze derselben Übung hintereinander sind möglich. Eine Bestätigung lässt die andere Eingabe, deren offene Sätze und deren Satznummer unberührt. Keine Übung wird automatisch abgeschlossen. Das Ändern oder Auflösen des Paars verändert weder das Protokoll noch die Reihenfolge im Plan oder die Supersatzgruppen.
+- **Gleiche Trefferfläche.** Nach der Bestätigung bleibt die Taste für den Folgesatz bei unveränderter Tastatur und Fenstergröße an derselben Bildschirmposition. Die Liste darf wachsen und die letzte offene Zeile verschwinden. Kein Nachscrollen zum Bestätigen. Das gilt auch beim Übergang vom letzten übernommenen zum frei erfassten Satz.
 - **Rückmeldung.** Erst nach erfolgreichem Speichern zeigt die Taste kurz ein Häkchen und die gespeicherte Satznummer. Eine kurze Animation wechselt zur nächsten Nummer. Während der Rückmeldung erzeugt ein zweiter Tipp keinen weiteren Satz. Bei einem Fehler bleiben Eingabe und Satznummer erhalten. Keine Erfolgsmeldung bei Fehlern.
 - **Abschluss.** „Training beenden“ steht am Ende der scrollbaren Liste mit eigener Sicherheitsabfrage. Die Aktion belegt keinen festen Platz über der Tastatur.
 - **Sätze übernehmen.** Eine Schaltfläche je Übung zeigt das Datum des jüngsten abgeschlossenen Trainings mit mindestens einem gültigen Satz derselben Übungsvariante am selben Gerät. Auch bei Wiederholung eines älteren Trainings zählt die jüngste passende Einheit. Reine Notizen, spätere Einheiten und zurückgenommene Sätze überspringen. Korrekturen berücksichtigen.
@@ -376,7 +376,8 @@ Abnahme am Gerät
 3. Bei bisher 50 kg lösen 52,5 kg, erneut 52,5 kg und dann 55 kg genau zwei Rekordmeldungen aus. Der zweite Satz löst keine aus.
 
 4. Beim Anlegen und Bearbeiten einer eigenen Übung mit geöffneter Tastatur eine mehrzeilige Anleitung eingeben. Beim Zeilenumbruch, beim Wechsel der Wortvorschläge und bei einer langen Anleitung müssen Cursor, aktive Textzeile, „Abbrechen“ und „Speichern“ sichtbar bleiben. Die Ansicht darf nicht zwischen zwei Positionen springen. Direkt bei geöffneter Tastatur speichern und den vollständigen Text beim erneuten Öffnen prüfen.
-5. Klimmzüge und Kreuzheben parallel öffnen. Jeweils unterschiedliche Werte eintragen. Erst einen Satz Klimmzüge, dann zwei Sätze Kreuzheben und erneut Klimmzüge bestätigen. Beide Übungen müssen unabhängig bei Satz 3 stehen. Beim Wechsel zur Einzelansicht und erneuten Koppeln bleiben alle bestätigten Werte und die getrennten Pausenzeiten erhalten.
+5. Klimmzüge und Kreuzheben parallel öffnen. Jeweils unterschiedliche Werte eintragen. Erst einen Satz Klimmzüge, dann zwei Sätze Kreuzheben und erneut Klimmzüge bestätigen. Beide Übungen müssen unabhängig bei Satz 3 stehen. Beim Wechsel zur Einzelansicht und erneuten Koppeln bleiben alle bestätigten Werte und die getrennten Satznummern erhalten.
+6. Drei bereits ausgeführte Sätze unmittelbar nacheinander eintragen. Im Protokoll stehen drei Sätze. Die kurzen Eingabeabstände erscheinen weder als Satzpausen noch als Hinweis auf zu kurze Erholung.
 
 **Eigene Übungen anlegen und bearbeiten**
 
@@ -388,7 +389,7 @@ Weitere Bedienregeln
 - Antippen eines Werts öffnet die Eingabe mit Schrittknöpfen und Ziffernfeld. Dezimalkomma, externe Tastatur und Bildschirmleser funktionieren gleichwertig.
 - Antippen der Übung zeigt alle früheren Sätze dieser Variante, die früheren Notizen und die Bestleistungen.
 - Die Übungsnotiz lässt sich direkt unter der Satztabelle öffnen.
-- Wechsel im Supersatz oder zu einem anderen Gerät verliert den Timer nicht.
+- Beim Wechsel im Supersatz oder zu einem anderen Gerät bleiben die Eingaben erhalten.
 
 **Ausdauer live**
 
