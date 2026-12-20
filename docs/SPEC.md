@@ -67,6 +67,17 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 - **[MVP]** **Import und Export von Kraftdaten** in einem eigenen, dokumentierten Format (JSON mit Schema, zusätzlich CSV zum Lesen): Einheiten mit Sätzen und Notizen, Vorlagen und eigene Übungen. Der Rundlauf Export → Import ergibt denselben Bestand. Für Verweise auf Übungen und für Validierungsfehler gelten dieselben Regeln wie beim Planaustausch (3.5), damit ein Assistent Kraftdaten lesen und Vorlagen schreiben kann.
 - **[Nicht]** Geschätztes 1RM (ohne grenznahe Sätze und ohne RIR nur eine unscharfe Untergrenze), Kalorienschätzung, „Kraftstandards“-Tabellen, behauptete Volumenschwellen.
 
+**Ausdauer vor oder nach dem Krafttraining (Bedarf vom 20.12.2026)**
+
+Eine Ausdauerphase mit Pulsmessung soll sich einem Krafttraining als Aufwärmen oder Ausklang zuordnen lassen, beispielsweise 20 Minuten Laufen vor dem ersten Satz oder nach dem Kraftteil. Die Zusammengehörigkeit muss im Rückblick erkennbar sein. Datum und Uhrzeit allein reichen dafür nicht aus. Aufwärmsätze im Kraftprotokoll bleiben davon unabhängig.
+
+**Gestaltungsvorschlag zur Diskussion**
+
+- Eine gemeinsame Trainingsansicht zeigt die Abschnitte in zeitlicher Reihenfolge. Kraftprotokoll und Ausdaueraufzeichnung behalten ihre eigenen Messwerte. Die Verknüpfung ist ausdrücklich und lässt sich nachträglich herstellen oder lösen, ohne Messdaten zu löschen.
+- Vor dem Kraftstart „Mit Aufwärmen starten“ anbieten. Ein Tipp auf „Zum Krafttraining“ beendet den Lauf und startet den vorbereiteten Kraftteil. Nach dem letzten Satz bietet „Mit Ausdauer fortfahren“ den umgekehrten Übergang an. Ein bereits begonnener freier Lauf kann direkt beim Beenden zugeordnet werden.
+- Die Gesamtübersicht zeigt die verstrichene Zeit und die Dauer je Abschnitt. Wechselzeiten und Überschneidungen getrennt behandeln. Laufzeit verlängert weder die Kraftdauer noch die Satzpausen. Puls, Strecke und Tempo bleiben dem Ausdauerabschnitt zugeordnet. Jede Messung zählt nur einmal. Die Zuordnung zu einer Ausdauer-Wochenvorgabe bleibt eine eigene Entscheidung.
+- Beispiel zur Abnahme. 20 Minuten Laufen, 5 Minuten Gerätewechsel und 45 Minuten Krafttraining ergeben 70 Minuten vom Start bis zum Ende, davon 65 Minuten in Trainingsabschnitten. Der Lauf ist separat auswertbar. Der Kalender zeigt den Zusammenhang. Nach dem Lösen der Verknüpfung sind beide Protokolle vollständig erhalten.
+
 ### 3.3 Nachtragen, korrigieren, löschen
 
 Ein versehentlich gestopptes Training oder ein vergessener Satz ist der Normalfall.
