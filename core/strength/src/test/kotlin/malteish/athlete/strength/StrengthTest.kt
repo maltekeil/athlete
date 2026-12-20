@@ -90,6 +90,27 @@ class StrengthTest {
     }
 
     @Test
+    fun nextSetKeepsTheLatestConfirmedLoadEvenWhenHistoryOrTemplateDiffers() {
+        val last = lastTime("athlete:bench-press", listOf(workout1), null)!!
+        val first = last.sets.first().copy(values = SetValues(31_250, 10))
+        val second = first.copy(values = SetValues(27_500, 7))
+        val template = Fixtures.template.items.first()
+        assertEquals(SetValues(31_250, 8), prefill(1, last, template, listOf(first)))
+        val current = listOf(first, second, first.copy(withdrawn = true))
+        assertEquals(27_500L, prefill(2, last, template, current)?.loadMilli)
+        assertEquals(27_500L, prefill(2, null, template, current)?.loadMilli)
+        assertEquals(second.values, prefill(2, null, null, current))
+        assertEquals(last.sets.first().values, prefill(0, last, template, listOf(first.copy(withdrawn = true))))
+    }
+
+    @Test
+    fun clearedAddedWeightStaysEmpty() {
+        val last = lastTime("athlete:bench-press", listOf(workout1), null)!!
+        val unloaded = last.sets.first().copy(values = SetValues(reps = 10))
+        assertEquals(SetValues(reps = 8), prefill(1, last, null, listOf(unloaded)))
+    }
+
+    @Test
     fun lastTimeAndPrefill() {
         val all = listOf(workout1, workout2)
         val last = lastTime("athlete:bench-press", all, currentWorkoutId = null)!!

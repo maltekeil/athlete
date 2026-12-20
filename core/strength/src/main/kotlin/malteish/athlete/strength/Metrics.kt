@@ -54,14 +54,15 @@ fun lastTime(exerciseRef: String, workouts: List<Workout>, currentWorkoutId: Str
         }
 
 /**
- * Values to put into the input row for set number [index] (0-based) of an exercise: the same set of last time, else
- * the last set of last time, else the template's values, else the previous set of this workout (spec 3.2: "vorbelegt").
+ * Keep the last confirmed load for this exercise, including an intentionally empty added load.
+ * History and templates still suggest the first load and the other fields for each set.
  */
 fun prefill(index: Int, last: LastTime?, template: TemplateItem?, thisWorkout: List<EffectiveSet>): SetValues? {
-    val counted = thisWorkout.filter { it.counts }
-    last?.sets?.let { sets -> (sets.getOrNull(index) ?: sets.lastOrNull())?.let { return it.values } }
-    if (template != null && template.values.presentFields().isNotEmpty()) return template.values
-    return counted.lastOrNull()?.values
+    val previous = thisWorkout.lastOrNull { it.counts }?.values
+    val suggested = last?.sets?.let { it.getOrNull(index) ?: it.lastOrNull() }?.values
+        ?: template?.values?.takeIf { it.presentFields().isNotEmpty() }
+        ?: return previous
+    return if (previous == null) suggested else suggested.copy(loadMilli = previous.loadMilli)
 }
 
 /** A personal best with the set that set it. */
