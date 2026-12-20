@@ -282,12 +282,15 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
             if (layer.history.isNotEmpty()) {
                 item { CorrectionHistory(layer.history, workout, catalogue, lang, zone) { vm.revoke(it) } }
             }
-        }
-        Surface(color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                if (live) OutlinedButton(onClick = { askFinish = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+            if (live) item {
+                OutlinedButton(onClick = { askFinish = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                     Text(stringResource(R.string.strength_finish))
-                } else BigButton(stringResource(R.string.ux_done), onClick = { navigator.back() })
+                }
+            }
+        }
+        if (!live) Surface(color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                BigButton(stringResource(R.string.ux_done), onClick = { navigator.back() })
             }
         }
     }
