@@ -91,4 +91,6 @@
     <string name="ux_pending_sets">Unconfirmed sets</string>
     <string name="ux_clear_sets">Discard drafts</string>
     <string name="ux_edit_draft">Edit</string>
+    <string name="ux_weight_record">New personal best! %1$s kg</string>
+    <string name="ux_weight_record_side">New personal best! %1$s kg per side</string>
 </resources>

@@ -186,6 +186,27 @@ class StrengthTest {
     }
 
     @Test
+    fun onlyAWeightIncreaseTriggersTheCelebration() {
+        val history = setsOf("athlete:bench-press", listOf(workout1))
+        val next = SetValues(42_750, 1)
+        val normal = SetFlags()
+        assertFalse(beatsMaxWeight(emptyList(), next, normal))
+        assertTrue(beatsMaxWeight(history, next, normal))
+        assertFalse(beatsMaxWeight(history, next.copy(loadMilli = 42_500), normal))
+        assertFalse(beatsMaxWeight(history, next.copy(reps = 0), normal))
+        assertFalse(beatsMaxWeight(history, next, SetFlags(warmup = true)))
+        assertFalse(beatsMaxWeight(history, SetValues(reps = 15), normal))
+        val today = workout1.copy(id = "today", state = WorkoutState.ACTIVE, endUtcMs = null,
+            entries = listOf(workout1.entries.first().copy(sets = listOf(
+                LoggedSet("new", next, confirmedUtcMs = T0 + 1),
+                LoggedSet("warm", SetValues(50_000, 1), flags = SetFlags(warmup = true), confirmedUtcMs = T0 + 2),
+            ))), corrections = emptyList())
+        val updated = setsOf("athlete:bench-press", listOf(workout1, today))
+        assertFalse(beatsMaxWeight(updated, next, normal))
+        assertTrue(beatsMaxWeight(updated, next.copy(loadMilli = 43_000), normal))
+    }
+
+    @Test
     fun personalBestsPerRepCount() {
         val sets = setsOf("athlete:bench-press", listOf(workout1, workout2))
         val pb = personalBests(sets)

@@ -46,7 +46,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import malteish.athlete.strength.beatsMaxWeight
+import malteish.athlete.strength.loadUnit
+import malteish.athlete.strength.setsOf
 import malteish.athlete.R
 import malteish.athlete.plan.KIND_STRENGTH
 import malteish.athlete.plan.toTemplate
@@ -131,7 +136,18 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
     var lastConfirmed by rememberSaveable { mutableStateOf<String?>(null) }
     val loc = locale()
 
-    Column(Modifier.fillMaxSize()) {
+    var candidate by remember(workoutId) { mutableStateOf<WeightCandidate?>(null) }
+    var record by remember(workoutId) { mutableStateOf<WeightCandidate?>(null) }
+    LaunchedEffect(candidate, live) {
+        val saved = candidate ?: return@LaunchedEffect
+        if (!live) return@LaunchedEffect
+        val improved = withContext(Dispatchers.Default) {
+            beatsMaxWeight(setsOf(saved.exercise.ref, saved.history), saved.values, saved.flags)
+        }
+        candidate = null
+        if (improved) record = saved.copy(history = emptyList())
+    }
+    WorkoutFrame(if (live) record else null, onDismiss = { record = null }) {
         LazyColumn(
             Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -225,6 +241,10 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                         val values = draft.values()
                         vm.confirm(workout.id, e.entry.id, values, if (showRir) draft.rirValue() else null, draft.flags, addedLater = !live) { id ->
                             lastConfirmed = id
+                            if (live && loadUnit(exercise.profile) == "kg" && values.loadMilli != null) {
+                                // Capture the immutable pre-save snapshot, even if Room has already emitted the set.
+                                candidate = WeightCandidate(id, exercise, values, draft.flags, d.workouts)
+                            }
                             drafts.remove(e.entry.id)
                             if (!live && addingLater == e.entry.id) addingLater = null
                         }
@@ -236,6 +256,8 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                         if (counted.size in 1..rows.size) {
                             copies[copyKey] = rows.toMutableList().apply { set(counted.lastIndex, restored) }
                         } else drafts[e.entry.id] = restored
+                        if (candidate?.id == s.set.id) candidate = null
+                        if (record?.id == s.set.id) record = null
                         lastConfirmed = null
                     },
                     onRestore = { s -> vm.restore(workout.id, s.set.id) },

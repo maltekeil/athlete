@@ -91,4 +91,6 @@
     <string name="ux_pending_sets">Offene Sätze</string>
     <string name="ux_clear_sets">Entwürfe verwerfen</string>
     <string name="ux_edit_draft">Ändern</string>
+    <string name="ux_weight_record">Neuer Rekord! %1$s kg</string>
+    <string name="ux_weight_record_side">Neuer Rekord! %1$s kg je Seite</string>
 </resources>

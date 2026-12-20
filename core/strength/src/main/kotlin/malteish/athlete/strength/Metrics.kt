@@ -169,3 +169,14 @@ fun weeklyWorkingSets(workouts: List<Workout>, catalogue: Catalogue): Map<LocalD
 fun sinceLastSetMs(workout: Workout, nowUtcMs: Long): Long? =
     workout.effectiveEntries().flatMap { it.sets }.filter { it.counts && !it.set.addedLater }.maxOfOrNull { it.set.confirmedUtcMs }
         ?.let { (nowUtcMs - it).coerceAtLeast(0) }
+
+/** Compare a newly confirmed live set with the history immediately before saving it, including today. */
+fun beatsMaxWeight(history: List<DatedSet>, values: SetValues, flags: SetFlags): Boolean {
+    val load = values.loadMilli ?: return false
+    if (load <= 0 || flags.warmup || values.reps == 0) return false
+    val previous = history.asSequence()
+        .filter { it.set.counts && !it.set.flags.warmup && it.set.values.reps != 0 }
+        .mapNotNull { it.set.values.loadMilli }
+        .maxOrNull() ?: return false
+    return load > previous
+}
