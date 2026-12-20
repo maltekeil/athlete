@@ -690,7 +690,7 @@
     <string name="strength_finish_text">Bestätigte Sätze sind bereits gespeichert. Du kannst das Training danach weiter korrigieren und Sätze nachtragen.</string>
     <string name="strength_finish_title">Training beenden?</string>
     <string name="strength_flag_drop">Drop</string>
-    <string name="strength_flag_failure">Bis zur Erschöpfung</string>
+    <string name="strength_flag_failure">Bis zum Versagen</string>
     <string name="strength_flag_warmup">Aufwärmen</string>
     <string name="strength_from_template">Aus Vorlage %1$s</string>
     <string name="strength_history_short">Verlauf</string>
