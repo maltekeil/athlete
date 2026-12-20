@@ -1,6 +1,6 @@
 # Athlete – Spezifikation v0.8 (Entwurf zur gemeinsamen Verfeinerung)
 
-Stand: 2026-12-16 · Status: Entwurf. v0.8 zieht die Morgenmessung aus Etappe 6 vor (3.11, 11).
+Stand: 2026-12-20 · Status: Entwurf. v0.8 zieht die Morgenmessung aus Etappe 6 vor (3.11, 11).
 
 **Beschlossen:** Name „Athlete“, App-ID `malteish.athlete` (Nightly: `malteish.athlete.nightly`), Repository-Name `athlete`, MIT-Lizenz, natives Kotlin mit Compose, Kraft vor Planung, Karte über OsmAnd, Code und Entwicklerdoku auf Englisch, Vorrang für Training und Trainingspläne vor Erholungs- und HRV-Auswertung (Ausnahme: die Morgenmessung wird auf Wunsch vorgezogen und parallel zu Etappe 1 gebaut), dunkles Design als Standard, Anbindung des H10 über das Polar-SDK mit Speicherung der Rohdaten, Freitextnotizen statt strukturierter Beschwerde-Abfragen (die Morgenmessung hat zusätzlich eine einfache 5-Punkte-Skala zum Befinden, Beschluss vom 2026-12-13), RIR standardmäßig ausgeblendet, Import und Export von Kraftdaten ab Etappe 2, kein FIT.
 
@@ -55,7 +55,7 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 - **[MVP]** „Wiederholungen in Reserve“ (RIR) ist standardmäßig ausgeblendet, weil die Selbsteinschätzung unzuverlässig ist. Wer es will, schaltet die Spalte in den Einstellungen ein; keine Kennzahl setzt RIR voraus.
 - **[MVP]** Jede Übung hat ein Messprofil, das die Eingabefelder bestimmt: Gewicht×Wdh., Körpergewicht (mit Zusatzlast oder Unterstützung), nur Wdh., Zeit, Gewicht×Zeit, Distanz×Gewicht, Distanz×Zeit, Gerätestufe (ordinal, wird nie in kg umgerechnet). Die Lastkonvention (je Hantel oder gesamt) gehört zur Übung.
 - **[MVP]** Übungskatalog aus freigegebenen wger-Datensätzen plus eigene Übungen und Varianten. Vergleiche („letztes Mal“, Bestleistung) gelten je Variante und Gerät.
-- **[MVP]** Vorlagen. Jede Satzzeile zeigt die Werte vom letzten vergleichbaren Training und ist damit vorbelegt; gesteigert wird nach eigenem Empfinden. **[Ausbau]** Auf Wunsch ein Lastvorschlag nach einer gewählten Regel, mit sichtbarer Begründung; standardmäßig aus.
+- **[MVP]** Vorlagen. Frühere Werte bleiben zum Vergleich sichtbar. Für den ersten Satz darf die App das Gewicht aus dem letzten vergleichbaren Training oder der Vorlage vorschlagen. Ab dem zweiten Satz übernimmt sie das zuletzt bestätigte Gewicht dieser Übung in der laufenden Einheit. Das gilt auch für eine manuelle Senkung und für bewusst leeres Zusatzgewicht. Keine automatische Steigerung oder Korrektur. Wiederholungsvorgaben bleiben davon unabhängig. Die ausdrückliche Übernahme einer ganzen Satzfolge ist in Abschnitt 6 beschrieben.
 - **Früheres Training wiederholen** (2026-12-16). Die Auswahl nummeriert abgeschlossene Krafttrainings mit mindestens einem zählenden Satz ab 1, neuestes zuerst. Nach einer Vorschau startet eine neue Einheit mit den ausgeführten Übungen und Supersätzen. Die korrigierten Werte der gewählten Einheit dienen je Satz als änderbarer Vorschlag. Bestätigt wird jeder Satz neu. Das beendete Training steht seinerseits als Vorlage zur Verfügung.
 - **[MVP]** Pausentimer misst die Zeit seit der Satzbestätigung. Eine echte Satzpause wird nur ausgewiesen, wenn auch der Satzbeginn erfasst ist.
 - **[MVP]** Bei Übungen mit Körpergewicht wird das zeitlich passende Körpergewicht mit Quelle gespeichert.
@@ -82,7 +82,7 @@ Ein versehentlich gestopptes Training oder ein vergessener Satz ist der Normalfa
 
 Die App ist Plan-*Editor* und Plan-*Begleiter*. Sie erzeugt keine Pläne.
 
-- **Begriffe (Entscheidung 2026-12-13):** Der **Plan** (Trainingsplan) ist das übergeordnete Vorhaben über mehrere Wochen. Eine **Vorlage** ist der Inhalt *einer* Einheit, z. B. die Übungen einer Krafteinheit mit Satzzahlen; jede Satzzeile wird mit den Werten vom letzten Mal vorbelegt, Gewicht und Wiederholungen folgen also dem Fortschritt und der Tagesform, nicht dem Plan. Ein Plan sagt, *wann* (Termin) oder *wie oft* (Wochenvorgabe) trainiert wird.
+- **Begriffe (Entscheidung 2026-12-13):** Der **Plan** (Trainingsplan) ist das übergeordnete Vorhaben über mehrere Wochen. Eine **Vorlage** ist der Inhalt *einer* Einheit, z. B. die Übungen einer Krafteinheit mit Satzzahlen; für das Vorbelegen der Sätze gelten die Regeln aus Abschnitt 3.2. Die Trainierenden bestimmen die tatsächliche Last und die Wiederholungen. Ein Plan sagt, *wann* (Termin) oder *wie oft* (Wochenvorgabe) trainiert wird.
 - **[MVP]** Ein **Plan** hat Phasen, Wochen, Termine und Wochenvorgaben und verweist über IDs auf Ziele und Fähigkeiten. Ein Plan kann mehreren Zielen dienen. Termine und Wochenvorgaben können nebeneinander stehen; ein Plan nur aus Wochenvorgaben ist gültig und ganz in der App anlegbar.
   - *Phase:* Name, Zielsetzung, Dauerspanne, Ein- und Austrittsbedingungen zum manuellen Abhaken. **[Ausbau]** Eine automatische Bedingung prüft alle Versuche einer ausgewählten Benchmark-Version gegen eine inklusive Unter- oder Obergrenze. Ein passender Versuch genügt. Die Anzeige nennt Wert und Datum. Der Phasenwechsel bleibt manuell.
   - *Woche:* lokales Startdatum in der Zeitzone des Plans, Typ (Belastung, Erholung, Tapering, Wettkampf), Sollwerte.
@@ -347,6 +347,23 @@ Laufende Aufzeichnungen, Krafttrainings und Morgenmessungen bleiben über diesel
 
 **Kraft live**
 
+Verbindliche Bedienanforderungen vom 20.12.2026 für jede Implementierung
+
+- **Gleiche Trefferfläche.** Nach der Bestätigung bleibt die Taste für den Folgesatz bei unveränderter Tastatur und Fenstergröße an derselben Bildschirmposition. Die Liste darf wachsen, der Pausentimer erscheinen und die letzte offene Zeile verschwinden. Kein Nachscrollen zum Bestätigen. Das gilt auch beim Übergang vom letzten übernommenen zum frei erfassten Satz.
+- **Rückmeldung.** Erst nach erfolgreichem Speichern zeigt die Taste kurz ein Häkchen und die gespeicherte Satznummer. Eine kurze Animation wechselt zur nächsten Nummer. Während der Rückmeldung erzeugt ein zweiter Tipp keinen weiteren Satz. Bei einem Fehler bleiben Eingabe und Satznummer erhalten. Keine Erfolgsmeldung bei Fehlern.
+- **Abschluss.** „Training beenden“ steht am Ende der scrollbaren Liste mit eigener Sicherheitsabfrage. Die Aktion belegt keinen festen Platz über der Tastatur.
+- **Sätze übernehmen.** Eine Schaltfläche je Übung zeigt das Datum des jüngsten abgeschlossenen Trainings mit mindestens einem gültigen Satz derselben Übungsvariante am selben Gerät. Auch bei Wiederholung eines älteren Trainings zählt die jüngste passende Einheit. Reine Notizen, spätere Einheiten und zurückgenommene Sätze überspringen. Korrekturen berücksichtigen.
+- **Offene Sätze.** Ein Tipp zeigt sofort alle noch ausstehenden Sätze in ursprünglicher Reihenfolge mit Einzelgewichten und Wiederholungen bzw. den üblichen Messwerten. Bereits bestätigte Positionen bleiben erhalten. Jede offene Zeile ist vorab einzeln änderbar. Änderungen bleiben beim Übungswechsel erhalten. Aufwärm- und Dropsatzkennzeichen übernehmen, Erschöpfung und RIR neu erfassen. Erst einzeln bestätigte Sätze zählen zum Training. Verwerfen entfernt nur Entwürfe.
+- **Persönlicher Gewichtsrekord.** Beim ersten erfolgreich bestätigten Satz mit einem höheren Gewicht als jemals zuvor in derselben Übungsvariante erscheint kurz Konfetti mit Übung und neuem Gewicht, gegebenenfalls je Seite. Die Anzeige lässt sich ohne zusätzlichen Tipp weiterbedienen. Unabhängig von der Wiederholungszahl zählen auch frühere Sätze derselben laufenden Einheit. Der erste gültige Gewichtseintrag setzt die Vergleichsbasis. Gleichstand, Aufwärmsätze, zurückgenommene Sätze und Versuche mit null Wiederholungen zählen nicht. Übernahme, nachträgliche Eingabe und erneutes Öffnen lösen keine Feier aus.
+
+Abnahme am Gerät
+
+1. Mit geöffneter und geschlossener Tastatur je drei Sätze am gleichen Punkt bestätigen. Pro Tipp wird genau ein Satz gespeichert. Die Taste zeigt jeweils kurz die gespeicherte und danach die nächste Nummer.
+2. Frühere Folge 40, 45 und 50 kg. Heute 37,5 kg bestätigen. Der nächste Satz zeigt 37,5 kg. Bei ausdrücklicher Übernahme bleiben die bestätigten 37,5 kg erhalten, die offenen Sätze zeigen 45 und 50 kg. Den letzten vorab ändern und nach Übungswechsel prüfen.
+3. Bei bisher 50 kg lösen 52,5 kg, erneut 52,5 kg und dann 55 kg genau zwei Rekordmeldungen aus. Der zweite Satz löst keine aus.
+
+Weitere Bedienregeln
+
 - Satztabelle; jede Zeile zeigt den Wert vom letzten Mal neben dem aktuellen, beide eindeutig beschriftet. Ein Tipp bestätigt den Satz mit den vorbelegten Werten, die Bestätigung ist rücknehmbar, der letzte Satz bleibt editierbar.
 - Antippen eines Werts öffnet die Eingabe mit Schrittknöpfen und Ziffernfeld. Dezimalkomma, externe Tastatur und Bildschirmleser funktionieren gleichwertig.
 - Antippen der Übung zeigt alle früheren Sätze dieser Variante, die früheren Notizen und die Bestleistungen.
@@ -354,6 +371,9 @@ Laufende Aufzeichnungen, Krafttrainings und Morgenmessungen bleiben über diesel
 - Wechsel im Supersatz oder zu einem anderen Gerät verliert den Timer nicht.
 
 **Ausdauer live**
+
+- **Ablesbarkeit während der Bewegung (20.12.2026).** Bewegungszeit und aktueller Puls sind die beiden größten Werte. Die Zeit hat eine eigene volle Zeile und bleibt auch ab einer Stunde vollständig lesbar. Den verfügbaren Platz auch ohne GPS für aussagekräftige Messwerte nutzen. Keine große ungenutzte Fläche bei gleichzeitig klein dargestellter Bewegungszeit.
+- Durchschnitts- und Höchstpuls der aktiven Zeit direkt zeigen, sobald gültige Werte vorliegen. Bei GPS-Aufzeichnung Distanz, aktuelles Tempo und Durchschnittstempo ohne Aufklappen anzeigen. Sobald eine Pause die Zeiten unterscheidet, zusätzlich die verstrichene Gesamtzeit zeigen. Ohne GPS keine erfundene Strecke oder Geschwindigkeit.
 
 - Die erste Seite zeigt aktuellen und nächsten Schritt, Restzeit, Herzfrequenz und Signalstatus. Weitere Seiten (Runden, Verlauf, alle Schritte) sind per Wischen *und* per Schaltfläche erreichbar.
 - Die Bildschirmsperre hat eine sichtbare Entriegelung. Pause und Fortsetzen sind einhändig erreichbar; Beenden wird getrennt bestätigt.

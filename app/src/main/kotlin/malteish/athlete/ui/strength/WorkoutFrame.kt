@@ -1,5 +1,6 @@
 package malteish.athlete.ui.strength
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -9,7 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,6 +110,30 @@ private fun Confetti() {
             rotate(f.spin * t, Offset(x, y)) {
                 drawRect(f.color, Offset(x - w / 2, y - h / 2), Size(w, h), alpha = ((1f - t) * 4).coerceIn(0f, 1f))
             }
+        }
+    }
+}
+
+internal data class SetReceipt(val id: String, val entryId: String, val number: Int)
+
+@Composable
+internal fun ConfirmSetBar(number: Int, confirmed: Int?, enabled: Boolean, onConfirm: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onConfirm,
+        enabled = enabled && confirmed == null,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 64.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        colors = if (confirmed == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(
+            disabledContainerColor = colors.primaryContainer, disabledContentColor = colors.onPrimaryContainer,
+        ),
+    ) {
+        Crossfade(targetState = confirmed, animationSpec = tween(140), label = "Set saved") { saved ->
+            Text(
+                if (saved == null) stringResource(R.string.ux_next_set, number)
+                else stringResource(R.string.ux_set_saved, saved),
+                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+            )
         }
     }
 }

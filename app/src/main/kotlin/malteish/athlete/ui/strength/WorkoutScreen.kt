@@ -147,6 +147,43 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         candidate = null
         if (improved) record = saved.copy(history = emptyList())
     }
+    var receipt by remember(workoutId) { mutableStateOf<SetReceipt?>(null) }
+    val saved = receipt
+    val visibleInLog = saved != null && entries.any { entry -> entry.sets.any { it.set.id == saved.id } }
+    LaunchedEffect(saved, visibleInLog) {
+        if (visibleInLog) {
+            delay(650)
+            receipt = null
+        }
+    }
+
+    fun draftFor(entry: EffectiveEntry, last: LastTime?, index: Int): SetDraft {
+        val n = entry.sets.count { it.counts }
+        val templateItem = prefillTemplate?.items?.getOrNull(index)?.takeIf { it.exerciseRef == entry.entry.exerciseRef }
+        return copies[entry.entry.id to entry.exerciseRef]?.getOrNull(n) ?: drafts[entry.entry.id] ?: SetDraft.of(
+            prefill(n, last, templateItem, entry.sets), loc, flags = last.suggestedFlags(n),
+        )
+    }
+
+    fun confirm(entry: EffectiveEntry, exercise: Exercise, draft: SetDraft) {
+        val values = draft.values()
+        val number = entry.sets.count { it.counts } + 1
+        vm.confirm(workout.id, entry.entry.id, values, if (showRir) draft.rirValue() else null, draft.flags, addedLater = !live) { id ->
+            lastConfirmed = id
+            if (live) {
+                receipt = SetReceipt(id, entry.entry.id, number)
+                if (loadUnit(exercise.profile) == "kg" && values.loadMilli != null) {
+                    candidate = WeightCandidate(id, exercise, values, draft.flags, d.workouts)
+                }
+            }
+            drafts.remove(entry.entry.id)
+            if (!live && addingLater == entry.entry.id) addingLater = null
+        }
+    }
+
+    val activeEntry = current?.takeIf { live }
+    val activeLast = remember(d, activeEntry?.entry?.id) { activeEntry?.comparison(d.workouts, workout) }
+    val activeDraft = activeEntry?.let { draftFor(it, activeLast, entries.indexOf(it)) }
     WorkoutFrame(if (live) record else null, onDismiss = { record = null }) {
         LazyColumn(
             Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -200,8 +237,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     SectionCard(e.exerciseRef) { Muted(stringResource(R.string.strength_unknown_exercise)) }
                     return@items
                 }
-                val last = remember(d, e.entry.id) { e.comparison(d.workouts, workout) }
-                val templateItem = prefillTemplate?.items?.getOrNull(index)?.takeIf { it.exerciseRef == e.entry.exerciseRef }
+                val last = if (live) activeLast else remember(d, e.entry.id) { e.comparison(d.workouts, workout) }
                 val counted = e.sets.filter { it.counts }
                 val copyKey = e.entry.id to e.exerciseRef
                 val source = remember(d.workouts, e.exerciseRef, live) {
@@ -209,9 +245,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 }
                 val rows = copies[copyKey].orEmpty()
                 val pending = rows.drop(counted.size)
-                val draft = pending.firstOrNull() ?: drafts[e.entry.id] ?: SetDraft.of(
-                    prefill(counted.size, last, templateItem, e.sets), loc, flags = last.suggestedFlags(counted.size),
-                )
+                val draft = activeDraft ?: draftFor(e, last, index)
                 val inputOpen = live || addingLater == e.entry.id
                 EntryCard(
                     index = index,
@@ -237,18 +271,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     inputOpen = inputOpen,
                     lastConfirmed = lastConfirmed,
                     onDraft = { drafts[e.entry.id] = it },
-                    onConfirm = {
-                        val values = draft.values()
-                        vm.confirm(workout.id, e.entry.id, values, if (showRir) draft.rirValue() else null, draft.flags, addedLater = !live) { id ->
-                            lastConfirmed = id
-                            if (live && loadUnit(exercise.profile) == "kg" && values.loadMilli != null) {
-                                // Capture the immutable pre-save snapshot, even if Room has already emitted the set.
-                                candidate = WeightCandidate(id, exercise, values, draft.flags, d.workouts)
-                            }
-                            drafts.remove(e.entry.id)
-                            if (!live && addingLater == e.entry.id) addingLater = null
-                        }
-                    },
+                    onConfirm = { confirm(e, exercise, draft) },
                     onUndo = { s ->
                         vm.withdraw(workout.id, s.set.id)
                         // The values go back into the input row, so nothing typed is lost.
@@ -258,6 +281,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                         } else drafts[e.entry.id] = restored
                         if (candidate?.id == s.set.id) candidate = null
                         if (record?.id == s.set.id) record = null
+                        receipt = null
                         lastConfirmed = null
                     },
                     onRestore = { s -> vm.restore(workout.id, s.set.id) },
@@ -308,6 +332,16 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 OutlinedButton(onClick = { askFinish = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                     Text(stringResource(R.string.strength_finish))
                 }
+            }
+        }
+        if (activeEntry != null && activeDraft != null) {
+            catalogue[activeEntry.exerciseRef]?.let { exercise ->
+                ConfirmSetBar(
+                    number = activeEntry.sets.count { it.counts } + 1,
+                    confirmed = saved?.takeIf { it.entryId == activeEntry.entry.id }?.number,
+                    enabled = activeDraft.valid(exercise.profile),
+                    onConfirm = { confirm(activeEntry, exercise, activeDraft) },
+                )
             }
         }
         if (!live) Surface(color = MaterialTheme.colorScheme.background) {
@@ -439,11 +473,6 @@ private fun EntryCard(
         if (inputOpen && pending.isNotEmpty()) {
             HorizontalDivider()
             PendingSets(pending, counted.size, exercise, showRir, onChangeCopies)
-            BigButton(
-                stringResource(R.string.ux_next_set, counted.size + 1),
-                onClick = onConfirm,
-                enabled = draft.valid(exercise.profile),
-            )
         } else if (inputOpen) {
             HorizontalDivider()
             val n = counted.size + 1
@@ -462,8 +491,8 @@ private fun EntryCard(
                 style = MaterialTheme.typography.titleSmall,
             )
             SetFields(draft, exercise, showRir, onDraft)
-            BigButton(
-                if (live) stringResource(R.string.ux_next_set, n) else stringResource(R.string.strength_add_set_later),
+            if (!live) BigButton(
+                stringResource(R.string.strength_add_set_later),
                 onClick = onConfirm,
                 enabled = draft.valid(exercise.profile),
             )
