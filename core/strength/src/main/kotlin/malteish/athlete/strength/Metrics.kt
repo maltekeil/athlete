@@ -42,15 +42,15 @@ data class LastTime(
  * The most recent workout other than [currentWorkoutId] that has counted sets of [exerciseRef] ("letztes
  * vergleichbares Training": same exercise reference, so the same variant and equipment). Its note is returned even
  * when it is the only thing left there. With [beforeUtcMs] only workouts that started earlier count, so a past workout
- * entered later is not pre-filled from one that came after it.
+ * entered later is not pre-filled from one that came after it. Use [requireSets] to skip note-only entries.
  */
-fun lastTime(exerciseRef: String, workouts: List<Workout>, currentWorkoutId: String?, beforeUtcMs: Long? = null): LastTime? =
+fun lastTime(exerciseRef: String, workouts: List<Workout>, currentWorkoutId: String?, beforeUtcMs: Long? = null, requireSets: Boolean = false): LastTime? =
     workouts.filter { it.id != currentWorkoutId && (beforeUtcMs == null || it.startUtcMs < beforeUtcMs) }.sortedWith(compareByDescending<Workout> { it.startUtcMs }.thenByDescending { it.id })
         .firstNotNullOfOrNull { w ->
             val entries = w.effectiveEntries().filter { it.exerciseRef == exerciseRef }
             val sets = entries.flatMap { e -> e.sets.filter { it.counts } }
             val note = entries.mapNotNull { it.entry.note?.takeIf(String::isNotBlank) }.joinToString("\n").ifEmpty { null }
-            if (sets.isEmpty() && note == null) null else LastTime(w.id, w.localDate, sets, note)
+            if (sets.isEmpty() && (requireSets || note == null)) null else LastTime(w.id, w.localDate, sets, note)
         }
 
 /**

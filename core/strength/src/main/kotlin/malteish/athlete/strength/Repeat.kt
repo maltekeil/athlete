@@ -43,3 +43,7 @@ fun EffectiveEntry.comparison(workouts: List<Workout>, current: Workout): LastTi
 /** Exhaustion and RIR describe what happened and must be entered anew. */
 fun LastTime?.suggestedFlags(index: Int): SetFlags =
     this?.takeIf { it.selected }?.sets?.getOrNull(index)?.flags?.copy(failure = false) ?: SetFlags()
+
+/** Use the latest performed workout even when the comparison points to an older repeated workout. */
+fun latestPerformed(exerciseRef: String, workouts: List<Workout>, current: Workout): LastTime? =
+    lastTime(exerciseRef, workouts.filter { it.state == WorkoutState.FINISHED }, current.id, current.startUtcMs, requireSets = true)

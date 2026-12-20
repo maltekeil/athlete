@@ -62,6 +62,7 @@ import malteish.athlete.strength.Workout
 import malteish.athlete.strength.WorkoutState
 import malteish.athlete.strength.comparison
 import malteish.athlete.strength.effectiveEntries
+import malteish.athlete.strength.latestPerformed
 import malteish.athlete.strength.loadDurationMs
 import malteish.athlete.strength.parseMilli
 import malteish.athlete.strength.prefill
@@ -111,6 +112,8 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
     if (live) LaunchedEffect(Unit) { while (true) { now = vm.now(); delay(1_000) } }
 
     val drafts = remember(workoutId) { mutableStateMapOf<String, SetDraft>() }
+    // Keep edited rows across exercise switches. Only confirmed sets enter the workout.
+    val copies = remember(workoutId) { mutableStateMapOf<Pair<String, String>, List<SetDraft>>() }
     var addingLater by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var changing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -184,7 +187,13 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 val last = remember(d, e.entry.id) { e.comparison(d.workouts, workout) }
                 val templateItem = prefillTemplate?.items?.getOrNull(index)?.takeIf { it.exerciseRef == e.entry.exerciseRef }
                 val counted = e.sets.filter { it.counts }
-                val draft = drafts[e.entry.id] ?: SetDraft.of(
+                val copyKey = e.entry.id to e.exerciseRef
+                val source = remember(d.workouts, e.exerciseRef, live) {
+                    if (live) latestPerformed(e.exerciseRef, d.workouts, workout) else null
+                }
+                val rows = copies[copyKey].orEmpty()
+                val pending = rows.drop(counted.size)
+                val draft = pending.firstOrNull() ?: drafts[e.entry.id] ?: SetDraft.of(
                     prefill(counted.size, last, templateItem, e.sets), loc, flags = last.suggestedFlags(counted.size),
                 )
                 val inputOpen = live || addingLater == e.entry.id
@@ -196,6 +205,19 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     last = last,
                     showRir = showRir,
                     draft = draft,
+                    source = source,
+                    pending = pending,
+                    onCopy = {
+                        if (source != null) {
+                            copies[copyKey] = source.sets.map { set ->
+                                SetDraft.of(set.values, loc, flags = set.flags.copy(failure = false))
+                            }
+                        }
+                    },
+                    onChangeCopies = { updated ->
+                        if (updated.isEmpty()) copies.remove(copyKey)
+                        else copies[copyKey] = rows.take(counted.size) + updated
+                    },
                     inputOpen = inputOpen,
                     lastConfirmed = lastConfirmed,
                     onDraft = { drafts[e.entry.id] = it },
@@ -210,7 +232,10 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     onUndo = { s ->
                         vm.withdraw(workout.id, s.set.id)
                         // The values go back into the input row, so nothing typed is lost.
-                        drafts[e.entry.id] = SetDraft.of(s.values, loc, s.rir, s.flags)
+                        val restored = SetDraft.of(s.values, loc, s.rir, s.flags)
+                        if (counted.size in 1..rows.size) {
+                            copies[copyKey] = rows.toMutableList().apply { set(counted.lastIndex, restored) }
+                        } else drafts[e.entry.id] = restored
                         lastConfirmed = null
                     },
                     onRestore = { s -> vm.restore(workout.id, s.set.id) },
@@ -340,6 +365,10 @@ private fun EntryCard(
     last: LastTime?,
     showRir: Boolean,
     draft: SetDraft,
+    source: LastTime?,
+    pending: List<SetDraft>,
+    onCopy: () -> Unit,
+    onChangeCopies: (List<SetDraft>) -> Unit,
     inputOpen: Boolean,
     lastConfirmed: String?,
     onDraft: (SetDraft) -> Unit,
@@ -382,9 +411,25 @@ private fun EntryCard(
             SetRow(s, exercise, last?.sets?.getOrNull(counted.indexOf(s)), live && s.set.id == lastConfirmed && s.counts, comparisonLabel,
                 onUndo = { onUndo(s) }, onRestore = { onRestore(s) }, onEdit = { onEdit(s) })
         }
-        if (inputOpen) {
+        if (inputOpen && pending.isNotEmpty()) {
+            HorizontalDivider()
+            PendingSets(pending, counted.size, exercise, showRir, onChangeCopies)
+            BigButton(
+                stringResource(R.string.ux_next_set, counted.size + 1),
+                onClick = onConfirm,
+                enabled = draft.valid(exercise.profile),
+            )
+        } else if (inputOpen) {
             HorizontalDivider()
             val n = counted.size + 1
+            if (source != null && source.sets.size > counted.size) {
+                OutlinedButton(onClick = onCopy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(
+                        if (counted.isEmpty()) R.string.ux_copy_sets else R.string.ux_copy_remaining,
+                        source.localDate,
+                    ))
+                }
+            }
             val previous = last?.sets?.getOrNull(n - 1)
             val nextLabel = if (last?.selected == true && previous == null) R.string.strength_repeat_extra else R.string.strength_next_set
             Text(
@@ -417,6 +462,53 @@ private fun EntryCard(
                 if (entry.sets.isEmpty()) TextButton(onClick = onRemove) { Text(stringResource(R.string.action_remove)) }
             }
         }
+    }
+}
+
+@Composable
+private fun PendingSets(
+    rows: List<SetDraft>,
+    completed: Int,
+    exercise: Exercise,
+    showRir: Boolean,
+    onChange: (List<SetDraft>) -> Unit,
+) {
+    var editing by remember(completed) { mutableStateOf<Int?>(null) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.ux_pending_sets), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { onChange(emptyList()) }) { Text(stringResource(R.string.ux_clear_sets)) }
+    }
+    rows.forEachIndexed { index, row ->
+        val number = completed + index + 1
+        val label = stringResource(R.string.strength_set_n, number)
+        val details = buildList {
+            add(setText(row.values(), exercise.profile))
+            if (row.flags.warmup) add(stringResource(R.string.strength_flag_warmup))
+            if (row.flags.drop) add(stringResource(R.string.strength_flag_drop))
+            if (row.flags.failure) add(stringResource(R.string.strength_flag_failure))
+            if (showRir) row.rirValue()?.let { add(stringResource(R.string.strength_rir_value, malteish.athlete.strength.formatRir(it))) }
+        }
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { editing = index }.heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label + " · " + details.joinToString(" · "), Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium.tabular(),
+                color = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            )
+            TextButton(onClick = { editing = index }) { Text(stringResource(R.string.ux_edit_draft)) }
+        }
+    }
+    editing?.let { index ->
+        EditSetDialog(
+            stringResource(R.string.strength_edit_set, completed + index + 1), rows[index], exercise, showRir,
+            onDismiss = { editing = null },
+            onSave = { updated ->
+                onChange(rows.toMutableList().apply { set(index, updated) })
+                editing = null
+            },
+        )
     }
 }
 

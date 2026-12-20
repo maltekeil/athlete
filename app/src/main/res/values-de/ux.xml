@@ -86,4 +86,9 @@
     <string name="ux_session_details">Einheitsdetails</string>
     <string name="ux_quota_details">Über diese Wochenvorgabe</string>
     <string name="ux_save_and_done">Speichern und fertig</string>
+    <string name="ux_copy_sets">Sätze vom %1$s übernehmen</string>
+    <string name="ux_copy_remaining">Übrige Sätze vom %1$s übernehmen</string>
+    <string name="ux_pending_sets">Offene Sätze</string>
+    <string name="ux_clear_sets">Entwürfe verwerfen</string>
+    <string name="ux_edit_draft">Ändern</string>
 </resources>

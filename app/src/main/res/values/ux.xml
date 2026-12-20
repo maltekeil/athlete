@@ -86,4 +86,9 @@
     <string name="ux_session_details">Session details</string>
     <string name="ux_quota_details">About this quota</string>
     <string name="ux_save_and_done">Save and finish</string>
+    <string name="ux_copy_sets">Copy sets from %1$s</string>
+    <string name="ux_copy_remaining">Copy remaining sets from %1$s</string>
+    <string name="ux_pending_sets">Unconfirmed sets</string>
+    <string name="ux_clear_sets">Discard drafts</string>
+    <string name="ux_edit_draft">Edit</string>
 </resources>

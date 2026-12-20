@@ -111,6 +111,23 @@ class StrengthTest {
     }
 
     @Test
+    fun copyUsesMostRecentCompletedExerciseWithActualSets() {
+        val ref = "athlete:bench-press"
+        val current = workout1.copy(id = "current", startUtcMs = T0 + 500, state = WorkoutState.ACTIVE)
+        val old = workout1.copy(id = "old", startUtcMs = T0 - 100)
+        val notes = workout1.copy(id = "notes", startUtcMs = T0 + 100,
+            entries = listOf(workout1.entries.first().copy(sets = emptyList())), corrections = emptyList())
+        val future = workout1.copy(id = "future", startUtcMs = T0 + 600)
+        val active = current.copy(id = "active", startUtcMs = T0 + 300)
+        val skipped = listOf(notes, future, active, current)
+        assertNull(latestPerformed(ref, skipped, current))
+        val source = latestPerformed(ref, skipped + old + workout1, current)!!
+        assertEquals(workout1.id, source.workoutId)
+        assertEquals(listOf("s1", "s2", "s3", "s5"), source.sets.map { it.set.id })
+        assertEquals(listOf(20_000L, 42_500L, 42_500L, 32_500L), source.sets.map { it.values.loadMilli })
+    }
+
+    @Test
     fun lastTimeAndPrefill() {
         val all = listOf(workout1, workout2)
         val last = lastTime("athlete:bench-press", all, currentWorkoutId = null)!!
