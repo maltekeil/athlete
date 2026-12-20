@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -158,29 +160,33 @@ fun LiveScreen(app: AppViewModel, onClose: () -> Unit, onFinished: (String?) -> 
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (LocalDensity.current.fontScale > 1.3f) {
-                    LiveMetric(Format.duration(activeMs), stringResource(R.string.live_time))
-                    if (live.outdoor) {
-                        LiveMetric(Format.distanceKm(live.distanceM, locale), stringResource(R.string.live_distance))
-                        LiveMetric(Format.pace(paceSecondsPerKm(live.speedMps)), stringResource(R.string.live_pace))
-                    }
-                } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LiveMetric(Format.duration(activeMs), stringResource(R.string.live_time), Modifier.weight(1f))
-                    if (live.outdoor) {
-                        LiveMetric(Format.distanceKm(live.distanceM, locale), stringResource(R.string.live_distance), Modifier.weight(1f))
-                        LiveMetric(Format.pace(paceSecondsPerKm(live.speedMps)), stringResource(R.string.live_pace), Modifier.weight(1f))
-                    }
-                }
+                LiveMetric(Format.duration(activeMs), stringResource(R.string.live_time), prominent = true)
                 live.program?.let { ProgramBlock(it, activeMs) }
                 if (live.recoveryStartUtcMs != null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
+                if (live.outdoor) {
+                    MetricPair(
+                        Format.distanceKm(live.distanceM, locale), stringResource(R.string.live_distance),
+                        Format.pace(paceSecondsPerKm(live.speedMps)), stringResource(R.string.live_pace),
+                    )
+                    val avg = live.distanceM.takeIf { it > 50 }?.let { activeMs / it }
+                    Text(
+                        stringResource(R.string.live_avg_pace, Format.pace(avg)),
+                        Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge.tabular(),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (live.averageBpm != null) {
+                    MetricPair(
+                        live.averageBpm.toString(), stringResource(R.string.metric_avg_hr),
+                        live.peakBpm?.toString() ?: "–", stringResource(R.string.metric_max_hr),
+                    )
+                }
+                if (paused || now - live.startUtcMs - activeMs >= 1000L) {
+                    LiveMetric(Format.duration(now - live.startUtcMs), stringResource(R.string.metric_elapsed))
+                }
                 Disclosure(stringResource(R.string.ux_live_controls), icon = R.drawable.ic_sliders) {
                     StatusRow(live, sensor, now)
                     if (!paused && live.recoveryStartUtcMs == null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
-                    Muted(stringResource(R.string.live_elapsed, Format.duration(now - live.startUtcMs)))
-                    if (live.outdoor) {
-                        val avg = activeMs.takeIf { live.distanceM > 50 }?.let { it / 1000.0 / (live.distanceM / 1000.0) }
-                        Muted(stringResource(R.string.live_avg_pace, Format.pace(avg)))
-                    }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -265,10 +271,34 @@ internal fun liveHeartRate(live: LiveState, sensor: SensorStatus, nowUtcMs: () -
 }
 
 @Composable
-private fun LiveMetric(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(value, style = MaterialTheme.typography.headlineSmall.tabular(), textAlign = TextAlign.Center)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+private fun MetricPair(left: String, leftLabel: String, right: String, rightLabel: String) {
+    if (LocalDensity.current.fontScale > 1.3f) {
+        LiveMetric(left, leftLabel)
+        LiveMetric(right, rightLabel)
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LiveMetric(left, leftLabel, Modifier.weight(1f))
+            LiveMetric(right, rightLabel, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun LiveMetric(value: String, label: String, modifier: Modifier = Modifier, prominent: Boolean = false) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        BasicText(
+            text = value,
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.displayLarge.tabular().copy(
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified,
+            ),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = if (prominent) 100.sp else 52.sp, stepSize = 1.sp),
+        )
+        Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 

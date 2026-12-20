@@ -59,6 +59,8 @@ data class LiveState(
     val activeMsClosed: Long = 0,
     val activeSinceUtcMs: Long? = null,
     val heartRate: Int? = null,
+    val averageBpm: Int? = null,
+    val peakBpm: Int? = null,
     val heartRateUtcMs: Long? = null,
     val contact: Boolean? = null,
     val distanceM: Double = 0.0,
@@ -130,6 +132,7 @@ class RecordingEngine @Inject constructor(
     ) {
         val journal = WriteAheadJournal<Item>()
         val flusher = JournalFlusher(journal, { SystemClock.elapsedRealtimeNanos() }, ::onHealth) { persist(id, it) }
+        val pulse = ActivePulse()
         val jobs = mutableListOf<Job>()
         var flusherJob: Job? = null
         var sensorStreaming = false
@@ -276,6 +279,8 @@ class RecordingEngine @Inject constructor(
         val seq = maxOf(s.lastSeq, rawStore.maxSeq(id))
         val program = s.program?.let { runCatching { IntervalProgram.decode(it) }.getOrNull() }
         val a = Active(id, sport, s.outdoor, next, events.toMutableList(), seq, track, program)
+        val recorded = activeIntervals(events)
+        dao.hrSamples(id).forEach { a.pulse.add(it.toPoint(), recorded) }
         val now = clock.nowUtcMs()
         a.event(EventType.CONTINUE, utcMs = now)
         a.event(EventType.CLOCK_ANCHOR, anchorDetail(), utcMs = now)
@@ -354,6 +359,8 @@ class RecordingEngine @Inject constructor(
         }
         _live.value = LiveState(
             sessionId = a.id,
+            averageBpm = a.pulse.average,
+            peakBpm = a.pulse.peak,
             sport = a.sport,
             outdoor = a.outdoor,
             startUtcMs = startUtcMs,
@@ -425,8 +432,15 @@ class RecordingEngine @Inject constructor(
 
     private fun onHr(a: Active, r: malteish.athlete.sensor.HrReading) {
         val utc = clock.toUtcMs(r.receivedElapsedNs)
-        a.journal.append(Item.Hr(HrSampleEntity(a.id, a.nextSeq(), utc, r.receivedElapsedNs, r.bpm, encodeRr(r.rr1024), r.contact)), r.receivedElapsedNs)
-        _live.update { it.copy(heartRate = r.bpm, heartRateUtcMs = utc, contact = r.contact) }
+        val sample = HrSampleEntity(a.id, a.nextSeq(), utc, r.receivedElapsedNs, r.bpm, encodeRr(r.rr1024), r.contact)
+        a.journal.append(Item.Hr(sample), r.receivedElapsedNs)
+        a.pulse.add(sample.toPoint(), activeIntervals(a.events, openEndMs = Long.MAX_VALUE))
+        _live.update {
+            it.copy(
+                heartRate = r.bpm, heartRateUtcMs = utc, contact = r.contact,
+                averageBpm = a.pulse.average, peakBpm = a.pulse.peak,
+            )
+        }
     }
 
     private fun onRaw(a: Active, b: malteish.athlete.sensor.RawBatch) {
@@ -622,5 +636,21 @@ object Haptics {
             context.getSystemService(VibratorManager::class.java)?.defaultVibrator
                 ?.vibrate(VibrationEffect.createWaveform(pattern, -1), VibrationAttributes.createForUsage(usage))
         }
+    }
+}
+
+/** Session totals on the recorder dispatcher, using the same sample and time filters as hrStats. */
+internal class ActivePulse {
+    private var sum = 0L
+    private var count = 0L
+    val average: Int? get() = if (count == 0L) null else ((sum + count / 2) / count).toInt()
+    var peak: Int? = null
+        private set
+
+    fun add(point: HrPoint, intervals: List<Interval>) {
+        if (!point.valid || !intervals.covers(point.utcMs)) return
+        sum += point.bpm
+        count++
+        peak = maxOf(peak ?: point.bpm, point.bpm)
     }
 }
