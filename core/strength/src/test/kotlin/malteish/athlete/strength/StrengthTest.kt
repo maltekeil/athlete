@@ -15,6 +15,21 @@ class StrengthTest {
     private val catalogue = Catalogue(listOf(Fixtures.pullUp))
 
     @Test
+    fun parallelEntriesKeepIndependentDraftsAndRestClocks() {
+        val entries = workout1.effectiveEntries()
+        val pair = liveEntries(entries, "e2", "e1")
+        assertEquals(listOf("e2", "e1"), pair.map { it.entry.id })
+        assertEquals(260_000L, pair[0].restMs(T0 + 800_000))
+        assertEquals(100_000L, pair[1].restMs(T0 + 800_000))
+        assertEquals(41_250L, prefill(2, null, null, pair[0].sets)?.loadMilli)
+        assertEquals(32_500L, prefill(4, null, null, pair[1].sets)?.loadMilli)
+        assertEquals(listOf(entries[0]), liveEntries(entries, null, "e1"))
+        assertEquals(listOf(entries[1]), liveEntries(entries, "e2", "removed"))
+        assertEquals(emptyList(), liveEntries(emptyList(), null, null))
+        assertNull(entries.first().copy(sets = emptyList()).restMs(T0))
+    }
+
+    @Test
     fun decimalLoadsAreExact() {
         assertEquals(62_500, parseMilli("62,5"))
         assertEquals(1_250, parseMilli("1.25"))

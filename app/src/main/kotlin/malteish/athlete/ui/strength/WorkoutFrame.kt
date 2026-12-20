@@ -5,6 +5,14 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,12 +125,12 @@ private fun Confetti() {
 internal data class SetReceipt(val id: String, val entryId: String, val number: Int)
 
 @Composable
-internal fun ConfirmSetBar(number: Int, confirmed: Int?, enabled: Boolean, onConfirm: () -> Unit) {
+internal fun ConfirmSetBar(number: Int, confirmed: Int?, enabled: Boolean, onConfirm: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), compact: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Button(
         onClick = onConfirm,
         enabled = enabled && confirmed == null,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 64.dp)
+        modifier = modifier.heightIn(min = 64.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         colors = if (confirmed == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(
             disabledContainerColor = colors.primaryContainer, disabledContentColor = colors.onPrimaryContainer,
@@ -130,10 +138,50 @@ internal fun ConfirmSetBar(number: Int, confirmed: Int?, enabled: Boolean, onCon
     ) {
         Crossfade(targetState = confirmed, animationSpec = tween(140), label = "Set saved") { saved ->
             Text(
-                if (saved == null) stringResource(R.string.ux_next_set, number)
-                else stringResource(R.string.ux_set_saved, saved),
+                if (saved == null) stringResource(if (compact) R.string.ux_log_set else R.string.ux_next_set, number)
+                else stringResource(if (compact) R.string.ux_logged_set else R.string.ux_set_saved, saved),
                 style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
             )
         }
     }
+}
+
+/** Both rows stay reachable regardless of the scroll position of the exercise cards. */
+@Composable
+internal fun ParallelSetBar(
+    title: String, exercise: Exercise, draft: SetDraft, showRir: Boolean, rest: String?,
+    number: Int, confirmed: Int?, onEdit: (SetDraft) -> Unit, onConfirm: () -> Unit,
+) {
+    var edit by remember(number) { mutableStateOf(false) }
+    val valid = draft.valid(exercise.profile)
+    HorizontalDivider()
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier.weight(1f).clickable(
+                role = Role.Button, onClickLabel = stringResource(R.string.ux_edit_draft),
+            ) { edit = true }.heightIn(min = 56.dp).padding(end = 6.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (valid) setText(draft.values(), exercise.profile) else stringResource(R.string.ux_enter_values),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(R.string.ux_pair_rest, rest ?: "–"),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ConfirmSetBar(
+            number, confirmed, valid, onConfirm,
+            modifier = Modifier.weight(0.95f), compact = true,
+        )
+    }
+    if (edit) EditSetDialog(
+        title, draft, exercise, showRir, onDismiss = { edit = false },
+        onSave = { onEdit(it); edit = false },
+    )
 }

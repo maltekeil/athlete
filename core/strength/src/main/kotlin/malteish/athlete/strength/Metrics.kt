@@ -180,3 +180,14 @@ fun beatsMaxWeight(history: List<DatedSet>, values: SetValues, flags: SetFlags):
         .maxOrNull() ?: return false
     return load > previous
 }
+
+/** A live pairing is a view choice. It never rewrites workout order or superset membership. */
+fun liveEntries(entries: List<EffectiveEntry>, primaryId: String?, parallelId: String?): List<EffectiveEntry> {
+    val first = entries.firstOrNull { it.entry.id == primaryId } ?: entries.firstOrNull() ?: return emptyList()
+    val second = entries.firstOrNull { it.entry.id == parallelId && it.entry.id != first.entry.id }
+    return listOfNotNull(first, second)
+}
+
+fun EffectiveEntry.restMs(nowUtcMs: Long): Long? =
+    sets.asSequence().filter { it.counts && !it.set.addedLater }.maxOfOrNull { it.set.confirmedUtcMs }
+        ?.let { (nowUtcMs - it).coerceAtLeast(0) }

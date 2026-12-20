@@ -50,6 +50,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import malteish.athlete.strength.beatsMaxWeight
+import malteish.athlete.strength.liveEntries
+import malteish.athlete.strength.restMs
 import malteish.athlete.strength.loadUnit
 import malteish.athlete.strength.setsOf
 import malteish.athlete.R
@@ -110,8 +112,12 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
     val entries = workout.effectiveEntries()
     var currentId by rememberSaveable(workoutId) { mutableStateOf<String?>(null) }
     var chooseExercise by rememberSaveable(workoutId) { mutableStateOf(false) }
-    val current = entries.firstOrNull { it.entry.id == currentId } ?: entries.firstOrNull()
-    val visible = if (live) listOfNotNull(current) else entries
+    var parallelId by rememberSaveable(workoutId) { mutableStateOf<String?>(null) }
+    var chooseParallel by rememberSaveable(workoutId) { mutableStateOf(false) }
+    var addParallel by rememberSaveable(workoutId) { mutableStateOf(false) }
+    val visible = if (live) liveEntries(entries, currentId, parallelId) else entries
+    val current = visible.firstOrNull()
+    val paired = live && visible.size == 2
     val zone = runCatching { ZoneId.of(workout.timeZone) }.getOrDefault(ZoneId.systemDefault())
     var now by remember { mutableLongStateOf(vm.now()) }
     if (live) LaunchedEffect(Unit) { while (true) { now = vm.now(); delay(1_000) } }
@@ -147,13 +153,16 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         candidate = null
         if (improved) record = saved.copy(history = emptyList())
     }
-    var receipt by remember(workoutId) { mutableStateOf<SetReceipt?>(null) }
-    val saved = receipt
-    val visibleInLog = saved != null && entries.any { entry -> entry.sets.any { it.set.id == saved.id } }
-    LaunchedEffect(saved, visibleInLog) {
-        if (visibleInLog) {
-            delay(650)
-            receipt = null
+    val receipts = remember(workoutId) { mutableStateMapOf<String, SetReceipt>() }
+    for (saved in receipts.values.toList()) {
+        val logged = entries.any { it.entry.id == saved.entryId && it.sets.any { set -> set.set.id == saved.id } }
+        androidx.compose.runtime.key(saved.id) {
+            LaunchedEffect(logged) {
+                if (logged) {
+                    delay(650)
+                    receipts.remove(saved.entryId)
+                }
+            }
         }
     }
 
@@ -171,7 +180,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         vm.confirm(workout.id, entry.entry.id, values, if (showRir) draft.rirValue() else null, draft.flags, addedLater = !live) { id ->
             lastConfirmed = id
             if (live) {
-                receipt = SetReceipt(id, entry.entry.id, number)
+                receipts[entry.entry.id] = SetReceipt(id, entry.entry.id, number)
                 if (loadUnit(exercise.profile) == "kg" && values.loadMilli != null) {
                     candidate = WeightCandidate(id, exercise, values, draft.flags, d.workouts)
                 }
@@ -181,9 +190,9 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         }
     }
 
-    val activeEntry = current?.takeIf { live }
-    val activeLast = remember(d, activeEntry?.entry?.id) { activeEntry?.comparison(d.workouts, workout) }
-    val activeDraft = activeEntry?.let { draftFor(it, activeLast, entries.indexOf(it)) }
+    val comparisons = remember(d, currentId, parallelId, live) {
+        if (live) visible.associate { it.entry.id to it.comparison(d.workouts, workout) } else emptyMap()
+    }
     WorkoutFrame(if (live) record else null, onDismiss = { record = null }) {
         LazyColumn(
             Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -208,7 +217,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                                     entries.forEach { entry ->
                                         DropdownMenuItem(
                                             text = { Text(catalogue[entry.exerciseRef]?.name(lang) ?: entry.exerciseRef) },
-                                            onClick = { currentId = entry.entry.id; chooseExercise = false },
+                                            onClick = { currentId = entry.entry.id; parallelId = null; chooseExercise = false },
                                         )
                                     }
                                 }
@@ -217,7 +226,37 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     } else {
                         SignalLabel(Signal.READY, stringResource(R.string.strength_workout_live), Format.dateTime(workout.startUtcMs, zone))
                     }
-                    val rest = sinceLastSetMs(workout, now)
+                    if (current != null) {
+                        Box {
+                            OutlinedButton(
+                                onClick = { chooseParallel = true },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(if (paired) R.string.ux_manage_pair else R.string.ux_pair))
+                            }
+                            DropdownMenu(expanded = chooseParallel, onDismissRequest = { chooseParallel = false }) {
+                                if (paired) DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.ux_unpair)) },
+                                    onClick = { parallelId = null; chooseParallel = false },
+                                )
+                                entries.forEachIndexed { index, other ->
+                                    if (other != current && other.entry.id != parallelId) DropdownMenuItem(
+                                        text = { Text("${index + 1}. " + (catalogue[other.exerciseRef]?.name(lang) ?: other.exerciseRef)) },
+                                        onClick = {
+                                            currentId = current.entry.id
+                                            parallelId = other.entry.id
+                                            chooseParallel = false
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.strength_add_exercise)) },
+                                    onClick = { chooseParallel = false; addParallel = true; picking = true },
+                                )
+                            }
+                        }
+                    }
+                    val rest = if (paired) null else sinceLastSetMs(workout, now)
                     if (rest != null) SectionCard(stringResource(R.string.ux_set_pause)) {
                         Text(Format.duration(rest), style = MaterialTheme.typography.headlineMedium.tabular())
                     }
@@ -237,7 +276,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     SectionCard(e.exerciseRef) { Muted(stringResource(R.string.strength_unknown_exercise)) }
                     return@items
                 }
-                val last = if (live) activeLast else remember(d, e.entry.id) { e.comparison(d.workouts, workout) }
+                val last = if (live) comparisons[e.entry.id] else remember(d, e.entry.id) { e.comparison(d.workouts, workout) }
                 val counted = e.sets.filter { it.counts }
                 val copyKey = e.entry.id to e.exerciseRef
                 val source = remember(d.workouts, e.exerciseRef, live) {
@@ -245,7 +284,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 }
                 val rows = copies[copyKey].orEmpty()
                 val pending = rows.drop(counted.size)
-                val draft = activeDraft ?: draftFor(e, last, index)
+                val draft = draftFor(e, last, index)
                 val inputOpen = live || addingLater == e.entry.id
                 EntryCard(
                     index = index,
@@ -281,7 +320,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                         } else drafts[e.entry.id] = restored
                         if (candidate?.id == s.set.id) candidate = null
                         if (record?.id == s.set.id) record = null
-                        receipt = null
+                        receipts.remove(e.entry.id)
                         lastConfirmed = null
                     },
                     onRestore = { s -> vm.restore(workout.id, s.set.id) },
@@ -334,14 +373,35 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 }
             }
         }
-        if (activeEntry != null && activeDraft != null) {
-            catalogue[activeEntry.exerciseRef]?.let { exercise ->
-                ConfirmSetBar(
-                    number = activeEntry.sets.count { it.counts } + 1,
-                    confirmed = saved?.takeIf { it.entryId == activeEntry.entry.id }?.number,
-                    enabled = activeDraft.valid(exercise.profile),
-                    onConfirm = { confirm(activeEntry, exercise, activeDraft) },
-                )
+        if (live) visible.forEach { entry ->
+            val id = entry.entry.id
+            val exercise = catalogue[entry.exerciseRef] ?: return@forEach
+            val index = entries.indexOf(entry)
+            val draft = draftFor(entry, comparisons[id], index)
+            val count = entry.sets.count { it.counts }
+            androidx.compose.runtime.key(id, entry.exerciseRef) {
+                if (paired) {
+                    ParallelSetBar(
+                        title = "${index + 1}. " + exercise.name(lang),
+                        exercise = exercise, draft = draft, showRir = showRir,
+                        rest = entry.restMs(now)?.let { Format.duration(it) },
+                        number = count + 1, confirmed = receipts[id]?.number,
+                        onEdit = { updated ->
+                            val key = id to entry.exerciseRef
+                            val rows = copies[key]
+                            if (rows != null && count < rows.size) {
+                                copies[key] = rows.toMutableList().apply { set(count, updated) }
+                            } else drafts[id] = updated
+                        },
+                        onConfirm = { confirm(entry, exercise, draft) },
+                    )
+                } else {
+                    ConfirmSetBar(
+                        number = count + 1, confirmed = receipts[id]?.number,
+                        enabled = draft.valid(exercise.profile),
+                        onConfirm = { confirm(entry, exercise, draft) },
+                    )
+                }
             }
         }
         if (!live) Surface(color = MaterialTheme.colorScheme.background) {
@@ -353,8 +413,16 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
 
     if (picking) {
         ExercisePicker(
-            catalogue, onDismiss = { picking = false },
-            onPick = { picking = false; vm.addExercise(workout.id, it.ref) { id -> currentId = id } },
+            catalogue, onDismiss = { picking = false; addParallel = false },
+            onPick = {
+                val partner = current?.entry?.id?.takeIf { addParallel }
+                picking = false
+                addParallel = false
+                vm.addExercise(workout.id, it.ref) { id ->
+                    currentId = partner ?: id
+                    parallelId = if (partner == null) null else id
+                }
+            },
             onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow,
         )
     }

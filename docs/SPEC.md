@@ -349,6 +349,8 @@ Laufende Aufzeichnungen, Krafttrainings und Morgenmessungen bleiben über diesel
 
 Verbindliche Bedienanforderungen vom 20.12.2026 für jede Implementierung
 
+- **Parallel trainieren.** Mindestens zwei Übungen müssen gleichzeitig aktiv und direkt bedienbar sein. Zur laufenden Übung lässt sich eine zweite aus derselben Einheit wählen oder neu hinzufügen. Beide zeigen gleichzeitig ihre Namen, aktuellen Eingaben, nächste Satznummer und Zeit seit dem jeweils letzten bestätigten Satz. Jeder Satz ist der zugehörigen Übung eindeutig zugeordnet. Beide Bestätigungstasten bleiben ohne Scrollen oder Umschalten erreichbar.
+- Die Reihenfolge ist frei, auch mehrere Sätze derselben Übung hintereinander sind möglich. Eine Bestätigung lässt die andere Eingabe, deren offene Sätze und deren Pausenuhr unberührt. Keine Übung wird automatisch abgeschlossen. Das Ändern oder Auflösen des Paars verändert weder das Protokoll noch die Reihenfolge im Plan oder die Supersatzgruppen.
 - **Gleiche Trefferfläche.** Nach der Bestätigung bleibt die Taste für den Folgesatz bei unveränderter Tastatur und Fenstergröße an derselben Bildschirmposition. Die Liste darf wachsen, der Pausentimer erscheinen und die letzte offene Zeile verschwinden. Kein Nachscrollen zum Bestätigen. Das gilt auch beim Übergang vom letzten übernommenen zum frei erfassten Satz.
 - **Rückmeldung.** Erst nach erfolgreichem Speichern zeigt die Taste kurz ein Häkchen und die gespeicherte Satznummer. Eine kurze Animation wechselt zur nächsten Nummer. Während der Rückmeldung erzeugt ein zweiter Tipp keinen weiteren Satz. Bei einem Fehler bleiben Eingabe und Satznummer erhalten. Keine Erfolgsmeldung bei Fehlern.
 - **Abschluss.** „Training beenden“ steht am Ende der scrollbaren Liste mit eigener Sicherheitsabfrage. Die Aktion belegt keinen festen Platz über der Tastatur.
@@ -363,6 +365,7 @@ Abnahme am Gerät
 3. Bei bisher 50 kg lösen 52,5 kg, erneut 52,5 kg und dann 55 kg genau zwei Rekordmeldungen aus. Der zweite Satz löst keine aus.
 
 4. Beim Anlegen und Bearbeiten einer eigenen Übung mit geöffneter Tastatur eine mehrzeilige Anleitung eingeben. Beim Zeilenumbruch, beim Wechsel der Wortvorschläge und bei einer langen Anleitung müssen Cursor, aktive Textzeile, „Abbrechen“ und „Speichern“ sichtbar bleiben. Die Ansicht darf nicht zwischen zwei Positionen springen. Direkt bei geöffneter Tastatur speichern und den vollständigen Text beim erneuten Öffnen prüfen.
+5. Klimmzüge und Kreuzheben parallel öffnen. Jeweils unterschiedliche Werte eintragen. Erst einen Satz Klimmzüge, dann zwei Sätze Kreuzheben und erneut Klimmzüge bestätigen. Beide Übungen müssen unabhängig bei Satz 3 stehen. Beim Wechsel zur Einzelansicht und erneuten Koppeln bleiben alle bestätigten Werte und die getrennten Pausenzeiten erhalten.
 
 **Eigene Übungen anlegen und bearbeiten**
 

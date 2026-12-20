@@ -94,4 +94,11 @@
     <string name="ux_weight_record">Neuer Rekord! %1$s kg</string>
     <string name="ux_weight_record_side">Neuer Rekord! %1$s kg je Seite</string>
     <string name="ux_set_saved">✓ Satz %1$d gespeichert</string>
+    <string name="ux_pair">Parallel trainieren</string>
+    <string name="ux_manage_pair">Übungspaar ändern</string>
+    <string name="ux_unpair">Zur Einzelansicht</string>
+    <string name="ux_log_set">Satz %1$d bestätigen</string>
+    <string name="ux_logged_set">✓ Satz %1$d</string>
+    <string name="ux_enter_values">Werte eingeben</string>
+    <string name="ux_pair_rest">Pause %1$s</string>
 </resources>
