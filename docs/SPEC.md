@@ -362,6 +362,12 @@ Abnahme am Gerät
 2. Frühere Folge 40, 45 und 50 kg. Heute 37,5 kg bestätigen. Der nächste Satz zeigt 37,5 kg. Bei ausdrücklicher Übernahme bleiben die bestätigten 37,5 kg erhalten, die offenen Sätze zeigen 45 und 50 kg. Den letzten vorab ändern und nach Übungswechsel prüfen.
 3. Bei bisher 50 kg lösen 52,5 kg, erneut 52,5 kg und dann 55 kg genau zwei Rekordmeldungen aus. Der zweite Satz löst keine aus.
 
+4. Beim Anlegen und Bearbeiten einer eigenen Übung mit geöffneter Tastatur eine mehrzeilige Anleitung eingeben. Beim Zeilenumbruch, beim Wechsel der Wortvorschläge und bei einer langen Anleitung müssen Cursor, aktive Textzeile, „Abbrechen“ und „Speichern“ sichtbar bleiben. Die Ansicht darf nicht zwischen zwei Positionen springen. Direkt bei geöffneter Tastatur speichern und den vollständigen Text beim erneuten Öffnen prüfen.
+
+**Eigene Übungen anlegen und bearbeiten**
+
+- Die Tastatur darf weder die aktive Eingabe noch die Bedienelemente zum Speichern und Abbrechen verdecken. Beide Aktionen sind während der Eingabe ohne Scrollen erreichbar. Beim Tippen bleibt der Rahmen der Ansicht stabil. Nur der Formularinhalt oder der Text im mehrzeiligen Feld scrollt so weit, wie für die Sichtbarkeit der Eingabestelle erforderlich. Das gilt auch beim Aufruf aus der Übungssuche und bei großen Schriftgrößen.
+
 Weitere Bedienregeln
 
 - Satztabelle; jede Zeile zeigt den Wert vom letzten Mal neben dem aktuellen, beide eindeutig beschriftet. Ein Tipp bestätigt den Satz mit den vorbelegten Werten, die Bestätigung ist rücknehmbar, der letzte Satz bleibt editierbar.
