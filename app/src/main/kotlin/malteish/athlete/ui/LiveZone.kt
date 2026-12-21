@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +59,13 @@ internal fun liveStartDate(live: LiveState): LocalDate =
 internal const val DEFAULT_TARGET_ZONE = 1
 
 internal data class LiveZoneReading(val current: Int, val offsetBpm: Int)
+
+internal fun AthletePalette.liveZoneColor(offsetBpm: Int?): Color = when {
+    offsetBpm == null -> textMuted
+    offsetBpm < 0 -> secondary
+    offsetBpm > 0 -> warning
+    else -> primary
+}
 
 internal fun Zones.canTarget(index: Int): Boolean {
     if (index !in 0 until count) return false
@@ -101,12 +109,7 @@ internal fun LiveZone(
     val zones = result.zones
     val reading = liveZoneReading(zones, target, bpm)
     val colors = MaterialTheme.colorScheme
-    val accent = when {
-        reading == null -> colors.onSurfaceVariant
-        reading.offsetBpm < 0 -> LocalTheme.current.palette.enduranceAccent
-        reading.offsetBpm > 0 -> colors.tertiary
-        else -> colors.primary
-    }
+    val accent = LocalTheme.current.palette.liveZoneColor(reading?.offsetBpm)
     val status = if (reading == null) stringResource(R.string.ux_live_no_hr) else {
         val difference = when {
             reading.offsetBpm < 0 -> stringResource(R.string.ux_live_below, -reading.offsetBpm)
@@ -147,6 +150,7 @@ internal fun LiveZone(
             )
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp).rotate(90f))
         }
+        if (result.onlyOneThreshold && zones.count == 2) Muted(stringResource(R.string.zone_only_one_threshold))
         if (result.estimated) Muted(stringResource(R.string.zone_estimated))
     }
     if (choosing) {
