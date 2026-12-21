@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -192,6 +193,12 @@ fun PlannedSessionScreen(planId: String, key: String, vm: PlanViewModel, app: Ap
                     ) { Text(stringResource(R.string.plan_start_strength)) }
                     SessionKind.ENDURANCE, SessionKind.OTHER -> {
                         val sensor by app.sensorStatus.collectAsStateWithLifecycle()
+                        current.toProgram()?.let { program ->
+                            val voice by app.voice.collectAsStateWithLifecycle()
+                            LaunchedEffect(Unit) { app.checkVoice() }
+                            malteish.athlete.ui.ProgramSummary(program)
+                            if (voice != malteish.athlete.recording.VoiceStatus.READY) Muted(malteish.athlete.ui.voiceSummary(voice))
+                        }
                         ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) { outdoor = it }
                         SensorIndicator(sensor) { navigator.push(Route.Sensor) }
                         if (current.steps.isNotEmpty() && current.toProgram() == null) Muted(stringResource(R.string.plan_start_no_program))

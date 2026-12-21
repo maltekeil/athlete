@@ -45,6 +45,7 @@ class ChartSeries(
     val emphasis: SeriesEmphasis = SeriesEmphasis.PRIMARY,
     /** Whether a tap may select this series' points (markers usually duplicate a line). */
     val selectable: Boolean = true,
+    val dashed: Boolean = false,
 )
 
 /** Shaded stretch of the x axis, e.g. paused time. */
@@ -313,7 +314,14 @@ fun nearestMarkerX(
 /** A rounded y range with ticks at a 1-2-5 step. */
 data class YScale(val min: Double, val max: Double, val step: Double) {
     val ticks: List<Double>
-        get() = generateSequence(min) { it + step }.takeWhile { it <= max + step * 1e-6 }.toList()
+        get() = generateSequence(min) { previous -> (previous + step).takeIf { it > previous } }
+            .takeWhile { it <= max + step * 1e-6 }.toList()
+
+    fun label(value: Double, locale: Locale): String {
+        val places = ceil(-log10(step)).toInt().coerceIn(0, 10)
+        val normalized = if (abs(value) < step / 1e6) 0.0 else value
+        return String.format(locale, "%.${places}f", normalized)
+    }
 }
 
 fun niceStep(span: Double, maxTicks: Int): Double {

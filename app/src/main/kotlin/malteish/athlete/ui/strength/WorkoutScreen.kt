@@ -706,6 +706,11 @@ private fun BodyWeightField(workout: Workout, onSave: (Long?) -> Unit) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth().then(rememberKeepAboveKeyboard()),
     )
+    if (text.isBlank() && workout.bodyWeightG == null) {
+        malteish.athlete.ui.health.WeightSuggestion(workout.localDate, workout.startUtcMs) { weight ->
+            text = decimal(weight, loc)
+        }
+    }
 }
 
 @Composable

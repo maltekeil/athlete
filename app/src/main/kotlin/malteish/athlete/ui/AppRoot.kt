@@ -1,6 +1,7 @@
 package malteish.athlete.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -83,6 +84,12 @@ sealed interface Route {
     data class Detail(val sessionId: String) : Route
     data class Sessions(val enduranceOnly: Boolean = false) : Route
     data object Profile : Route
+    data object HealthSources : Route
+    data object HealthFiles : Route
+    data object BodyMeasurements : Route
+    data class BodyOverview(val day: String = "") : Route
+    data class HealthTrend(val area: String = "WEIGHT", val day: String = "", val field: String = "") : Route
+    data class HealthDay(val day: String = "") : Route
     data object Sensor : Route
     data object About : Route
     data object ManualEntry : Route
@@ -141,6 +148,12 @@ sealed interface Route {
         is Detail -> "detail:$sessionId"
         is Sessions -> if (enduranceOnly) "endurance-sessions" else "sessions"
         Profile -> "profile"
+        HealthSources -> "health-sources"
+        HealthFiles -> "health-files"
+        BodyMeasurements -> "body-measurements"
+        is BodyOverview -> "body-overview:$day"
+        is HealthTrend -> "health-trend:" + join(area, day, field)
+        is HealthDay -> "health-day:$day"
         Sensor -> "sensor"
         About -> "about"
         ManualEntry -> "manual"
@@ -195,6 +208,12 @@ sealed interface Route {
             s == "sessions" -> Sessions()
             s == "endurance-sessions" -> Sessions(enduranceOnly = true)
             s == "profile" -> Profile
+            s == "health-sources" -> HealthSources
+            s == "health-files" -> HealthFiles
+            s == "body-measurements" -> BodyMeasurements
+            s.startsWith("body-overview:") -> BodyOverview(s.removePrefix("body-overview:"))
+            s.startsWith("health-trend:") -> split(s.removePrefix("health-trend:"), 3).let { HealthTrend(it[0], it[1], it[2]) }
+            s.startsWith("health-day:") -> HealthDay(s.removePrefix("health-day:"))
             s == "sensor" -> Sensor
             s == "about" -> About
             s == "manual" -> ManualEntry
@@ -378,7 +397,12 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     },
                     navigationIcon = {
                         if (route !is Route.Main) {
-                            IconButton(onClick = { navigator.back() }) {
+                            val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+                            IconButton(onClick = {
+                                if (dispatcher != null && (route == Route.BodyMeasurements || route == Route.HealthFiles)) {
+                                    dispatcher.onBackPressed()
+                                } else navigator.back()
+                            }) {
                                 Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.action_back))
                             }
                         }
@@ -437,6 +461,12 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     is Route.Sessions -> SessionsScreen(route.enduranceOnly, app, navigator)
                     is Route.Detail -> SessionDetailScreen(route.sessionId, app, onDeleted = { navigator.back() })
                     Route.Profile -> ProfileScreen(app, navigator)
+                    Route.HealthSources -> malteish.athlete.ui.health.ConnectionsScreen(navigator)
+                    Route.HealthFiles -> malteish.athlete.ui.health.HealthFilesScreen(navigator)
+                    Route.BodyMeasurements -> malteish.athlete.ui.health.MeasurementsScreen(navigator)
+                    is Route.BodyOverview -> malteish.athlete.ui.health.BodyOverviewScreen(route.day, navigator)
+                    is Route.HealthDay -> malteish.athlete.ui.health.TrainingDayScreen(route.day, navigator)
+                    is Route.HealthTrend -> malteish.athlete.ui.health.TrendsScreen(route, navigator)
                     Route.Sensor -> SensorScreen()
                     Route.About -> {
                         val status by app.status.collectAsStateWithLifecycle()
@@ -446,7 +476,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                         navigator.replaceTop(Route.Detail(id))
                     })
                     is Route.EditSession -> SessionEditScreen(route.sessionId)
-                    Route.Data -> DataScreen(app)
+                    Route.Data -> DataScreen(app, navigator)
                     Route.Live -> Unit
                     Route.Morning -> MorningMeasureScreen(viewModel(), navigator)
                     // Closed once, whether deleted here (the button) or noticed as gone (also deleted elsewhere).
@@ -503,6 +533,12 @@ private fun titleOf(route: Route): Int = when (route) {
     is Route.Detail -> R.string.title_session
     is Route.Sessions -> if (route.enduranceOnly) R.string.training_endurance else R.string.insights_timeline
     Route.Profile -> R.string.title_profile
+    Route.HealthSources -> R.string.hc_sources
+    Route.HealthFiles -> R.string.hc_files_title
+    Route.BodyMeasurements -> R.string.hc_measurements_title
+    is Route.BodyOverview -> R.string.hc_body_overview
+    is Route.HealthDay -> R.string.hc_day_title
+    is Route.HealthTrend -> if (route.area == "NUTRITION") R.string.hc_nutrition else R.string.hc_body
     Route.Sensor -> R.string.title_sensor
     Route.About -> R.string.title_about
     Route.ManualEntry -> R.string.title_manual

@@ -40,52 +40,16 @@ import malteish.athlete.R
 import malteish.athlete.plan.ComparisonLine
 import malteish.athlete.plan.DataTable
 import malteish.athlete.plan.PlanData
-import malteish.athlete.plan.PlanEdits
 import malteish.athlete.plan.Session
-import malteish.athlete.plan.SessionKind
 import malteish.athlete.plan.Step
 import malteish.athlete.plan.StepType
 import malteish.athlete.plan.TableCsv
-import malteish.athlete.plan.toProgram
 import malteish.athlete.recording.Announcer
-import malteish.athlete.recording.IntervalProgram
 import malteish.athlete.recording.Movement
-import malteish.athlete.recording.ProgramNode
 import malteish.athlete.strength.formatMilli
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.rememberKeepAboveKeyboard
-
-/** Steps in the compact text form of interval programs, e.g. `walk 300; 4x(run 90; walk 120)`. */
-fun stepsText(steps: List<Step>): String =
-    Session(key = "x", title = "x", kind = SessionKind.ENDURANCE, localDate = "2000-01-01", steps = steps).toProgram()?.encode().orEmpty()
-
-/**
- * Steps from their text form. Where the structure at a position is unchanged the old step keeps its key and note, so
- * a changed duration is a changed field, not a new object (spec 3.5: keys are identity). Null if the text is invalid.
- */
-fun stepsFromText(text: String, old: List<Step>, sessionKey: String, taken: MutableSet<String>): List<Step>? {
-    if (text.isBlank()) return emptyList()
-    val program = runCatching { IntervalProgram.decode(text.trim()) }.getOrNull() ?: return null
-    fun fresh(): String = PlanEdits.uniqueKey("$sessionKey-step", taken).also { taken += it }
-    fun convert(nodes: List<ProgramNode>, previous: List<Step>): List<Step> = nodes.mapIndexed { i, node ->
-        val before = previous.getOrNull(i)
-        when (node) {
-            is ProgramNode.Step -> {
-                val reuse = before?.takeIf { it.type == StepType.INTERVAL }
-                Step(reuse?.key ?: fresh(), StepType.INTERVAL, movement = node.movement.code, durationSeconds = node.durationSeconds, note = reuse?.note)
-            }
-            is ProgramNode.Repeat -> {
-                val reuse = before?.takeIf { it.type == StepType.REPEAT }
-                Step(reuse?.key ?: fresh(), StepType.REPEAT, count = node.count, note = reuse?.note, steps = convert(node.steps, reuse?.steps.orEmpty()))
-            }
-        }
-    }
-    return convert(program.nodes, old)
-}
-
-/** Keys of every step nested in [steps]. */
-fun stepKeys(steps: List<Step>): List<String> = steps.flatMap { listOf(it.key) + stepKeys(it.steps) }
 
 @Composable
 fun movementName(code: String?): String =

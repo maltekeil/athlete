@@ -82,6 +82,7 @@ class PlanViewModel @Inject constructor(
     private val strength: StrengthRepository,
     private val planDao: PlanDao,
     private val days: malteish.athlete.training.DayRepository,
+    private val database: malteish.athlete.data.AppDatabase,
 ) : ViewModel() {
     /**
      * The plan data while a screen shows it. When a week has ended since it was last stored, it is stored now (the
@@ -475,7 +476,11 @@ class PlanViewModel @Inject constructor(
         val volumes = Volumes.weekly(acts.mapNotNull { a -> a.time?.let { Volumes.Item(a.localDate, it) } }, o.from, o.to).map { v ->
             EvalVolume(v.weekStart, v.time.runMs / 1000, v.time.walkMs / 1000, v.time.aerobicMs / 1000, v.sessions)
         }
-        Evaluation.write(o, list, weeks, volumes, now())
+        val health = if (o.body || o.nutrition) {
+            val (rules, readings) = database.healthDao().reportSnapshot(o.from.toString(), o.to.toString())
+            malteish.athlete.health.report(o, today(), rules, readings) { database.settingDao().get(it) }
+        } else emptyList()
+        Evaluation.write(o, list, weeks, volumes, now(), health)
     }
 
     companion object {

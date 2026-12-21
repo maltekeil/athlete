@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -154,12 +153,7 @@ fun LiveScreen(app: AppViewModel, onClose: () -> Unit, onFinished: (String?) -> 
                         SignalLabel(if (sensor.signal == Signal.READY) Signal.WAITING else sensor.signal, stringResource(label))
                     }
                 }
-                live.program?.let { program ->
-                    LinearProgressIndicator(
-                        progress = { (activeMs.toFloat() / program.totalMs.coerceAtLeast(1)).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                live.program?.let { program -> ProgramStrip(program, activeMs) }
                 LiveMetric(Format.duration(activeMs), stringResource(R.string.live_time), prominent = true)
                 live.program?.let { ProgramBlock(it, activeMs) }
                 if (live.recoveryStartUtcMs != null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)

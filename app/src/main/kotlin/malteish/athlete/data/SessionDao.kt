@@ -346,6 +346,15 @@ interface SensorDeviceDao {
 @Dao
 interface SettingDao {
     @Query("SELECT value FROM setting WHERE `key` = :key")
+    fun observe(key: String): Flow<String?>
+
+    @Transaction
+    suspend fun putIfUnchanged(setting: SettingEntity, previous: String?) {
+        check(get(setting.key) == previous)
+        put(setting)
+    }
+
+    @Query("SELECT value FROM setting WHERE `key` = :key")
     suspend fun get(key: String): String?
 
     @Upsert

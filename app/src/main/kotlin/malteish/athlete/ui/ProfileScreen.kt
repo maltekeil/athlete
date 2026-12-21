@@ -59,6 +59,9 @@ fun ProfileScreen(app: AppViewModel, navigator: Navigator) {
             listOfNotNull(status, battery).joinToString(" · "), R.drawable.ic_pulse, emphasized = true,
         ) { navigator.push(Route.Sensor) }
 
+        NavigationRow(stringResource(R.string.hc_sources), stringResource(R.string.hc_sources_hint),
+            R.drawable.ic_sliders) { navigator.push(Route.HealthSources) }
+
         SectionHeading(stringResource(R.string.ux_profile_training))
         NavigationRow(stringResource(R.string.zones_title), icon = R.drawable.ic_pulse) { navigator.push(Route.Zones) }
         NavigationRow(stringResource(R.string.morning_title), icon = R.drawable.ic_sunrise) { navigator.push(Route.Morning) }

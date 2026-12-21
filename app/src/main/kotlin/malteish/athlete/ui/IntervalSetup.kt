@@ -1,24 +1,15 @@
 package malteish.athlete.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import malteish.athlete.R
-import malteish.athlete.recording.Announcer
 import malteish.athlete.recording.IntervalProgram
 import malteish.athlete.recording.Movement
-import malteish.athlete.recording.VoiceStatus
 
 /**
  * Inputs of the walk-run builder (spec 3.1, 2: "Geh-Lauf-Intervalle"): warm-up, repeats of two steps, cool-down.
@@ -71,44 +62,39 @@ data class IntervalSetup(
     }
 }
 
-@Composable
-fun IntervalSetupFields(setup: IntervalSetup, voice: VoiceStatus, onChange: (IntervalSetup) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField(stringResource(R.string.interval_warmup_min), setup.warmUpMin, Modifier.weight(1f)) { onChange(setup.copy(warmUpMin = it)) }
-            NumberField(stringResource(R.string.interval_repeats), setup.repeats, Modifier.weight(1f)) { onChange(setup.copy(repeats = it)) }
-            NumberField(stringResource(R.string.interval_cooldown_min), setup.coolDownMin, Modifier.weight(1f)) { onChange(setup.copy(coolDownMin = it)) }
+/** The quick program uses whole minutes at each end. Plan steps can run for up to 24 h. */
+internal enum class IntervalPart(val label: Int) {
+    WARM(R.string.iv_warm), FIRST(R.string.iv_first), SECOND(R.string.iv_second), COOL(R.string.iv_cool);
+
+    val edge get() = this == WARM || this == COOL
+    fun seconds(setup: IntervalSetup): Int = when (this) {
+        WARM -> (setup.warmUpMin.toIntOrNull() ?: 0) * 60
+        FIRST -> setup.firstSec.toIntOrNull() ?: 0
+        SECOND -> setup.secondSec.toIntOrNull() ?: 0
+        COOL -> (setup.coolDownMin.toIntOrNull() ?: 0) * 60
+    }
+
+    fun movement(setup: IntervalSetup): Movement = when (this) {
+        WARM, COOL -> Movement.WALK
+        FIRST -> setup.first
+        SECOND -> setup.second
+    }
+
+    fun apply(setup: IntervalSetup, seconds: Int, movement: Movement): IntervalSetup {
+        require(seconds in 0..36_000 && (!edge || seconds % 60 == 0))
+        return when (this) {
+            WARM -> setup.copy(warmUpMin = (seconds / 60).toString())
+            FIRST -> setup.copy(firstSec = seconds.toString(), first = movement)
+            SECOND -> setup.copy(secondSec = seconds.toString(), second = movement)
+            COOL -> setup.copy(coolDownMin = (seconds / 60).toString())
         }
-        StepFields(stringResource(R.string.interval_first), setup.first, setup.firstSec, { onChange(setup.copy(first = it)) }) {
-            onChange(setup.copy(firstSec = it))
-        }
-        StepFields(stringResource(R.string.interval_second), setup.second, setup.secondSec, { onChange(setup.copy(second = it)) }) {
-            onChange(setup.copy(secondSec = it))
-        }
-        Muted(
-            stringResource(
-                when (voice) {
-                    VoiceStatus.READY -> R.string.voice_ready
-                    VoiceStatus.UNAVAILABLE -> R.string.voice_unavailable
-                    VoiceStatus.UNKNOWN -> R.string.voice_unknown
-                },
-            ),
-        )
-        Muted(stringResource(R.string.interval_hint))
     }
 }
 
-@Composable
-private fun StepFields(label: String, movement: Movement, seconds: String, onMovement: (Movement) -> Unit, onSeconds: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(Movement.RUN, Movement.WALK, Movement.HIKE, Movement.BIKE, Movement.REST, Movement.OTHER).forEach { m ->
-                ChoiceChip(selected = movement == m, onClick = { onMovement(m) }, label = { Text(stringResource(Announcer.movementLabel(m))) })
-            }
-        }
-        NumberField(stringResource(R.string.interval_seconds), seconds, Modifier.fillMaxWidth(), onChange = onSeconds)
-    }
+internal fun stepSeconds(minutes: String, seconds: String, whole: Boolean, planned: Boolean): Int? {
+    val m = minutes.toIntOrNull()?.takeIf { it in 0..1440 } ?: return null
+    val s = if (whole) 0 else seconds.toIntOrNull()?.takeIf { it in 0..59 } ?: return null
+    return (60 * m + s).takeIf { if (planned) it in 1..86_400 else it in 0..36_000 }
 }
 
 @Composable

@@ -454,18 +454,11 @@
     <string name="live_step_last">Last step</string>
     <string name="training_mode_free">Free</string>
     <string name="training_mode_intervals">Intervals</string>
-    <string name="interval_warmup_min">Warm-up (min)</string>
-    <string name="interval_repeats">Repeats</string>
-    <string name="interval_cooldown_min">Cool-down (min)</string>
-    <string name="interval_first">First step of each repeat</string>
-    <string name="interval_second">Second step of each repeat</string>
-    <string name="interval_seconds">Duration (s)</string>
     <string name="interval_invalid">Please check the values: repeats 1 to 100, at least one step longer than 0 s.</string>
     <string name="interval_summary">Total %1$s · %2$d steps</string>
     <string name="voice_ready">Announcements are spoken with the installed voice, plus tone and vibration.</string>
     <string name="voice_unavailable">No offline voice is installed for this language. Announcements come as tone, vibration and on screen.</string>
     <string name="voice_unknown">Checking the voice…</string>
-    <string name="interval_hint">Steps count active time: pausing stops the step clock, resuming continues the same step. Works indoors without a strap and with the screen locked.</string>
     <!-- Manual entry and corrections (spec 3.3) -->
     <string name="manual_title">Add a past session</string>
     <string name="manual_hint">For a session without the app, e.g. a forgotten recording. It has no sensor data.</string>
@@ -564,7 +557,7 @@
     <string name="restore_needed">Space needed</string>
     <string name="restore_free">Free on this phone</string>
     <string name="restore_replaces">The %1$d sessions on this phone and all other data are replaced by the backup.</string>
-    <string name="restore_fresh">This phone has no sessions yet; everything is restored.</string>
+    <string name="restore_fresh">Restoring replaces all local app data with the contents of the backup.</string>
     <string name="action_restore">Restore</string>
     <string name="action_restore_replace">Replace</string>
     <string name="restore_ready_title">Checked and ready</string>
@@ -637,7 +630,7 @@
     <string name="strength_bests_info">Measured values from your sets, nothing estimated or extrapolated. Warm-up sets and withdrawn sets do not count; corrections do.</string>
     <string name="strength_blocked_by_recording">A morning measurement is running. Start the workout after it.</string>
     <string name="strength_body_weight">Body weight (kg)</string>
-    <string name="strength_body_weight_hint">Optional. Stored with this workout as entered by you.</string>
+    <string name="strength_body_weight_hint">Optional. Your confirmed value stays with this workout.</string>
     <string name="strength_catalogue">Exercises</string>
     <string name="strength_catalogue_intro">Built-in exercises with short instructions written for this app, and your own exercises and variants. Comparisons such as last time and personal bests are kept per entry, so a variant or other equipment is its own entry.</string>
     <string name="strength_change_exercise">Change exercise</string>

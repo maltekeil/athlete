@@ -452,18 +452,11 @@
     <string name="live_step_last">Letzter Schritt</string>
     <string name="training_mode_free">Frei</string>
     <string name="training_mode_intervals">Intervalle</string>
-    <string name="interval_warmup_min">Aufwärmen (min)</string>
-    <string name="interval_repeats">Wiederholungen</string>
-    <string name="interval_cooldown_min">Auslaufen (min)</string>
-    <string name="interval_first">Erster Schritt jeder Wiederholung</string>
-    <string name="interval_second">Zweiter Schritt jeder Wiederholung</string>
-    <string name="interval_seconds">Dauer (s)</string>
     <string name="interval_invalid">Bitte die Werte prüfen: 1 bis 100 Wiederholungen, mindestens ein Schritt länger als 0 s.</string>
     <string name="interval_summary">Gesamt %1$s · %2$d Schritte</string>
     <string name="voice_ready">Ansagen kommen über die installierte Stimme, dazu Ton und Vibration.</string>
     <string name="voice_unavailable">Für diese Sprache ist keine Offline-Stimme installiert. Ansagen kommen als Ton, Vibration und auf dem Bildschirm.</string>
     <string name="voice_unknown">Stimme wird geprüft …</string>
-    <string name="interval_hint">Schritte zählen die aktive Zeit: Pause hält die Schrittuhr an, Fortsetzen macht im selben Schritt weiter. Funktioniert auch drinnen ohne Gurt und bei gesperrtem Bildschirm.</string>
     <!-- Nachtragen und Korrigieren (Spezifikation 3.3) -->
     <string name="manual_title">Einheit nachtragen</string>
     <string name="manual_hint">Für eine Einheit ohne App, etwa eine vergessene Aufzeichnung. Sie hat keine Sensordaten.</string>
@@ -562,7 +555,7 @@
     <string name="restore_needed">Benötigter Platz</string>
     <string name="restore_free">Frei auf diesem Telefon</string>
     <string name="restore_replaces">Die %1$d Einheiten auf diesem Telefon und alle übrigen Daten werden durch die Sicherung ersetzt.</string>
-    <string name="restore_fresh">Auf diesem Telefon gibt es noch keine Einheiten; alles wird wiederhergestellt.</string>
+    <string name="restore_fresh">Beim Wiederherstellen werden alle lokalen App-Daten durch den Stand der Sicherung ersetzt.</string>
     <string name="action_restore">Wiederherstellen</string>
     <string name="action_restore_replace">Ersetzen</string>
     <string name="restore_ready_title">Geprüft und bereit</string>
@@ -635,7 +628,7 @@
     <string name="strength_bests_info">Gemessene Werte aus deinen Sätzen, nichts geschätzt oder hochgerechnet. Aufwärmsätze und zurückgenommene Sätze zählen nicht, Korrekturen schon.</string>
     <string name="strength_blocked_by_recording">Eine Morgenmessung läuft. Starte das Training danach.</string>
     <string name="strength_body_weight">Körpergewicht (kg)</string>
-    <string name="strength_body_weight_hint">Freiwillig. Wird mit diesem Training gespeichert, Quelle: von dir eingegeben.</string>
+    <string name="strength_body_weight_hint">Freiwillig. Der bestätigte Wert bleibt bei diesem Training gespeichert.</string>
     <string name="strength_catalogue">Übungen</string>
     <string name="strength_catalogue_intro">Mitgelieferte Übungen mit kurzen, für diese App geschriebenen Anleitungen sowie deine eigenen Übungen und Varianten. Vergleiche wie „letztes Mal“ und Bestleistungen gelten je Eintrag, eine Variante oder ein anderes Gerät ist also ein eigener Eintrag.</string>
     <string name="strength_change_exercise">Übung ändern</string>

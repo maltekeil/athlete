@@ -29,3 +29,13 @@ android.permission.WAKE_LOCK
 
 # Vibration for recording alerts and when the user-started recovery timer ends, including with the display off.
 android.permission.VIBRATE
+
+# Optional, separate Health Connect reads for scale measurements, daily nutrition and older days.
+android.permission.health.READ_WEIGHT
+android.permission.health.READ_BODY_FAT
+android.permission.health.READ_BODY_WATER_MASS
+android.permission.health.READ_LEAN_BODY_MASS
+android.permission.health.READ_BONE_MASS
+android.permission.health.READ_BASAL_METABOLIC_RATE
+android.permission.health.READ_NUTRITION
+android.permission.health.READ_HEALTH_DATA_HISTORY

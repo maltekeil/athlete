@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,7 +83,7 @@ private fun SetSpec.draft() = SetDraft(
 
 /**
  * Creates or changes a planned session (spec 3.4): title, kind, date, window or fixed date, priority, abilities, goals,
- * notes, and the steps (as interval text) or set specifications. Saved as one revertible revision.
+ * notes, and full interval trees or set specifications. Saved as one revertible revision.
  */
 @Composable
 fun PlanSessionEditScreen(planId: String, key: String, weekStart: String, vm: PlanViewModel, navigator: Navigator) {
@@ -103,7 +104,7 @@ fun PlanSessionEditScreen(planId: String, key: String, weekStart: String, vm: Pl
     var abilities by rememberSaveable { mutableStateOf(existing?.abilities.orEmpty()) }
     var goals by rememberSaveable { mutableStateOf(existing?.goals.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf(existing?.notes.orEmpty()) }
-    var stepText by rememberSaveable { mutableStateOf(existing?.steps?.let(::stepsText).orEmpty()) }
+    var stepsJson by rememberSaveable { mutableStateOf<String?>(null) }
     var setText by rememberSaveable { mutableStateOf(encodeDrafts(existing?.sets.orEmpty().map { it.draft() })) }
     var picking by rememberSaveable { mutableStateOf<Int?>(null) }
     val drafts = decodeDrafts(setText)
@@ -116,7 +117,9 @@ fun PlanSessionEditScreen(planId: String, key: String, weekStart: String, vm: Pl
     val sessionKey = existing?.key ?: newKey(info, title.ifBlank { "session" })
     val taken = (info.head.state.entities.keys.map { it.key } - stepKeys(existing?.steps.orEmpty()).toSet() - existing?.sets.orEmpty().map { it.key }.toSet()).toMutableSet()
     taken += sessionKey
-    val steps = if (kind == SessionKind.STRENGTH) emptyList() else stepsFromText(stepText, existing?.steps.orEmpty(), sessionKey, taken)
+    val steps = if (kind == SessionKind.STRENGTH) emptyList() else remember(stepsJson, existing?.steps) {
+        stepsJson?.let(::decodeSteps) ?: existing?.steps.orEmpty()
+    }
     val sets = if (kind != SessionKind.STRENGTH) emptyList() else drafts.mapNotNull { x ->
         val profile = d.catalog.exercise(x.exercise)?.profile
         val rule = profile?.let { PROFILE_RULES.getValue(it) }
@@ -128,7 +131,7 @@ fun PlanSessionEditScreen(planId: String, key: String, weekStart: String, vm: Pl
             note = x.note,
         )
     }
-    val valid = title.isNotBlank() && parsedDate != null && steps != null && sets.size == drafts.size
+    val valid = title.isNotBlank() && parsedDate != null && sets.size == drafts.size
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(stringResource(if (existing == null) R.string.plan_add_session else R.string.plan_edit)) {
@@ -178,9 +181,7 @@ fun PlanSessionEditScreen(planId: String, key: String, weekStart: String, vm: Pl
             }
         } else {
             SectionCard(stringResource(R.string.plan_steps)) {
-                PlanTextField(stringResource(R.string.plan_steps_text), stepText, { stepText = it }, singleLine = false, isError = steps == null)
-                Muted(stringResource(R.string.plan_steps_hint))
-                steps?.takeIf { it.isNotEmpty() }?.let { Text(stepsDescription(it), style = MaterialTheme.typography.bodySmall) }
+                PlannedSteps(steps, sessionKey, taken + stepKeys(existing?.steps.orEmpty())) { stepsJson = encodeSteps(it) }
             }
         }
         SectionCard(stringResource(R.string.plan_tags)) {
@@ -209,7 +210,7 @@ fun PlanSessionEditScreen(planId: String, key: String, weekStart: String, vm: Pl
                     localDate = parsedDate!!.toString(), fixedDate = fixed, window = if (fixed) null else window,
                     priority = priority.takeIf { it.isNotEmpty() }?.let(Priority::valueOf),
                     abilities = abilities, goals = goals, notes = notes.trim().ifEmpty { null },
-                    steps = steps.orEmpty(), sets = sets,
+                    steps = steps, sets = sets,
                 )
                 val result = if (existing == null) PlanEdits.addSession(info.head.state, session) else PlanEdits.replaceSession(info.head.state, session)
                 vm.edit(planId, result) { ok -> if (ok) navigator.back() }

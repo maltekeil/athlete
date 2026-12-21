@@ -1,0 +1,51 @@
+package malteish.athlete.ui.health
+
+import android.content.Context
+import malteish.athlete.R
+
+internal val primaryNutrients = listOf("kilojoules", "proteins", "carbohydrates", "fat", "fiber", "sugars", "sodium")
+
+internal fun Context.nutrient(name: String): String = when (name) {
+    "kilojoules" -> getString(R.string.hc_n_kilojoules)
+    "fat" -> getString(R.string.hc_n_fat)
+    "saturated-fat" -> getString(R.string.hc_n_saturated_fat)
+    "carbohydrates" -> getString(R.string.hc_n_carbohydrates)
+    "sugars" -> getString(R.string.hc_n_sugars)
+    "fiber" -> getString(R.string.hc_n_fiber)
+    "proteins" -> getString(R.string.hc_n_proteins)
+    "trans-fat" -> getString(R.string.hc_n_trans_fat)
+    "monounsaturated-fat" -> getString(R.string.hc_n_monounsaturated_fat)
+    "polyunsaturated-fat" -> getString(R.string.hc_n_polyunsaturated_fat)
+    "sodium" -> getString(R.string.hc_n_sodium)
+    "salt" -> getString(R.string.hc_n_salt)
+    "cholesterol" -> getString(R.string.hc_n_cholesterol)
+    "vitamin-b1" -> getString(R.string.hc_n_vitamin_b1)
+    "vitamin-b2" -> getString(R.string.hc_n_vitamin_b2)
+    "vitamin-pp" -> getString(R.string.hc_n_vitamin_pp)
+    "pantothenic-acid" -> getString(R.string.hc_n_pantothenic_acid)
+    "vitamin-b6" -> getString(R.string.hc_n_vitamin_b6)
+    "vitamin-c" -> getString(R.string.hc_n_vitamin_c)
+    "vitamin-e" -> getString(R.string.hc_n_vitamin_e)
+    "potassium" -> getString(R.string.hc_n_potassium)
+    "chloride" -> getString(R.string.hc_n_chloride)
+    "calcium" -> getString(R.string.hc_n_calcium)
+    "phosphorus" -> getString(R.string.hc_n_phosphorus)
+    "iron" -> getString(R.string.hc_n_iron)
+    "magnesium" -> getString(R.string.hc_n_magnesium)
+    "zinc" -> getString(R.string.hc_n_zinc)
+    "copper" -> getString(R.string.hc_n_copper)
+    "manganese" -> getString(R.string.hc_n_manganese)
+    "caffeine" -> getString(R.string.hc_n_caffeine)
+    "vitamin-a" -> getString(R.string.hc_n_vitamin_a)
+    "biotin" -> getString(R.string.hc_n_biotin)
+    "vitamin-b9" -> getString(R.string.hc_n_vitamin_b9)
+    "vitamin-b12" -> getString(R.string.hc_n_vitamin_b12)
+    "vitamin-d" -> getString(R.string.hc_n_vitamin_d)
+    "vitamin-k" -> getString(R.string.hc_n_vitamin_k)
+    "selenium" -> getString(R.string.hc_n_selenium)
+    "iodine" -> getString(R.string.hc_n_iodine)
+    "burned-kilojoules" -> getString(R.string.hc_n_burned_kilojoules)
+    "alcohol" -> getString(R.string.hc_n_alcohol)
+    "fluoride" -> getString(R.string.hc_n_fluoride)
+    else -> name
+}

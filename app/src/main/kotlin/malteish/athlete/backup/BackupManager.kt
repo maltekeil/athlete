@@ -112,6 +112,9 @@ data class RestorePreview(
     val neededBytes: Long,
     val freeBytes: Long,
     val currentSessions: Int,
+    val currentHealthData: Boolean,
+    val healthValues: Long,
+    val includesDetails: Boolean,
 )
 
 /**
@@ -412,6 +415,9 @@ class BackupManager @Inject constructor(
             neededBytes = summary.totalBytes + rowsBytes + MARGIN_BYTES,
             freeBytes = context.filesDir.usableSpace,
             currentSessions = dao.sessionCount(),
+            currentHealthData = database.healthDao().hasHealthData(),
+            healthValues = m.database.tables.firstOrNull { it.name == "health_value" }?.rows ?: 0,
+            includesDetails = m.database.tables.any { it.name == "health_document" && it.rows > 0 },
         )
     }
 

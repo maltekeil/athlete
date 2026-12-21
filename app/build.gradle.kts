@@ -105,6 +105,7 @@ dependencies {
     implementation(project(":core:backup"))
     implementation(project(":core:strength"))
     implementation(project(":core:training"))
+    implementation(project(":core:health"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

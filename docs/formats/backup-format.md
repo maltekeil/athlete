@@ -276,3 +276,24 @@ exist or is not finished, where one workout is claimed by two stored weeks (of t
 `plan_link` names a workout that does not exist, or where a workout has more than one link in force. The app runs the
 same check on the data it is about to write before every backup: a backup that a restore would refuse is not
 written, not reported as made, and no older backup is removed for it. `formatVersion` stays 1.
+
+## Health data from database version 14
+
+`health_source` stores effective dates, origins and time zones per area. `health_read`
+records successful reads, including empty days. `health_value` stores observations in
+the original day assignment and their calculation version. The `setting` table includes
+the energy display preference and the history of local targets per metric and unit.
+
+`health_document` contains logical snapshots for the selected openScale profile,
+the sanitised Waistline diary and local measurements. The `data` section uses
+`1/<zone>` as its identifier. The `photo` section holds referenced, profile-specific
+JPEG attachments. The normal row codec stores each block as a BLOB, up to 256 KiB.
+Each entry has a block count, zero-based indices, a SHA-256 digest of the complete
+entry and a single revision across the snapshot. The writer and the staged restore
+check block integrity and references before accepting the archive.
+
+A backup preserves imported values and local corrections as they stand. Daily sums
+cannot recreate a diary. A detail snapshot covers the last confirmed import plus local
+edits. It contains neither the incoming database file nor integration credentials.
+Android permissions and the connector's separate ledger stay outside Athlete.
+The destination device requires a new Health Connect permission to refresh the archive.

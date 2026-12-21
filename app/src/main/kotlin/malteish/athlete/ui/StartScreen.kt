@@ -157,6 +157,8 @@ fun StartScreen(app: AppViewModel, navigator: Navigator, vm: MorningViewModel = 
         ) { navigator.push(Route.StrengthStart) }
 
         TodayAppointments(now, navigator)
+        NavigationRow(stringResource(R.string.hc_weigh), stringResource(R.string.hc_quick_measurement),
+            R.drawable.ic_note) { navigator.push(Route.BodyMeasurements) }
 
         interrupted.firstOrNull()?.let {
             InterruptedCard(it, app, navigator, canContinue = live.sessionId == null && morning.measurementId == null)

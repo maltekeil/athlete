@@ -61,3 +61,18 @@ whether values are shown on screen or not. Files written by v0.7.x have the form
 Running and walking minutes: with an interval program, its steps decide (rest counts as neither and not as
 aerobic); time beyond the program, and sessions without one, count by sport. Hiking counts as walking. Aerobic is
 running, walking, hiking, cycling, rowing and other cardio without rest.
+
+## Health tables
+
+`health-daily` contains local dates, the selected measure, display unit, daily value,
+seven-day mean, coverage, change from the mean seven days earlier, known incomplete
+totals (`partial` for a day and `rolling_partial` for the mean), data origin, time zone,
+update timestamp in UTC and calculation version. The
+first visible date can use earlier readings, just like the chart. The separate
+[evaluation export](evaluation-format.md) restricts calculations to its selected dates.
+
+`measurement-attempts` includes saved sessions and the order and identity of raw
+attempts, even excluded trials. It states the selection rule and result alongside
+the site, side, method, unit and optional device, time and note. Drafts, deleted sessions
+and previous versions are omitted. These CSV files are unencrypted. Both screens
+ask for confirmation before writing them through the Android document picker.

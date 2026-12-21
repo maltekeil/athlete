@@ -100,6 +100,18 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 d.state == SessionState.INTERRUPTED -> SignalLabel(Signal.WARNING, stringResource(R.string.state_interrupted))
             }
             MetricRow(stringResource(R.string.metric_active), Format.duration(d.activeMs))
+            val recordedProgram = remember(d.session.program) {
+                d.session.program?.let { runCatching { malteish.athlete.recording.IntervalProgram.decode(it) }.getOrNull() }
+            }
+            if (recordedProgram != null) Disclosure(stringResource(R.string.iv_review),
+                summary = stringResource(R.string.interval_summary, Format.duration(recordedProgram.totalMs), recordedProgram.steps.size),
+                icon = R.drawable.ic_clock) {
+                ProgramStrip(recordedProgram, d.activeMs)
+                Muted(stringResource(R.string.iv_covered))
+                for ((movement, duration) in recordedProgram.movementTotals(d.activeMs)) {
+                    MetricRow(stringResource(malteish.athlete.recording.Announcer.movementLabel(movement)), Format.duration(duration))
+                }
+            }
             SessionEntriesCard(sessionId)
 
             Disclosure(stringResource(R.string.detail_figures), icon = R.drawable.ic_pulse) {

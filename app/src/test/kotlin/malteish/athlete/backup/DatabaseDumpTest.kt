@@ -27,6 +27,7 @@ import malteish.athlete.data.PlanLinkEntity
 import malteish.athlete.data.PlanRevisionEntity
 import malteish.athlete.data.PlanRows
 import malteish.athlete.data.PlanWeekEntity
+import malteish.athlete.health.*
 import malteish.athlete.plan.ActivityRef
 import malteish.athlete.plan.Catalog
 import malteish.athlete.plan.ClosedWeek
@@ -240,6 +241,60 @@ class DatabaseDumpTest {
             )
         }
         return out.toByteArray()
+    }
+
+    @Test
+    fun healthArchiveAndObservedValuesSurviveEncryptedAndPlainBackups() = runTest {
+        val now = Instant.parse("2026-12-18T07:33:00Z")
+        val site = Site("Caliper", "mm")
+        val session = BodySession(now.toEpochMilli(), "UTC", listOf(Trials(site,
+            listOf(Attempt(9.1), Attempt(8.9), Attempt(10.0, included = false)))))
+        val own = HealthDocument.Own(BodyLog().save(BodyTemplate("Measurements", listOf(site))).save(session))
+        val goalKey = Targets.key(Area.WEIGHT, "weight", "kg")
+        val target = Targets().with(MetricTarget("2026-12-11", 80.5)).encode()
+        val sample = """{"version":34,"foodList":[{"id":1,"name":"Sample","portion":100,
+            "nutrition":{"calories":220},"barcode":"00101"}],"meals":[],"recipes":[],
+            "diary":[{"id":2,"dateTime":"2026-12-18T00:00:00.000Z",
+            "items":[{"id":1,"type":"food","portion":100,"quantity":1}]}]}"""
+        val diary = HealthDocument.Diary(readNutrition(sample.byteInputStream(), true).details!!, java.time.ZoneOffset.UTC)
+        open("health.db").use { source ->
+            createFromSchema(source, AppDatabase.VERSION)
+            source.execSQL("INSERT INTO setting VALUES ('$goalKey','$target')")
+            source.execSQL("INSERT INTO health_source VALUES ('WEIGHT','1900-01-01','com.health.openscale.sync','UTC')")
+            source.execSQL("INSERT INTO health_read VALUES ('WEIGHT','com.health.openscale.sync','2026-12-18','UTC',1000)")
+            source.execSQL("INSERT INTO health_value VALUES ('WEIGHT','com.health.openscale.sync','weight','1','2026-12-18'," +
+                "'UTC',${now.toEpochMilli()},81.0,'kg',1,0,1000,1)")
+            for (record in own.entities(1000) + diary.entities(1000)) {
+                source.prepare("INSERT INTO health_document VALUES (?,?,?,?,?,?,?,?)").use { st ->
+                    st.bindText(1, record.origin)
+                    st.bindText(2, record.section)
+                    st.bindText(3, record.id)
+                    st.bindLong(4, record.part.toLong())
+                    st.bindLong(5, record.parts.toLong())
+                    st.bindText(6, record.digest)
+                    st.bindBlob(7, record.content)
+                    st.bindLong(8, record.updated)
+                    st.step()
+                }
+            }
+            assertNull(DatabaseDump.restoreProblem(source, emptySet()))
+            for ((i, passphrase) in listOf(null, "test backup".toCharArray()).withIndex()) {
+                val extracted = File(tmp, "health-$i")
+                val summary = BackupArchiveReader.read(backup(source, passphrase).inputStream(), passphrase, extractTo = extracted)
+                open("restored-$i.db").use { restored ->
+                    DatabaseDump.load(restored, summary.manifest.database, extracted, schema(AppDatabase.VERSION))
+                    assertEquals(contents(source), contents(restored))
+                    assertNull(DatabaseDump.restoreProblem(restored, emptySet()))
+                    restored.execSQL("UPDATE health_document SET content=x'0102' WHERE origin='local:athlete'")
+                    assertEquals("health_document: invalid health data", DatabaseDump.restoreProblem(restored, emptySet()))
+                }
+            }
+            source.execSQL("UPDATE health_source SET zone='not-a-zone'")
+            assertNotNull(DatabaseDump.restoreProblem(source, emptySet()))
+            source.execSQL("UPDATE health_source SET zone='UTC'")
+            source.execSQL("DELETE FROM health_read")
+            assertNotNull(DatabaseDump.restoreProblem(source, emptySet()))
+        }
     }
 
     @Test

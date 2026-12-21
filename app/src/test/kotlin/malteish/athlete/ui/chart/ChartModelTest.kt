@@ -9,6 +9,16 @@ import kotlin.test.assertTrue
 import org.junit.Test
 
 class ChartModelTest {
+    @Test
+    fun smallAndFractionalHealthTicksStayDistinctAndLocalized() {
+        val tiny = yScale(0.0012, 0.0018)
+        val labels = tiny.ticks.map { tiny.label(it, Locale.GERMANY) }
+        assertEquals(labels.size, labels.distinct().size)
+        assertTrue("0,0012" in labels)
+        assertEquals("0.0", YScale(-0.2, 0.2, 0.1).label(-1e-17, Locale.US))
+        assertEquals("12", YScale(10.0, 20.0, 2.0).label(11.999999999, Locale.US))
+    }
+
     private fun pts(vararg xy: Pair<Long, Double>) = xy.map { ChartPoint(it.first, it.second) }
 
     @Test

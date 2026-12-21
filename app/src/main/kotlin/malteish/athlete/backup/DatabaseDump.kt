@@ -199,6 +199,7 @@ object DatabaseDump {
      */
     fun restoreProblem(connection: SQLiteConnection, rawPaths: Set<String>): String? {
         referenceProblem(connection)?.let { return it }
+        malteish.athlete.health.healthProblem(connection, tables(connection).map { it.name }.toSet())?.let { return it }
         for (ref in rawFileReferences(connection)) {
             if (!ref.startsWith("raw/") || ref !in rawPaths) return "raw file missing: $ref"
         }

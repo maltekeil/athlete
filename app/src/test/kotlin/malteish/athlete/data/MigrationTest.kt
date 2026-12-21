@@ -380,6 +380,24 @@ class MigrationTest {
     }
 
     @Test
+    fun migration13To14AddsEmptyHealthTablesAndKeepsWorkoutWeight() = withConnection { connection ->
+        createFromSchema(connection, version = 13)
+        connection.execSQL("INSERT INTO strength_workout (id, state, start_utc_ms, end_utc_ms, time_zone, local_date, template_id, note, body_weight_g, manual) VALUES ('w', 'finished', 1, 2, 'Europe/Berlin', '2026-12-11', NULL, NULL, 80500, 0)")
+        AppDatabase.MIGRATION_13_14.migrate(connection)
+        assertSchema(connection, version = 14)
+        connection.prepare("SELECT body_weight_g FROM strength_workout WHERE id='w'").use {
+            check(it.step())
+            assertEquals(80500L, it.getLong(0))
+        }
+        for (table in listOf("health_source", "health_value", "health_read", "health_document")) {
+            connection.prepare("SELECT COUNT(*) FROM $table").use {
+                check(it.step())
+                assertEquals(0L, it.getLong(0))
+            }
+        }
+    }
+
+    @Test
     fun fullChainFromVersion1() = withConnection { connection ->
         createFromSchema(connection, version = 1)
         AppDatabase.MIGRATIONS.forEach { it.migrate(connection) }

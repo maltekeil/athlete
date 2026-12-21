@@ -9,6 +9,10 @@ import androidx.sqlite.execSQL
 @Database(
     entities = [
         InstallRecord::class,
+        HealthSourceEntity::class,
+        HealthValueEntity::class,
+        HealthReadEntity::class,
+        HealthDocumentEntity::class,
         SessionEntity::class,
         SessionEventEntity::class,
         HrSampleEntity::class,
@@ -58,10 +62,11 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun strengthDao(): StrengthDao
     abstract fun planDao(): PlanDao
     abstract fun trainingDao(): TrainingDao
+    abstract fun healthDao(): HealthDao
     abstract fun dayDao(): DayDao
 
     companion object {
-        const val VERSION = 13
+        const val VERSION = 14
         const val FILE_NAME = "athlete.db"
 
         /** Version 1 had no launch counter. */
@@ -160,9 +165,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Foreground health data, source history and sanitised imports. Existing training is untouched. */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                MIGRATION_13_14_SQL.forEach(connection::execSQL)
+            }
+        }
+
         val MIGRATIONS = arrayOf<Migration>(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
-            MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+            MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
         )
     }
 }

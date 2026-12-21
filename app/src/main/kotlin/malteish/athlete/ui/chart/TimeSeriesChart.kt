@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -105,6 +106,9 @@ fun rememberChartViewport(start: Long, end: Long, minSpan: Long): ChartViewport 
     return viewport
 }
 
+/** Optional shared calendar cursor, including dates on which no series has a value. */
+class ChartCursor(val x: Long, val pick: (Long) -> Unit, val step: (Int) -> Unit)
+
 /**
  * A time-series chart drawn on a Canvas (spec 3.8). Several [series] share one y axis in [yUnit] and the time
  * axis, labelled by [xAxis]. Lines are reduced per pixel column at the visible range, so zooming in reveals
@@ -127,15 +131,19 @@ fun TimeSeriesChart(
     height: Dp = 200.dp,
     /** Vertical dashed lines at these x positions, e.g. where a protocol changed. */
     markers: List<Long> = emptyList(),
+    cursor: ChartCursor? = null,
 ) {
     val density = LocalDensity.current
+    val locale = LocalConfiguration.current.locales[0]
     val measurer = rememberTextMeasurer()
     val onSurface = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val shade = MaterialTheme.colorScheme.surfaceVariant
     val palette = LocalTheme.current.palette
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = muted)
-    var selection by remember { mutableStateOf<ChartSelection?>(null) }
+    var localSelection by remember { mutableStateOf<ChartSelection?>(null) }
+    val currentCursor by rememberUpdatedState(cursor)
+    val selection = if (cursor != null) select(series, cursor.x) else localSelection
     var size by remember { mutableStateOf(IntSize.Zero) }
     // The y scale of the last frame, so a tap can be matched against drawn marks; not state, nothing redraws on it.
     val drawnScale = remember { arrayOfNulls<YScale>(1) }
@@ -143,7 +151,7 @@ fun TimeSeriesChart(
     // Keep a selection on the same value when the data refreshes (live sessions refresh every few seconds):
     // anchor at the selected point, not at the tapped x, which may only have matched with the finger tolerance.
     LaunchedEffect(series) {
-        selection = selection?.let { s -> select(series, s.hits.firstNotNullOfOrNull { it }?.point?.x ?: s.x) }
+        localSelection = localSelection?.let { s -> select(series, s.hits.firstNotNullOfOrNull { it }?.point?.x ?: s.x) }
     }
 
     val layout = with(density) { PlotLayout(left = 44.dp.toPx(), top = 26.dp.toPx(), right = 8.dp.toPx(), bottom = 20.dp.toPx()) }
@@ -158,6 +166,7 @@ fun TimeSeriesChart(
     }
     /** Selects at a tap; a tap on a marker (e.g. a correction ring) selects the point it marks. */
     fun tapAt(at: Offset) {
+        currentCursor?.let { it.pick(xAt(at.x)); return }
         val scale = drawnScale[0]
         val v = viewport.visible
         val w = (size.width - layout.left - layout.right).coerceAtLeast(1f)
@@ -171,15 +180,16 @@ fun TimeSeriesChart(
                 toY = { y -> (bottom - (y - it.min) / (it.max - it.min) * (bottom - layout.top)).toFloat() },
             )
         }
-        selection = if (marker != null) select(currentSeries, marker) else select(currentSeries, xAt(at.x), tolerance())
+        localSelection = if (marker != null) select(currentSeries, marker) else select(currentSeries, xAt(at.x), tolerance())
     }
     fun step(delta: Int) {
+        currentCursor?.let { it.step(delta); return }
         val s = selection ?: return
         val hit = s.hits.firstOrNull { it != null } ?: return
         val points = series[hit.seriesIndex].points
         val i = (hit.pointIndex + delta).coerceIn(0, points.lastIndex)
         val x = points[i].x
-        selection = select(series, x)
+        localSelection = select(series, x)
         viewport.show(x)
     }
 
@@ -201,7 +211,9 @@ fun TimeSeriesChart(
                     contentDescription = description
                     customActions = listOf(
                         CustomAccessibilityAction(selectMiddle) {
-                            selection = select(currentSeries, viewport.visible.start + viewport.visible.span / 2, Long.MAX_VALUE / 4)
+                            val middle = viewport.visible.start + viewport.visible.span / 2
+                            if (cursor != null) cursor.pick(middle)
+                            else localSelection = select(currentSeries, middle, Long.MAX_VALUE / 4)
                             true
                         },
                         CustomAccessibilityAction(next) { step(1); true },
@@ -254,7 +266,7 @@ fun TimeSeriesChart(
                 },
         ) {
             Canvas(Modifier.fillMaxWidth().height(height)) {
-                drawnScale[0] = drawChart(series, bands, viewport.visible, xAxis, yUnit, selection, layout, measurer, labelStyle, onSurface, muted, shade, palette.chartSecondary, palette.chartMarker, markers)
+                drawnScale[0] = drawChart(series, bands, viewport.visible, xAxis, yUnit, selection, layout, measurer, labelStyle, onSurface, muted, shade, palette.chartSecondary, palette.chartMarker, markers, locale)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -293,7 +305,7 @@ fun TimeSeriesChart(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { step(-1) }) { Text("◀", modifier = Modifier.semantics { contentDescription = previous }) }
                         TextButton(onClick = { step(1) }) { Text("▶", modifier = Modifier.semantics { contentDescription = next }) }
-                        TextButton(onClick = { selection = null }) { Text(stringResource(R.string.chart_close)) }
+                        TextButton(onClick = { localSelection = null }) { Text(stringResource(R.string.chart_close)) }
                     }
                 }
             }
@@ -318,7 +330,8 @@ private fun DrawScope.drawChart(
     shade: Color,
     secondary: Color,
     marker: Color,
-    markers: List<Long> = emptyList(),
+    markers: List<Long>,
+    locale: java.util.Locale,
 ): YScale {
     val left = layout.left
     val top = layout.top
@@ -340,6 +353,7 @@ private fun DrawScope.drawChart(
     val scale = if (all.isEmpty()) yScale(0.0, 1.0) else yScale(all.minOf { it.min }, all.maxOf { it.max })
     fun y(v: Double) = (bottom - (v - scale.min) / (scale.max - scale.min) * (bottom - top)).toFloat()
 
+    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
     clipRect(left, 0f, right, bottom) {
         for (b in bands) {
             if (b.endX < from || b.startX > to) continue
@@ -353,7 +367,6 @@ private fun DrawScope.drawChart(
             if (b.startX >= from) drawLine(muted, Offset(x0, top), Offset(x0, bottom), edge)
             if (b.endX <= to) drawLine(muted, Offset(x1, top), Offset(x1, bottom), edge)
         }
-        val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
         for (m in markers) {
             if (m in from..to) drawLine(marker, Offset(x(m), top), Offset(x(m), bottom), 1.5.dp.toPx(), pathEffect = dash)
         }
@@ -362,7 +375,7 @@ private fun DrawScope.drawChart(
     for (v in scale.ticks) {
         val yy = y(v)
         drawLine(muted.copy(alpha = 0.3f), Offset(left, yy), Offset(right, yy), 1f)
-        val text = if (scale.step >= 1) v.toLong().toString() else String.format(java.util.Locale.ROOT, "%.2f", v)
+        val text = scale.label(v, locale)
         val m = measurer.measure(text, labelStyle)
         drawText(m, topLeft = Offset(left - m.size.width - 4.dp.toPx(), yy - m.size.height / 2f))
     }
@@ -382,7 +395,8 @@ private fun DrawScope.drawChart(
     }
     drawLine(muted, Offset(left, bottom), Offset(right, bottom), 1f)
 
-    clipRect(left, 0f, right, bottom + 1f) {
+    val margin = 5.dp.toPx()
+    clipRect(left - margin, top - margin, right + margin, bottom + margin) {
         series.forEachIndexed { si, s ->
             val color = when (s.emphasis) {
                 SeriesEmphasis.PRIMARY -> onSurface
@@ -392,7 +406,14 @@ private fun DrawScope.drawChart(
             for (run in reduced[si]) {
                 when (s.style) {
                     SeriesStyle.LINE -> {
-                        if (run.size == 1) {
+                        if (run.size == 1 && s.dashed) {
+                            // A goal starting today has just one point. Give it a visible dashed mark.
+                            val centreX = x(run.single().x)
+                            val goalY = y(run.single().max)
+                            val halfWidth = 14.dp.toPx()
+                            drawLine(color, Offset(centreX - halfWidth, goalY), Offset(centreX + halfWidth, goalY),
+                                2.dp.toPx(), pathEffect = dash)
+                        } else if (run.size == 1) {
                             drawCircle(color, 2.dp.toPx(), Offset(x(run[0].x), y(run[0].max)))
                         } else {
                             val path = Path()
@@ -400,7 +421,7 @@ private fun DrawScope.drawChart(
                                 if (i == 0) path.moveTo(x(c.x), y(c.max)) else path.lineTo(x(c.x), y(c.max))
                                 if (c.min != c.max) path.lineTo(x(c.x), y(c.min))
                             }
-                            drawPath(path, color, style = Stroke(width = 1.5.dp.toPx()))
+                            drawPath(path, color, style = Stroke(width = 1.5.dp.toPx(), pathEffect = if (s.dashed) dash else null))
                         }
                     }
                     SeriesStyle.POINTS -> for (c in run) {

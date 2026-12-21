@@ -23,6 +23,10 @@ data class EvaluationOptions(
     val notes: Boolean = true,
     /** Off by default (spec 3.5). Only the start point of outdoor sessions, never the track. */
     val location: Boolean = false,
+    /** Separately opted in. Only the health sections selected here can include a target. */
+    val body: Boolean = false,
+    val nutrition: Boolean = false,
+    val healthTargets: Boolean = false,
 ) {
     fun contains(date: LocalDate): Boolean = !date.isBefore(from) && !date.isAfter(to)
 }
@@ -99,6 +103,14 @@ data class EvalWeek(
 
 data class EvalVolume(val weekStart: LocalDate, val runSeconds: Long, val walkSeconds: Long, val aerobicSeconds: Long, val activities: Int)
 
+/** Calendar values only. Raw measurements, sources, diary entries and free text have no place here. */
+data class EvalDay(
+    val date: LocalDate, val value: Double?, val rolling: Double?, val coverage: Int,
+    val partial: Boolean = false, val target: Double? = null, val rollingPartial: Boolean = false,
+)
+
+data class EvalSeries(val nutrition: Boolean, val metric: String, val unit: String, val days: List<EvalDay>)
+
 object Evaluation {
     const val FORMAT = "athlete-evaluation/1"
 
@@ -110,6 +122,7 @@ object Evaluation {
         weeks: List<EvalWeek>,
         volumes: List<EvalVolume>,
         createdUtcMs: Long,
+        health: List<EvalSeries> = emptyList(),
     ): String {
         val included = buildList {
             if (options.planVsActual) add("planVsActual")
@@ -117,6 +130,9 @@ object Evaluation {
             if (options.metrics) add("metrics")
             if (options.notes) add("notes")
             if (options.location) add("location")
+            if (options.body) add("body")
+            if (options.nutrition) add("nutrition")
+            if (options.healthTargets && (options.body || options.nutrition)) add("healthTargets")
         }
         val root = linkedMapOf<String, JsonElement>(
             "format" to JsonPrimitive(FORMAT),
@@ -152,8 +168,35 @@ object Evaluation {
             })
         }
         root["activities"] = JsonArray(activities.filter { options.contains(it.localDate) }.sortedBy { it.startUtcMs }.map { activity(it, options) })
+        if (options.body) root["body"] = section(options, health.filterNot { it.nutrition }, "mean")
+        if (options.nutrition) root["nutrition"] = section(options, health.filter { it.nutrition }, "sum")
         return pretty.encodeToString(JsonElement.serializer(), JsonObject(root)) + "\n"
     }
+
+    private fun section(o: EvaluationOptions, series: List<EvalSeries>, daily: String) = obj(
+        "version" to JsonPrimitive(1), "daily" to JsonPrimitive(daily),
+        "windowDays" to JsonPrimitive(7), "minimumDays" to JsonPrimitive(3),
+        "usesEarlierDays" to JsonPrimitive(false),
+        "series" to JsonArray(series.mapNotNull { item ->
+            val days = item.days.filter { o.contains(it.date) }
+            if (days.isEmpty()) return@mapNotNull null
+            obj(
+                "metric" to JsonPrimitive(item.metric), "unit" to JsonPrimitive(item.unit),
+                "days" to JsonArray(days.map { day ->
+                    val fields = linkedMapOf<String, JsonElement>(
+                        "date" to JsonPrimitive(day.date.toString()),
+                        "value" to JsonPrimitive(day.value),
+                        "rolling7" to JsonPrimitive(day.rolling),
+                        "coverage" to JsonPrimitive(day.coverage),
+                    )
+                    if (day.partial) fields["partial"] = JsonPrimitive(true)
+                    if (day.rolling != null && day.rollingPartial) fields["rollingPartial"] = JsonPrimitive(true)
+                    if (o.healthTargets && day.target != null) fields["target"] = JsonPrimitive(day.target)
+                    JsonObject(fields)
+                }),
+            )
+        }),
+    )
 
     private fun activity(a: EvalActivity, o: EvaluationOptions): JsonObject {
         val out = linkedMapOf<String, JsonElement>(

@@ -14,8 +14,26 @@ the parts, sees a preview and saves the file; the app sends nothing anywhere. Th
 | metrics | on | times, distance, heart rate, exertion (RPE), interval program, minutes per movement |
 | notes | on | session, workout and exercise notes |
 | location | **off** | only `start` (first position) of outdoor sessions; never the track |
+| body | **off** | daily means and rolling seven-day means for the six standard body measurements |
+| nutrition | **off** | daily intake and rolling seven-day means for known nutrients |
+| health targets | **off** | optional personal target on each day of the selected health sections |
 
 Weekly volumes are always included.
+
+The two optional health sections use stored readings from the selected source for each day. The export
+does not request new Health Connect access. The calculation uses only dates in `period`. The file contains
+the exact preview, even when a new measurement arrives before the destination is chosen.
+
+Both sections contain `version` (1), `daily` (`mean` for body, `sum` for intake), `windowDays` (7),
+`minimumDays` (3), `usesEarlierDays` (false) and an array `series`. Each series has a standard
+`metric`, its `unit` and `days`. The local `date`, nullable daily `value`, nullable `rolling7`
+and `coverage` count are present for each date with at least one observation in the window. An
+absent date has no coverage. A reported zero counts. Missing days have no weight in the mean.
+`partial` marks a known incomplete daily sum. `rollingPartial` marks a seven-day mean
+that includes at least one such sum. `target` appears only with separate consent and
+an active Athlete target. Energy is in kJ and basal metabolic rate in kJ/d. Custom names, images,
+individual observations, device identifiers, meal data and food diary notes are excluded.
+When both sections are disabled, the previous document structure and defaults are unchanged.
 
 ## Document
 

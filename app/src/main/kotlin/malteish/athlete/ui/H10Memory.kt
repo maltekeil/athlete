@@ -84,7 +84,7 @@ internal fun H10Memory(sensor: SensorStatus, sport: Sport, blocked: Boolean, nav
     val ready = sensor.memoryReady && sensor.connection in setOf(SensorConnection.CONNECTED, SensorConnection.STREAMING)
     val status = vm.status?.takeIf { it.device == id && ready }
     val sportName = stringResource(Format.sportLabel(status?.start?.sport ?: sport))
-    Disclosure(stringResource(R.string.h10_title), summary = sportName, icon = R.drawable.ic_pulse) {
+    Disclosure(stringResource(R.string.h10_title), summary = sportName + " · " + stringResource(R.string.iv_h10), icon = R.drawable.ic_pulse) {
         Muted(stringResource(R.string.h10_help))
         when {
             blocked -> Muted(stringResource(R.string.h10_blocked))

@@ -44,16 +44,25 @@ fun EnduranceStartScreen(app: AppViewModel, navigator: Navigator) {
     var intervals by rememberSaveable { mutableStateOf(false) }
     var setupText by rememberSaveable { mutableStateOf<String?>(null) }
     val voice by app.voice.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { if (setupText == null) setupText = app.loadIntervalSetup().encode() }
+    LaunchedEffect(Unit) {
+        if (setupText == null) {
+            val stored = app.loadIntervalSetup().takeIf { it.program() != null } ?: IntervalSetup()
+            if (setupText == null) setupText = stored.encode()
+        }
+    }
     LaunchedEffect(intervals) { if (intervals) app.checkVoice() }
     val setup = IntervalSetup.decode(setupText)
-    val program = if (intervals) setup.program() else null
+    val program = if (intervals && setupText != null) setup.program() else null
 
     fun startNow(withGps: Boolean) {
         if (app.morningLive.value.measurementId != null || app.live.value.sessionId != null) return
+        if (withGps && !context.granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            askNoLocation = true
+            return
+        }
         if (intervals && program == null) return
-        if (intervals) app.saveIntervalSetup(setup)
         app.start(StartRequest(sport, withGps, program))
+        if (intervals) app.saveIntervalSetup(setup)
         navigator.push(Route.Live)
     }
 
@@ -75,8 +84,6 @@ fun EnduranceStartScreen(app: AppViewModel, navigator: Navigator) {
     val morningRunning = morning.measurementId != null
     val sportName = stringResource(Format.sportLabel(sport))
     val environment = stringResource(if (outdoor) R.string.env_outdoor_gps else R.string.env_indoor_no_gps)
-    val mode = stringResource(if (intervals) R.string.training_mode_intervals else R.string.training_mode_free)
-    val intervalSummary = program?.let { stringResource(R.string.interval_summary, Format.duration(it.totalMs), it.steps.size) }
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -93,15 +100,16 @@ fun EnduranceStartScreen(app: AppViewModel, navigator: Navigator) {
                     }
                 }
             }
-            ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) { outdoor = it }
         }
-        Disclosure(mode, summary = intervalSummary, icon = R.drawable.ic_clock) {
-            ChoicePair(stringResource(R.string.training_mode_free), stringResource(R.string.training_mode_intervals), !intervals) { intervals = !it }
-            if (intervals) IntervalSetupFields(setup, voice) { setupText = it.encode() }
+        ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) { outdoor = it }
+        ChoicePair(stringResource(R.string.training_mode_free), stringResource(R.string.training_mode_intervals), !intervals) { intervals = !it }
+        if (intervals) {
+            if (setupText == null) Muted(stringResource(R.string.ux_loading))
+            else QuickIntervals(setup, program, voice) { setupText = it.encode() }
         }
         SensorIndicator(sensor) { navigator.push(Route.Sensor) }
         if (outdoor) GpsLine(app)
-        if (intervals && program == null) Text(stringResource(R.string.interval_invalid), color = MaterialTheme.colorScheme.error)
+        if (intervals && setupText != null && program == null) Text(stringResource(R.string.interval_invalid), color = MaterialTheme.colorScheme.error)
 
         when {
             live.sessionId != null -> Button(

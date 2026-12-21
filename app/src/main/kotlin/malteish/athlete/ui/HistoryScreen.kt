@@ -69,6 +69,14 @@ fun HistoryScreen(app: AppViewModel, navigator: Navigator, strength: StrengthVie
                 SessionSummaryLine(latestEndurance, Modifier.clickable(role = Role.Button) { navigator.push(Route.Detail(latestEndurance.id)) })
             }
         }
+        SectionHeading(stringResource(R.string.hc_day_title))
+        NavigationRow(stringResource(R.string.hc_body), stringResource(R.string.hc_body_summary),
+            R.drawable.ic_trend, emphasized = true) { navigator.push(Route.HealthTrend()) }
+        NavigationRow(stringResource(R.string.hc_day), stringResource(R.string.hc_day_hint),
+            R.drawable.ic_today) { navigator.push(Route.HealthDay()) }
+        NavigationRow(stringResource(R.string.hc_nutrition), stringResource(R.string.hc_nutrition_hint),
+            R.drawable.ic_note) { navigator.push(Route.HealthTrend("NUTRITION")) }
+
         SectionHeading(stringResource(R.string.morning_title))
         NavigationRow(stringResource(R.string.morning_trend_title), icon = R.drawable.ic_trend) { navigator.push(Route.MorningTrend) }
         NavigationRow(stringResource(R.string.ux_morning_compare), icon = R.drawable.ic_note) { navigator.push(Route.MorningNotes) }

@@ -91,6 +91,9 @@ fun CalendarScreen(vm: PlanViewModel, navigator: Navigator) {
             if (p.isEmpty() && l.isEmpty()) return@forEach
             any = true
             SectionCard(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(day)) {
+                if (day <= vm.today()) TextButton(onClick = { navigator.push(Route.HealthDay(day.toString())) }) {
+                    Text(stringResource(R.string.hc_day))
+                }
                 p.forEach { (info, s) ->
                     val status = when (d.sessionStatus(info.planId, s.key)) {
                         malteish.athlete.plan.SessionStatus.OPEN -> R.string.plan_status_open
@@ -242,13 +245,24 @@ fun EvaluationExportScreen(vm: PlanViewModel) {
     var metrics by rememberSaveable { mutableStateOf(true) }
     var notes by rememberSaveable { mutableStateOf(true) }
     var location by rememberSaveable { mutableStateOf(false) }
-    var preview by remember { mutableStateOf<String?>(null) }
+    var body by rememberSaveable { mutableStateOf(false) }
+    var nutrition by rememberSaveable { mutableStateOf(false) }
+    var targets by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val f = runCatching { LocalDate.parse(from.trim()) }.getOrNull()
     val t = runCatching { LocalDate.parse(to.trim()) }.getOrNull()
-    val options = if (f != null && t != null && !t.isBefore(f)) EvaluationOptions(f, t, planVsActual, sets, metrics, notes, location) else null
+    val options = if (f != null && t != null && !t.isBefore(f)) {
+        EvaluationOptions(f, t, planVsActual, sets, metrics, notes, location, body, nutrition, targets)
+    } else null
+    // A previous request may finish after the user has narrowed the selection.
+    var preview by remember(options) { mutableStateOf<String?>(null) }
+    var busy by remember(options) { mutableStateOf(false) }
+    var failed by remember(options) { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null && options != null) vm.write(uri, {}) { vm.evaluation(options) }
+        val confirmed = pending
+        pending = null
+        if (uri != null && confirmed != null) vm.write(uri, {}) { confirmed }
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(stringResource(R.string.eval_title)) {
@@ -262,10 +276,35 @@ fun EvaluationExportScreen(vm: PlanViewModel) {
             ToggleRow(R.string.eval_notes, notes) { notes = it; preview = null }
             ToggleRow(R.string.eval_location, location) { location = it; preview = null }
             Muted(stringResource(R.string.eval_location_hint))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled = options != null, onClick = { scope.launch { preview = vm.evaluation(options!!) } }) { Text(stringResource(R.string.eval_preview)) }
-                Button(enabled = options != null && preview != null, onClick = { launcher.launch("athlete-evaluation-$from-$to.json") }) { Text(stringResource(R.string.eval_save)) }
+            ToggleRow(R.string.hc_report_body, body) { body = it; targets = false }
+            ToggleRow(R.string.hc_report_nutrition, nutrition) { nutrition = it; targets = false }
+            if (body || nutrition) {
+                ToggleRow(R.string.hc_report_targets, targets) { targets = it }
+                Muted(stringResource(R.string.hc_report_scope))
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled = options != null && !busy, onClick = {
+                    if (options != null) scope.launch {
+                        busy = true
+                        failed = false
+                        preview = null
+                        try {
+                            preview = vm.evaluation(options)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            failed = true
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }) { Text(stringResource(R.string.eval_preview)) }
+                Button(enabled = options != null && preview != null && !busy, onClick = {
+                    pending = preview
+                    launcher.launch("athlete-evaluation-$from-$to.json")
+                }) { Text(stringResource(R.string.eval_save)) }
+            }
+            if (failed) Text(stringResource(R.string.hc_report_failed), color = MaterialTheme.colorScheme.error)
             if (preview == null) Muted(stringResource(R.string.eval_preview_first))
         }
         preview?.let { text ->

@@ -32,6 +32,14 @@ after training to stop and import it. [Heart-rate zones](docs/methods/hr-zones.m
 Friel zones. Plan phases can track [benchmark targets](docs/methods/benchmarks.md) by protocol version.
 Strength workouts use the training log and optional perceived effort without a strap.
 
+The [Health Connect guide](docs/health-connect.md) (German) covers optional, read-only
+body measurements and nutrition, rolling seven-day means, the shared training day,
+personal targets, measurement trials and local exchange with openScale and Waistline.
+Each connection needs an explicit source and a separate Android permission. The independent
+[Waistline Health Connect sender](https://github.com/maltekeil/waistline-health-connect)
+accepts a database backup via Android's share sheet.
+The [daily CSV and measurement log](docs/formats/table-csv.md#health-tables) work offline.
+
 ## Install and update with Obtainium
 
 Releases are signed APKs for arm64 devices running Android 14 or newer.
@@ -56,7 +64,7 @@ Nightly  23:A2:26:16:BD:A2:AF:80:6D:4D:E5:F0:0B:3D:20:3B:F2:5A:29:F8:1C:66:E1:16
 Requires JDK 21 and the Android SDK (`ANDROID_HOME`).
 
 ```
-./gradlew :core:plan:test :core:recording:test :core:backup:test :core:hrv:test :core:strength:test :core:training:test :tools:inspect:test :app:testStableDebugUnitTest   # unit tests
+./gradlew :core:plan:test :core:recording:test :core:backup:test :core:hrv:test :core:strength:test :core:training:test :core:health:test :tools:inspect:test :app:testStableDebugUnitTest   # unit tests
 ./gradlew :app:assembleStableDebug                                             # debug APK
 ```
 

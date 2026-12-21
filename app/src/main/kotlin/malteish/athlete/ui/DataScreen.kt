@@ -187,7 +187,7 @@ fun backupFailureText(f: BackupFailure): Int = when (f) {
 
 /** Data and backup (spec 4, 6 "Profil"): last successful backup with its target, settings, restore. */
 @Composable
-fun DataScreen(app: AppViewModel) {
+fun DataScreen(app: AppViewModel, navigator: Navigator) {
     val vm: DataViewModel = viewModel()
     val status by vm.status.collectAsStateWithLifecycle()
     val restore by vm.restore.collectAsStateWithLifecycle()
@@ -211,13 +211,17 @@ fun DataScreen(app: AppViewModel) {
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.pickedBackup(uri) }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NavigationRow(stringResource(R.string.hc_open_files), stringResource(R.string.hc_file_hint), R.drawable.ic_note) {
+            navigator.push(Route.HealthFiles)
+        }
         SectionCard(stringResource(R.string.backup_title)) {
             val ok = status.lastSuccessUtcMs
             if (ok == null) {
                 Text(stringResource(R.string.backup_never), style = MaterialTheme.typography.bodyLarge)
             } else {
                 MetricRow(stringResource(R.string.backup_last_success), Format.dateTime(ok))
-                MetricRow(stringResource(R.string.backup_target), listOfNotNull(status.folderName, status.lastSuccessFile).joinToString(" / "))
+                Muted(stringResource(R.string.backup_target))
+                Text(listOfNotNull(status.folderName, status.lastSuccessFile).joinToString(" / "))
                 status.lastSuccessBytes?.let { MetricRow(stringResource(R.string.backup_size), Format.bytes(it, locale)) }
             }
             val failure = status.lastFailure
@@ -345,23 +349,27 @@ private fun RestoreDialogs(state: RestoreUi, vm: DataViewModel, locale: java.uti
                 onDismissRequest = vm::dismiss,
                 title = { Text(stringResource(R.string.restore_preview_title)) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         MetricRow(stringResource(R.string.restore_created), Format.dateTime(p.manifest.createdUtcMs, ZoneId.systemDefault()))
-                        MetricRow(stringResource(R.string.restore_from_app), "${p.manifest.app.applicationId} ${p.manifest.app.versionName}")
+                        Muted(stringResource(R.string.restore_from_app))
+                        Text("${p.manifest.app.applicationId} ${p.manifest.app.versionName}")
                         MetricRow(stringResource(R.string.restore_schema), p.manifest.database.schemaVersion.toString())
                         MetricRow(stringResource(R.string.restore_sessions), p.sessions.toString())
+                        MetricRow(stringResource(R.string.hc_restore_values), p.healthValues.toString())
+                        if (p.includesDetails) Muted(stringResource(R.string.hc_restore_details))
                         MetricRow(stringResource(R.string.restore_needed), Format.bytes(p.neededBytes, locale))
                         MetricRow(stringResource(R.string.restore_free), Format.bytes(p.freeBytes, locale))
                         Text(
                             if (p.currentSessions > 0) stringResource(R.string.restore_replaces, p.currentSessions) else stringResource(R.string.restore_fresh),
                             style = MaterialTheme.typography.bodyMedium,
                         )
+                        if (p.currentHealthData) Text(stringResource(R.string.hc_restore_replaces), color = MaterialTheme.colorScheme.error)
                         if (!enough) Text(stringResource(R.string.restore_error_space), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 confirmButton = {
                     TextButton(enabled = enough, onClick = { vm.confirm(state) }) {
-                        Text(stringResource(if (p.currentSessions > 0) R.string.action_restore_replace else R.string.action_restore))
+                        Text(stringResource(if (p.currentSessions > 0 || p.currentHealthData) R.string.action_restore_replace else R.string.action_restore))
                     }
                 },
                 dismissButton = { TextButton(onClick = vm::dismiss) { Text(stringResource(R.string.action_cancel)) } },
