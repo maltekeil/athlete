@@ -42,26 +42,27 @@ data class LastTime(
  * The most recent workout other than [currentWorkoutId] that has counted sets of [exerciseRef] ("letztes
  * vergleichbares Training": same exercise reference, so the same variant and equipment). Its note is returned even
  * when it is the only thing left there. With [beforeUtcMs] only workouts that started earlier count, so a past workout
- * entered later is not pre-filled from one that came after it.
+ * entered later is not pre-filled from one that came after it. Use [requireSets] to skip note-only entries.
  */
-fun lastTime(exerciseRef: String, workouts: List<Workout>, currentWorkoutId: String?, beforeUtcMs: Long? = null): LastTime? =
+fun lastTime(exerciseRef: String, workouts: List<Workout>, currentWorkoutId: String?, beforeUtcMs: Long? = null, requireSets: Boolean = false): LastTime? =
     workouts.filter { it.id != currentWorkoutId && (beforeUtcMs == null || it.startUtcMs < beforeUtcMs) }.sortedWith(compareByDescending<Workout> { it.startUtcMs }.thenByDescending { it.id })
         .firstNotNullOfOrNull { w ->
             val entries = w.effectiveEntries().filter { it.exerciseRef == exerciseRef }
             val sets = entries.flatMap { e -> e.sets.filter { it.counts } }
             val note = entries.mapNotNull { it.entry.note?.takeIf(String::isNotBlank) }.joinToString("\n").ifEmpty { null }
-            if (sets.isEmpty() && note == null) null else LastTime(w.id, w.localDate, sets, note)
+            if (sets.isEmpty() && (requireSets || note == null)) null else LastTime(w.id, w.localDate, sets, note)
         }
 
 /**
- * Values to put into the input row for set number [index] (0-based) of an exercise: the same set of last time, else
- * the last set of last time, else the template's values, else the previous set of this workout (spec 3.2: "vorbelegt").
+ * Keep the last confirmed load for this exercise, including an intentionally empty added load.
+ * History and templates still suggest the first load and the other fields for each set.
  */
 fun prefill(index: Int, last: LastTime?, template: TemplateItem?, thisWorkout: List<EffectiveSet>): SetValues? {
-    val counted = thisWorkout.filter { it.counts }
-    last?.sets?.let { sets -> (sets.getOrNull(index) ?: sets.lastOrNull())?.let { return it.values } }
-    if (template != null && template.values.presentFields().isNotEmpty()) return template.values
-    return counted.lastOrNull()?.values
+    val previous = thisWorkout.lastOrNull { it.counts }?.values
+    val suggested = last?.sets?.let { it.getOrNull(index) ?: it.lastOrNull() }?.values
+        ?: template?.values?.takeIf { it.presentFields().isNotEmpty() }
+        ?: return previous
+    return if (previous == null) suggested else suggested.copy(loadMilli = previous.loadMilli)
 }
 
 /** A personal best with the set that set it. */
@@ -167,4 +168,26 @@ fun weeklyWorkingSets(workouts: List<Workout>, catalogue: Catalogue): Map<LocalD
  */
 fun sinceLastSetMs(workout: Workout, nowUtcMs: Long): Long? =
     workout.effectiveEntries().flatMap { it.sets }.filter { it.counts && !it.set.addedLater }.maxOfOrNull { it.set.confirmedUtcMs }
+        ?.let { (nowUtcMs - it).coerceAtLeast(0) }
+
+/** Compare a newly confirmed live set with the history immediately before saving it, including today. */
+fun beatsMaxWeight(history: List<DatedSet>, values: SetValues, flags: SetFlags): Boolean {
+    val load = values.loadMilli ?: return false
+    if (load <= 0 || flags.warmup || values.reps == 0) return false
+    val previous = history.asSequence()
+        .filter { it.set.counts && !it.set.flags.warmup && it.set.values.reps != 0 }
+        .mapNotNull { it.set.values.loadMilli }
+        .maxOrNull() ?: return false
+    return load > previous
+}
+
+/** A live pairing is a view choice. It never rewrites workout order or superset membership. */
+fun liveEntries(entries: List<EffectiveEntry>, primaryId: String?, parallelId: String?): List<EffectiveEntry> {
+    val first = entries.firstOrNull { it.entry.id == primaryId } ?: entries.firstOrNull() ?: return emptyList()
+    val second = entries.firstOrNull { it.entry.id == parallelId && it.entry.id != first.entry.id }
+    return listOfNotNull(first, second)
+}
+
+fun EffectiveEntry.restMs(nowUtcMs: Long): Long? =
+    sets.asSequence().filter { it.counts && !it.set.addedLater }.maxOfOrNull { it.set.confirmedUtcMs }
         ?.let { (nowUtcMs - it).coerceAtLeast(0) }

@@ -86,4 +86,19 @@
     <string name="ux_session_details">Session details</string>
     <string name="ux_quota_details">About this quota</string>
     <string name="ux_save_and_done">Save and finish</string>
+    <string name="ux_copy_sets">Copy sets from %1$s</string>
+    <string name="ux_copy_remaining">Copy remaining sets from %1$s</string>
+    <string name="ux_pending_sets">Unconfirmed sets</string>
+    <string name="ux_clear_sets">Discard drafts</string>
+    <string name="ux_edit_draft">Edit</string>
+    <string name="ux_weight_record">New personal best! %1$s kg</string>
+    <string name="ux_weight_record_side">New personal best! %1$s kg per side</string>
+    <string name="ux_set_saved">✓ Set %1$d saved</string>
+    <string name="ux_pair">Train in parallel</string>
+    <string name="ux_manage_pair">Manage pair</string>
+    <string name="ux_unpair">Back to one exercise</string>
+    <string name="ux_log_set">Log set %1$d</string>
+    <string name="ux_logged_set">✓ Set %1$d</string>
+    <string name="ux_enter_values">Enter values</string>
+    <string name="ux_pair_rest">Rest %1$s</string>
 </resources>

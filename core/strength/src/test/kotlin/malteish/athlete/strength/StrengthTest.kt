@@ -15,6 +15,21 @@ class StrengthTest {
     private val catalogue = Catalogue(listOf(Fixtures.pullUp))
 
     @Test
+    fun parallelEntriesKeepIndependentDraftsAndRestClocks() {
+        val entries = workout1.effectiveEntries()
+        val pair = liveEntries(entries, "e2", "e1")
+        assertEquals(listOf("e2", "e1"), pair.map { it.entry.id })
+        assertEquals(260_000L, pair[0].restMs(T0 + 800_000))
+        assertEquals(100_000L, pair[1].restMs(T0 + 800_000))
+        assertEquals(41_250L, prefill(2, null, null, pair[0].sets)?.loadMilli)
+        assertEquals(32_500L, prefill(4, null, null, pair[1].sets)?.loadMilli)
+        assertEquals(listOf(entries[0]), liveEntries(entries, null, "e1"))
+        assertEquals(listOf(entries[1]), liveEntries(entries, "e2", "removed"))
+        assertEquals(emptyList(), liveEntries(emptyList(), null, null))
+        assertNull(entries.first().copy(sets = emptyList()).restMs(T0))
+    }
+
+    @Test
     fun decimalLoadsAreExact() {
         assertEquals(62_500, parseMilli("62,5"))
         assertEquals(1_250, parseMilli("1.25"))
@@ -90,6 +105,44 @@ class StrengthTest {
     }
 
     @Test
+    fun nextSetKeepsTheLatestConfirmedLoadEvenWhenHistoryOrTemplateDiffers() {
+        val last = lastTime("athlete:bench-press", listOf(workout1), null)!!
+        val first = last.sets.first().copy(values = SetValues(31_250, 10))
+        val second = first.copy(values = SetValues(27_500, 7))
+        val template = Fixtures.template.items.first()
+        assertEquals(SetValues(31_250, 8), prefill(1, last, template, listOf(first)))
+        val current = listOf(first, second, first.copy(withdrawn = true))
+        assertEquals(27_500L, prefill(2, last, template, current)?.loadMilli)
+        assertEquals(27_500L, prefill(2, null, template, current)?.loadMilli)
+        assertEquals(second.values, prefill(2, null, null, current))
+        assertEquals(last.sets.first().values, prefill(0, last, template, listOf(first.copy(withdrawn = true))))
+    }
+
+    @Test
+    fun clearedAddedWeightStaysEmpty() {
+        val last = lastTime("athlete:bench-press", listOf(workout1), null)!!
+        val unloaded = last.sets.first().copy(values = SetValues(reps = 10))
+        assertEquals(SetValues(reps = 8), prefill(1, last, null, listOf(unloaded)))
+    }
+
+    @Test
+    fun copyUsesMostRecentCompletedExerciseWithActualSets() {
+        val ref = "athlete:bench-press"
+        val current = workout1.copy(id = "current", startUtcMs = T0 + 500, state = WorkoutState.ACTIVE)
+        val old = workout1.copy(id = "old", startUtcMs = T0 - 100)
+        val notes = workout1.copy(id = "notes", startUtcMs = T0 + 100,
+            entries = listOf(workout1.entries.first().copy(sets = emptyList())), corrections = emptyList())
+        val future = workout1.copy(id = "future", startUtcMs = T0 + 600)
+        val active = current.copy(id = "active", startUtcMs = T0 + 300)
+        val skipped = listOf(notes, future, active, current)
+        assertNull(latestPerformed(ref, skipped, current))
+        val source = latestPerformed(ref, skipped + old + workout1, current)!!
+        assertEquals(workout1.id, source.workoutId)
+        assertEquals(listOf("s1", "s2", "s3", "s5"), source.sets.map { it.set.id })
+        assertEquals(listOf(20_000L, 42_500L, 42_500L, 32_500L), source.sets.map { it.values.loadMilli })
+    }
+
+    @Test
     fun lastTimeAndPrefill() {
         val all = listOf(workout1, workout2)
         val last = lastTime("athlete:bench-press", all, currentWorkoutId = null)!!
@@ -145,6 +198,27 @@ class StrengthTest {
         val ref = "athlete:bench-press"
         assertEquals(older.id, lastTime(ref, listOf(older, current, sameStart), current.id, current.startUtcMs)?.workoutId)
         assertNull(lastTime(ref, listOf(current), current.id, current.startUtcMs + 1))
+    }
+
+    @Test
+    fun onlyAWeightIncreaseTriggersTheCelebration() {
+        val history = setsOf("athlete:bench-press", listOf(workout1))
+        val next = SetValues(42_750, 1)
+        val normal = SetFlags()
+        assertFalse(beatsMaxWeight(emptyList(), next, normal))
+        assertTrue(beatsMaxWeight(history, next, normal))
+        assertFalse(beatsMaxWeight(history, next.copy(loadMilli = 42_500), normal))
+        assertFalse(beatsMaxWeight(history, next.copy(reps = 0), normal))
+        assertFalse(beatsMaxWeight(history, next, SetFlags(warmup = true)))
+        assertFalse(beatsMaxWeight(history, SetValues(reps = 15), normal))
+        val today = workout1.copy(id = "today", state = WorkoutState.ACTIVE, endUtcMs = null,
+            entries = listOf(workout1.entries.first().copy(sets = listOf(
+                LoggedSet("new", next, confirmedUtcMs = T0 + 1),
+                LoggedSet("warm", SetValues(50_000, 1), flags = SetFlags(warmup = true), confirmedUtcMs = T0 + 2),
+            ))), corrections = emptyList())
+        val updated = setsOf("athlete:bench-press", listOf(workout1, today))
+        assertFalse(beatsMaxWeight(updated, next, normal))
+        assertTrue(beatsMaxWeight(updated, next.copy(loadMilli = 43_000), normal))
     }
 
     @Test

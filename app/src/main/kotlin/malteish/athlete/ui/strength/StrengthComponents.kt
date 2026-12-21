@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -368,71 +369,86 @@ fun ExerciseEditDialog(
     var variantOf by rememberSaveable { mutableStateOf(existing?.variantOf) }
     var archived by rememberSaveable { mutableStateOf(existing?.archived ?: false) }
     var pickVariant by remember { mutableStateOf(false) }
-    AlertDialog(
+    // One stable window owns the IME insets. Only the form scrolls, never the action row.
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.strength_create_exercise else R.string.strength_edit_exercise)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.strength_exercise_name)) }, singleLine = true, modifier = rememberKeepAboveKeyboard())
-                Text(stringResource(R.string.strength_profile), style = MaterialTheme.typography.labelLarge)
-                if (existing != null || fixedProfile != null) {
-                    Text(profileName(profile))
-                } else {
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        stringResource(if (existing == null) R.string.strength_create_exercise else R.string.strength_edit_exercise),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.strength_exercise_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.strength_profile), style = MaterialTheme.typography.labelLarge)
+                    if (existing != null || fixedProfile != null) {
+                        Text(profileName(profile))
+                    } else {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MeasurementProfile.entries.forEach { p -> ChoiceChip(profile == p, { profile = p }, { Text(profileName(p)) }) }
+                        }
+                    }
+                    if (loadUnit(profile) == "kg" && conventionLocked) {
+                        Text(stringResource(if (perSide) R.string.strength_convention_per_side else R.string.strength_convention_total))
+                        Muted(stringResource(R.string.strength_convention_fixed))
+                    } else if (loadUnit(profile) == "kg") {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChoiceChip(!perSide, { perSideDraft = false }, { Text(stringResource(R.string.strength_convention_total)) })
+                            ChoiceChip(perSide, { perSideDraft = true }, { Text(stringResource(R.string.strength_convention_per_side)) })
+                        }
+                    }
+                    Text(stringResource(R.string.strength_primary_muscles), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MeasurementProfile.entries.forEach { p -> ChoiceChip(profile == p, { profile = p }, { Text(profileName(p)) }) }
+                        Muscle.entries.forEach { m -> ChoiceChip(m in primary, { primary = if (m in primary) primary - m else primary + m }, { Text(muscleName(m)) }) }
+                    }
+                    OutlinedTextField(equipment, { equipment = it.take(200) }, label = { Text(stringResource(R.string.strength_equipment)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.strength_variant_of, variantOf?.let { catalogue[it]?.name(lang) } ?: "–"), Modifier.weight(1f))
+                        TextButton(onClick = { pickVariant = true }) { Text(stringResource(R.string.action_choose)) }
+                        if (variantOf != null) TextButton(onClick = { variantOf = null }) { Text(stringResource(R.string.action_remove)) }
+                    }
+                    OutlinedTextField(instructions, { instructions = it.take(10_000) }, label = { Text(stringResource(R.string.strength_instructions)) }, minLines = 3, maxLines = 5, modifier = Modifier.fillMaxWidth())
+                    if (existing != null) {
+                        ChoiceChip(archived, { archived = !archived }, { Text(stringResource(R.string.strength_archived)) })
                     }
                 }
-                if (loadUnit(profile) == "kg" && conventionLocked) {
-                    Text(stringResource(if (perSide) R.string.strength_convention_per_side else R.string.strength_convention_total))
-                    Muted(stringResource(R.string.strength_convention_fixed))
-                } else if (loadUnit(profile) == "kg") {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChoiceChip(!perSide, { perSideDraft = false }, { Text(stringResource(R.string.strength_convention_total)) })
-                        ChoiceChip(perSide, { perSideDraft = true }, { Text(stringResource(R.string.strength_convention_per_side)) })
-                    }
-                }
-                Text(stringResource(R.string.strength_primary_muscles), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Muscle.entries.forEach { m -> ChoiceChip(m in primary, { primary = if (m in primary) primary - m else primary + m }, { Text(muscleName(m)) }) }
-                }
-                OutlinedTextField(equipment, { equipment = it.take(200) }, label = { Text(stringResource(R.string.strength_equipment)) }, singleLine = true, modifier = rememberKeepAboveKeyboard())
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.strength_variant_of, variantOf?.let { catalogue[it]?.name(lang) } ?: "–"), Modifier.weight(1f))
-                    TextButton(onClick = { pickVariant = true }) { Text(stringResource(R.string.action_choose)) }
-                    if (variantOf != null) TextButton(onClick = { variantOf = null }) { Text(stringResource(R.string.action_remove)) }
-                }
-                OutlinedTextField(instructions, { instructions = it.take(10_000) }, label = { Text(stringResource(R.string.strength_instructions)) }, minLines = 3, modifier = rememberKeepAboveKeyboard())
-                if (existing != null) {
-                    ChoiceChip(archived, { archived = !archived }, { Text(stringResource(R.string.strength_archived)) })
+                HorizontalDivider()
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                    Button(
+                        enabled = name.isNotBlank(),
+                        onClick = {
+                            val ref = existing?.ref ?: newLocalRef(name, catalogue.refs.toSet())
+                            onSave(
+                                Exercise(
+                                    ref = ref,
+                                    names = mapOf(Exercise.ANY_LANGUAGE to name.trim()),
+                                    profile = profile,
+                                    loadConvention = if (perSide && loadUnit(profile) == "kg") LoadConvention.PER_SIDE else LoadConvention.TOTAL,
+                                    primaryMuscles = Muscle.entries.filter { it in primary },
+                                    secondaryMuscles = existing?.secondaryMuscles.orEmpty(),
+                                    equipment = equipment.trim().ifEmpty { null },
+                                    variantOf = variantOf,
+                                    instructions = instructions.trim().takeIf { it.isNotEmpty() }?.let { mapOf(Exercise.ANY_LANGUAGE to ownInstruction(it)) }.orEmpty(),
+                                    custom = true,
+                                    archived = archived,
+                                    createdUtcMs = existing?.createdUtcMs ?: createdUtcMs(),
+                                ),
+                            )
+                        },
+                    ) { Text(stringResource(R.string.action_save)) }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = name.isNotBlank(),
-                onClick = {
-                    val ref = existing?.ref ?: newLocalRef(name, catalogue.refs.toSet())
-                    onSave(
-                        Exercise(
-                            ref = ref,
-                            names = mapOf(Exercise.ANY_LANGUAGE to name.trim()),
-                            profile = profile,
-                            loadConvention = if (perSide && loadUnit(profile) == "kg") LoadConvention.PER_SIDE else LoadConvention.TOTAL,
-                            primaryMuscles = Muscle.entries.filter { it in primary },
-                            secondaryMuscles = existing?.secondaryMuscles.orEmpty(),
-                            equipment = equipment.trim().ifEmpty { null },
-                            variantOf = variantOf,
-                            instructions = instructions.trim().takeIf { it.isNotEmpty() }?.let { mapOf(Exercise.ANY_LANGUAGE to ownInstruction(it)) }.orEmpty(),
-                            custom = true,
-                            archived = archived,
-                            createdUtcMs = existing?.createdUtcMs ?: createdUtcMs(),
-                        ),
-                    )
-                },
-            ) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        }
+    }
     if (pickVariant) {
         ExercisePicker(catalogue, onDismiss = { pickVariant = false }, onPick = { variantOf = it.ref; pickVariant = false }, onCreate = null, createdUtcMs = createdUtcMs)
     }
