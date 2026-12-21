@@ -112,6 +112,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                     MetricRow(stringResource(malteish.athlete.recording.Announcer.movementLabel(movement)), Format.duration(duration))
                 }
             }
+            MachineSummary(d.machineSamples)
             SessionEntriesCard(sessionId)
 
             Disclosure(stringResource(R.string.detail_figures), icon = R.drawable.ic_pulse) {
@@ -233,7 +234,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
             }
 
             Disclosure(stringResource(R.string.detail_events)) {
-                d.events.forEach { e ->
+                d.events.filterNot { it.type == malteish.athlete.recording.EventType.MACHINE_SAMPLE.name }.forEach { e ->
                     Muted("${Format.time(e.utcMs, zone)}  ${e.type}" + (e.detail?.let { "  ($it)" } ?: ""))
                 }
             }

@@ -37,6 +37,8 @@ import malteish.athlete.data.RawStreamEntity
 import malteish.athlete.data.SessionDao
 import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
+import malteish.athlete.sensor.FitnessMachine
+import malteish.athlete.sensor.MachineReading
 import malteish.athlete.sensor.HeartRateSensor
 import malteish.athlete.sensor.SensorStream
 
@@ -65,6 +67,7 @@ data class LiveState(
     val contact: Boolean? = null,
     val distanceM: Double = 0.0,
     val speedMps: Double? = null,
+    val machineSample: MachineSample? = null,
     val gps: GpsState = GpsState.NOT_USED,
     val gpsAccuracyM: Float? = null,
     val lastFixUtcMs: Long? = null,
@@ -92,6 +95,7 @@ class RecordingEngine @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dao: SessionDao,
     private val sensor: HeartRateSensor,
+    val machine: FitnessMachine,
     private val gps: GpsLocationSource,
     private val rawStore: RawStreamStore,
     private val summaries: SessionSummaries,
@@ -133,6 +137,8 @@ class RecordingEngine @Inject constructor(
         val journal = WriteAheadJournal<Item>()
         val flusher = JournalFlusher(journal, { SystemClock.elapsedRealtimeNanos() }, ::onHealth) { persist(id, it) }
         val pulse = ActivePulse()
+        var machineTracker = MachineTracker()
+        var activeFromNs = clock.nowElapsedNanos()
         val jobs = mutableListOf<Job>()
         var flusherJob: Job? = null
         var sensorStreaming = false
@@ -272,13 +278,15 @@ class RecordingEngine @Inject constructor(
         val s = dao.session(id) ?: return@withSessionStart false
         val state = SessionState.valueOf(s.state)
         val next = SessionStateMachine.next(state, SessionCommand.CONTINUE) ?: return@withSessionStart false
-        val events = dao.events(id).mapNotNull { it.toTimed() }
+        val storedEvents = dao.events(id)
+        val events = storedEvents.mapNotNull { it.toTimed() }
         val sport = Sport.valueOf(s.sport)
         val track = TrackBuilder.fromStored(sport, dao.locationFixes(id).map { it.toFix() }, activeSpans(events))
         track.breakSegment()
         val seq = maxOf(s.lastSeq, rawStore.maxSeq(id))
         val program = s.program?.let { runCatching { IntervalProgram.decode(it) }.getOrNull() }
         val a = Active(id, sport, s.outdoor, next, events.toMutableList(), seq, track, program)
+        if (!s.outdoor) a.machineTracker = MachineTracker(storedEvents.lastMachineSample())
         val recorded = activeIntervals(events)
         dao.hrSamples(id).forEach { a.pulse.add(it.toPoint(), recorded) }
         val now = clock.nowUtcMs()
@@ -316,6 +324,10 @@ class RecordingEngine @Inject constructor(
         active = a
         a.flusherJob = scope.launch(Dispatchers.IO) { a.flusher.run() }
         sensor.setRecording(true)
+        machine.setRecording(!a.outdoor)
+        if (!a.outdoor) a.jobs += scope.launch {
+            machine.readings.collect { onMachine(a, it) }
+        }
         a.jobs += scope.launch { sensor.heartRate.collect { onHr(a, it) } }
         a.jobs += scope.launch { sensor.raw.collect { onRaw(a, it) } }
         a.jobs += scope.launch {
@@ -448,6 +460,16 @@ class RecordingEngine @Inject constructor(
         a.journal.append(Item.Raw(b.stream.name.lowercase(), b.settings, frame), b.receivedElapsedNs)
     }
 
+    private fun onMachine(a: Active, reading: MachineReading) {
+        if (active !== a || a.state != SessionState.RECORDING || reading.elapsedNs < a.activeFromNs) return
+        val ns = reading.elapsedNs
+        val sample = a.machineTracker.add(reading.sample, ns / 1_000_000L, reading.connectionId)
+        // Journal these like the other measurements. Keep the active-time event list small.
+        val row = SessionEventEntity(a.id, a.nextSeq(), EventType.MACHINE_SAMPLE.name, clock.toUtcMs(ns), ns, sample.encode())
+        a.journal.append(Item.Event(row), ns)
+        _live.update { it.copy(machineSample = sample, distanceM = sample.distanceM ?: it.distanceM) }
+    }
+
     private fun onGps(a: Active, e: GpsEvent) {
         when (e) {
             is GpsEvent.ProviderEnabled -> {
@@ -523,6 +545,8 @@ class RecordingEngine @Inject constructor(
             val next = SessionStateMachine.next(a.state, command) ?: return@launch
             a.state = next
             a.event(type)
+            a.machineTracker.breakSegment()
+            a.activeFromNs = clock.nowElapsedNanos()
             a.track.breakSegment()
             _live.update { it.copy(speedMps = null, recoveryStartUtcMs = null) }
             publishTimes(a)
@@ -545,6 +569,7 @@ class RecordingEngine @Inject constructor(
             a.event(EventType.RECOVERY_START, malteish.athlete.training.RecoveryMark(t, posture, mode).encode(), utcMs = t)
             a.state = next
             a.event(EventType.PAUSE, utcMs = t)
+            a.machineTracker.breakSegment()
             a.track.breakSegment()
             _live.update { it.copy(speedMps = null, recoveryStartUtcMs = t) }
             publishTimes(a)
@@ -570,6 +595,7 @@ class RecordingEngine @Inject constructor(
         if (SessionStateMachine.next(a.state, SessionCommand.STOP) == null) return@withContext null
         a.jobs.forEach { it.cancel() }
         sensor.setRecording(false)
+        machine.setRecording(false)
         a.state = SessionState.FINISHED
         val end = clock.nowUtcMs()
         a.event(EventType.STOP, utcMs = end)

@@ -47,6 +47,8 @@ class SessionDetails(
 ) {
     val sport: Sport get() = Sport.valueOf(session.sport)
     val state: SessionState get() = SessionState.valueOf(session.state)
+    val machineSamples by lazy { events.mapNotNull { it.machineSample() } }
+    val recordedDistanceM: Double? get() = track?.distanceM ?: machineSamples.lastOrNull()?.distanceM
 }
 
 /** See [SessionSummaries.light]. */
@@ -163,7 +165,7 @@ class SessionSummaries @Inject constructor(
                 computedUtcMs = computedUtcMs,
                 elapsedMs = (end - session.startUtcMs).coerceAtLeast(0),
                 activeMs = active.totalMs(),
-                distanceM = layer.distanceM(track?.distanceM),
+                distanceM = layer.distanceM(track?.distanceM ?: events.lastMachineSample()?.distanceM),
                 avgHr = hr.averageBpm,
                 maxHr = hr.maxBpm,
                 hrValidMs = hr.validMs,
@@ -190,7 +192,13 @@ class SessionSummaries @Inject constructor(
 
 internal data class Timeline(val endUtcMs: Long, val active: List<Interval>, val spans: List<ActiveSpan>)
 
-fun SessionEventEntity.toTimed(): TimedEvent? = runCatching { TimedEvent(EventType.valueOf(type), utcMs, seq) }.getOrNull()
+private fun SessionEventEntity.machineSample() =
+    if (type == EventType.MACHINE_SAMPLE.name) MachineSample.decode(detail) else null
+
+internal fun List<SessionEventEntity>.lastMachineSample(): MachineSample? = asReversed().firstNotNullOfOrNull { it.machineSample() }
+
+fun SessionEventEntity.toTimed(): TimedEvent? =
+    if (type == EventType.MACHINE_SAMPLE.name) null else runCatching { TimedEvent(EventType.valueOf(type), utcMs, seq) }.getOrNull()
 
 fun HrSampleEntity.toPoint() = HrPoint(utcMs, bpm, valid = bpm > 0 && contact != false, contact = contact)
 

@@ -10,6 +10,7 @@ import malteish.athlete.hrv.analyseHrv
 import malteish.athlete.recording.CorrectionField
 import malteish.athlete.recording.CorrectionLayer
 import malteish.athlete.recording.EventType
+import malteish.athlete.recording.MachineSample
 import malteish.athlete.recording.Interval
 import malteish.athlete.recording.SessionCommand
 import malteish.athlete.recording.SessionState
@@ -1014,11 +1015,14 @@ class SessionInspector(
         }
         val st = hrStats(s.hr.map { it.point() }, s.active)
         val track = if (!older && (s.outdoor || s.fixes.isNotEmpty())) storedTrack(filter) else null
+        val machine = s.events.asReversed().firstNotNullOfOrNull {
+            if (it.eventType == EventType.MACHINE_SAMPLE) MachineSample.decode(it.detail) else null
+        }
         // Same formula as the app's SessionSummaries.summaryOf, with the build's current filter.
         val recomputed = linkedMapOf<String, Any?>(
             "elapsed_ms" to (s.endUtcMs - s.startUtcMs).coerceAtLeast(0),
             "active_ms" to s.active.totalMs(),
-            "distance_m" to corrections.distanceM(track?.distanceM),
+            "distance_m" to corrections.distanceM(track?.distanceM ?: machine?.distanceM),
             "avg_hr" to st.averageBpm,
             "max_hr" to st.maxBpm?.toLong(),
             "hr_valid_ms" to st.validMs,

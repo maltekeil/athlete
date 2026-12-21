@@ -101,13 +101,19 @@ fun EnduranceStartScreen(app: AppViewModel, navigator: Navigator) {
                 }
             }
         }
-        ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) { outdoor = it }
+        ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) {
+            if (it && live.sessionId == null) app.machine.disconnect()
+            outdoor = it
+        }
         ChoicePair(stringResource(R.string.training_mode_free), stringResource(R.string.training_mode_intervals), !intervals) { intervals = !it }
         if (intervals) {
             if (setupText == null) Muted(stringResource(R.string.ux_loading))
             else QuickIntervals(setup, program, voice) { setupText = it.encode() }
         }
         SensorIndicator(sensor) { navigator.push(Route.Sensor) }
+        if (live.sessionId == null && !morningRunning) {
+            MachineEntry(app.machine, onChoose = { outdoor = false })
+        }
         if (outdoor) GpsLine(app)
         if (intervals && setupText != null && program == null) Text(stringResource(R.string.interval_invalid), color = MaterialTheme.colorScheme.error)
 

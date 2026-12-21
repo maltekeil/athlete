@@ -106,7 +106,7 @@ class SessionEditViewModel @Inject constructor(
     private val id = MutableStateFlow<String?>(null)
     private val _recordedDistanceM = MutableStateFlow<Double?>(null)
 
-    /** Distance measured by GPS, before any correction. */
+    /** Distance from GPS or a training machine, before any correction. */
     val recordedDistanceM: StateFlow<Double?> = _recordedDistanceM.asStateFlow()
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -123,7 +123,7 @@ class SessionEditViewModel @Inject constructor(
         if (id.value == sessionId) return
         id.value = sessionId
         viewModelScope.launch(Dispatchers.IO) {
-            _recordedDistanceM.value = runCatching { summaries.details(sessionId, engine.clock.nowUtcMs())?.track?.distanceM }.getOrNull()
+            _recordedDistanceM.value = runCatching { summaries.details(sessionId, engine.clock.nowUtcMs())?.recordedDistanceM }.getOrNull()
         }
     }
 
@@ -385,7 +385,11 @@ fun SessionEditScreen(sessionId: String) {
                 }
             }
             Disclosure(stringResource(R.string.edit_distance), summary = currentKm.takeIf { it.isNotBlank() }?.let { "$it km" }) {
-                recordedM?.let { MetricRow(stringResource(R.string.edit_distance_recorded), Format.distanceKm(it, locale) + " km", stringResource(R.string.origin_calculated_gps)) }
+                recordedM?.let {
+                    val label = if (s.outdoor) R.string.edit_distance_recorded else R.string.machine_distance
+                    val origin = if (s.outdoor) R.string.origin_calculated_gps else R.string.machine_origin
+                    MetricRow(stringResource(label), Format.distanceKm(it, locale) + " km", stringResource(origin))
+                }
                 NumberField(stringResource(R.string.edit_distance_km), distanceKm, Modifier.fillMaxWidth(), decimal = true) { distanceKm = it }
                 if (invalidDistance) Text(stringResource(R.string.edit_distance_invalid), color = MaterialTheme.colorScheme.error)
                 Button(enabled = storedDistance != null && distanceKm != currentKm, onClick = { vm.correct(CorrectionField.DISTANCE_M, storedDistance) }) {

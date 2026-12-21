@@ -88,6 +88,9 @@ enum class EventType {
      * with a PAUSE at the same time, so the 60 s after it are not active time.
      */
     RECOVERY_START,
+
+    /** Active indoor measurement, encoded by MachineSample. */
+    MACHINE_SAMPLE,
 }
 
 /** [seq] is the session-wide sequence number shared with stored fixes; null where it is not known (tests, old callers). */
