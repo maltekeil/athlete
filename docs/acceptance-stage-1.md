@@ -184,3 +184,18 @@ tone and vibration still come; the session keeps recording after the program end
    reading. Repeat with a disconnect. If notifications stop silently, the first refresh at or after five seconds
    without a reading should show a missing pulse.
 3. Compare the saved session with what the strap delivered. A gap must remain a gap in the recorded series.
+
+## 9. Live display and target zone
+
+1. Start a free indoor session in a sport without zones. Open zone setup from the live screen. Check the
+   sport and start date, enter two test thresholds and save. Expect to return to the same recording.
+2. With lower limits of 120 and 140, zone 2 covers 120–139 bpm. Check 119, 120, 139 and 140 with a test
+   stream. Expect 1 below, on target, on target and 1 above. The highlighted zone must match the text.
+   Change the target, rotate the phone and repeat the signal losses from test 8. Only the target should
+   remain marked during gaps. The saved boundaries must stay unchanged.
+3. Use a short Android display timeout. Turn on **Keep the screen on**, wait past the timeout, pause and
+   resume. Check the switch after rotation. Switch it off and check normal timeout. Repeat with it on,
+   leaving the live screen, backgrounding the app and ending a session. Check the next session starts
+   with the switch off and zone 2 selected. Manual screen lock must still work.
+4. With large text and in landscape, check the heart, average and peak above the stopwatch, a complete
+   time after one hour, the two fixed bottom controls and the zone picker. Repeat in German with TalkBack.

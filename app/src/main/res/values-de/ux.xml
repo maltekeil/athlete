@@ -76,6 +76,15 @@
     <string name="ux_next_set">Satz %1$d bestätigen</string>
     <string name="ux_set_pause">Satzpause</string>
     <string name="ux_live_zone">Zone %1$s · %2$s</string>
+    <string name="ux_live_average">Durchschnittspuls</string>
+    <string name="ux_live_peak">Höchstpuls</string>
+    <string name="ux_live_setup_zones">Pulszonen für %1$s einrichten</string>
+    <string name="ux_live_choose_zone">Zielzone wählen</string>
+    <string name="ux_live_target">Zielzone %1$s · %2$s S/min</string>
+    <string name="ux_live_below">%1$d S/min darunter</string>
+    <string name="ux_live_in_zone">Im Zielbereich</string>
+    <string name="ux_live_above">%1$d S/min darüber</string>
+    <string name="ux_live_no_hr">Kein aktueller Puls</string>
     <string name="ux_live_controls">Aufzeichnungsdetails</string>
     <string name="ux_sensor_help">Hilfe zum Gurt</string>
     <string name="ux_attempt_start">Start</string>

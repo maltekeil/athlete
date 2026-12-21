@@ -78,6 +78,8 @@ data class LiveState(
     val startError: String? = null,
     /** Set while the 60 s after a defined end of load run (recovery heart rate, spec 3.9); cleared on resume. */
     val recoveryStartUtcMs: Long? = null,
+    /** The recorded local day stays the same on resume and across time-zone changes. */
+    val localDate: String? = null,
 ) {
     fun activeMs(nowUtcMs: Long): Long = activeMsClosed + (activeSinceUtcMs?.let { (nowUtcMs - it).coerceAtLeast(0) } ?: 0)
 }
@@ -252,7 +254,7 @@ class RecordingEngine @Inject constructor(
         val a = Active(id, request.sport, request.outdoor, SessionState.RECORDING, mutableListOf(), 0, TrackBuilder(request.sport), request.program)
         a.event(EventType.START, utcMs = now)
         a.event(EventType.CLOCK_ANCHOR, anchorDetail(), utcMs = now)
-        begin(a, now)
+        begin(a, session)
         id
     }
 
@@ -285,7 +287,7 @@ class RecordingEngine @Inject constructor(
         a.event(EventType.CONTINUE, utcMs = now)
         a.event(EventType.CLOCK_ANCHOR, anchorDetail(), utcMs = now)
         dao.setState(id, next.name, null)
-        begin(a, s.startUtcMs)
+        begin(a, s)
         true
     }
 
@@ -312,7 +314,7 @@ class RecordingEngine @Inject constructor(
         return "utcMs=$utc;elapsedNs=$elapsed"
     }
 
-    private fun begin(a: Active, startUtcMs: Long) {
+    private fun begin(a: Active, session: SessionEntity) {
         active = a
         a.flusherJob = scope.launch(Dispatchers.IO) { a.flusher.run() }
         sensor.setRecording(true)
@@ -363,7 +365,8 @@ class RecordingEngine @Inject constructor(
             peakBpm = a.pulse.peak,
             sport = a.sport,
             outdoor = a.outdoor,
-            startUtcMs = startUtcMs,
+            startUtcMs = session.startUtcMs,
+            localDate = session.localDate,
             distanceM = a.track.distanceM,
             gps = a.gpsState,
             program = a.program,

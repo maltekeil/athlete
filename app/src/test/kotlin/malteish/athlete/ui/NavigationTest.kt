@@ -1,10 +1,21 @@
 package malteish.athlete.ui
 
 import androidx.compose.runtime.mutableStateListOf
+import malteish.athlete.recording.Sport
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NavigationTest {
+    @Test
+    fun liveZoneSetupKeepsTheSessionSportAndStartDayOnRotation() {
+        val setup = Route.ZoneSetup(Sport.OTHER, "2026-12-21")
+        val routes = listOf(Route.Main(Tab.START), Route.Live, setup)
+        val navigator = Navigator(mutableStateListOf<Route>().apply { addAll(restoreRoutes(routes.map(Route::encode))) })
+        assertEquals(setup, navigator.current)
+        navigator.back()
+        assertEquals(Route.Live, navigator.current)
+    }
+
     @Test
     fun healthScreensKeepDatesAndMetricSelectionWithoutSavingMeasurementNames() {
         val day = "2026-12-20"

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import malteish.athlete.R
+import malteish.athlete.recording.Sport
 import malteish.athlete.ui.morning.MorningMeasureScreen
 import malteish.athlete.ui.morning.MorningNotesScreen
 import malteish.athlete.ui.morning.MorningProtocolScreen
@@ -129,6 +130,7 @@ sealed interface Route {
     data object Zones : Route
     /** [baseId] empty: no base set; [offer] empty or a [malteish.athlete.ui.training.ZoneChange]. */
     data class ZoneEdit(val baseId: String, val offer: String) : Route
+    data class ZoneSetup(val sport: Sport, val day: String) : Route
     data object Load : Route
     data object Tests : Route
     data class TestEntry(val kind: String) : Route
@@ -188,6 +190,7 @@ sealed interface Route {
         is GoalEdit -> "goal-edit:$key"
         Zones -> "zones"
         is ZoneEdit -> "zone-edit:$baseId|$offer"
+        is ZoneSetup -> "zone-setup:" + join(sport.name, day)
         Load -> "load"
         Tests -> "tests"
         is TestEntry -> "test-entry:$kind"
@@ -248,6 +251,7 @@ sealed interface Route {
             s.startsWith("goal:") -> GoalDetail(s.removePrefix("goal:"))
             s.startsWith("goal-edit:") -> GoalEdit(s.removePrefix("goal-edit:"))
             s == "zones" -> Zones
+            s.startsWith("zone-setup:") -> split(s.removePrefix("zone-setup:"), 2).let { ZoneSetup(Sport.valueOf(it[0]), it[1]) }
             s.startsWith("zone-edit:") -> s.removePrefix("zone-edit:").split('|', limit = 2).let { ZoneEdit(it[0], it.getOrElse(1) { "" }) }
             s == "load" -> Load
             s == "tests" -> Tests
@@ -356,15 +360,21 @@ private fun AppContent(app: AppViewModel, navigator: Navigator, openLiveRequests
 
     val route = navigator.current
     if (route == Route.Live) {
-        LiveScreen(app, onClose = { navigator.back() }, onFinished = { id ->
-            if (id != null) {
-                // After the session: exertion and note (spec 3.1); back leads to the session page.
-                navigator.replaceTop(Route.Detail(id))
-                navigator.push(Route.EditSession(id))
-            } else {
-                navigator.back()
-            }
-        })
+        states.SaveableStateProvider(route.encode()) {
+            LiveScreen(
+                app, onClose = { navigator.back() },
+                onSetupZones = { sport, day -> navigator.push(Route.ZoneSetup(sport, day)) },
+                onFinished = { id ->
+                    if (id != null) {
+                        // After the session: exertion and note (spec 3.1); back leads to the session page.
+                        navigator.replaceTop(Route.Detail(id))
+                        navigator.push(Route.EditSession(id))
+                    } else {
+                        navigator.back()
+                    }
+                },
+            )
+        }
         return
     }
     CompositionLocalProvider(LocalNavigator provides navigator) { MainScaffold(app, navigator, route, states) }
@@ -372,7 +382,8 @@ private fun AppContent(app: AppViewModel, navigator: Navigator, openLiveRequests
 
 /** Screens that show HRV or morning-measurement values carry the eye icon in their top bar (spec 3.11). */
 private fun Route.showsHrvValues(): Boolean = when (this) {
-    is Route.Detail, Route.Morning, is Route.MorningResult, Route.MorningTrend, Route.MorningNotes, Route.Zones, is Route.ZoneEdit -> true
+    is Route.Detail, Route.Morning, is Route.MorningResult, Route.MorningTrend, Route.MorningNotes,
+    Route.Zones, is Route.ZoneEdit, is Route.ZoneSetup -> true
     else -> false
 }
 
@@ -511,6 +522,9 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     is Route.GoalEdit -> GoalEditScreen(route.key, viewModel(), navigator)
                     Route.Zones -> malteish.athlete.ui.training.ZonesScreen(viewModel(), navigator)
                     is Route.ZoneEdit -> malteish.athlete.ui.training.ZoneEditScreen(route.baseId, route.offer, viewModel(), navigator)
+                    is Route.ZoneSetup -> malteish.athlete.ui.training.ZoneEditScreen(
+                        "", "", viewModel(), navigator, initialSport = route.sport, initialDay = route.day,
+                    )
                     Route.Load -> malteish.athlete.ui.training.LoadScreen(viewModel())
                     Route.Tests -> malteish.athlete.ui.training.TestsScreen(viewModel(), navigator)
                     is Route.TestEntry -> malteish.athlete.ui.training.TestEntryScreen(route.kind, viewModel(), navigator)
@@ -572,7 +586,7 @@ private fun titleOf(route: Route): Int = when (route) {
     is Route.GoalDetail -> R.string.goals_title
     is Route.GoalEdit -> R.string.goal_edit
     Route.Zones -> R.string.zones_title
-    is Route.ZoneEdit -> R.string.zone_edit_title
+    is Route.ZoneEdit, is Route.ZoneSetup -> R.string.zone_edit_title
     Route.Load -> R.string.load_title
     Route.Tests -> R.string.tests_title
     is Route.TestEntry -> R.string.tests_title
