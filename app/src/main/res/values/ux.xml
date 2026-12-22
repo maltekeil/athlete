@@ -68,7 +68,10 @@
     <string name="ux_show_units">View sessions</string>
     <string name="ux_latest_training">Latest session</string>
     <string name="ux_recorded_week">Last 7 days</string>
-    <string name="ux_week_summary">%1$d sessions · %2$s</string>
+    <plurals name="ux_week_summary">
+        <item quantity="one">%1$d session · %2$s</item>
+        <item quantity="other">%1$d sessions · %2$s</item>
+    </plurals>
     <string name="ux_profile_devices">Devices</string>
     <string name="ux_profile_training">Your training</string>
     <string name="ux_profile_admin">Management</string>

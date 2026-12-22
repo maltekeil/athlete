@@ -225,10 +225,35 @@ object DatabaseDump {
         }
         // Strength log (version 6): entries, sets and corrections belong to a workout, sets to an entry.
         if ("strength_workout" in names) {
-            for (t in listOf("strength_entry", "strength_set", "strength_correction").filter { it in names }) {
+            for (t in listOf("strength_entry", "strength_set", "strength_correction", "training_part", "training_span", "training_routine").filter { it in names }) {
                 val orphans = count("SELECT COUNT(*) FROM `$t` WHERE workout_id NOT IN (SELECT id FROM strength_workout)")
                 if (orphans > 0) return "$t: $orphans rows without workout"
             }
+        }
+        if ("training_routine" in names) {
+            connection.prepare("SELECT content FROM training_routine").use { st ->
+                while (st.step()) {
+                    val ok = runCatching {
+                        val routine = malteish.athlete.plan.Routine.decode(st.getText(0))
+                        routine.exercises.forEach { step -> step.program?.let { malteish.athlete.recording.IntervalProgram.decode(it) } }
+                    }
+                    if (ok.isFailure) return "training_routine: unreadable prescription"
+                }
+            }
+        }
+        if ("training_span" in names) {
+            val invalid = count("""SELECT COUNT(*) FROM training_span t JOIN strength_workout w ON w.id=t.workout_id
+                WHERE t.end_ms < t.start_ms OR (w.state='finished' AND t.end_ms IS NULL)
+                   OR (t.entry_id IS NOT NULL AND NOT EXISTS
+                       (SELECT 1 FROM strength_entry e WHERE e.id=t.entry_id AND e.workout_id=t.workout_id))""")
+            if (invalid > 0) return "training_span: invalid interval or owner"
+        }
+        if ("training_part" in names) {
+            val invalid = count("""SELECT COUNT(*) FROM training_part t JOIN strength_workout w ON w.id=t.workout_id
+                JOIN session s ON t.session_id=s.id WHERE (w.state='finished' AND s.state!='FINISHED')
+                   OR t.pulse_only NOT IN (0,1) OR t.pulse NOT IN (0,1)
+                   OR EXISTS (SELECT 1 FROM plan_link l WHERE l.activity_kind='endurance' AND l.activity_id=t.session_id)""")
+            if (invalid > 0) return "training_part: invalid child recording"
         }
         if ("strength_set" in names && "strength_entry" in names) {
             val orphans = count("SELECT COUNT(*) FROM strength_set WHERE entry_id NOT IN (SELECT id FROM strength_entry)")

@@ -83,6 +83,12 @@ data class EvalActivity(
     val startLongitude: Double? = null,
     val planned: EvalPlanned? = null,
     val quota: EvalQuotaCount? = null,
+    val sections: List<EvalActivity> = emptyList(),
+    val role: String? = null,
+    val strengthSeconds: Long? = null,
+    val transitionSeconds: Long? = null,
+    val averageWatts: Double? = null,
+    val speedKmh: Double? = null,
 )
 
 /** Planned sessions of a plan week as the weekly balance sees them. */
@@ -135,7 +141,7 @@ object Evaluation {
             if (options.healthTargets && (options.body || options.nutrition)) add("healthTargets")
         }
         val root = linkedMapOf<String, JsonElement>(
-            "format" to JsonPrimitive(FORMAT),
+            "format" to JsonPrimitive(if (activities.any { options.contains(it.localDate) && it.sections.isNotEmpty() }) "athlete-evaluation/2" else FORMAT),
             "createdUtcMs" to JsonPrimitive(createdUtcMs),
             "period" to obj("from" to JsonPrimitive(options.from.toString()), "to" to JsonPrimitive(options.to.toString())),
             "included" to JsonArray(included.map(::JsonPrimitive)),
@@ -205,10 +211,16 @@ object Evaluation {
             "localDate" to JsonPrimitive(a.localDate.toString()),
             "timeZone" to JsonPrimitive(a.timeZone),
         )
+        a.role?.let { out["role"] = JsonPrimitive(it) }
+        if (a.sections.isNotEmpty()) out["sections"] = JsonArray(a.sections.map { activity(it, o) })
         a.sport?.let { out["sport"] = JsonPrimitive(it) }
         a.outdoor?.let { out["outdoor"] = JsonPrimitive(it) }
         if (a.manual) out["enteredAfterwards"] = JsonPrimitive(true)
         if (o.metrics) {
+            a.strengthSeconds?.let { out["strengthSeconds"] = JsonPrimitive(it) }
+            a.transitionSeconds?.let { out["transitionSeconds"] = JsonPrimitive(it) }
+            a.averageWatts?.let { out["averageWatts"] = JsonPrimitive(it) }
+            a.speedKmh?.let { out["speedKmh"] = JsonPrimitive(it) }
             a.activeSeconds?.let { out["activeSeconds"] = JsonPrimitive(it) }
             a.elapsedSeconds?.let { out["elapsedSeconds"] = JsonPrimitive(it) }
             a.distanceMeters?.let { out["distanceMeters"] = JsonPrimitive(TableCsv.number(it, 1)!!.toBigDecimal()) }

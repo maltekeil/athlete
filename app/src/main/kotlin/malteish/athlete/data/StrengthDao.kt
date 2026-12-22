@@ -195,6 +195,9 @@ interface StrengthDao {
     @Query("SELECT COUNT(*) FROM strength_set WHERE entry_id = :entryId")
     suspend fun setCount(entryId: String): Int
 
+    @Query("SELECT EXISTS(SELECT 1 FROM training_span WHERE entry_id=:id)")
+    suspend fun hasTimeline(id: String): Boolean
+
     @Query("DELETE FROM strength_entry WHERE id = :id")
     suspend fun deleteEntryRow(id: String)
 
@@ -207,6 +210,7 @@ interface StrengthDao {
      */
     @Transaction
     suspend fun deleteEmptyEntry(id: String): Boolean {
+        if (hasTimeline(id)) return false
         if (setCount(id) > 0) return false
         deleteTargetCorrections(id)
         deleteEntryRow(id)

@@ -1,10 +1,8 @@
 package malteish.athlete.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,38 +14,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
 import java.time.ZoneId
 import malteish.athlete.R
-import malteish.athlete.data.SessionListRow
-import malteish.athlete.recording.SessionState
-import malteish.athlete.strength.Workout
-import malteish.athlete.strength.WorkoutState
-import malteish.athlete.ui.strength.StrengthViewModel
-import malteish.athlete.ui.strength.WorkoutSummaryLine
+import malteish.athlete.ui.plan.PlanViewModel
+import malteish.athlete.ui.plan.activityText
+import malteish.athlete.ui.plan.openActivity
 
 /** Recent activity, morning results and the analysis tools. */
 @Composable
-fun HistoryScreen(app: AppViewModel, navigator: Navigator, strength: StrengthViewModel = viewModel()) {
-    val sessions by app.sessions.collectAsStateWithLifecycle()
-    val data by strength.data.collectAsStateWithLifecycle()
+fun HistoryScreen(app: AppViewModel, navigator: Navigator, plan: PlanViewModel = viewModel()) {
+    val activities by plan.activities.collectAsStateWithLifecycle()
     val zone = ZoneId.systemDefault()
     val today = Instant.ofEpochMilli(app.nowUtcMs()).atZone(zone).toLocalDate()
     val first = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
     val endExclusive = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    val finished = sessions.orEmpty().filter { it.state == SessionState.FINISHED.name }
-    val workouts = data?.workouts.orEmpty().filter { it.state != WorkoutState.ACTIVE }
-    val recentEndurance = finished.filter { it.startUtcMs in first until endExclusive }
-    val recentStrength = workouts.filter { it.startUtcMs in first until endExclusive }
-    val activeTime = recentEndurance.sumOf { it.activeMs ?: 0L } +
-        recentStrength.sumOf { (it.endUtcMs ?: it.startUtcMs) - it.startUtcMs }
-    val latestEndurance = finished.maxByOrNull { it.startUtcMs }
-    val latestStrength = workouts.maxByOrNull { it.startUtcMs }
+    val finished = activities.orEmpty().filter { it.finished }
+    val recent = finished.filter { it.startUtcMs in first until endExclusive }
+    val activeTime = recent.sumOf { it.loadDurationMs ?: 0L }
+    val latest = finished.maxByOrNull { it.startUtcMs }
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenPadding),
@@ -55,19 +45,15 @@ fun HistoryScreen(app: AppViewModel, navigator: Navigator, strength: StrengthVie
     ) {
         NavigationRow(
             stringResource(R.string.ux_show_units),
-            if (sessions != null && data != null) stringResource(
-                R.string.ux_week_summary, recentEndurance.size + recentStrength.size,
+            if (activities != null) pluralStringResource(
+                R.plurals.ux_week_summary, recent.size, recent.size,
                 Format.duration(activeTime),
             ) + " · " + stringResource(R.string.ux_recorded_week) else null,
             R.drawable.ic_clock, emphasized = true,
         ) { navigator.push(Route.Sessions()) }
-        if (latestEndurance != null || latestStrength != null) {
+        if (latest != null) {
             SectionHeading(stringResource(R.string.ux_latest_training))
-            if (latestStrength != null && latestStrength.startUtcMs >= (latestEndurance?.startUtcMs ?: Long.MIN_VALUE)) {
-                WorkoutSummaryLine(latestStrength, strength.catalogue(data), Modifier.clickable(role = Role.Button) { navigator.push(Route.Workout(latestStrength.id)) })
-            } else if (latestEndurance != null) {
-                SessionSummaryLine(latestEndurance, Modifier.clickable(role = Role.Button) { navigator.push(Route.Detail(latestEndurance.id)) })
-            }
+            NavigationRow(activityText(latest), Format.dateTime(latest.startUtcMs), R.drawable.ic_clock) { navigator.openActivity(latest) }
         }
         SectionHeading(stringResource(R.string.hc_day_title))
         NavigationRow(stringResource(R.string.hc_body), stringResource(R.string.hc_body_summary),
@@ -96,27 +82,25 @@ fun HistoryScreen(app: AppViewModel, navigator: Navigator, strength: StrengthVie
 
 /** Full combined timeline or the endurance-only list. */
 @Composable
-fun SessionsScreen(enduranceOnly: Boolean, app: AppViewModel, navigator: Navigator, strength: StrengthViewModel = viewModel()) {
-    val sessions by app.sessions.collectAsStateWithLifecycle()
-    val strengthData by strength.data.collectAsStateWithLifecycle()
-    val catalogue = strength.catalogue(strengthData)
+fun SessionsScreen(enduranceOnly: Boolean, app: AppViewModel, navigator: Navigator, plan: PlanViewModel = viewModel()) {
+    val activities by plan.activities.collectAsStateWithLifecycle()
+    val list = activities.orEmpty().filter { !enduranceOnly || it.recordings.isNotEmpty() }.asReversed()
+    val loc = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val list = sessions
-        val workouts = if (enduranceOnly) emptyList() else strengthData?.workouts
         when {
-            list == null || workouts == null -> item { Muted(stringResource(R.string.ux_loading)) }
-            list.isEmpty() && workouts.isEmpty() -> item { Muted(stringResource(R.string.insights_empty)) }
-            else -> {
-                val timeline = (list.map { it.startUtcMs to it } + workouts.map { it.startUtcMs to it })
-                    .sortedByDescending { it.first }.map { it.second }
-                items(timeline, key = { if (it is SessionListRow) "endurance:${it.id}" else "strength:${(it as Workout).id}" }) { row ->
-                    val tap = Modifier.heightIn(min = 52.dp)
-                    when (row) {
-                        is SessionListRow -> SessionSummaryLine(row, tap.clickable(role = Role.Button) { navigator.push(Route.Detail(row.id)) })
-                        is Workout -> WorkoutSummaryLine(row, catalogue, tap.clickable(role = Role.Button) { navigator.push(Route.Workout(row.id)) })
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+            activities == null -> item { Muted(stringResource(R.string.ux_loading)) }
+            list.isEmpty() -> item { Muted(stringResource(R.string.insights_empty)) }
+            else -> items(list, key = { it.kind + ":" + it.id }) { row ->
+                val info = listOfNotNull(
+                    Format.dateTime(row.startUtcMs, runCatching { ZoneId.of(row.timeZone) }.getOrDefault(ZoneId.systemDefault())),
+                    row.distanceM?.takeIf { it > 0 }?.let { Format.distanceKm(it, loc) + " km" },
+                    row.avgHr?.let { "${it.toInt()} bpm" },
+                    if (!row.finished) stringResource(R.string.plan_status_running) else null,
+                )
+                NavigationRow(activityText(row), info.joinToString(" · "), if (row.hasStrength) R.drawable.ic_dumbbell else R.drawable.ic_endurance) {
+                    navigator.openActivity(row)
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
             }
         }
     }

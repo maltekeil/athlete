@@ -1,0 +1,83 @@
+package malteish.athlete.plan
+
+import java.time.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** Ordered exercise prescriptions. A plan may schedule a reusable routine on several local dates.
+ * Its appointments carry no assertion about quota credit or completion. */
+@Serializable
+data class Routine(
+    val name: String,
+    val exercises: List<RoutineExercise>,
+    val dates: List<String> = emptyList(),
+) {
+    fun validate() {
+        require(name.isNotBlank() && name.length <= 200)
+        require(exercises.size in 1..200)
+        require(dates.size <= 730 && dates.distinct().size == dates.size)
+        dates.forEach { require(LocalDate.parse(it).toString() == it) }
+        exercises.forEach { it.validate() }
+    }
+
+    fun encode(): String = RoutineExchange.json.encodeToString(serializer(), this)
+
+    companion object {
+        fun decode(text: String): Routine = RoutineExchange.json.decodeFromString(serializer(), text).also { it.validate() }
+    }
+}
+
+@Serializable
+data class RoutineExercise(
+    val exercise: String? = null,
+    val sport: String? = null,
+    val outdoor: Boolean = false,
+    val program: String? = null,
+    val pulse: Boolean = sport != null,
+    val role: String = "main",
+    val sets: Int? = null,
+    val loadMilli: Long? = null,
+    val reps: Int? = null,
+    val durationS: Int? = null,
+    val distanceM: Int? = null,
+    val group: Int? = null,
+    val note: String? = null,
+) {
+    fun validate() {
+        require(role in listOf("warmup", "main", "cooldown"))
+        require((note?.length ?: 0) <= 10000)
+        if (exercise != null) {
+            require(exercise.isNotBlank() && sport == null && !outdoor && program == null)
+            require(sets != null && sets in 1..1000 && (group == null || group > 0))
+            require(loadMilli == null || loadMilli in -2_000_000_000L..2_000_000_000L)
+            require(reps == null || reps in 0..1000)
+            require(durationS == null || durationS in 0..86400)
+            require(distanceM == null || distanceM in 0..1_000_000)
+        } else {
+            require(sport in listOf("RUNNING", "WALKING", "CYCLING", "OTHER", "ROWING"))
+            require(!outdoor || sport != "ROWING")
+            require(program == null || program.length in 1..32000)
+            require(sets == null && group == null && loadMilli == null && reps == null && durationS == null && distanceM == null)
+        }
+    }
+}
+
+@Serializable
+data class RoutineExchange(val format: String, val version: Int, val routines: List<Routine>) {
+    fun encode(): String = json.encodeToString(serializer(), this)
+    companion object {
+        internal val json = Json { encodeDefaults = true; explicitNulls = false; prettyPrint = true }
+        const val MAX_BYTES = 2_000_000
+        private const val FORMAT = "athlete-training-routines"
+        fun of(routines: List<Routine>) = RoutineExchange(FORMAT, 2, routines).also {
+            require(routines.size in 1..500)
+            routines.forEach(Routine::validate)
+        }
+        fun parse(text: String): RoutineExchange {
+            require(text.toByteArray().size <= MAX_BYTES)
+            val read = json.decodeFromString(serializer(), text)
+            require(read.format == FORMAT && read.version == 2)
+            return of(read.routines)
+        }
+    }
+}

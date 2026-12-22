@@ -27,10 +27,12 @@ sensor data](docs/formats/raw-stream-format.md) (`core/recording`), [full backup
 (`core/backup`). Methods: [RR correction and HRV](docs/methods/rr-correction-and-hrv.md),
 [morning measurement](docs/methods/morning-measurement.md) (`core/hrv`).
 
-Under Endurance → Other options → H10 memory, start a heart-rate recording on the strap and reconnect
+Under Start training → Record movement → Other options → H10 memory, start a heart-rate recording on the strap and reconnect
 after training to stop and import it. [Heart-rate zones](docs/methods/hr-zones.md) include sport-specific
 Friel zones. Plan phases can track [benchmark targets](docs/methods/benchmarks.md) by protocol version.
-Strength workouts use the training log and optional perceived effort without a strap.
+[Combined training](docs/gemeinsames-training.md) keeps a warm-up, strength sets and a
+cooldown together in one entry. Heart rate is optional for each exercise. You can save the
+sequence as a routine, schedule dates and [exchange routines](docs/formats/training-routines-v2.example.json).
 
 The [Health Connect guide](docs/health-connect.md) (German) covers optional, read-only
 body measurements and nutrition, rolling seven-day means, the shared training day,

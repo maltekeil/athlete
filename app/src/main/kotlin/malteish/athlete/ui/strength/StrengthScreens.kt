@@ -72,7 +72,11 @@ fun StrengthStartScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Nav
     val data by vm.data.collectAsStateWithLifecycle()
     val morning by app.morningLive.collectAsStateWithLifecycle()
     val active = vm.active(data)
-    val history = remember(data) { repeatableWorkouts(data?.workouts.orEmpty()) }
+    val unified: UnifiedViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val log by unified.log.collectAsStateWithLifecycle()
+    val live by app.live.collectAsStateWithLifecycle()
+    val history = remember(data, log.parts) { repeatableWorkouts(data?.workouts.orEmpty()).filter { w -> log.parts.none { it.workoutId == w.id } } }
+    var choose by rememberSaveable { mutableStateOf(false) }
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
     var manual by rememberSaveable { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -85,6 +89,14 @@ fun StrengthStartScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Nav
     val free = stringResource(R.string.strength_start_empty)
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (active == null && !blocked && live.sessionId == null) {
+            SectionHeading(stringResource(R.string.unified_first))
+            NavigationRow(stringResource(R.string.unified_movement), stringResource(R.string.unified_role), R.drawable.ic_endurance, emphasized = true) {
+                navigator.push(Route.EnduranceStart)
+            }
+            NavigationRow(stringResource(R.string.unified_add_set), icon = R.drawable.ic_dumbbell, emphasized = true) { choose = true }
+        }
+        NavigationRow(stringResource(R.string.unified_routines), icon = R.drawable.ic_plan) { navigator.push(Route.Routines) }
         if (templates.isNotEmpty()) {
             SectionHeading(stringResource(R.string.ux_template_choice))
             Disclosure(selected?.name ?: free, summary = templateDetails, icon = R.drawable.ic_dumbbell) {
@@ -101,11 +113,12 @@ fun StrengthStartScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Nav
             }
         }
         when {
-            active != null -> BigButton(stringResource(R.string.strength_continue), onClick = { navigator.push(Route.Workout(active.id)) })
+            active != null -> BigButton(stringResource(R.string.unified_continue), onClick = { navigator.push(Route.Workout(active.id)) })
             blocked -> NavigationRow(
                 stringResource(R.string.morning_running), stringResource(R.string.strength_blocked_by_recording), R.drawable.ic_sunrise,
             ) { navigator.push(Route.Morning) }
-            else -> Button(
+            live.sessionId != null -> BigButton(stringResource(R.string.unified_continue), onClick = { navigator.push(Route.Live) })
+            else -> if (templates.isNotEmpty()) Button(
                 onClick = { if (app.morningLive.value.measurementId == null) vm.start(selected) { navigator.push(Route.Workout(it)) } },
                 enabled = data != null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
@@ -122,6 +135,10 @@ fun StrengthStartScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Nav
         NavigationRow(stringResource(R.string.strength_catalogue), icon = R.drawable.ic_book) { navigator.push(Route.Catalogue) }
         NavigationRow(stringResource(R.string.strength_add_past), icon = R.drawable.ic_note) { manual = true }
     }
+    if (choose) ExercisePicker(catalogue, onDismiss = { choose = false }, onPick = { exercise ->
+        choose = false
+        vm.start(null, first = exercise.ref) { id -> navigator.push(Route.Workout(id)) }
+    }, onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow)
     if (active == null && !blocked) history.firstOrNull { it.id == previewId }?.let { source ->
         RepeatWorkoutDialog(
             history, source, catalogue, onSelect = { previewId = it.id }, onDismiss = { previewId = null },
@@ -474,6 +491,7 @@ fun StrengthDataScreen(vm: StrengthViewModel) {
         }
         SectionCard(stringResource(R.string.strength_export)) {
             Muted(stringResource(R.string.strength_export_info))
+            Muted(stringResource(R.string.unified_set_export))
             OutlinedButton(onClick = { exportJson.launch("athlete-strength-$today.json") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_export_json)) }
             OutlinedButton(onClick = { exportCsv.launch("athlete-strength-$today.csv") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_export_csv)) }
             written?.let { Text(stringResource(if (it) R.string.strength_export_done else R.string.strength_export_failed)) }

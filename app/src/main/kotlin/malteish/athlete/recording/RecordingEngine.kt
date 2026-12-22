@@ -1,6 +1,13 @@
 package malteish.athlete.recording
 
 import android.content.Context
+import androidx.room3.withWriteTransaction
+import malteish.athlete.data.AppDatabase
+import malteish.athlete.data.TrainingPart
+import malteish.athlete.data.StrengthWorkoutEntity
+import malteish.athlete.data.RoutineRow
+import malteish.athlete.data.StrengthEntryEntity
+import malteish.athlete.plan.Routine
 import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
@@ -44,13 +51,21 @@ import malteish.athlete.sensor.SensorStream
  * [planTarget]: the pinned target of a planned session (TargetVersion JSON) or of a weekly quota (QuotaTarget JSON); the
  * session is linked to it at the start.
  */
-data class StartRequest(val sport: Sport, val outdoor: Boolean, val program: IntervalProgram? = null, val planTarget: String? = null)
+data class StartRequest(
+    val sport: Sport, val outdoor: Boolean, val program: IntervalProgram? = null, val planTarget: String? = null,
+    val unified: Boolean = false, val workoutId: String? = null, val pulse: Boolean = true,
+    val pulseOnly: Boolean = false, val role: String = "main", val rowing: Boolean = false, val step: Int? = null,
+    val parallel: Boolean = false, val routineId: String? = null,
+)
 
 enum class GpsState { NOT_USED, NO_PERMISSION, DISABLED, WAITING, OK, STALE }
 
 /** What the live screen and the notification show. Times are on the engine's [MonotonicClock]. */
 data class LiveState(
     val sessionId: String? = null,
+    val part: TrainingPart? = null,
+    val measuring: Boolean = true,
+    val trainingPaused: Boolean = false,
     val state: SessionState? = null,
     val sport: Sport = Sport.RUNNING,
     val outdoor: Boolean = false,
@@ -91,6 +106,7 @@ data class LiveState(
 class RecordingEngine @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dao: SessionDao,
+    private val database: AppDatabase,
     private val sensor: HeartRateSensor,
     private val gps: GpsLocationSource,
     private val rawStore: RawStreamStore,
@@ -130,6 +146,10 @@ class RecordingEngine @Inject constructor(
         val track: TrackBuilder,
         val program: IntervalProgram?,
     ) {
+        var part: TrainingPart? = null
+        var measuring = true
+        var trainingPaused = false
+        var stoppingAt: Long? = null
         val journal = WriteAheadJournal<Item>()
         val flusher = JournalFlusher(journal, { SystemClock.elapsedRealtimeNanos() }, ::onHealth) { persist(id, it) }
         val pulse = ActivePulse()
@@ -181,6 +201,10 @@ class RecordingEngine @Inject constructor(
             dao.insertEvents(listOf(SessionEventEntity(s.id, seq, EventType.INTERRUPTED.name, t, -1, "state=${s.state}")))
             dao.markPersisted(s.id, seq, t)
             dao.setState(s.id, SessionState.INTERRUPTED.name, null)
+            database.unifiedDao().part(s.id)?.let { part ->
+                database.unifiedDao().close(part.workoutId, t)
+                if (part.pulseOnly) finishInterrupted(s.id)
+            }
         }
     }
 
@@ -192,13 +216,22 @@ class RecordingEngine @Inject constructor(
     /** Starts a new session. Called by [RecordingService] after it is in the foreground. */
     suspend fun start(request: StartRequest): String? = withSessionStart {
         awaitRecovery()
-        active?.let { return@withSessionStart it.id }
+        active?.let {
+            if (it.part?.pulseOnly == true && !request.pulseOnly && request.workoutId == it.part?.workoutId) {
+                if (stop() == null) return@withSessionStart null
+            } else return@withSessionStart it.id
+        }
         if (morning.running) {
             reportStartError(context.getString(R.string.morning_busy_training))
             return@withSessionStart null
         }
         if (RestoreSwitch.pending(context.filesDir)) {
             reportStartError(context.getString(R.string.restore_pending_blocks_recording))
+            return@withSessionStart null
+        }
+        val currentWorkout = database.strengthDao().activeWorkout()
+        if (currentWorkout?.id != request.workoutId) {
+            reportStartError(context.getString(R.string.unified_busy))
             return@withSessionStart null
         }
         val now = clock.nowUtcMs()
@@ -232,9 +265,42 @@ class RecordingEngine @Inject constructor(
         )
         // The transaction writes both rows or neither; should the link row fail, the recording still starts unlinked.
         // A dated session another workout took meanwhile is no failure: nothing is started, and the user is told.
-        if (link == null) {
+        val part = if (request.unified) {
+            require(link == null)
+            val timeline = database.unifiedDao()
+            val owner = request.workoutId ?: Uuid7.generate(now)
+            val row = TrainingPart(id, owner, request.pulseOnly, request.pulse, request.role, request.rowing, request.step)
+            val started = database.withWriteTransaction {
+                val current = database.strengthDao().activeWorkout()
+                if (current?.id != request.workoutId || timeline.pending(owner)) return@withWriteTransaction false
+                if (request.pulseOnly && timeline.open(owner).none { it.pulse }) return@withWriteTransaction false
+                if (current == null) {
+                    database.strengthDao().insertWorkout(
+                        StrengthWorkoutEntity(owner, "active", now, null, zone.id, session.localDate, null, null, null),
+                    )
+                    request.routineId?.let { key ->
+                        val stored = requireNotNull(timeline.routine(key))
+                        val routine = Routine.decode(stored.content).copy(dates = emptyList())
+                        timeline.save(listOf(RoutineRow(Uuid7.generate(now), owner, routine.encode())))
+                        val sets = routine.exercises.filter { it.exercise != null }.mapIndexed { index, item ->
+                            StrengthEntryEntity(Uuid7.generate(now), owner, index, item.exercise!!, item.group, null)
+                        }
+                        database.strengthDao().insertEntries(sets)
+                    }
+                } else if (!request.pulseOnly && !request.parallel) timeline.close(owner, now)
+                dao.insertSession(session)
+                timeline.insertPart(row)
+                true
+            }
+            if (!started) {
+                if (!request.pulseOnly) reportStartError(context.getString(R.string.unified_busy))
+                return@withSessionStart null
+            }
+            row
+        } else null
+        if (part == null && link == null) {
             dao.insertSession(session)
-        } else {
+        } else if (link != null) {
             val written = try {
                 dao.insertSessionWithLink(session, link)
             } catch (e: CancellationException) {
@@ -250,6 +316,8 @@ class RecordingEngine @Inject constructor(
             }
         }
         val a = Active(id, request.sport, request.outdoor, SessionState.RECORDING, mutableListOf(), 0, TrackBuilder(request.sport), request.program)
+        a.part = part
+        a.measuring = request.pulse || (part != null && database.unifiedDao().open(part.workoutId).any { it.pulse })
         a.event(EventType.START, utcMs = now)
         a.event(EventType.CLOCK_ANCHOR, anchorDetail(), utcMs = now)
         begin(a, now)
@@ -279,6 +347,8 @@ class RecordingEngine @Inject constructor(
         val seq = maxOf(s.lastSeq, rawStore.maxSeq(id))
         val program = s.program?.let { runCatching { IntervalProgram.decode(it) }.getOrNull() }
         val a = Active(id, sport, s.outdoor, next, events.toMutableList(), seq, track, program)
+        a.part = database.unifiedDao().part(id)
+        a.measuring = a.part?.pulse ?: true
         val recorded = activeIntervals(events)
         dao.hrSamples(id).forEach { a.pulse.add(it.toPoint(), recorded) }
         val now = clock.nowUtcMs()
@@ -315,12 +385,12 @@ class RecordingEngine @Inject constructor(
     private fun begin(a: Active, startUtcMs: Long) {
         active = a
         a.flusherJob = scope.launch(Dispatchers.IO) { a.flusher.run() }
-        sensor.setRecording(true)
+        setSensor(a, a.measuring)
         a.jobs += scope.launch { sensor.heartRate.collect { onHr(a, it) } }
         a.jobs += scope.launch { sensor.raw.collect { onRaw(a, it) } }
         a.jobs += scope.launch {
             sensor.status.collect { st ->
-                val streaming = SensorStream.HR in st.streams
+                val streaming = a.measuring && SensorStream.HR in st.streams
                 if (streaming && !a.sensorStreaming) a.event(EventType.SENSOR_STREAMING, st.batteryPercent?.let { "battery=$it" })
                 if (!streaming && a.sensorStreaming) {
                     a.event(EventType.SENSOR_LOST, st.lastDisconnectReason)
@@ -358,7 +428,7 @@ class RecordingEngine @Inject constructor(
             }
         }
         _live.value = LiveState(
-            sessionId = a.id,
+            sessionId = a.id, part = a.part, measuring = a.measuring,
             averageBpm = a.pulse.average,
             peakBpm = a.pulse.peak,
             sport = a.sport,
@@ -430,7 +500,36 @@ class RecordingEngine @Inject constructor(
         }
     }
 
+    private fun setSensor(a: Active, enabled: Boolean) {
+        val recordRaw = a.part?.let { !it.pulseOnly && it.pulse } ?: true
+        sensor.setRecording(enabled && recordRaw)
+        sensor.setMeasuring(enabled && !recordRaw)
+    }
+
+    /** One subscription for the union of the active requests. Never duplicate a notification per set. */
+    suspend fun refreshPulse(workoutId: String, movementPulse: Boolean? = null) = withContext(dispatcher) {
+        val a = active ?: return@withContext
+        val part = a.part?.takeIf { it.workoutId == workoutId } ?: return@withContext
+        val timeline = database.unifiedDao()
+        if (!part.pulseOnly && movementPulse != null) {
+            timeline.setPulse(a.id, movementPulse)
+            a.part = part.copy(pulse = movementPulse)
+        }
+        val open = timeline.open(workoutId)
+        val wanted = open.none { it.entryId == null } && ((!part.pulseOnly && a.part?.pulse == true) || open.any { it.pulse })
+        if (a !== active || a.stoppingAt != null) return@withContext
+        if (!wanted && part.pulseOnly) {
+            stop()
+            return@withContext
+        }
+        a.measuring = wanted
+        if (!wanted) a.sensorStreaming = false
+        setSensor(a, wanted)
+        _live.update { it.copy(part = a.part, measuring = wanted, heartRate = it.heartRate.takeIf { wanted }) }
+    }
+
     private fun onHr(a: Active, r: malteish.athlete.sensor.HrReading) {
+        if (!a.measuring || active !== a) return
         val utc = clock.toUtcMs(r.receivedElapsedNs)
         val sample = HrSampleEntity(a.id, a.nextSeq(), utc, r.receivedElapsedNs, r.bpm, encodeRr(r.rr1024), r.contact)
         a.journal.append(Item.Hr(sample), r.receivedElapsedNs)
@@ -444,11 +543,13 @@ class RecordingEngine @Inject constructor(
     }
 
     private fun onRaw(a: Active, b: malteish.athlete.sensor.RawBatch) {
+        if (!a.measuring || a.part?.pulseOnly == true || a.part?.pulse == false || active !== a) return
         val frame = RawFrame(a.nextSeq(), b.receivedElapsedNs, clock.toUtcMs(b.receivedElapsedNs), b.sensorTimestampsNs, b.values)
         a.journal.append(Item.Raw(b.stream.name.lowercase(), b.settings, frame), b.receivedElapsedNs)
     }
 
     private fun onGps(a: Active, e: GpsEvent) {
+        if (a.trainingPaused) return
         when (e) {
             is GpsEvent.ProviderEnabled -> {
                 if (!e.enabled) {
@@ -514,12 +615,29 @@ class RecordingEngine @Inject constructor(
         }
     }
 
+    suspend fun trainingPause(owner: String, paused: Boolean) = withContext(dispatcher) {
+        val a = active ?: return@withContext
+        if (a.part?.workoutId != owner || a.part?.pulseOnly == true || a.stoppingAt != null) return@withContext
+        if (a.trainingPaused == paused) return@withContext
+        a.trainingPaused = paused
+        val target = if (paused) SessionState.PAUSED else SessionState.RECORDING
+        if (a.state != target) {
+            a.state = target
+            a.event(if (paused) EventType.PAUSE else EventType.RESUME, "training")
+            a.track.breakSegment()
+            publishTimes(a)
+            dao.setState(a.id, target.name, null)
+        }
+        _live.update { it.copy(trainingPaused = paused, speedMps = null, recoveryStartUtcMs = null) }
+    }
+
     fun pause() = command(SessionCommand.PAUSE, EventType.PAUSE)
     fun resume() = command(SessionCommand.RESUME, EventType.RESUME)
 
     private fun command(command: SessionCommand, type: EventType) {
         scope.launch {
             val a = active ?: return@launch
+            if (a.trainingPaused || a.part?.pulseOnly == true) return@launch
             val next = SessionStateMachine.next(a.state, command) ?: return@launch
             a.state = next
             a.event(type)
@@ -565,28 +683,38 @@ class RecordingEngine @Inject constructor(
      * Stops and finishes the session. Sensors and GPS are stopped first, then everything pending is saved.
      * Returns the session id, or null if nothing was running.
      */
-    suspend fun stop(): String? = withContext(dispatcher) {
-        val a = active ?: return@withContext null
-        if (SessionStateMachine.next(a.state, SessionCommand.STOP) == null) return@withContext null
-        a.jobs.forEach { it.cancel() }
-        sensor.setRecording(false)
-        a.state = SessionState.FINISHED
-        val end = clock.nowUtcMs()
-        a.event(EventType.STOP, utcMs = end)
-        var saved = false
-        repeat(3) { if (!saved) saved = a.flusher.flushAll().also { if (!it) delay(500) } }
-        a.flusherJob?.cancelAndJoin()
-        withContext(Dispatchers.IO) {
-            rawStore.close(a.id)
-            runCatching {
-                finished(a.id, end)
-                summaries.store(a.id)
+    private val closing = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun stop(finishOwner: Boolean = false): String? = closing.withLock {
+        withContext(dispatcher + kotlinx.coroutines.NonCancellable) {
+            val a = active ?: return@withContext null
+            val end = a.stoppingAt ?: run {
+                if (SessionStateMachine.next(a.state, SessionCommand.STOP) == null) return@withContext null
+                a.jobs.forEach { it.cancel() }
+                setSensor(a, false)
+                a.state = SessionState.FINISHED
+                clock.nowUtcMs().also { a.stoppingAt = it; a.event(EventType.STOP, utcMs = it) }
             }
+            try {
+                var saved = false
+                repeat(3) { if (!saved) saved = a.flusher.flushAll().also { if (!it) delay(500) } }
+                check(saved)
+                a.flusherJob?.cancelAndJoin()
+                withContext(Dispatchers.IO) {
+                    rawStore.close(a.id)
+                    weeks.finishSession(a.id, end, finishOwner)
+                    runCatching { summaries.store(a.id) }.onFailure { Log.w(TAG, "Summary can be rebuilt", it) }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not finish recording", e)
+                _live.update { it.copy(persistLate = true) }
+                return@withContext null
+            }
+            active = null
+            _live.value = LiveState()
+            announcer.release()
+            a.id
         }
-        active = null
-        _live.value = LiveState()
-        announcer.release()
-        a.id
     }
 
     /** Called by the service when it could not enter the foreground, so no session is started. */

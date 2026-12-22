@@ -1,6 +1,11 @@
 package malteish.athlete.plan
 
 import java.time.LocalDate
+import malteish.athlete.data.TrainingLog
+import malteish.athlete.data.TrainingPart
+import malteish.athlete.recording.Interval
+import malteish.athlete.recording.activeIntervals
+import malteish.athlete.recording.toTimed
 import malteish.athlete.data.EnduranceRow
 import malteish.athlete.data.StoredCorrection
 import malteish.athlete.data.toCorrection
@@ -47,17 +52,35 @@ data class Activity(
     val note: String? = null,
     val workout: Workout? = null,
     val lastRecordedSequence: Long? = null,
+    val part: TrainingPart? = null,
+    val powerW: String? = null,
+    val speedKmh: String? = null,
+    val movements: List<Activity> = emptyList(),
+    val timing: TrainingTime? = null,
 ) {
+    val recordings: List<Activity> get() = if (kind == KIND_ENDURANCE) listOf(this) else movements
+    val hasStrength: Boolean get() = workout != null && (movements.isEmpty() || workout.effectiveEntries().any { e -> e.sets.any { it.counts } } || (timing?.strength ?: 0) > 0)
+    val strengthMs: Long? get() = if (hasStrength) timing?.strength ?: workout?.loadDurationMs() else null
+
     /**
      * Duration for the subjective load (spec 3.9): active time of an endurance session (explicit pauses out, rests
      * between steps in); start to end of a finished strength workout (rests between sets in). Null if unknown.
      */
-    val loadDurationMs: Long? get() = if (kind == KIND_STRENGTH) workout?.loadDurationMs() else activeMs
+    val loadDurationMs: Long? get() = if (kind == KIND_STRENGTH) timing?.sections ?: workout?.loadDurationMs() else activeMs
 
     /** Run, walk and aerobic time; null for strength workouts. */
-    val time: ActiveTime? get() = if (kind == KIND_ENDURANCE && sport != null) Volumes.activeTime(sport, program, activeMs ?: 0) else null
+    val time: ActiveTime? get() = when {
+        movements.isNotEmpty() -> movements.mapNotNull { it.time }.fold(ActiveTime.ZERO, ActiveTime::plus)
+        kind == KIND_ENDURANCE && sport != null -> Volumes.activeTime(sport, program, activeMs ?: 0)
+        else -> null
+    }
 
     fun actualEndurance(): ActualEndurance? {
+        if (movements.isNotEmpty()) {
+            val actual = movements.mapNotNull { it.actualEndurance() }
+            val split = actual.flatMap { it.movementSeconds.entries }.groupBy { it.key }.mapValues { (_, rows) -> rows.sumOf { it.value } }
+            return ActualEndurance(actual.sumOf { it.activeSeconds }, split, distanceM)
+        }
         if (kind != KIND_ENDURANCE || sport == null) return null
         val active = activeMs ?: 0
         val seconds = linkedMapOf<String, Long>()
@@ -93,30 +116,53 @@ data class Activity(
         }
 
         /** Endurance sessions (not the one still recording) and strength workouts, oldest first. */
-        fun build(endurance: List<EnduranceRow>, corrections: List<StoredCorrection>, strength: StrengthData?): List<Activity> {
+        fun build(endurance: List<EnduranceRow>, corrections: List<StoredCorrection>, strength: StrengthData?, log: TrainingLog = TrainingLog()): List<Activity> {
+            val owners = log.parts.associateBy { it.sessionId }
+            val spans = log.spans.groupBy { it.workoutId }
+            val events = log.events.groupBy { it.sessionId }
+            val captured = endurance.filter { owners[it.id]?.pulseOnly == false }.groupBy { owners.getValue(it.id).workoutId }
             val layers = corrections.groupBy { it.row.sessionId }.mapValues { (_, rows) -> CorrectionLayer(rows.mapNotNull { it.toCorrection() }) }
             val e = endurance.filter { it.state == SessionState.FINISHED.name || it.state == SessionState.INTERRUPTED.name }.mapNotNull { r ->
+                val owner = owners[r.id]
+                if (owner?.pulseOnly == true) return@mapNotNull null
                 val sport = runCatching { Sport.valueOf(r.sport) }.getOrNull() ?: return@mapNotNull null
                 val layer = layers[r.id] ?: CorrectionLayer(emptyList())
+                val speed = layer.active(malteish.athlete.recording.CorrectionField.SPEED_KMH)?.value
+                val distance = layer.movementDistanceM(r.distanceM, r.activeMs)
                 Activity(
-                    id = r.id, kind = KIND_ENDURANCE, localDate = LocalDate.parse(r.localDate), timeZone = r.timeZone, startUtcMs = r.startUtcMs,
+                    speedKmh = speed, powerW = layer.active(malteish.athlete.recording.CorrectionField.POWER_W)?.value,
+                    id = r.id, kind = KIND_ENDURANCE, part = owner, localDate = LocalDate.parse(r.localDate), timeZone = r.timeZone, startUtcMs = r.startUtcMs,
                     finished = r.state == SessionState.FINISHED.name, manual = r.manual, sport = sport, outdoor = r.outdoor,
                     program = r.program?.let { runCatching { IntervalProgram.decode(it) }.getOrNull() },
                     activeMs = r.activeMs ?: if (r.manual && r.endUtcMs != null) r.endUtcMs - r.startUtcMs else null,
-                    elapsedMs = r.elapsedMs, distanceM = layer.distanceM(r.distanceM), avgHr = r.avgHr, maxHr = r.maxHr,
+                    elapsedMs = r.elapsedMs, distanceM = distance, avgHr = r.avgHr, maxHr = r.maxHr,
                     lastRecordedSequence = r.lastSeq,
                     rpe = layer.rpe(), rpeRatedUtcMs = layer.active(malteish.athlete.recording.CorrectionField.RPE)?.createdUtcMs, note = layer.note(),
                 )
             }
+            val children = e.filter { it.part != null }.groupBy { it.part!!.workoutId }
             val s = strength?.workouts.orEmpty().map { w ->
+                val date = LocalDate.parse(w.localDate)
+                val moves = children[w.id].orEmpty().sortedBy { it.startUtcMs }.map { it.copy(localDate = date) }
+                val windows = spans[w.id].orEmpty()
+                val timing = w.endUtcMs?.takeIf { windows.isNotEmpty() || moves.isNotEmpty() }?.let { end ->
+                    val recorded = captured[w.id].orEmpty()
+                    val active = recorded.flatMap { row -> activeIntervals(events[row.id].orEmpty().mapNotNull { it.toTimed() }) }
+                    TrainingTime.calculate(w.startUtcMs, end, windows, active, recorded.mapNotNull { row ->
+                        row.endUtcMs?.let { Interval(row.startUtcMs, it) }
+                    })
+                }
                 Activity(
                     id = w.id, kind = KIND_STRENGTH, localDate = LocalDate.parse(w.localDate), timeZone = w.timeZone, startUtcMs = w.startUtcMs,
                     finished = w.state == WorkoutState.FINISHED, manual = w.manual,
+                    movements = moves, timing = timing,
+                    activeMs = moves.mapNotNull { it.activeMs }.takeIf { it.isNotEmpty() }?.sum(),
+                    distanceM = moves.mapNotNull { it.distanceM }.takeIf { it.isNotEmpty() }?.sum(),
                     elapsedMs = w.endUtcMs?.let { it - w.startUtcMs }, note = w.note, workout = w,
                     rpe = w.rpe(), rpeRatedUtcMs = w.rating()?.createdUtcMs,
                 )
             }
-            return (e + s).sortedBy { it.startUtcMs }
+            return (e.filter { it.part == null } + s).sortedBy { it.startUtcMs }
         }
     }
 }

@@ -147,14 +147,21 @@ fun StartScreen(app: AppViewModel, navigator: Navigator, vm: MorningViewModel = 
                 if (result != null && morning.measurementId == null) Route.MorningResult(result.id) else Route.Morning,
             )
         }
+        val strength: malteish.athlete.ui.strength.StrengthViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+        val trainingData by strength.data.collectAsStateWithLifecycle()
+        val active = strength.active(trainingData)
         StartEntry(
-            stringResource(R.string.training_endurance), stringResource(R.string.ux_endurance_subtitle),
-            R.drawable.ic_endurance, palette.enduranceAccent, palette.enduranceTile,
-        ) { navigator.push(Route.EnduranceStart) }
-        StartEntry(
-            stringResource(R.string.ux_strength_workout), stringResource(R.string.ux_strength_subtitle),
+            stringResource(if (active != null || live.sessionId != null) R.string.unified_continue else R.string.unified_start),
+            stringResource(R.string.unified_subtitle),
             R.drawable.ic_dumbbell, palette.strengthAccent, palette.strengthTile,
-        ) { navigator.push(Route.StrengthStart) }
+        ) {
+            navigator.push(when {
+                live.sessionId != null && live.part?.pulseOnly != true -> Route.Live
+                active != null -> Route.Workout(active.id)
+                else -> Route.StrengthStart
+            })
+        }
+        malteish.athlete.ui.strength.RoutineAppointments(navigator, java.time.LocalDate.now())
 
         TodayAppointments(now, navigator)
         NavigationRow(stringResource(R.string.hc_weigh), stringResource(R.string.hc_quick_measurement),

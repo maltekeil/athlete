@@ -66,6 +66,7 @@ fun PlanOverview(vm: PlanViewModel, d: PlanData, navigator: Navigator) {
     var selectedPlan by rememberSaveable { mutableStateOf<String?>(null) }
     val plan = d.plans.firstOrNull { it.planId == selectedPlan } ?: d.plans.firstOrNull()
     val today = vm.today()
+    NavigationRow(stringResource(R.string.unified_routines), icon = R.drawable.ic_plan) { navigator.push(Route.Routines) }
     if (plan != null) {
         if (d.plans.size > 1) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,9 +108,9 @@ fun PlanOverview(vm: PlanViewModel, d: PlanData, navigator: Navigator) {
     }
 
     val week = Volumes.weekStart(today)
-    val acts = activities.orEmpty()
+    val acts = activities.orEmpty().filter { it.finished }
     val volume = Volumes.weekly(acts.mapNotNull { item -> item.time?.let { Volumes.Item(item.localDate, it) } }, week, today).firstOrNull()
-    val strength = acts.count { it.kind == malteish.athlete.plan.KIND_STRENGTH && Volumes.weekStart(it.localDate) == week }
+    val strength = acts.count { it.hasStrength && Volumes.weekStart(it.localDate) == week }
     val summary = if (volume != null && (volume.sessions > 0 || strength > 0)) stringResource(
         R.string.volumes_line, TableCsv.number(volume.time.runMs / 60_000.0, 0).orEmpty(), TableCsv.number(volume.time.walkMs / 60_000.0, 0).orEmpty(),
         TableCsv.number(volume.time.aerobicMs / 60_000.0, 0).orEmpty(), volume.sessions, strength,

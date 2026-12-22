@@ -70,14 +70,14 @@ import malteish.athlete.strength.WorkoutState
 import malteish.athlete.strength.comparison
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.latestPerformed
-import malteish.athlete.strength.loadDurationMs
+import malteish.athlete.strength.asRoutine
+import malteish.athlete.strength.asTemplate
 import malteish.athlete.strength.parseMilli
 import malteish.athlete.strength.prefill
 import malteish.athlete.strength.rating
 import malteish.athlete.strength.rpe
 import malteish.athlete.strength.sinceLastSetMs
 import malteish.athlete.strength.suggestedFlags
-import malteish.athlete.training.LoadParams
 import malteish.athlete.training.SubjectiveLoads
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
@@ -101,7 +101,16 @@ import malteish.athlete.ui.tabular
  * every set can be corrected. After it is finished the same page corrects it and adds forgotten sets (spec 3.3).
  */
 @Composable
-fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator) {
+fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator, unified: UnifiedViewModel = viewModel()) {
+    val log by unified.log.collectAsStateWithLifecycle()
+    val routines by unified.routines.collectAsStateWithLifecycle()
+    val capture by unified.live.collectAsStateWithLifecycle()
+    val routine = routines.firstOrNull { it.owner == workoutId }?.routine
+    val windows = log.spans.filter { it.workoutId == workoutId }
+    val active = windows.filter { it.endMs == null }
+    val activeIds = active.mapNotNull { it.entryId }
+    val paused = active.any { it.entryId == null }
+    val hasRecordings = log.parts.any { it.workoutId == workoutId }
     val data by vm.data.collectAsStateWithLifecycle()
     val showRir by vm.showRir.collectAsStateWithLifecycle()
     val d = data ?: run { Muted("…", Modifier.padding(16.dp)); return }
@@ -115,7 +124,8 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
     var parallelId by rememberSaveable(workoutId) { mutableStateOf<String?>(null) }
     var chooseParallel by rememberSaveable(workoutId) { mutableStateOf(false) }
     var addParallel by rememberSaveable(workoutId) { mutableStateOf(false) }
-    val visible = if (live) liveEntries(entries, currentId, parallelId) else entries
+    val defaults = entries.zip(routine?.exercises.orEmpty().filter { it.exercise != null }).associate { it.first.entry.id to it.second.pulse }
+    val visible = if (live) liveEntries(entries, currentId ?: activeIds.firstOrNull(), if (currentId == null) activeIds.getOrNull(1) else parallelId) else entries
     val current = visible.firstOrNull()
     val paired = live && visible.size == 2
     val zone = runCatching { ZoneId.of(workout.timeZone) }.getOrDefault(ZoneId.systemDefault())
@@ -137,7 +147,9 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
     val planVm: PlanViewModel = viewModel()
     val planData by planVm.data.collectAsStateWithLifecycle()
     val planTarget = planData?.link(KIND_STRENGTH, workout.id)?.target
-    val prefillTemplate = template ?: remember(planTarget) { planTarget?.session?.toTemplate("plan", 0) }
+    val activities by planVm.activities.collectAsStateWithLifecycle()
+    val activity = activities?.firstOrNull { it.workout?.id == workoutId }
+    val prefillTemplate = routine?.asTemplate() ?: template ?: remember(planTarget) { planTarget?.session?.toTemplate("plan", 0) }
     // The set that was confirmed last in this screen: it gets a prominent "take back" (spec 3.3).
     var lastConfirmed by rememberSaveable { mutableStateOf<String?>(null) }
     val loc = locale()
@@ -190,7 +202,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         }
     }
 
-    val comparisons = remember(d, currentId, parallelId, live) {
+    val comparisons = remember(d, currentId, parallelId, activeIds, live) {
         if (live) visible.associate { it.entry.id to it.comparison(d.workouts, workout) } else emptyMap()
     }
     WorkoutFrame(if (live) record else null, onDismiss = { record = null }) {
@@ -198,6 +210,12 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
             Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (live) item {
+                TrainingControls(unified, workout, catalogue, active, now, routine, log, navigator) { id -> currentId = id; parallelId = null }
+            }
+            if (activity != null && (!live || activity.movements.isNotEmpty())) item {
+                TrainingSummary(activity, unified, log, catalogue, navigator, live)
+            }
             item {
                 if (live) {
                     if (entries.isNotEmpty()) {
@@ -205,13 +223,13 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                             Column(Modifier.weight(1f)) {
                                 SectionHeading(stringResource(R.string.ux_exercise_position, entries.indexOfFirst { it.entry.id == current?.entry?.id } + 1, entries.size))
                                 Text(
-                                    template?.name ?: stringResource(R.string.strength_workout_live),
+                                    routine?.name ?: template?.name ?: stringResource(R.string.unified_title),
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (entries.size > 1) Box {
                                 TextButton(onClick = { chooseExercise = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                    Text(stringResource(R.string.ux_choose_exercise))
+                                    Text(stringResource(R.string.unified_choose))
                                 }
                                 DropdownMenu(expanded = chooseExercise, onDismissRequest = { chooseExercise = false }) {
                                     entries.forEach { entry ->
@@ -224,9 +242,9 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                             }
                         }
                     } else {
-                        SignalLabel(Signal.READY, stringResource(R.string.strength_workout_live), Format.dateTime(workout.startUtcMs, zone))
+                        SignalLabel(Signal.READY, stringResource(R.string.unified_title), Format.dateTime(workout.startUtcMs, zone))
                     }
-                    if (current != null) {
+                    if (current != null && !paused) {
                         Box {
                             OutlinedButton(
                                 onClick = { chooseParallel = true },
@@ -237,7 +255,12 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                             DropdownMenu(expanded = chooseParallel, onDismissRequest = { chooseParallel = false }) {
                                 if (paired) DropdownMenuItem(
                                     text = { Text(stringResource(R.string.ux_unpair)) },
-                                    onClick = { parallelId = null; chooseParallel = false },
+                                    onClick = {
+                                        currentId = current.entry.id
+                                        parallelId = null
+                                        chooseParallel = false
+                                        unified.select(workoutId, listOf(current.entry.id), defaults)
+                                    },
                                 )
                                 entries.forEachIndexed { index, other ->
                                     if (other != current && other.entry.id != parallelId) DropdownMenuItem(
@@ -245,6 +268,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                                         onClick = {
                                             currentId = current.entry.id
                                             parallelId = other.entry.id
+                                            unified.select(workoutId, listOf(current.entry.id, other.entry.id), defaults)
                                             chooseParallel = false
                                         },
                                     )
@@ -262,7 +286,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     }
                 } else {
                     SignalLabel(
-                        Signal.READY, stringResource(R.string.strength_workout_done), Format.dateTime(workout.startUtcMs, zone),
+                        Signal.READY, stringResource(R.string.unified_summary), Format.dateTime(workout.startUtcMs, zone),
                         prominent = true,
                     )
                     if (workout.manual) Muted(stringResource(R.string.strength_manual_workout))
@@ -286,6 +310,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 val pending = rows.drop(counted.size)
                 val draft = draftFor(e, last, index)
                 val inputOpen = live || addingLater == e.entry.id
+                if (live && !paused) ExerciseTimeControls(unified, workoutId, e.entry.id, active, defaults)
                 EntryCard(
                     index = index,
                     workout = workout,
@@ -328,12 +353,12 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     onOpenExercise = { navigator.push(Route.ExerciseDetail(e.exerciseRef)) },
                     onSuperset = { linked -> vm.setSuperset(workout, index, linked) },
                     onChange = { changing = e.entry.id },
-                    onRemove = { vm.removeEmptyEntry(e.entry.id) },
+                    onRemove = if (windows.none { it.entryId == e.entry.id } && routine == null) ({ vm.removeEmptyEntry(e.entry.id) }) else null,
                     onAddLater = { addingLater = e.entry.id },
                     onNote = { vm.setEntryNote(e.entry.id, it) },
                 )
             }
-            item {
+            if (!paused) item {
                 OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.strength_add_exercise))
                 }
@@ -344,7 +369,12 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     BodyWeightField(workout) { vm.setBodyWeight(workout.id, it) }
                 }
             }
-            if (!live) item { RatingCard(workout, zone, loc) { vm.setRating(workout.id, it) } }
+            if (!live && activity != null && (hasRecordings || routine != null)) item {
+                OutlinedButton(onClick = {
+                    unified.start(activity.asRoutine(routine?.name ?: workout.localDate, log)) { navigator.push(Route.Workout(it)) }
+                }) { Text(stringResource(R.string.unified_repeat)) }
+            }
+            if (!live) item { RatingCard(workout, activity?.loadDurationMs, zone, loc) { vm.setRating(workout.id, it) } }
             item {
                 Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
                     if (live) {
@@ -357,10 +387,10 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     } else {
                         OutlinedButton(onClick = { askTemplate = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_save_as_template)) }
                     }
-                    runCatching { java.time.LocalDate.parse(workout.localDate) }.getOrNull()?.let { date ->
+                    if (!hasRecordings) runCatching { java.time.LocalDate.parse(workout.localDate) }.getOrNull()?.let { date ->
                         PlanLinkCard(workout.id, KIND_STRENGTH, date, planVm, navigator)
                     }
-                    TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.strength_delete_workout), color = MaterialTheme.colorScheme.error) }
+                    if (capture.part?.workoutId != workoutId) TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.strength_delete_workout), color = MaterialTheme.colorScheme.error) }
                 }
             }
             val layer = StrengthCorrections(workout.corrections)
@@ -369,7 +399,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
             }
             if (live) item {
                 OutlinedButton(onClick = { askFinish = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                    Text(stringResource(R.string.strength_finish))
+                    Text(stringResource(R.string.unified_training_stop))
                 }
             }
         }
@@ -421,6 +451,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 vm.addExercise(workout.id, it.ref) { id ->
                     currentId = partner ?: id
                     parallelId = if (partner == null) null else id
+                    if (live) unified.select(workoutId, listOfNotNull(partner, id), defaults)
                 }
             },
             onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow,
@@ -451,9 +482,9 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
     if (askFinish) {
         AlertDialog(
             onDismissRequest = { askFinish = false },
-            title = { Text(stringResource(R.string.strength_finish_title)) },
-            text = { Text(stringResource(R.string.strength_finish_text)) },
-            confirmButton = { TextButton(onClick = { askFinish = false; vm.finish(workout.id) }) { Text(stringResource(R.string.strength_finish)) } },
+            title = { Text(stringResource(R.string.unified_training_stop)) },
+            text = { Text(stringResource(R.string.unified_stop_text)) },
+            confirmButton = { TextButton(onClick = { askFinish = false; unified.stop(workoutId, true) {} }) { Text(stringResource(R.string.unified_training_stop)) } },
             dismissButton = { TextButton(onClick = { askFinish = false }) { Text(stringResource(R.string.strength_keep_training)) } },
         )
     }
@@ -461,7 +492,7 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         AlertDialog(
             onDismissRequest = { askDelete = false },
             title = { Text(stringResource(R.string.strength_delete_title)) },
-            text = { Text(stringResource(R.string.strength_delete_text, malteish.athlete.ui.plan.deletedAssignmentText(KIND_STRENGTH, workout.id, planVm))) },
+            text = { Text(if (hasRecordings) stringResource(R.string.unified_delete) else stringResource(R.string.strength_delete_text, malteish.athlete.ui.plan.deletedAssignmentText(KIND_STRENGTH, workout.id, planVm))) },
             confirmButton = { TextButton(onClick = { askDelete = false; vm.delete(workout.id) { navigator.back() } }) { Text(stringResource(R.string.action_delete_confirm)) } },
             dismissButton = { TextButton(onClick = { askDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
@@ -475,7 +506,9 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
                     askTemplate = false
-                    vm.templateFromWorkout(workout, name.trim()) { navigator.push(Route.TemplateEdit(it)) }
+                    if (activity != null && (hasRecordings || routine != null)) {
+                        unified.save(listOf(activity.asRoutine(name.trim(), log))) { navigator.push(Route.Routines) }
+                    } else vm.templateFromWorkout(workout, name.trim()) { navigator.push(Route.TemplateEdit(it)) }
                 }) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = { TextButton(onClick = { askTemplate = false }) { Text(stringResource(R.string.action_cancel)) } },
@@ -506,7 +539,7 @@ private fun EntryCard(
     onOpenExercise: () -> Unit,
     onSuperset: (Boolean) -> Unit,
     onChange: () -> Unit,
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
     onAddLater: () -> Unit,
     onNote: (String) -> Unit,
 ) {
@@ -581,7 +614,7 @@ private fun EntryCard(
                     TextButton(onClick = { onSuperset(false) }) { Text(stringResource(R.string.strength_superset_unlink)) }
                 }
                 TextButton(onClick = onChange) { Text(stringResource(R.string.strength_change_exercise)) }
-                if (entry.sets.isEmpty()) TextButton(onClick = onRemove) { Text(stringResource(R.string.action_remove)) }
+                if (entry.sets.isEmpty() && onRemove != null) TextButton(onClick = onRemove) { Text(stringResource(R.string.action_remove)) }
             }
         }
     }
@@ -759,19 +792,19 @@ private fun fieldName(f: StrengthField): String = stringResource(
  * so the time of rating is kept and a change can be revoked.
  */
 @Composable
-private fun RatingCard(workout: Workout, zone: ZoneId, locale: java.util.Locale, onSave: (Int?) -> Unit) {
+private fun RatingCard(workout: Workout, duration: Long?, zone: ZoneId, locale: java.util.Locale, onSave: (Int?) -> Unit) {
     val stored = workout.rpe()
     var rpe by rememberSaveable(stored) { mutableStateOf(stored) }
     SectionCard(stringResource(R.string.edit_rpe)) {
         RpeChooser(rpe) { rpe = it }
         Button(enabled = rpe != stored, onClick = { onSave(rpe) }) { Text(stringResource(R.string.action_save)) }
-        val load = workout.loadDurationMs()?.let { SubjectiveLoads.of(stored, it, workout.rating()?.createdUtcMs) }
+        val load = duration?.let { SubjectiveLoads.of(stored, it, workout.rating()?.createdUtcMs) }
         MetricRow(
             stringResource(R.string.load_subjective),
             load?.let { stringResource(R.string.load_subjective_value, it.rpe, String.format(locale, "%.1f", it.minutes), String.format(locale, "%.0f", it.au)) }
                 ?: stringResource(R.string.load_no_rating),
             load?.ratedUtcMs?.let { stringResource(R.string.load_rated_at, Format.dateTime(it, zone)) } ?: stringResource(R.string.origin_calculated),
-            stringResource(R.string.explain_subjective_load_strength, LoadParams.VERSION),
+            stringResource(R.string.unified_rpe_info),
         )
     }
 }

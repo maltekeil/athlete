@@ -69,10 +69,12 @@ data class ActivityRow(
 
 const val ACTIVITY_ROWS_SQL = """
     SELECT id, 'endurance' AS kind, local_date AS localDate, sport AS sport, CAST(NULL AS TEXT) AS templateId, start_utc_ms AS startUtcMs,
-           (state = 'FINISHED') AS finished FROM session
+           (state = 'FINISHED') AS finished FROM session WHERE id NOT IN (SELECT session_id FROM training_part)
     UNION ALL
     SELECT id, 'strength' AS kind, local_date AS localDate, CAST(NULL AS TEXT) AS sport, template_id AS templateId, start_utc_ms AS startUtcMs,
-           (state = 'finished') AS finished FROM strength_workout
+           (state = 'finished') AS finished FROM strength_workout w
+    WHERE NOT EXISTS (SELECT 1 FROM training_part p WHERE p.workout_id=w.id AND p.pulse_only=0)
+       OR EXISTS (SELECT 1 FROM plan_link l WHERE l.activity_kind='strength' AND l.activity_id=w.id AND l.revoked_utc_ms IS NULL)
 """
 
 /**
@@ -85,10 +87,30 @@ const val SESSION_TAKEN_SQL = """
       AND session_internal_id = :internalId AND revoked_utc_ms IS NULL AND NOT (activity_kind = :kind AND activity_id = :activityId))
 """
 
-class EnduranceSnapshot(val endurance: List<EnduranceRow>, val corrections: List<StoredCorrection>)
+class EnduranceSnapshot(val endurance: List<EnduranceRow>, val corrections: List<StoredCorrection>, val log: TrainingLog)
 
 @Dao
 interface PlanDao {
+    @Query("SELECT * FROM training_part")
+    fun observeParts(): Flow<List<TrainingPart>>
+
+    @Query("SELECT * FROM training_span ORDER BY rowid")
+    fun observeSpans(): Flow<List<TrainingSpan>>
+
+    @Query(PART_EVENTS)
+    fun observePartEvents(): Flow<List<SessionEventEntity>>
+
+    fun observeLog(): Flow<TrainingLog> = kotlinx.coroutines.flow.combine(observeParts(), observeSpans(), observePartEvents(), ::TrainingLog)
+
+    @Query("SELECT * FROM training_part")
+    suspend fun parts(): List<TrainingPart>
+
+    @Query("SELECT * FROM training_span ORDER BY rowid")
+    suspend fun spans(): List<TrainingSpan>
+
+    @Query(PART_EVENTS)
+    suspend fun partEvents(): List<SessionEventEntity>
+
     @Query(ENDURANCE_SQL)
     fun observeEndurance(): Flow<List<EnduranceRow>>
 
@@ -107,7 +129,7 @@ interface PlanDao {
      * for an export, never a value cached by a flow.
      */
     @Transaction
-    suspend fun enduranceSnapshot(): EnduranceSnapshot = EnduranceSnapshot(endurance(), sessionCorrections())
+    suspend fun enduranceSnapshot(): EnduranceSnapshot = EnduranceSnapshot(endurance(), sessionCorrections(), TrainingLog(parts(), spans(), partEvents()))
 
     /** First location fix of a session, for the evaluation export's optional start point. */
     @Query("SELECT * FROM location_fix WHERE session_id = :id ORDER BY seq LIMIT 1")

@@ -19,7 +19,6 @@ import java.time.ZoneId
 import malteish.athlete.R
 import malteish.athlete.health.*
 import malteish.athlete.plan.Activity
-import malteish.athlete.plan.KIND_STRENGTH
 import malteish.athlete.ui.*
 import malteish.athlete.ui.morning.MorningViewModel
 import malteish.athlete.ui.plan.PlanViewModel
@@ -41,7 +40,7 @@ internal enum class TrainingMinutes(val label: Int) {
                 RUN -> split?.runMs
                 WALK -> split?.walkMs
                 AEROBIC -> split?.aerobicMs
-                STRENGTH -> item.loadDurationMs?.takeIf { item.kind == KIND_STRENGTH }
+                STRENGTH -> item.strengthMs
             }
         }
         return durations.takeIf { it.isNotEmpty() }?.sum()?.div(60_000.0)

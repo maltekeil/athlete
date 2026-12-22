@@ -89,7 +89,7 @@ fun LoadScreen(vm: TrainingViewModel, plan: PlanViewModel = viewModel()) {
     }
 
     // Subjective load covers both kinds (a finished strength workout over its start-to-end time); TRIMP only endurance.
-    val items = acts.orEmpty().filter { if (it.kind == KIND_ENDURANCE) true else series == Series.SUBJECTIVE && it.finished }.map { a ->
+    val items = (if (series == Series.SUBJECTIVE) acts.orEmpty() else acts.orEmpty().flatMap { it.recordings }).filter { if (it.kind == KIND_ENDURANCE) true else series == Series.SUBJECTIVE && it.finished }.map { a ->
         val load = when (series) {
             Series.SUBJECTIVE -> a.loadDurationMs?.let { SubjectiveLoads.of(a.rpe, it, a.rpeRatedUtcMs) }?.au
             Series.TRIMP -> (trimp?.get(a.id) as? TrimpResult.Ok)?.trimp
