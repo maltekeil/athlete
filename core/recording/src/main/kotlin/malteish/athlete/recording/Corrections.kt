@@ -5,8 +5,10 @@ package malteish.athlete.recording
  * Plan assignment follows with plans (stage 3).
  */
 enum class CorrectionField {
-    /** Metres, decimal with a point. Overrides the GPS distance; indoor sessions have only this one. */
+    /** Metres, decimal with a point. Overrides the GPS or machine distance. */
     DISTANCE_M,
+    SPEED_KMH,
+    POWER_W,
 
     /** Rating of perceived exertion, an integer 0–10. */
     RPE,
@@ -27,6 +29,9 @@ enum class CorrectionField {
     fun validate(input: String): String? = when (this) {
         DISTANCE_M, RECORDED_DISTANCE_M -> input.trim().replace(',', '.').toDoubleOrNull()
             ?.takeIf { it.isFinite() && it >= 0 && it <= MAX_DISTANCE_M }?.let { formatMetres(it) }
+        SPEED_KMH, POWER_W -> input.trim().replace(',', '.').toDoubleOrNull()
+            ?.takeIf { it.isFinite() && it > 0 && it <= if (this == SPEED_KMH) 300.0 else 10000.0 }
+            ?.let { java.math.BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }
         RPE -> input.trim().toIntOrNull()?.takeIf { it in 0..10 }?.toString()
         NOTE -> input.trim().takeIf { it.length <= MAX_NOTE_LENGTH }
     }
@@ -75,6 +80,12 @@ class CorrectionLayer(rows: List<Correction>) {
      * fallback for a session whose stored fixes give no distance; where fixes do give one (for example in a restored
      * backup that holds both), the recomputed figure wins.
      */
+    fun movementDistanceM(recordedM: Double?, activeMs: Long?): Double? {
+        distanceM(recordedM)?.let { return it }
+        val speed = active(CorrectionField.SPEED_KMH)?.value?.toDoubleOrNull() ?: return null
+        return activeMs?.takeIf { it > 0 }?.let { it * speed / 3600.0 }
+    }
+
     fun distanceM(recordedM: Double?): Double? {
         active(CorrectionField.DISTANCE_M)?.let { return it.value?.toDoubleOrNull() }
         if (recordedM != null && recordedM > 0) return recordedM

@@ -1,5 +1,7 @@
 # Evaluation export, version 1
 
+A report containing a training with movement sections uses `athlete-evaluation/2`. A `training` item contains a `sections` array of movement recordings in start order. Each has its own ID, role, sport and optional programme. The parent holds the training rating, exercises and overall elapsed time. With metrics enabled, parent `activeSeconds` is the union of active windows, `strengthSeconds` is the union of set windows and `transitionSeconds` excludes pauses. Child values may include `averageWatts` and `speedKmh`. Apply the notes, location and metrics options to every level. Count the parent once. See [training](../gemeinsames-training.md).
+
 A summary of a period for whoever updates the plan (spec 3.5, "Auswertungs-Export"). The user picks the period and
 the parts, sees a preview and saves the file; the app sends nothing anywhere. The code is
 `core/plan/.../Evaluation.kt`; it is a summary, not a backup (the backup is described in

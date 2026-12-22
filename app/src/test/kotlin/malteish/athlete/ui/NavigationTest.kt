@@ -1,10 +1,21 @@
 package malteish.athlete.ui
 
 import androidx.compose.runtime.mutableStateListOf
+import malteish.athlete.recording.Sport
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NavigationTest {
+    @Test
+    fun liveZoneSetupKeepsTheSessionSportAndStartDayOnRotation() {
+        val setup = Route.ZoneSetup(Sport.OTHER, "2026-12-21")
+        val routes = listOf(Route.Main(Tab.START), Route.Live, setup)
+        val navigator = Navigator(mutableStateListOf<Route>().apply { addAll(restoreRoutes(routes.map(Route::encode))) })
+        assertEquals(setup, navigator.current)
+        navigator.back()
+        assertEquals(Route.Live, navigator.current)
+    }
+
     @Test
     fun healthScreensKeepDatesAndMetricSelectionWithoutSavingMeasurementNames() {
         val day = "2026-12-20"
@@ -25,10 +36,18 @@ class NavigationTest {
 
     @Test
     fun eachEntryScreenHasItsOwnRoute() {
-        for (route in listOf(Route.EnduranceStart, Route.StrengthStart, Route.Sessions(), Route.Sessions(enduranceOnly = true))) {
+        for (route in listOf(Route.Routines, Route.GuidedMovement("gym", 2), Route.EnduranceStart, Route.StrengthStart, Route.Sessions(), Route.Sessions(enduranceOnly = true))) {
             assertEquals(route, Route.decode(route.encode()))
         }
         assertEquals(listOf(Tab.START, Tab.PLAN, Tab.INSIGHTS), Tab.entries.toList())
+    }
+
+    @Test
+    fun endingASectionReturnsToTheExistingTrainingWithoutAnotherLiveScreen() {
+        val owner = Route.Workout("gym")
+        val navigator = Navigator(mutableStateListOf(Route.Main(Tab.START), owner, Route.GuidedMovement(owner.id, 2), Route.Live))
+        navigator.training(owner.id)
+        assertEquals(listOf(Route.Main(Tab.START), owner), navigator.stack.toList())
     }
 
     @Test

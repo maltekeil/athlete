@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Athlete training routines v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "routines"],
+  "properties": {
+    "format": {"const": "athlete-training-routines"},
+    "version": {"const": 2},
+    "routines": {"type": "array", "minItems": 1, "maxItems": 500, "items": {"$ref": "#/$defs/routine"}}
+  },
+  "$defs": {
+    "routine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "exercises"],
+      "properties": {
+        "name": {"type": "string", "maxLength": 200, "pattern": "\\S"},
+        "dates": {"type": "array", "maxItems": 730, "uniqueItems": true, "items": {"type": "string", "format": "date"}},
+        "exercises": {"type": "array", "minItems": 1, "maxItems": 200, "items": {"$ref": "#/$defs/exercise"}}
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exercise": {"type": "string", "pattern": "\\S"},
+        "sport": {"enum": ["RUNNING", "WALKING", "CYCLING", "OTHER", "ROWING"]},
+        "outdoor": {"type": "boolean"},
+        "program": {"type": "string", "minLength": 1, "maxLength": 32000},
+        "role": {"enum": ["warmup", "main", "cooldown"]},
+        "pulse": {"type": "boolean"},
+        "sets": {"type": "integer", "minimum": 1, "maximum": 1000},
+        "group": {"type": "integer", "minimum": 1},
+        "reps": {"type": "integer", "minimum": 0, "maximum": 1000},
+        "durationS": {"type": "integer", "minimum": 0, "maximum": 86400},
+        "distanceM": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "loadMilli": {"type": "integer", "minimum": -2000000000, "maximum": 2000000000},
+        "note": {"type": "string", "maxLength": 10000}
+      },
+      "oneOf": [
+        {
+          "required": ["exercise", "sets"],
+          "properties": {"sport": false, "program": false, "outdoor": {"const": false}}
+        },
+        {
+          "required": ["sport"],
+          "properties": {"exercise": false, "sets": false, "group": false, "reps": false, "loadMilli": false, "distanceM": false, "durationS": false},
+          "if": {"properties": {"sport": {"const": "ROWING"}}},
+          "then": {"properties": {"outdoor": {"const": false}}}
+        }
+      ]
+    }
+  }
+}

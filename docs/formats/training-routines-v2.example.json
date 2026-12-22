@@ -1,0 +1,16 @@
+{
+  "format": "athlete-training-routines",
+  "version": 2,
+  "routines": [
+    {
+      "name": "Laufband und Kraft",
+      "dates": ["2027-01-05", "2027-01-12"],
+      "exercises": [
+        {"sport": "RUNNING", "outdoor": false, "program": "run 1200", "role": "warmup"},
+        {"exercise": "athlete:pull-up", "sets": 3, "reps": 6, "group": 1},
+        {"exercise": "athlete:bench-press", "sets": 3, "loadMilli": 42500, "reps": 8, "group": 1, "pulse": true},
+        {"sport": "ROWING", "program": "other 600", "role": "cooldown", "pulse": false}
+      ]
+    }
+  ]
+}

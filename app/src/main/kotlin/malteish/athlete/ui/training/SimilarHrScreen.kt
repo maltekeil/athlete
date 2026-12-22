@@ -60,7 +60,7 @@ private const val DAY_MS = 86_400_000L
 fun SimilarHrScreen(vm: TrainingViewModel, plan: PlanViewModel) {
     val locale = LocalConfiguration.current.locales[0]
     val acts by vm.activities.collectAsStateWithLifecycle()
-    val usable = acts.orEmpty().filter { it.kind == KIND_ENDURANCE && it.outdoor == true && it.finished && !it.manual && it.sport != null }
+    val usable = acts.orEmpty().flatMap { it.recordings }.filter { it.kind == KIND_ENDURANCE && it.outdoor == true && it.finished && !it.manual && it.sport != null }
     val sports = Sport.entries.filter { s -> usable.any { it.sport == s } }
     var sportName by rememberSaveable { mutableStateOf<String?>(null) }
     val sport = sportName?.let { n -> sports.firstOrNull { it.name == n } } ?: sports.firstOrNull()

@@ -39,6 +39,14 @@ class InspectorTest {
     private fun Report.describe() = findings.joinToString("\n") { "${it.severity} ${it.code} ${it.subject}: ${it.message}" }
 
     @Test
+    fun trainingIdSelectsItsRecordingsAndPreservesTheOwnerInReports() {
+        val report = inspect(Faults(combined = true), "gym")
+        assertEquals("gym", report.sessions.single().data.part?.str("workout_id"))
+        assertEquals("warmup", report.sessions.single().data.part?.str("role"))
+        assertTrue(report.codes(Severity.ERROR).isEmpty(), report.describe())
+    }
+
+    @Test
     fun healthyArchiveHasNoErrorsOrWarnings() {
         val r = inspect()
         assertEquals(emptySet(), r.codes(Severity.ERROR, Severity.WARNING), r.describe())

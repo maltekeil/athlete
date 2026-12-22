@@ -95,6 +95,14 @@ class PaletteContrastTest(private val theme: AppTheme) {
     }
 
     @Test
+    fun liveZoneStatusAndSegmentsAreLegible() {
+        for (offset in listOf(null, -1, 0, 1)) {
+            assertContrast("zone status $offset", palette.liveZoneColor(offset), palette.liveBackground, 7.0)
+        }
+        assertContrast("inactive zone", palette.outline, palette.liveBackground, 3.0)
+    }
+
+    @Test
     fun startRowsAndFeelingSelectionAreLegible() {
         for ((accent, tile) in listOf(
             palette.primary to palette.morningTile,

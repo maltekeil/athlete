@@ -53,9 +53,11 @@ class StoredWeekUpdater @Inject constructor(private val database: AppDatabase) {
     // ---------------------------------------------------------------- the writers (each in one transaction)
 
     /** A recording is finished (also after an interruption). */
-    suspend fun finishSession(id: String, endUtcMs: Long) = change {
+    suspend fun finishSession(id: String, endUtcMs: Long, finishOwner: Boolean = false) = change {
+        val owner = database.unifiedDao().part(id)?.workoutId
         database.sessionDao().setState(id, SessionState.FINISHED.name, endUtcMs)
-        activity(ACTIVITY_ENDURANCE, id)
+        if (owner == null) activity(ACTIVITY_ENDURANCE, id)
+        else if (finishOwner) closeTraining(owner, endUtcMs)
     }
 
     /** An endurance session entered by hand. */
@@ -66,6 +68,7 @@ class StoredWeekUpdater @Inject constructor(private val database: AppDatabase) {
 
     /** An endurance session is deleted with its plan links; its count leaves the stored week, nothing else moves. */
     suspend fun deleteSession(id: String) = change {
+        check(database.unifiedDao().part(id) == null)
         database.sessionDao().deleteSession(id)
         activity(ACTIVITY_ENDURANCE, id)
     }
@@ -77,15 +80,28 @@ class StoredWeekUpdater @Inject constructor(private val database: AppDatabase) {
     }
 
     /** A strength workout is finished. */
-    suspend fun finishWorkout(id: String, endUtcMs: Long) = change {
+    suspend fun finishWorkout(id: String, endUtcMs: Long) = change { closeTraining(id, endUtcMs) }
+
+    private suspend fun Touched.closeTraining(id: String, endUtcMs: Long) {
+        if (database.strengthDao().activeWorkout()?.id != id) return
+        check(!database.unifiedDao().pending(id))
+        database.unifiedDao().close(id, endUtcMs)
         database.strengthDao().setWorkoutState(id, WorkoutState.FINISHED.id, endUtcMs)
         activity(ACTIVITY_STRENGTH, id)
     }
 
     /** A strength workout is deleted with its plan links; its count leaves the stored week, nothing else moves. */
     suspend fun deleteWorkout(id: String) = change {
+        val timeline = database.unifiedDao()
+        val parts = timeline.partsOf(id)
+        check(parts.none { part -> database.sessionDao().session(part.sessionId)?.state in listOf("RECORDING", "PAUSED") })
+        timeline.removeSpans(id)
+        timeline.removeSnapshot(id)
+        timeline.removeParts(id)
+        parts.forEach { database.sessionDao().deleteSession(it.sessionId) }
         database.strengthDao().deleteWorkout(id)
         activity(ACTIVITY_STRENGTH, id)
+        parts.map { it.sessionId }
     }
 
     /** Workouts (and templates, exercises) from a strength import, each placed like a workout recorded late. */

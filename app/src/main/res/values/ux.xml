@@ -68,7 +68,10 @@
     <string name="ux_show_units">View sessions</string>
     <string name="ux_latest_training">Latest session</string>
     <string name="ux_recorded_week">Last 7 days</string>
-    <string name="ux_week_summary">%1$d sessions · %2$s</string>
+    <plurals name="ux_week_summary">
+        <item quantity="one">%1$d session · %2$s</item>
+        <item quantity="other">%1$d sessions · %2$s</item>
+    </plurals>
     <string name="ux_profile_devices">Devices</string>
     <string name="ux_profile_training">Your training</string>
     <string name="ux_profile_admin">Management</string>
@@ -76,6 +79,15 @@
     <string name="ux_next_set">Confirm set %1$d</string>
     <string name="ux_set_pause">Rest since last set</string>
     <string name="ux_live_zone">Zone %1$s · %2$s</string>
+    <string name="ux_live_average">Average HR</string>
+    <string name="ux_live_peak">Peak HR</string>
+    <string name="ux_live_setup_zones">Set up heart-rate zones for %1$s</string>
+    <string name="ux_live_choose_zone">Choose target zone</string>
+    <string name="ux_live_target">Target zone %1$s · %2$s bpm</string>
+    <string name="ux_live_below">%1$d bpm below target</string>
+    <string name="ux_live_in_zone">On target</string>
+    <string name="ux_live_above">%1$d bpm above target</string>
+    <string name="ux_live_no_hr">No current heart rate</string>
     <string name="ux_live_controls">Recording details</string>
     <string name="ux_sensor_help">Strap help</string>
     <string name="ux_attempt_start">Start</string>

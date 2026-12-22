@@ -1,5 +1,7 @@
 # Athlete strength data format, version 1
 
+For workouts with attached recordings, use a [full backup](backup-format.md). Athlete omits those workouts from the version 1 strength JSON to avoid creating a partial duplicate on reimport. The strength CSV still lists the effective sets. The [routine format](training-routines-v2.schema.json) carries ordered prescriptions and dates.
+
 This document describes how the Athlete app exports and imports strength training data (spec 3.2, 4):
 workouts with their sets, notes and corrections, templates, and the user's own exercises. A human or an AI
 assistant can read an export, and can write templates or workouts for the app to import. The

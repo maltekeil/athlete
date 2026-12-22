@@ -26,7 +26,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import malteish.athlete.AthleteApp
@@ -54,6 +57,7 @@ class RecordingService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var inForeground = false
     private var watching = false
+    private var startsInFlight = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -69,11 +73,25 @@ class RecordingService : Service() {
                     outdoor = intent.getBooleanExtra(EXTRA_OUTDOOR, false),
                     program = intent.getStringExtra(EXTRA_PROGRAM)?.let { runCatching { IntervalProgram.decode(it) }.getOrNull() },
                     planTarget = intent.getStringExtra(EXTRA_PLAN_TARGET),
+                    unified = intent.getBooleanExtra("unified", false),
+                    workoutId = intent.getStringExtra("workout"),
+                    pulse = intent.getBooleanExtra("pulse", true),
+                    pulseOnly = intent.getBooleanExtra("pulseOnly", false),
+                    role = intent.getStringExtra("role") ?: "main",
+                    rowing = intent.getBooleanExtra("rowing", false),
+                    step = intent.getIntExtra("step", -1).takeIf { it >= 0 },
+                    parallel = intent.getBooleanExtra("parallel", false),
+                    routineId = intent.getStringExtra("routine"),
                 )
                 if (enterForeground(request.outdoor)) {
+                    startsInFlight++
                     scope.launch {
-                        runCatching { engine.start(request) }.onFailure { engine.reportStartError(it.toString()) }
-                        watch()
+                        try {
+                            runCatching { engine.start(request) }.onFailure { engine.reportStartError(it.toString()) }
+                        } finally {
+                            startsInFlight--
+                            watch()
+                        }
                     }
                 } else {
                     stopSelf()
@@ -134,10 +152,13 @@ class RecordingService : Service() {
         if (watching) return
         watching = true
         // A machine can also be chosen from an already running indoor workout.
-        if (!engine.live.value.outdoor && engine.live.value.sessionId != null) {
-            scope.launch {
+        scope.launch {
+            engine.live.map { live ->
+                live.sessionId?.takeIf { !live.outdoor && live.part?.pulseOnly != true }
+            }.distinctUntilChanged().collectLatest { id ->
+                if (id == null) return@collectLatest
                 engine.machine.state.first { it.selected != null }
-                if (inForeground && engine.live.value.sessionId != null) enterForeground(outdoor = false)
+                if (inForeground && engine.live.value.sessionId == id) enterForeground(outdoor = false)
             }
         }
         scope.launch {
@@ -145,6 +166,10 @@ class RecordingService : Service() {
             while (isActive) {
                 val live = engine.live.value
                 if (live.sessionId == null) {
+                    if (startsInFlight > 0) {
+                        delay(100)
+                        continue
+                    }
                     shutDown()
                     break
                 }
@@ -163,6 +188,7 @@ class RecordingService : Service() {
     }
 
     private fun shutDown() {
+        watching = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         inForeground = false
         releaseWakeLock()
@@ -179,7 +205,7 @@ class RecordingService : Service() {
         val paused = live.state == SessionState.PAUSED
         val title = getString(
             if (paused) R.string.notification_paused else R.string.notification_recording,
-            getString(Format.sportLabel(live.sport)),
+            getString(if (live.part?.pulseOnly == true) R.string.unified_pulse else if (live.part?.rowing == true) R.string.unified_row else Format.sportLabel(live.sport)),
         )
         val parts = mutableListOf<String>()
         if (live.persistLate) parts += getString(R.string.notification_persist_late)
@@ -214,7 +240,7 @@ class RecordingService : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .apply {
-                if (step != null && position != null) {
+                if (step != null) {
                     setUsesChronometer(!paused)
                     setChronometerCountDown(true)
                     setWhen(System.currentTimeMillis() + position.remainingMs)
@@ -224,7 +250,7 @@ class RecordingService : Service() {
                 }
             }
             .setShowWhen(!paused && live.sessionId != null)
-            .apply { if (live.sessionId != null) addAction(toggle) }
+            .apply { if (live.sessionId != null && live.part?.pulseOnly != true && !live.trainingPaused) addAction(toggle) }
             .build()
     }
 
@@ -313,6 +339,15 @@ class RecordingService : Service() {
                 .putExtra(EXTRA_OUTDOOR, request.outdoor)
                 .putExtra(EXTRA_PROGRAM, request.program?.encode())
                 .putExtra(EXTRA_PLAN_TARGET, request.planTarget)
+                .putExtra("unified", request.unified)
+                .putExtra("workout", request.workoutId)
+                .putExtra("pulse", request.pulse)
+                .putExtra("pulseOnly", request.pulseOnly)
+                .putExtra("role", request.role)
+                .putExtra("rowing", request.rowing)
+                .putExtra("step", request.step ?: -1)
+                .putExtra("parallel", request.parallel)
+                .putExtra("routine", request.routineId)
             try {
                 context.startForegroundService(intent)
             } catch (e: RuntimeException) {

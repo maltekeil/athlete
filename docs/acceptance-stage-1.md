@@ -9,13 +9,14 @@ Everything else is covered by unit tests (`./gradlew :core:plan:test :core:recor
 - Target: Pixel 8 Pro with GrapheneOS, Polar H10. Record for every run: Android/GrapheneOS build
   (`adb shell getprop ro.build.fingerprint`), app version (Profile → About), H10 firmware (Profile → Sensor).
 - Build: a **stable debug** build (`./gradlew :app:assembleStableDebug`) so data can be read with `run-as`; repeat
-  test 6 once with a signed release. Battery optimisation for the app at its default ("Optimised").
+  test 6 once with a signed release on a separate test device. The commands below target **Athlete Test**
+  (`malteish.athlete.debug`). Keep battery optimisation at its default ("Optimised").
 - PC with `adb`, `sqlite3`, Python 3.
 - Helper to copy the database off the phone (debug build only):
 
   ```
-  adb exec-out run-as malteish.athlete cat databases/athlete.db > athlete.db
-  adb exec-out run-as malteish.athlete cat databases/athlete.db-wal > athlete.db-wal   # if it exists
+  adb exec-out run-as malteish.athlete.debug cat databases/athlete.db > athlete.db
+  adb exec-out run-as malteish.athlete.debug cat databases/athlete.db-wal > athlete.db-wal   # if it exists
   ```
 
   With a release build, make a backup instead and read `db/*.jsonl` from the ZIP.
@@ -53,7 +54,7 @@ Run alongside test 1, or as a separate 2 h indoor session with strap.
 
 1. Before start: Profile → Storage: note database and raw sizes. `adb shell dumpsys batterystats --reset`.
 2. After each full hour: battery %, Profile → Storage values.
-3. At the end: `adb shell dumpsys batterystats malteish.athlete > batterystats.txt` and the per-app battery use
+3. At the end: `adb shell dumpsys batterystats malteish.athlete.debug > batterystats.txt` and the per-app battery use
    from Settings → Battery.
 
 Record per hour: Δ database bytes, Δ raw bytes (ECG and ACC separately from the session's raw section), Δ battery %,
@@ -65,7 +66,7 @@ battery drops more than 10 %/h with the screen off.
 
 ## 3. Abort test: the 5-second promise (spec 5.2, 11; early trial 4)
 
-Killing the process: `adb shell am crash malteish.athlete` (makes the app process crash like a real fault;
+Killing the process: `adb shell am crash malteish.athlete.debug` (makes the app process crash like a real fault;
 `am force-stop` is a deliberate stop and does not count). Note the kill time right before:
 `adb shell 'echo $EPOCHREALTIME'`.
 
@@ -146,7 +147,7 @@ session with distance, exertion and note, one correction that was taken back, a 
    changed (`printf '\x00' | dd of=bad.zip.enc bs=1 seek=50000 conv=notrunc`): expect "damaged".
 6. **Wrong passphrase:** choose the good file, enter a wrong passphrase. Expect "passphrase does not match", asked
    again; nothing changed.
-7. **Fresh install:** copy the good backup off the phone. Uninstall the app (`adb uninstall malteish.athlete`),
+7. **Fresh install:** copy the good backup off the phone. Uninstall the test app only (`adb uninstall malteish.athlete.debug`),
    install again, open Data → Choose backup file, enter the passphrase. Record the preview (sessions, space).
    Confirm; the app restarts.
 8. Compare with the data from before: number of sessions, for each session start time, active time, distance,
@@ -184,3 +185,31 @@ tone and vibration still come; the session keeps recording after the program end
    reading. Repeat with a disconnect. If notifications stop silently, the first refresh at or after five seconds
    without a reading should show a missing pulse.
 3. Compare the saved session with what the strap delivered. A gap must remain a gap in the recorded series.
+
+## 9. Live display and target zone
+
+1. Start a free indoor session in a sport without zones. Open zone setup from the live screen. Check the
+   sport and start date, enter two test thresholds and save. Expect to return to the same recording.
+2. With lower limits of 120 and 140, zone 2 covers 120–139 bpm. Check 119, 120, 139 and 140 with a test
+   stream. Expect 1 below, on target, on target and 1 above. The highlighted zone must match the text.
+   Change the target, rotate the phone and repeat the signal losses from test 8. Only the target should
+   remain marked during gaps. The saved boundaries must stay unchanged.
+3. Use a short Android display timeout. Turn on **Keep the screen on**, wait past the timeout, pause and
+   resume. Check the switch after rotation. Switch it off and check normal timeout. Repeat with it on,
+   leaving the live screen, backgrounding the app and ending a session. Check the next session starts
+   with the switch off and zone 2 selected. Manual screen lock must still work.
+4. With large text and in landscape, check the heart, average and peak above the stopwatch, a complete
+   time after one hour, the two fixed bottom controls and the zone picker. Repeat in German with TalkBack.
+
+## 10. Bluetooth training machines
+
+1. Under **Start training → Record movement → Connect training machine**, select a treadmill or bike
+   that broadcasts FTMS. Repeat with an RSC running sensor. Check the advertised and discovered services
+   and compare the preview with the console. Check copied diagnostics omit device names, addresses and readings.
+2. Start the indoor movement with the console counter already above zero. Check the session starts at zero.
+   Pause just the movement and then the whole workout. Resume after each pause and reconnect once. The
+   first reading after each break establishes a new baseline. Check the totals exclude counter advances
+   during the breaks. Repeat with pulse off and with a strap connected.
+3. End the movement, continue with a strength exercise and finish the workout. Check the details, correct
+   the distance, then revoke the correction. Expect the measured distance to return. Check the session
+   again after a backup and restore. Check an outdoor session still uses GPS.

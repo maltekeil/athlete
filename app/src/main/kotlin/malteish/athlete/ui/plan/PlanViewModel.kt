@@ -99,8 +99,8 @@ class PlanViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** Every logged workout with corrections applied. */
-    val activities: StateFlow<List<Activity>?> = combine(planDao.observeEndurance(), planDao.observeSessionCorrections(), strength.data) { e, c, s ->
-        Activity.build(e, c, s)
+    val activities: StateFlow<List<Activity>?> = combine(planDao.observeEndurance(), planDao.observeSessionCorrections(), strength.data, planDao.observeLog()) { e, c, s, log ->
+        Activity.build(e, c, s, log)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val strengthData = strength.data.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -426,7 +426,7 @@ class PlanViewModel @Inject constructor(
         val d = if (o.planVsActual) stored else null
         val sessions = planDao.enduranceSnapshot()
         val strengthNow = strength.snapshot()
-        val acts = Activity.build(sessions.endurance, sessions.corrections, strengthNow)
+        val acts = Activity.build(sessions.endurance, sessions.corrections, strengthNow, sessions.log)
         val catalogue = Catalogue(strengthNow.exercises)
         val language = Locale.getDefault().language
         val list = acts.filter { it.finished && o.contains(it.localDate) }.map { a ->
@@ -453,9 +453,22 @@ class PlanViewModel @Inject constructor(
                 )
             }
             EvalActivity(
-                id = a.id, kind = a.kind, localDate = a.localDate, timeZone = a.timeZone, startUtcMs = a.startUtcMs,
+                id = a.id, kind = if (a.movements.isNotEmpty()) "training" else a.kind, localDate = a.localDate,
+                strengthSeconds = a.timing?.strength?.div(1000), transitionSeconds = a.timing?.transition?.div(1000),
+                sections = a.movements.map { m ->
+                    val location = if (o.location && m.outdoor == true) planDao.firstFix(m.id) else null
+                    EvalActivity(
+                        m.id, m.kind, m.localDate, m.timeZone, m.startUtcMs,
+                        sport = if (m.part?.rowing == true) "rowing" else m.sport?.name?.lowercase(), outdoor = m.outdoor,
+                        role = m.part?.role, activeSeconds = m.activeMs?.div(1000), elapsedSeconds = m.elapsedMs?.div(1000),
+                        note = m.note, program = m.program?.encode(), movementSeconds = m.actualEndurance()?.movementSeconds.orEmpty(),
+                        distanceMeters = m.distanceM, avgHeartRate = m.avgHr, maxHeartRate = m.maxHr,
+                        averageWatts = m.powerW?.toDoubleOrNull(), speedKmh = m.speedKmh?.toDoubleOrNull(),
+                        startLatitude = location?.latitude, startLongitude = location?.longitude,
+                    )
+                }, timeZone = a.timeZone, startUtcMs = a.startUtcMs,
                 sport = a.sport?.name?.lowercase(), outdoor = a.outdoor, manual = a.manual,
-                activeSeconds = a.activeMs?.let { it / 1000 }, elapsedSeconds = a.elapsedMs?.let { it / 1000 },
+                activeSeconds = a.loadDurationMs?.let { it / 1000 }, elapsedSeconds = a.elapsedMs?.let { it / 1000 },
                 distanceMeters = a.distanceM, avgHeartRate = a.avgHr, maxHeartRate = a.maxHr, rpe = a.rpe, note = a.note,
                 program = a.program?.encode(), movementSeconds = a.actualEndurance()?.movementSeconds.orEmpty(),
                 exercises = exercises, startLatitude = fix?.latitude, startLongitude = fix?.longitude, planned = planned, quota = quota,
@@ -473,7 +486,7 @@ class PlanViewModel @Inject constructor(
                 )
             }
         }
-        val volumes = Volumes.weekly(acts.mapNotNull { a -> a.time?.let { Volumes.Item(a.localDate, it) } }, o.from, o.to).map { v ->
+        val volumes = Volumes.weekly(acts.filter { it.finished && o.contains(it.localDate) }.mapNotNull { a -> a.time?.let { Volumes.Item(a.localDate, it) } }, o.from, o.to).map { v ->
             EvalVolume(v.weekStart, v.time.runMs / 1000, v.time.walkMs / 1000, v.time.aerobicMs / 1000, v.sessions)
         }
         val health = if (o.body || o.nutrition) {

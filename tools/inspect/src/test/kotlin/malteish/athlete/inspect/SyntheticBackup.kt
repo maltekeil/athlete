@@ -34,6 +34,7 @@ import malteish.athlete.recording.totalMs
 
 /** Faults that can be injected into the synthetic session. */
 data class Faults(
+    val combined: Boolean = false,
     val seqGap: Boolean = false,
     val duplicateFrame: Boolean = false,
     val clockJump: Boolean = false,
@@ -86,6 +87,8 @@ object SyntheticBackup {
     private const val DURATION_S = 600
 
     private val columns = mapOf(
+        "strength_workout" to "id TEXT",
+        "training_part" to "session_id TEXT,workout_id TEXT,pulse_only INTEGER,role TEXT",
         "session" to "id TEXT,sport TEXT,outdoor INTEGER,state TEXT,start_utc_ms INTEGER,end_utc_ms INTEGER,time_zone TEXT,local_date TEXT,last_seq INTEGER,last_persisted_utc_ms INTEGER,sensor_id TEXT,sensor_name TEXT,manual INTEGER,program TEXT",
         "session_event" to "session_id TEXT,seq INTEGER,type TEXT,utc_ms INTEGER,elapsed_ns INTEGER,detail TEXT",
         "hr_sample" to "session_id TEXT,seq INTEGER,utc_ms INTEGER,elapsed_ns INTEGER,bpm INTEGER,rr_1024 BLOB,contact INTEGER",
@@ -119,9 +122,13 @@ object SyntheticBackup {
         tables.values.forEach { it.clear() }
         val ecg = buildSession(faults)
         buildMorning()
+        if (faults.combined) {
+            tables.getValue("strength_workout") += mapOf("id" to "gym")
+            tables.getValue("training_part") += mapOf("session_id" to SESSION, "workout_id" to "gym", "pulse_only" to false, "role" to "warmup")
+        }
         file.outputStream().use { out ->
             BackupArchiveWriter(out, passphrase, iterations = 1_000).use { w ->
-                val infos = columns.map { (name, cols) ->
+                val infos = columns.filterKeys { faults.combined || it !in setOf("strength_workout", "training_part") }.map { (name, cols) ->
                     val rows = tables.getValue(name)
                     w.write(ArchivePaths.table(name)) { o ->
                         rows.forEach { r -> o.write((RowCodec.encode(cols, cols.map { c -> value(c, r[c.name]) }) + "\n").toByteArray()) }
@@ -131,7 +138,7 @@ object SyntheticBackup {
                 w.add("raw/$SESSION/ecg.athraw", ByteArrayInputStream(ecg))
                 w.finish(
                     Manifest(
-                        createdUtcMs = T0 + 3_600_000, app = AppInfo("malteish.athlete", "0.5.1", 9), database = DatabaseInfo(9, infos),
+                        createdUtcMs = T0 + 3_600_000, app = AppInfo("malteish.athlete", "0.5.1", 9), database = DatabaseInfo(if (faults.combined) 15 else 9, infos),
                         codecs = mapOf("rows" to RowCodec.CODEC, "raw" to RawStreamCodec.CODEC), files = emptyList(),
                     ),
                 )

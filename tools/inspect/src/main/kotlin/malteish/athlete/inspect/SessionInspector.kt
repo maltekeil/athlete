@@ -179,6 +179,9 @@ class SessionInspector(
         val steps = s.eventsOf(EventType.STEP)
         val stepsWhilePaused = steps.count { !s.active.covers(it.utcMs) && !s.active.any { iv -> iv.endMs == it.utcMs } }
         return linkedMapOf(
+            "trainingId" to s.part?.str("workout_id"),
+            "pulseOnly" to s.part?.bool("pulse_only"),
+            "role" to s.part?.str("role"),
             "activeIntervals" to s.active.size,
             "active" to dur(activeMs),
             "elapsed" to dur(s.endUtcMs - s.startUtcMs),
@@ -1022,7 +1025,7 @@ class SessionInspector(
         val recomputed = linkedMapOf<String, Any?>(
             "elapsed_ms" to (s.endUtcMs - s.startUtcMs).coerceAtLeast(0),
             "active_ms" to s.active.totalMs(),
-            "distance_m" to corrections.distanceM(track?.distanceM ?: machine?.distanceM),
+            "distance_m" to corrections.movementDistanceM(track?.distanceM ?: machine?.distanceM, s.active.totalMs()),
             "avg_hr" to st.averageBpm,
             "max_hr" to st.maxBpm?.toLong(),
             "hr_valid_ms" to st.validMs,

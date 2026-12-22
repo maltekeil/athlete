@@ -363,7 +363,7 @@ fun TestEntryScreen(kindName: String, vm: TrainingViewModel, navigator: Navigato
         when (kind) {
             TestKind.HR_PEAK, TestKind.TIME_TRIAL_30 -> {
                 Text(stringResource(R.string.tests_pick_session), style = MaterialTheme.typography.titleSmall)
-                val sessions = acts.orEmpty().filter { it.kind == KIND_ENDURANCE && !it.manual }.sortedByDescending { it.startUtcMs }.take(15)
+                val sessions = acts.orEmpty().flatMap { it.recordings }.filter { it.kind == KIND_ENDURANCE && !it.manual }.sortedByDescending { it.startUtcMs }.take(15)
                 if (sessions.isEmpty()) Muted(stringResource(R.string.tests_no_sessions))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     sessions.forEach { a ->

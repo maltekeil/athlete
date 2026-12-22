@@ -31,7 +31,8 @@ object Inspector {
         val loaded = Loader.load(backup, passphrase, workDir, findings)
         val archive = guarded(findings, Area.ARCHIVE, "archive checks", null) { ArchiveChecks.run(loaded, findings) }
             ?: mapOf("checks" to "failed (tool bug, see the CHECK_FAILED finding)")
-        val sessionRows = loaded.table("session").filter { sessionId == null || it.str("id") == sessionId }
+        val parts = sessionId?.let { loaded.rowsOf("training_part", "workout_id", it).map { part -> part.str("session_id") }.toSet() }.orEmpty()
+        val sessionRows = loaded.table("session").filter { sessionId == null || it.str("id") == sessionId || it.str("id") in parts }
         val sessions = sessionRows.sortedBy { it.long("start_utc_ms") ?: 0 }.mapNotNull { row ->
             val id = row.str("id") ?: "?"
             guarded(findings, Area.SESSION, "session inspection", id) {

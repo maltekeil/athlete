@@ -33,13 +33,35 @@ import malteish.athlete.recording.StartRequest
 
 /** The free endurance start, with activity and interval choices kept next to the start action. */
 @Composable
-fun EnduranceStartScreen(app: AppViewModel, navigator: Navigator) {
+fun EnduranceStartScreen(
+    app: AppViewModel, navigator: Navigator, guided: Route.GuidedMovement? = null,
+    strength: malteish.athlete.ui.strength.StrengthViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+    training: malteish.athlete.ui.strength.UnifiedViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+) {
+    val data by strength.data.collectAsStateWithLifecycle()
+    val owner = strength.active(data)?.id
+    val routines by training.routines.collectAsStateWithLifecycle()
+    val routine = guided?.let { g -> routines.firstOrNull { it.owner == g.id || (it.owner == null && it.id == g.id) } }
+    val item = routine?.routine?.exercises?.getOrNull(guided.step)
+    if (data == null || (guided != null && item == null)) { Muted(stringResource(R.string.ux_loading)); return }
+    if (guided != null && routine?.owner != owner) { Muted(stringResource(R.string.unified_busy)); return }
+    var pulse by rememberSaveable { mutableStateOf(item?.pulse ?: true) }
+    var parallel by rememberSaveable { mutableStateOf(false) }
+    var rowing by rememberSaveable { mutableStateOf(item?.sport == "ROWING") }
+    var role by rememberSaveable { mutableStateOf(item?.role ?: "main") }
     val context = LocalContext.current
     val live by app.live.collectAsStateWithLifecycle()
     val morning by app.morningLive.collectAsStateWithLifecycle()
     val sensor by app.sensorStatus.collectAsStateWithLifecycle()
-    var sport by rememberSaveable { mutableStateOf(Sport.RUNNING) }
-    var outdoor by rememberSaveable { mutableStateOf(true) }
+    var sport by rememberSaveable { mutableStateOf(if (rowing) Sport.OTHER else item?.sport?.let(Sport::valueOf) ?: Sport.RUNNING) }
+    var outdoor by rememberSaveable { mutableStateOf(item?.outdoor ?: true) }
+    var starting by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(live.sessionId, live.startError, starting) {
+        if (starting && live.sessionId != null && live.part?.pulseOnly != true) {
+            starting = false
+            navigator.push(Route.Live)
+        } else if (live.startError != null) starting = false
+    }
     var askNoLocation by rememberSaveable { mutableStateOf(false) }
     var intervals by rememberSaveable { mutableStateOf(false) }
     var setupText by rememberSaveable { mutableStateOf<String?>(null) }
@@ -55,15 +77,17 @@ fun EnduranceStartScreen(app: AppViewModel, navigator: Navigator) {
     val program = if (intervals && setupText != null) setup.program() else null
 
     fun startNow(withGps: Boolean) {
-        if (app.morningLive.value.measurementId != null || app.live.value.sessionId != null) return
+        if (app.morningLive.value.measurementId != null || (app.live.value.sessionId != null && app.live.value.part?.pulseOnly != true)) return
         if (withGps && !context.granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
             askNoLocation = true
             return
         }
         if (intervals && program == null) return
-        app.start(StartRequest(sport, withGps, program))
+        val selected = if (intervals) program else item?.program?.let { malteish.athlete.recording.IntervalProgram.decode(it) }
+        app.start(StartRequest(sport, withGps, selected, unified = true, workoutId = owner, pulse = pulse, role = role,
+            rowing = rowing, step = guided?.step, parallel = parallel, routineId = routine?.takeIf { it.owner == null }?.id))
         if (intervals) app.saveIntervalSetup(setup)
-        navigator.push(Route.Live)
+        starting = true
     }
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -82,7 +106,7 @@ fun EnduranceStartScreen(app: AppViewModel, navigator: Navigator) {
     }
 
     val morningRunning = morning.measurementId != null
-    val sportName = stringResource(Format.sportLabel(sport))
+    val sportName = stringResource(if (rowing) R.string.unified_row else Format.sportLabel(sport))
     val environment = stringResource(if (outdoor) R.string.env_outdoor_gps else R.string.env_indoor_no_gps)
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -94,37 +118,43 @@ fun EnduranceStartScreen(app: AppViewModel, navigator: Navigator) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { item ->
                         ChoiceChip(
-                            selected = sport == item, onClick = { sport = item }, modifier = Modifier.weight(1f),
+                            selected = !rowing && sport == item, onClick = { sport = item; rowing = false }, modifier = Modifier.weight(1f),
                             label = { Text(stringResource(Format.sportLabel(item))) },
                         )
                     }
                 }
             }
         }
-        ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) {
+        ChoiceChip(rowing, { rowing = !rowing; sport = Sport.OTHER; outdoor = false }, label = { Text(stringResource(R.string.unified_row)) })
+        malteish.athlete.ui.strength.RoleSelector(role) { role = it }
+        malteish.athlete.ui.strength.PulseSwitch(pulse) { pulse = it }
+        if (owner != null) malteish.athlete.ui.strength.ToggleRow(stringResource(R.string.unified_parallel), parallel) { parallel = it }
+        if (!rowing) ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) {
             if (it && live.sessionId == null) app.machine.disconnect()
             outdoor = it
         }
         ChoicePair(stringResource(R.string.training_mode_free), stringResource(R.string.training_mode_intervals), !intervals) { intervals = !it }
+        if (!intervals && item?.program != null) Muted(item.program.orEmpty())
         if (intervals) {
             if (setupText == null) Muted(stringResource(R.string.ux_loading))
             else QuickIntervals(setup, program, voice) { setupText = it.encode() }
         }
-        SensorIndicator(sensor) { navigator.push(Route.Sensor) }
+        if (pulse) SensorIndicator(sensor) { navigator.push(Route.Sensor) }
         if (live.sessionId == null && !morningRunning) {
             MachineEntry(app.machine, onChoose = { outdoor = false })
         }
         if (outdoor) GpsLine(app)
+        live.startError?.let { Text(stringResource(R.string.start_error, it), color = MaterialTheme.colorScheme.error) }
         if (intervals && setupText != null && program == null) Text(stringResource(R.string.interval_invalid), color = MaterialTheme.colorScheme.error)
 
         when {
-            live.sessionId != null -> Button(
+            live.sessionId != null && live.part?.pulseOnly != true -> Button(
                 onClick = { navigator.push(Route.Live) }, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
             ) { Text(stringResource(R.string.action_open_live), style = MaterialTheme.typography.titleMedium) }
             morningRunning -> NavigationRow(stringResource(R.string.morning_running), icon = R.drawable.ic_sunrise) { navigator.push(Route.Morning) }
             else -> Button(
                 onClick = ::onStart,
-                enabled = !intervals || program != null,
+                enabled = !starting && (!intervals || program != null),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
             ) { Text(stringResource(R.string.ux_endurance_start, sportName), style = MaterialTheme.typography.titleMedium) }
         }
