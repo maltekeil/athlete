@@ -5,7 +5,7 @@ package malteish.athlete.recording
  * Plan assignment follows with plans (stage 3).
  */
 enum class CorrectionField {
-    /** Metres, decimal with a point. Overrides the GPS distance; indoor sessions have only this one. */
+    /** Metres, decimal with a point. Overrides the GPS or machine distance. */
     DISTANCE_M,
     SPEED_KMH,
     POWER_W,

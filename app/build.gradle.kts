@@ -61,6 +61,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Device tests must never replace a signed installation or use its database.
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

@@ -129,7 +129,10 @@ fun EnduranceStartScreen(
         malteish.athlete.ui.strength.RoleSelector(role) { role = it }
         malteish.athlete.ui.strength.PulseSwitch(pulse) { pulse = it }
         if (owner != null) malteish.athlete.ui.strength.ToggleRow(stringResource(R.string.unified_parallel), parallel) { parallel = it }
-        if (!rowing) ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) { outdoor = it }
+        if (!rowing) ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) {
+            if (it && live.sessionId == null) app.machine.disconnect()
+            outdoor = it
+        }
         ChoicePair(stringResource(R.string.training_mode_free), stringResource(R.string.training_mode_intervals), !intervals) { intervals = !it }
         if (!intervals && item?.program != null) Muted(item.program.orEmpty())
         if (intervals) {
@@ -137,6 +140,9 @@ fun EnduranceStartScreen(
             else QuickIntervals(setup, program, voice) { setupText = it.encode() }
         }
         if (pulse) SensorIndicator(sensor) { navigator.push(Route.Sensor) }
+        if (live.sessionId == null && !morningRunning) {
+            MachineEntry(app.machine, onChoose = { outdoor = false })
+        }
         if (outdoor) GpsLine(app)
         live.startError?.let { Text(stringResource(R.string.start_error, it), color = MaterialTheme.colorScheme.error) }
         if (intervals && setupText != null && program == null) Text(stringResource(R.string.interval_invalid), color = MaterialTheme.colorScheme.error)

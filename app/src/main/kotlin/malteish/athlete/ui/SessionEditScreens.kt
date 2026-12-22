@@ -106,7 +106,7 @@ class SessionEditViewModel @Inject constructor(
     private val id = MutableStateFlow<String?>(null)
     private val _recordedDistanceM = MutableStateFlow<Double?>(null)
 
-    /** Distance measured by GPS, before any correction. */
+    /** Distance from GPS or a training machine, before any correction. */
     val recordedDistanceM: StateFlow<Double?> = _recordedDistanceM.asStateFlow()
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -123,7 +123,7 @@ class SessionEditViewModel @Inject constructor(
         if (id.value == sessionId) return
         id.value = sessionId
         viewModelScope.launch(Dispatchers.IO) {
-            _recordedDistanceM.value = runCatching { summaries.details(sessionId, engine.clock.nowUtcMs())?.track?.distanceM }.getOrNull()
+            _recordedDistanceM.value = runCatching { summaries.details(sessionId, engine.clock.nowUtcMs())?.recordedDistanceM }.getOrNull()
         }
     }
 
@@ -400,7 +400,11 @@ fun SessionEditScreen(sessionId: String) {
                 }
             }
             Disclosure(stringResource(R.string.edit_distance), initiallyExpanded = child, summary = currentKm.takeIf { it.isNotBlank() }?.let { "$it km" }) {
-                recordedM?.let { MetricRow(stringResource(R.string.edit_distance_recorded), Format.distanceKm(it, locale) + " km", stringResource(R.string.origin_calculated_gps)) }
+                recordedM?.let {
+                    val label = if (s.outdoor) R.string.edit_distance_recorded else R.string.machine_distance
+                    val origin = if (s.outdoor) R.string.origin_calculated_gps else R.string.machine_origin
+                    MetricRow(stringResource(label), Format.distanceKm(it, locale) + " km", stringResource(origin))
+                }
                 NumberField(stringResource(R.string.edit_distance_km), distanceKm, Modifier.fillMaxWidth(), decimal = true) { distanceKm = it }
                 if (invalidDistance) Text(stringResource(R.string.edit_distance_invalid), color = MaterialTheme.colorScheme.error)
                 Button(enabled = storedDistance != null && distanceKm != currentKm, onClick = { vm.correct(CorrectionField.DISTANCE_M, storedDistance) }) {
@@ -463,7 +467,7 @@ private fun displayValue(f: CorrectionField, value: String?, locale: Locale): St
  * with the way to change them. Kept apart from the figures so the measured values stay as measured.
  */
 @Composable
-fun SessionEntriesCard(sessionId: String, child: Boolean = false, activeMs: Long? = null) {
+fun SessionEntriesCard(sessionId: String, child: Boolean, activeMs: Long, machineDistanceM: Double?) {
     val vm: SessionEditViewModel = viewModel(key = "edit-$sessionId")
     LaunchedEffect(sessionId) { vm.load(sessionId) }
     val layer by vm.layer.collectAsStateWithLifecycle()
@@ -476,9 +480,9 @@ fun SessionEntriesCard(sessionId: String, child: Boolean = false, activeMs: Long
         if (child) {
             l.active(CorrectionField.POWER_W)?.value?.let { MetricRow(stringResource(R.string.unified_watts), it) }
             l.active(CorrectionField.SPEED_KMH)?.value?.let { MetricRow(stringResource(R.string.unified_speed), it) }
-            val distance = l.movementDistanceM(null, activeMs)
-            if (distance != null && distance > 0 && activeMs != null && activeMs > 0) {
-                if (l.active(CorrectionField.DISTANCE_M) == null) {
+            val distance = l.movementDistanceM(machineDistanceM, activeMs)
+            if (distance != null && distance > 0 && activeMs > 0) {
+                if (machineDistanceM == null && l.active(CorrectionField.DISTANCE_M) == null) {
                     MetricRow(stringResource(R.string.edit_distance), Format.distanceKm(distance, locale) + " km", stringResource(R.string.origin_calculated))
                 }
                 MetricRow(stringResource(R.string.metric_avg_pace), Format.pace(activeMs / distance) + " min/km", stringResource(R.string.origin_calculated))

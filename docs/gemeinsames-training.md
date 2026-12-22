@@ -10,6 +10,14 @@ Ab Athlete 0.14.0 · Ein Training kann Bewegungen und Satzübungen enthalten. Di
 4. Zum Auslaufen eine weitere Bewegung hinzufügen. Für denselben Sport entsteht ein weiterer Durchgang mit eigenem Programm und eigenen Gerätewerten. Zu jeder Zeit läuft höchstens eine Bewegungsaufzeichnung. Die Aufzeichnung vor einem Wechsel zu einer anderen Bewegung beenden.
 5. **Training beenden** schließt die Einheit. Die Gesamtnotiz und die Anstrengung bleiben freiwillig. Eine Bewegung öffnet ihre Detailansicht mit Messkurve, Korrekturen und gegebenenfalls GPX. Gelöscht wird die ganze Einheit einschließlich ihrer Messreihen.
 
+## Live-Anzeige und Trainingsgeräte ab 0.15.0
+
+Unter **Training starten → Bewegung aufzeichnen → Trainingsgerät verbinden** eine Konsole auswählen. Athlete wechselt zu **Drinnen**. Die Vorschau zeigt die aktuellen Werte der Konsole. Die App liest FTMS-Laufbänder und Indoor-Bikes sowie Laufsensoren mit RSC. Sie sendet keine Steuerbefehle. Die Verbindung ist auch während einer laufenden Indoor-Bewegung möglich. Der Brustgurt bleibt die Quelle für den Puls.
+
+Die aufgezeichnete Strecke beginnt beim ersten Messwert mit null. Nach einer Pause, einer erneuten Verbindung oder mindestens fünf Sekunden ohne Messwert beginnt die Zählung beim nächsten Wert wieder. Die bisherige Strecke bleibt erhalten. Fehlt der Streckenzähler, nutzt Athlete die Geschwindigkeiten aufeinanderfolgender Messungen. Eine manuelle Streckenkorrektur hat Vorrang. Nach dem Widerruf gilt wieder die gemessene Strecke. Die Rechnung aus eingegebener mittlerer Geschwindigkeit und aktiver Dauer greift erst, wenn keine Strecke vorliegt.
+
+Bei eingeschalteter Pulsmessung steht die Zielzone zunächst auf **Zone 2**. Antippen ändert das Ziel für den laufenden Abschnitt. Die gespeicherten Grenzen bleiben erhalten. Bei einem Signalverlust verschwinden der aktuelle Puls und die Abweichung vom Ziel. **Bildschirm anlassen** gilt nur für die sichtbare Live-Ansicht und ist anfangs ausgeschaltet.
+
 ## Was die Uhren zählen
 
 | Beispiel | Gesamt | In Übungen | Kraft | Laufen | Wechsel |

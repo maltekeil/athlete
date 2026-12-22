@@ -29,6 +29,17 @@ jobs:
         env:
           VERIFY_PERMISSIONS_ONLY: 1
         run: scripts/verify-apk.sh app/build/outputs/apk/stable/release/app-stable-release-unsigned.apk stable
+      - name: Build a separate device test APK for pull requests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: ./gradlew :app:assembleStableDebug --console=plain
+      - name: Upload device test APK
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: athlete-device-test
+          path: app/build/outputs/apk/stable/debug/app-stable-debug.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

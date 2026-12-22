@@ -67,6 +67,7 @@ class AppViewModel @Inject constructor(
     private val hrvVisibility: HrvVisibility,
 ) : ViewModel() {
     val live = engine.live
+    val machine = engine.machine
 
     /** Whether HRV values are shown on screen (spec 3.11): the one boolean behind every eye icon. */
     val hrvShown = hrvVisibility.shown

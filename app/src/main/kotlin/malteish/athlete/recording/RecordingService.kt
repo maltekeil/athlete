@@ -26,7 +26,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import malteish.athlete.AthleteApp
@@ -125,7 +128,8 @@ class RecordingService : Service() {
     private fun enterForeground(outdoor: Boolean): Boolean {
         createChannels()
         var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
-        if (sensor.get().status.value.device != null && granted(Manifest.permission.BLUETOOTH_CONNECT)) {
+        val usingBluetooth = sensor.get().status.value.device != null || (!outdoor && engine.machine.state.value.selected != null)
+        if (usingBluetooth && granted(Manifest.permission.BLUETOOTH_CONNECT)) {
             types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         }
         if (outdoor && granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
@@ -133,8 +137,9 @@ class RecordingService : Service() {
         }
         return try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(engine.live.value), types)
+            val wasInForeground = inForeground
             inForeground = true
-            acquireWakeLock()
+            if (!wasInForeground) acquireWakeLock()
             true
         } catch (e: Exception) {
             // E.g. ForegroundServiceStartNotAllowedException or a missing runtime permission for a type.
@@ -146,6 +151,16 @@ class RecordingService : Service() {
     private fun watch() {
         if (watching) return
         watching = true
+        // A machine can also be chosen from an already running indoor workout.
+        scope.launch {
+            engine.live.map { live ->
+                live.sessionId?.takeIf { !live.outdoor && live.part?.pulseOnly != true }
+            }.distinctUntilChanged().collectLatest { id ->
+                if (id == null) return@collectLatest
+                engine.machine.state.first { it.selected != null }
+                if (inForeground && engine.live.value.sessionId == id) enterForeground(outdoor = false)
+            }
+        }
         scope.launch {
             // Refresh the notification every 5 s at most; end the service when the session is over.
             while (isActive) {

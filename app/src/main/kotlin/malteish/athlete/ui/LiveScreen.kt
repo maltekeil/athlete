@@ -180,6 +180,7 @@ fun LiveScreen(
                 LiveMetric(Format.duration(activeMs), stringResource(R.string.live_time), icon = R.drawable.ic_stopwatch, prominent = true)
                 live.program?.let { ProgramBlock(it, activeMs) }
                 if (live.recoveryStartUtcMs != null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
+                if (!live.outdoor) MachineEntry(app.machine, live)
                 if (live.outdoor) {
                     MetricPair(
                         Format.distanceKm(live.distanceM, locale), stringResource(R.string.live_distance),
