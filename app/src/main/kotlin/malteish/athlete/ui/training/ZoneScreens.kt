@@ -193,7 +193,10 @@ private fun intOrNull(s: String): Int? = s.trim().toIntOrNull()
  * zone change offered by a test result, prefilled and shown, saved only when the user taps save.
  */
 @Composable
-fun ZoneEditScreen(baseId: String, offer: String, vm: TrainingViewModel, navigator: Navigator) {
+fun ZoneEditScreen(
+    baseId: String, offer: String, vm: TrainingViewModel, navigator: Navigator,
+    initialSport: Sport = Sport.RUNNING, initialDay: String = vm.today().toString(),
+) {
     val sets by vm.zoneSets.collectAsStateWithLifecycle()
     val restingOffer by vm.restingOffer.collectAsStateWithLifecycle()
     val all = sets ?: run {
@@ -203,8 +206,8 @@ fun ZoneEditScreen(baseId: String, offer: String, vm: TrainingViewModel, navigat
     val change = ZoneChange.decode(offer)
     val base = all.firstOrNull { it.id == baseId } ?: change?.let { c -> HrZones.validOn(all, c.sport, vm.today()) }
     val key = "$baseId/$offer"
-    var sport by rememberSaveable(key) { mutableStateOf(change?.sport ?: base?.sport ?: Sport.RUNNING) }
-    var validFrom by rememberSaveable(key) { mutableStateOf(vm.today().toString()) }
+    var sport by rememberSaveable(key) { mutableStateOf(change?.sport ?: base?.sport ?: initialSport) }
+    var validFrom by rememberSaveable(key) { mutableStateOf(initialDay) }
     var anchor by rememberSaveable(key) { mutableStateOf(base?.anchor ?: ZoneAnchor.THRESHOLDS) }
     var t1 by rememberSaveable(key) { mutableStateOf((if (change?.offer == ZoneOffer.THRESHOLD_1) change.bpm else base?.threshold1Bpm)?.toString().orEmpty()) }
     var t2 by rememberSaveable(key) { mutableStateOf((if (change?.offer == ZoneOffer.THRESHOLD_2) change.bpm else base?.threshold2Bpm)?.toString().orEmpty()) }
