@@ -349,6 +349,16 @@ fun SessionEditScreen(sessionId: String) {
     val locale = LocalConfiguration.current.locales[0]
     val zone = runCatching { ZoneId.of(s.timeZone) }.getOrDefault(ZoneId.systemDefault())
 
+    val training: malteish.athlete.ui.strength.UnifiedViewModel = viewModel()
+    val log by training.log.collectAsStateWithLifecycle()
+    val child = log.parts.any { it.sessionId == sessionId }
+    val wattValue = l.active(CorrectionField.POWER_W)?.value.orEmpty()
+    val speedValue = l.active(CorrectionField.SPEED_KMH)?.value.orEmpty()
+    var watt by rememberSaveable(wattValue) { mutableStateOf(wattValue) }
+    var speed by rememberSaveable(speedValue) { mutableStateOf(speedValue) }
+    val powerStored = CorrectionField.POWER_W.validate(watt)
+    val speedStored = CorrectionField.SPEED_KMH.validate(speed)
+    val invalidEquipment = (watt.isNotBlank() && powerStored == null) || (speed.isNotBlank() && speedStored == null)
     var rpe by rememberSaveable(l.rpe()) { mutableStateOf(l.rpe()) }
     var note by rememberSaveable(l.note()) { mutableStateOf(l.note().orEmpty()) }
     val currentKm = l.distanceM(recordedM)?.let { String.format(locale, "%.2f", it / 1000) }.orEmpty()
@@ -356,7 +366,7 @@ fun SessionEditScreen(sessionId: String) {
 
     val storedDistance = distanceKm.trim().replace(',', '.').toDoubleOrNull()?.let { CorrectionField.DISTANCE_M.validate((it * 1000).toString()) }
     val invalidDistance = distanceKm.isNotBlank() && storedDistance == null
-    val hasChanges = rpe != l.rpe() || note.trim() != l.note().orEmpty() || (storedDistance != null && distanceKm != currentKm)
+    val hasChanges = watt != wattValue || speed != speedValue || rpe != l.rpe() || note.trim() != l.note().orEmpty() || (storedDistance != null && distanceKm != currentKm)
     val navigator = LocalNavigator.current
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -368,7 +378,12 @@ fun SessionEditScreen(sessionId: String) {
                 style = MaterialTheme.typography.titleMedium,
             )
 
-            Disclosure(stringResource(R.string.edit_rpe), summary = rpe?.let { "$it / 10" }, initiallyExpanded = true) {
+            if (child && !s.outdoor) {
+                NumberField(stringResource(R.string.unified_speed), speed, Modifier.fillMaxWidth(), decimal = true) { speed = it }
+                NumberField(stringResource(R.string.unified_watts), watt, Modifier.fillMaxWidth(), decimal = true) { watt = it }
+                if (invalidEquipment) Text(stringResource(R.string.unified_invalid), color = MaterialTheme.colorScheme.error)
+            }
+            if (!child) Disclosure(stringResource(R.string.edit_rpe), summary = rpe?.let { "$it / 10" }, initiallyExpanded = true) {
                 RpeChooser(rpe) { rpe = it }
                 Button(enabled = rpe != l.rpe(), onClick = { vm.correct(CorrectionField.RPE, rpe?.toString()) }) {
                     Text(stringResource(R.string.action_save))
@@ -384,7 +399,7 @@ fun SessionEditScreen(sessionId: String) {
                     Text(stringResource(R.string.action_save))
                 }
             }
-            Disclosure(stringResource(R.string.edit_distance), summary = currentKm.takeIf { it.isNotBlank() }?.let { "$it km" }) {
+            Disclosure(stringResource(R.string.edit_distance), initiallyExpanded = child, summary = currentKm.takeIf { it.isNotBlank() }?.let { "$it km" }) {
                 recordedM?.let { MetricRow(stringResource(R.string.edit_distance_recorded), Format.distanceKm(it, locale) + " km", stringResource(R.string.origin_calculated_gps)) }
                 NumberField(stringResource(R.string.edit_distance_km), distanceKm, Modifier.fillMaxWidth(), decimal = true) { distanceKm = it }
                 if (invalidDistance) Text(stringResource(R.string.edit_distance_invalid), color = MaterialTheme.colorScheme.error)
@@ -412,8 +427,10 @@ fun SessionEditScreen(sessionId: String) {
         }
         if (navigator != null) Surface(color = MaterialTheme.colorScheme.background) {
             Button(
-                enabled = !invalidDistance,
+                enabled = !invalidDistance && !invalidEquipment,
                 onClick = {
+                    if (watt != wattValue) vm.correct(CorrectionField.POWER_W, powerStored)
+                    if (speed != speedValue) vm.correct(CorrectionField.SPEED_KMH, speedStored)
                     if (rpe != l.rpe()) vm.correct(CorrectionField.RPE, rpe?.toString())
                     if (note.trim() != l.note().orEmpty()) vm.correct(CorrectionField.NOTE, CorrectionField.NOTE.validate(note))
                     if (storedDistance != null && distanceKm != currentKm) vm.correct(CorrectionField.DISTANCE_M, storedDistance)
@@ -427,6 +444,8 @@ fun SessionEditScreen(sessionId: String) {
 
 private fun fieldLabel(f: CorrectionField): Int = when (f) {
     CorrectionField.DISTANCE_M -> R.string.edit_distance
+    CorrectionField.SPEED_KMH -> R.string.unified_speed
+    CorrectionField.POWER_W -> R.string.unified_watts
     CorrectionField.RPE -> R.string.edit_rpe
     CorrectionField.NOTE -> R.string.edit_note
     CorrectionField.RECORDED_DISTANCE_M -> R.string.edit_recorded_distance
@@ -444,7 +463,7 @@ private fun displayValue(f: CorrectionField, value: String?, locale: Locale): St
  * with the way to change them. Kept apart from the figures so the measured values stay as measured.
  */
 @Composable
-fun SessionEntriesCard(sessionId: String) {
+fun SessionEntriesCard(sessionId: String, child: Boolean = false, activeMs: Long? = null) {
     val vm: SessionEditViewModel = viewModel(key = "edit-$sessionId")
     LaunchedEffect(sessionId) { vm.load(sessionId) }
     val layer by vm.layer.collectAsStateWithLifecycle()
@@ -454,7 +473,18 @@ fun SessionEntriesCard(sessionId: String) {
     val l = layer ?: return
     SectionCard(stringResource(R.string.edit_card_title)) {
         if (session?.manual == true) Muted(stringResource(R.string.edit_manual_origin))
-        MetricRow(stringResource(R.string.edit_rpe), l.rpe()?.let { v -> v.toString() + (rpeAnchor(v)?.let { " (" + stringResource(it) + ")" } ?: "") } ?: "–")
+        if (child) {
+            l.active(CorrectionField.POWER_W)?.value?.let { MetricRow(stringResource(R.string.unified_watts), it) }
+            l.active(CorrectionField.SPEED_KMH)?.value?.let { MetricRow(stringResource(R.string.unified_speed), it) }
+            val distance = l.movementDistanceM(null, activeMs)
+            if (distance != null && distance > 0 && activeMs != null && activeMs > 0) {
+                if (l.active(CorrectionField.DISTANCE_M) == null) {
+                    MetricRow(stringResource(R.string.edit_distance), Format.distanceKm(distance, locale) + " km", stringResource(R.string.origin_calculated))
+                }
+                MetricRow(stringResource(R.string.metric_avg_pace), Format.pace(activeMs / distance) + " min/km", stringResource(R.string.origin_calculated))
+            }
+        }
+        if (!child) MetricRow(stringResource(R.string.edit_rpe), l.rpe()?.let { v -> v.toString() + (rpeAnchor(v)?.let { " (" + stringResource(it) + ")" } ?: "") } ?: "–")
         l.active(CorrectionField.DISTANCE_M)?.let { c ->
             MetricRow(stringResource(R.string.edit_distance), displayValue(CorrectionField.DISTANCE_M, c.value, locale), stringResource(R.string.origin_entered))
         }

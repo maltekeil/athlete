@@ -1,5 +1,7 @@
 # Athlete plan exchange format, version 1
 
+For ordered training routines with both movement and set prescriptions, use the separate [routine exchange](training-routines-v2.schema.json) and its [example](training-routines-v2.example.json). These local appointments have no quota or completion policy. Version 1 plan revisions keep their existing contract.
+
 This document tells a plan author, human or AI assistant, how to write a training plan that the
 Athlete app accepts. The machine-readable counterpart is [`plan-v1.schema.json`](plan-v1.schema.json).
 The schema covers structure. The app additionally checks content (references, units, windows,

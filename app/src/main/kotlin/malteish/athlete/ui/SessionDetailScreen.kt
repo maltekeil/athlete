@@ -74,6 +74,9 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
     val scope = rememberCoroutineScope()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var message by remember { mutableStateOf<Int?>(null) }
+    val unified: malteish.athlete.ui.strength.UnifiedViewModel = viewModel()
+    val log by unified.log.collectAsStateWithLifecycle()
+    val child = log.parts.firstOrNull { it.sessionId == sessionId }
     val isLive = live.sessionId == sessionId
     val navigator = LocalNavigator.current
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gpx+xml")) { uri ->
@@ -112,7 +115,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                     MetricRow(stringResource(malteish.athlete.recording.Announcer.movementLabel(movement)), Format.duration(duration))
                 }
             }
-            SessionEntriesCard(sessionId)
+            SessionEntriesCard(sessionId, child != null, d.activeMs)
 
             Disclosure(stringResource(R.string.detail_figures), icon = R.drawable.ic_pulse) {
                 MetricRow(
@@ -164,7 +167,10 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
             if (!isLive) SessionTrainingCard(d)
             SessionRecoveryCard(d)
 
-            if (!isLive && navigator != null) {
+            if (child != null && navigator != null) {
+                TextButton(onClick = { navigator.push(Route.Workout(child.workoutId)) }) { Text(stringResource(R.string.unified_summary)) }
+            }
+            if (child == null && !isLive && navigator != null) {
                 runCatching { java.time.LocalDate.parse(d.session.localDate) }.getOrNull()?.let { date ->
                     malteish.athlete.ui.plan.PlanLinkCard(sessionId, malteish.athlete.plan.KIND_ENDURANCE, date, androidx.lifecycle.viewmodel.compose.viewModel(), navigator)
                 }
@@ -238,7 +244,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 }
             }
 
-            if (!isLive) Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
+            if (!isLive && child == null) Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
                 TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             }
         }

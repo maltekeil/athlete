@@ -44,6 +44,7 @@ class FixRow(
 /** Everything stored for one session, decoded tolerantly from the table rows. */
 class SessionData(val id: String, val row: Row, val backup: LoadedBackup) {
     private val b = backup
+    val part = b.rowsOf("training_part", "session_id", id).firstOrNull()
     val sportName: String? = row.str("sport")
     val sport: Sport = runCatching { Sport.valueOf(sportName!!) }.getOrDefault(Sport.OTHER)
     val outdoor: Boolean = row.bool("outdoor") ?: false

@@ -43,7 +43,7 @@ tools/inspect/build/install/athlete-inspect/bin/athlete-inspect private/backups/
 |---|---|
 | `--out DIR` | output folder (default `<repository>/private/inspect/<backup name>/`) |
 | `--csv` | also write `csv/`: findings, sessions, and per session events, heart rate with RR, GPS fixes with the distance filter's decision, raw frame timing |
-| `--session ID` | examine only this session or morning measurement; archive checks always cover everything |
+| `--session ID` | examine this session, all recordings for this training ID, or this morning measurement; archive checks always cover everything |
 | `--passphrase-file FILE` / `--ask-passphrase` | for an encrypted backup (`.zip.enc`); without one the tool stops and asks for an unencrypted backup |
 
 Exit status: 0 no errors, 1 errors found, 2 the backup could not be read at all (also a wrong passphrase). A damaged

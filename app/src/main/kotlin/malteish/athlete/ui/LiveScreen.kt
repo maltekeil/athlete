@@ -78,7 +78,8 @@ import malteish.athlete.ui.training.TrainingViewModel
 @Composable
 fun LiveScreen(
     app: AppViewModel, onClose: () -> Unit, onFinished: (String?) -> Unit,
-    onSetupZones: (Sport, String) -> Unit, training: TrainingViewModel = viewModel(),
+    onTraining: (String) -> Unit, onSetupZones: (Sport, String) -> Unit, training: TrainingViewModel = viewModel(),
+    unified: malteish.athlete.ui.strength.UnifiedViewModel = viewModel(),
 ) {
     val live by app.live.collectAsStateWithLifecycle()
     val sensor by app.sensorStatus.collectAsStateWithLifecycle()
@@ -88,6 +89,18 @@ fun LiveScreen(
     var confirmStop by rememberSaveable { mutableStateOf(false) }
     var stopping by remember { mutableStateOf(false) }
     var waitedMs by remember { mutableLongStateOf(0L) }
+
+    fun stopTrainingPart(owner: String, finish: Boolean) {
+        if (stopping) return
+        stopping = true
+        scope.launch {
+            try {
+                unified.stop(owner, finish) { onTraining(owner) }.join()
+            } finally {
+                stopping = false
+            }
+        }
+    }
 
     BackHandler(onBack = onClose)
     LaunchedEffect(live.sessionId) {
@@ -127,7 +140,7 @@ fun LiveScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_back)) }
                 Text(
-                    stringResource(Format.sportLabel(live.sport)), Modifier.weight(1f).padding(start = 8.dp),
+                    stringResource(if (live.part?.rowing == true) R.string.unified_row else Format.sportLabel(live.sport)), Modifier.weight(1f).padding(start = 8.dp),
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
@@ -137,7 +150,11 @@ fun LiveScreen(
             ) {
                 RecordingStatus(sessionId, paused)
                 if (live.persistLate) PersistenceWarning(live)
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                live.part?.let { part ->
+                    if (!live.trainingPaused) malteish.athlete.ui.strength.PulseSwitch(part.pulse) { unified.movementPulse(part.workoutId, it) }
+                    if (!part.pulse && live.measuring) Muted(stringResource(R.string.unified_pulse_other))
+                }
+                if (live.measuring) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     LiveMetric(
                         hr?.toString() ?: "–", stringResource(R.string.live_hr),
                         icon = R.drawable.ic_heart, prominent = true,
@@ -155,7 +172,7 @@ fun LiveScreen(
                         leftIcon = R.drawable.ic_average, rightIcon = R.drawable.ic_peak,
                     )
                 }
-                zoneSets?.let { sets ->
+                if (live.measuring) zoneSets?.let { sets ->
                     val date = remember(live.localDate, live.startUtcMs) { liveStartDate(live) }
                     LiveZone(sessionId, live.sport, date, sets, hr) { onSetupZones(live.sport, date.toString()) }
                 }
@@ -180,19 +197,36 @@ fun LiveScreen(
                 }
                 Disclosure(stringResource(R.string.ux_live_controls), icon = R.drawable.ic_sliders) {
                     StatusRow(live, sensor, now)
+                    live.part?.let { part ->
+                        if (!live.trainingPaused) OutlinedButton(onClick = { unified.pause(part.workoutId) }) {
+                            Text(stringResource(R.string.unified_pause))
+                        }
+                    }
                     if (!paused && live.recoveryStartUtcMs == null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
+                }
+            }
+            live.part?.let { part ->
+                OutlinedButton(
+                    onClick = { stopTrainingPart(part.workoutId, finish = false) },
+                    modifier = Modifier.fillMaxWidth(), enabled = !stopping,
+                ) { Text(stringResource(R.string.unified_end_continue)) }
+                TextButton(onClick = { onTraining(part.workoutId) }, enabled = !stopping, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.unified_pair))
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
-                    onClick = { if (paused) app.resume() else app.pause() },
+                    onClick = {
+                        if (live.trainingPaused) live.part?.let { unified.resume(it.workoutId) }
+                        else if (paused) app.resume() else app.pause()
+                    },
                     enabled = !stopping,
-                    modifier = Modifier.weight(2f).heightIn(min = 64.dp),
+                    modifier = Modifier.weight(1.35f).heightIn(min = 64.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         contentColor = MaterialTheme.colorScheme.background,
                     ),
-                ) { Text(stringResource(if (paused) R.string.action_resume else R.string.action_pause), style = MaterialTheme.typography.titleMedium) }
+                ) { Text(stringResource(if (live.trainingPaused) R.string.unified_resume else if (paused) R.string.action_resume else R.string.action_pause), style = MaterialTheme.typography.titleMedium) }
                 OutlinedButton(
                     onClick = { confirmStop = true }, enabled = !stopping,
                     modifier = Modifier.weight(1f).heightIn(min = 64.dp),
@@ -204,13 +238,21 @@ fun LiveScreen(
     if (confirmStop) {
         AlertDialog(
             onDismissRequest = { confirmStop = false },
-            title = { Text(stringResource(R.string.stop_title)) },
-            text = { Text(stringResource(R.string.stop_text)) },
+            title = { Text(stringResource(if (live.part == null) R.string.stop_title else R.string.unified_training_stop)) },
+            text = { Text(stringResource(if (live.part == null) R.string.stop_text else R.string.unified_stop_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmStop = false
-                    stopping = true
-                    scope.launch { onFinished(app.stop()) }
+                    val owner = live.part?.workoutId
+                    if (owner != null) stopTrainingPart(owner, finish = true)
+                    else {
+                        stopping = true
+                        scope.launch {
+                            val saved = app.stop()
+                            stopping = false
+                            if (saved != null) onFinished(saved)
+                        }
+                    }
                 }) { Text(stringResource(R.string.action_stop_confirm)) }
             },
             dismissButton = {

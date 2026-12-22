@@ -24,6 +24,9 @@ object ArchiveChecks {
         stats["tables"] = b.tables.entries.map { (name, rows) ->
             linkedMapOf("table" to name, "rows" to rows.size, "manifestRows" to m?.database?.tables?.firstOrNull { it.name == name }?.rows)
         }
+        if (b.tableComplete("training_part") && b.tableComplete("session") && b.tableComplete("strength_workout")) {
+            stats["trainings"] = b.table("session").size + b.table("strength_workout").size - b.table("training_part").size
+        }
         references(b, f)
         rawRows(b, f)
         return stats
@@ -86,7 +89,21 @@ object ArchiveChecks {
         }
         if ("strength_workout" in b.tables) {
             val ids = b.table("strength_workout").map { it.str("id") }.toSet()
-            for (t in listOf("strength_entry", "strength_set", "strength_correction")) orphans(t, "workout_id", ids, "strength workout", "strength_workout")
+            for (t in listOf("strength_entry", "strength_set", "strength_correction", "training_part", "training_span")) orphans(t, "workout_id", ids, "strength workout", "strength_workout")
+        }
+        if ("training_routine" in b.tables && b.tableComplete("strength_workout")) {
+            val ids = b.table("strength_workout").map { it.str("id") }.toSet() + setOf(null)
+            orphans("training_routine", "workout_id", ids, "training", "strength_workout")
+        }
+        if ("training_span" in b.tables && b.tableComplete("strength_entry")) {
+            val owners = b.table("strength_entry").associate { it.str("id") to it.str("workout_id") }
+            for (row in b.table("training_span")) {
+                val entry = row.str("entry_id") ?: continue
+                if (owners[entry] != row.str("workout_id")) f.add(
+                    Severity.ERROR, Area.ARCHIVE, "REFERENCE_BROKEN", row.str("workout_id"), null,
+                    "Training interval points to an unknown entry or another training.", emptyList(),
+                )
+            }
         }
         if ("strength_entry" in b.tables) orphans("strength_set", "entry_id", b.table("strength_entry").map { it.str("id") }.toSet(), "exercise entry", "strength_entry")
         if ("strength_template" in b.tables) {

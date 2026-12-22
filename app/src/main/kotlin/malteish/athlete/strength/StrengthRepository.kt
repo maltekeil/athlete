@@ -1,6 +1,10 @@
 package malteish.athlete.strength
 
 import android.content.Context
+import androidx.room3.withWriteTransaction
+import malteish.athlete.data.TrainingSpan
+import malteish.athlete.data.RoutineRow
+import malteish.athlete.plan.Routine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.LocalDate
@@ -40,12 +44,16 @@ import malteish.athlete.recording.Uuid7
 class StrengthRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dao: StrengthDao,
+    private val engine: dagger.Lazy<malteish.athlete.recording.RecordingEngine>,
+    private val morning: malteish.athlete.recording.MorningGate,
+    private val rawStore: malteish.athlete.recording.RawStreamStore,
+    private val database: malteish.athlete.data.AppDatabase,
     private val settings: SettingDao,
     private val weeks: malteish.athlete.plan.StoredWeekUpdater,
     /** Weeks that have ended are stored before a template or exercise changes (spec 3.4): they keep the old wording. */
     private val plans: dagger.Lazy<malteish.athlete.plan.PlanStore>,
 ) {
-    var now: () -> Long = System::currentTimeMillis
+    var now: () -> Long = { engine.get().clock.nowUtcMs() }
 
     private fun id(): String = Uuid7.generate(now())
 
@@ -86,18 +94,31 @@ class StrengthRepository @Inject constructor(
     // ------------------------------------------------------------ workouts
 
     /** Returns the existing or new active workout, or null if a restore has been staged. */
-    suspend fun start(template: Template?, zone: ZoneId = ZoneId.systemDefault(), repeat: Workout? = null): String? =
+    suspend fun start(template: Template?, zone: ZoneId = ZoneId.systemDefault(), repeat: Workout? = null, routine: Routine? = null, first: String? = null): String? =
         RestoreSwitch.recordingStart.withLock {
-            require(repeat == null || template == null)
+            require(listOfNotNull(repeat, template, routine, first).size <= 1)
             dao.activeWorkout()?.let { return@withLock it.id }
             if (RestoreSwitch.pending(context.filesDir)) return@withLock null
+            if (morning.running || engine.get().live.value.sessionId != null) return@withLock null
             val start = now()
             val w = Workout(
                 id = id(), state = WorkoutState.ACTIVE, startUtcMs = start, endUtcMs = null, timeZone = zone.id,
                 localDate = Instant.ofEpochMilli(start).atZone(zone).toLocalDate().toString(), templateId = template?.id,
-                entries = repeat?.entriesForRepeat(::id) ?: template?.let { entriesFrom(it, ::id) }.orEmpty(),
+                entries = first?.let { listOf(WorkoutEntry(id(), it)) } ?: repeat?.entriesForRepeat(::id)
+                    ?: (routine?.asTemplate() ?: template)?.let { entriesFrom(it, ::id) }.orEmpty(),
             )
-            dao.startWorkout(StrengthData(workouts = listOf(w)).toRows())
+            database.withWriteTransaction {
+                val started = dao.startWorkout(StrengthData(workouts = listOf(w)).toRows())
+                if (started == w.id) {
+                    if (routine != null) database.unifiedDao().save(listOf(RoutineRow(id(), w.id, routine.copy(dates = emptyList()).encode())))
+                    if (routine == null || routine.exercises.first().exercise != null) {
+                        w.entries.firstOrNull()?.let { entry ->
+                            database.unifiedDao().addSpans(listOf(TrainingSpan(id(), w.id, entry.id, start, pulse = routine?.exercises?.first()?.pulse == true)))
+                        }
+                    }
+                }
+                started
+            }
         }
 
     /**
@@ -112,7 +133,15 @@ class StrengthRepository @Inject constructor(
             localDate = Instant.ofEpochMilli(start).atZone(zone).toLocalDate().toString(), templateId = null,
             entries = entriesFrom(template, ::id),
         )
-        return dao.startLinkedWorkout(StrengthData(workouts = listOf(w)).toRows(), link(w.id))
+        return startLinked(w, link(w.id))
+    }
+
+    private suspend fun startLinked(w: Workout, link: PlanLinkEntity): LinkedStart = database.withWriteTransaction {
+        val result = dao.startLinkedWorkout(StrengthData(workouts = listOf(w)).toRows(), link)
+        if (result is LinkedStart.Started) w.entries.firstOrNull()?.let { entry ->
+            database.unifiedDao().addSpans(listOf(TrainingSpan(id(), w.id, entry.id, w.startUtcMs)))
+        }
+        result
     }
 
     /**
@@ -123,13 +152,14 @@ class StrengthRepository @Inject constructor(
     suspend fun startFromQuota(template: Template?, link: (String) -> PlanLinkEntity, zone: ZoneId = ZoneId.systemDefault()): String? =
         RestoreSwitch.recordingStart.withLock {
             if (RestoreSwitch.pending(context.filesDir)) return@withLock null
+            if (morning.running || engine.get().live.value.sessionId != null) return@withLock null
             val start = now()
             val w = Workout(
                 id = id(), state = WorkoutState.ACTIVE, startUtcMs = start, endUtcMs = null, timeZone = zone.id,
                 localDate = Instant.ofEpochMilli(start).atZone(zone).toLocalDate().toString(), templateId = template?.id,
                 entries = template?.let { entriesFrom(it, ::id) }.orEmpty(),
             )
-            (dao.startLinkedWorkout(StrengthData(workouts = listOf(w)).toRows(), link(w.id)) as? LinkedStart.Started)?.id
+            (startLinked(w, link(w.id)) as? LinkedStart.Started)?.id
         }
 
     /** A past workout entered afterwards (spec 3.3); its sets are added on its page. */
@@ -147,7 +177,10 @@ class StrengthRepository @Inject constructor(
     suspend fun finish(workoutId: String) = weeks.finishWorkout(workoutId, now())
 
     /** Final deletion (spec 3.3), its plan links too; a stored plan week it counted in is updated with it. */
-    suspend fun delete(workoutId: String) = weeks.deleteWorkout(workoutId)
+    suspend fun delete(workoutId: String) {
+        val children = weeks.deleteWorkout(workoutId)
+        withContext(Dispatchers.IO) { children.forEach(rawStore::delete) }
+    }
 
     suspend fun addExercise(workoutId: String, ref: String): String {
         val entry = StrengthEntryEntity(id(), workoutId, 0, ref, null, null)
@@ -235,7 +268,12 @@ class StrengthRepository @Inject constructor(
 
     // ------------------------------------------------------------ exchange
 
-    suspend fun exportJson(): String = snapshot().let { exportStrength(it, Catalogue(it.exercises), now()) }
+    suspend fun exportJson(): String {
+        val stored = snapshot()
+        // The v1 strength importer would create a second, truncated training from a mixed entry.
+        val combined = database.planDao().parts().mapTo(hashSetOf()) { it.workoutId }
+        return exportStrength(stored.copy(workouts = stored.workouts.filterNot { it.id in combined }), Catalogue(stored.exercises), now())
+    }
 
     suspend fun exportCsv(language: String): String = snapshot().let { exportStrengthCsv(it, Catalogue(it.exercises), language) }
 

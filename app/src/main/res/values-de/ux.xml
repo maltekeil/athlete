@@ -68,7 +68,10 @@
     <string name="ux_show_units">Einheiten ansehen</string>
     <string name="ux_latest_training">Letzte Einheit</string>
     <string name="ux_recorded_week">Letzte 7 Tage</string>
-    <string name="ux_week_summary">%1$d Einheiten · %2$s</string>
+    <plurals name="ux_week_summary">
+        <item quantity="one">%1$d Einheit · %2$s</item>
+        <item quantity="other">%1$d Einheiten · %2$s</item>
+    </plurals>
     <string name="ux_profile_devices">Geräte</string>
     <string name="ux_profile_training">Dein Training</string>
     <string name="ux_profile_admin">Verwaltung</string>

@@ -324,6 +324,39 @@ class DatabaseDumpTest {
     }
 
     @Test
+    fun combinedBackupRetainsOwnersRawDataAndRoutineAndRejectsBrokenReferences() = runTest {
+        val routine = malteish.athlete.plan.Routine("Gym", listOf(
+            malteish.athlete.plan.RoutineExercise(sport = "RUNNING"),
+            malteish.athlete.plan.RoutineExercise(exercise = "athlete:bench-press", sets = 2),
+        )).encode()
+        for ((i, key) in listOf(null, "test backup password".toCharArray()).withIndex()) {
+            open("gym-$i.db").use { source ->
+                createFromSchema(source, AppDatabase.VERSION)
+                fill(source, withV4 = true, withMorning = false, withStrength = true, withPlans = false)
+                source.execSQL("UPDATE strength_workout SET start_utc_ms=1765000000000")
+                source.execSQL("INSERT INTO training_part VALUES ('$sid','$wid',0,1,'warmup',0,0)")
+                source.execSQL("INSERT INTO training_span VALUES ('sp','$wid','e1',1765100000000,1765100300000,1,0)")
+                source.execSQL("INSERT INTO training_routine VALUES ('template',NULL,'$routine'),('copy','$wid','$routine')")
+                val folder = File(tmp, "combined-$i")
+                val restored = BackupArchiveReader.read(ByteArrayInputStream(backup(source, key)), key, extractTo = folder)
+                open("restored-$i.db").use { target ->
+                    DatabaseDump.load(target, restored.manifest.database, folder, schema(AppDatabase.VERSION))
+                    assertEquals(contents(source), contents(target))
+                    val raw = setOf("raw/$sid/ecg.athraw")
+                    assertNull(DatabaseDump.restoreProblem(target, raw))
+                    assertEquals(setOf(sid), DatabaseDump.sessionIds(target))
+                    check(DatabaseDump.restoreProblem(target, emptySet()) != null)
+                    target.execSQL("UPDATE training_span SET entry_id='missing'")
+                    check(DatabaseDump.referenceProblem(target)?.contains("training_span") == true)
+                    target.execSQL("DELETE FROM training_span")
+                    target.execSQL("UPDATE training_part SET workout_id='missing'")
+                    check(DatabaseDump.referenceProblem(target)?.contains("training_part") == true)
+                }
+            }
+        }
+    }
+
+    @Test
     fun snapshotWithVacuumIntoIsComplete() = runTest {
         val source = open("live.db")
         createFromSchema(source, AppDatabase.VERSION)

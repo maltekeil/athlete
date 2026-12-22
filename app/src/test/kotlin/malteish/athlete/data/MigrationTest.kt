@@ -398,6 +398,26 @@ class MigrationTest {
     }
 
     @Test
+    fun migration14To15PreservesTypedIdsAndDoesNotGuessParents() = withConnection { db ->
+        createFromSchema(db, version = 14)
+        db.execSQL("INSERT INTO strength_workout VALUES ('same', 'finished', 1, 200, 'UTC', '2026-12-11', NULL, 'note', 80500, 0)")
+        db.execSQL("INSERT INTO session VALUES ('same','RUNNING',0,'FINISHED',1,200,'UTC','2026-12-11',2,200,NULL,NULL,0,NULL)")
+        db.execSQL("INSERT INTO hr_sample VALUES ('same',2,100,1,100,x'4000',1)")
+        AppDatabase.MIGRATION_14_15.migrate(db)
+        assertSchema(db, version = 15)
+        db.prepare(ACTIVITY_ROWS_SQL).use { rows ->
+            assertEquals(setOf("endurance", "strength"), buildSet {
+                while (rows.step()) { assertEquals("same", rows.getText(0)); add(rows.getText(1)) }
+            })
+        }
+        db.prepare("SELECT hex(rr_1024), (SELECT COUNT(*) FROM training_part) FROM hr_sample").use {
+            check(it.step())
+            assertEquals("4000", it.getText(0))
+            assertEquals(0L, it.getLong(1))
+        }
+    }
+
+    @Test
     fun fullChainFromVersion1() = withConnection { connection ->
         createFromSchema(connection, version = 1)
         AppDatabase.MIGRATIONS.forEach { it.migrate(connection) }

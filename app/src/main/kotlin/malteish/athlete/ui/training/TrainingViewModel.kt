@@ -56,8 +56,8 @@ class TrainingViewModel @Inject constructor(
     val restDays: StateFlow<Set<LocalDate>?> = repo.observeRestDays().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val tests: StateFlow<List<StoredTest>?> = repo.observeTests().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val activities: StateFlow<List<Activity>?> = combine(planDao.observeEndurance(), planDao.observeSessionCorrections(), strength.data) { e, c, s ->
-        Activity.build(e, c, s)
+    val activities: StateFlow<List<Activity>?> = combine(planDao.observeEndurance(), planDao.observeSessionCorrections(), strength.data, planDao.observeLog()) { e, c, s, log ->
+        Activity.build(e, c, s, log)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The resting heart rate offered from the morning measurement (never applied by itself). */
@@ -118,7 +118,7 @@ class TrainingViewModel @Inject constructor(
     suspend fun computeTrimp(acts: List<Activity>, sets: List<ZoneSet>, settings: LoadSettings, until: LocalDate): Map<String, TrimpResult> {
         val coefficients = settings.trimp ?: return emptyMap()
         return withContext(Dispatchers.IO) {
-            acts.filter { it.kind == KIND_ENDURANCE && it.sport != null && !it.localDate.isAfter(until) }.mapNotNull { a ->
+            acts.flatMap { it.recordings }.filter { it.kind == KIND_ENDURANCE && it.sport != null && !it.localDate.isAfter(until) }.mapNotNull { a ->
                 val set = HrZones.validOn(sets, a.sport!!, a.localDate)
                 if (!HrZones.reservePlausible(set?.restBpm, set?.maxBpm) || set?.maxSource == MaxSource.TANAKA) return@mapNotNull null
                 val sequence = a.lastRecordedSequence ?: return@mapNotNull null
@@ -138,7 +138,7 @@ class TrainingViewModel @Inject constructor(
      * with sensor data, oldest first; cached per session, band and method version like TRIMP.
      */
     suspend fun computeSimilarHr(acts: List<Activity>, sport: Sport, band: HrBand): List<Pair<Activity, SimilarHrResult>> = withContext(Dispatchers.IO) {
-        acts.filter { it.kind == KIND_ENDURANCE && it.sport == sport && it.outdoor == true && it.finished && !it.manual }
+        acts.flatMap { it.recordings }.filter { it.kind == KIND_ENDURANCE && it.sport == sport && it.outdoor == true && it.finished && !it.manual }
             .sortedBy { it.startUtcMs }
             .mapNotNull { a ->
                 val sequence = a.lastRecordedSequence ?: return@mapNotNull null

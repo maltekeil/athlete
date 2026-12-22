@@ -79,6 +79,8 @@ enum class Tab(val title: Int, val icon: Int) {
 /** Destinations, encoded as strings so the back stack survives configuration changes. */
 sealed interface Route {
     data class Main(val tab: Tab) : Route
+    data object Routines : Route
+    data class GuidedMovement(val id: String, val step: Int) : Route
     data object EnduranceStart : Route
     data object StrengthStart : Route
     data object Live : Route
@@ -144,6 +146,8 @@ sealed interface Route {
 
     fun encode(): String = when (this) {
         is Main -> "main:${tab.name}"
+        Routines -> "routines"
+        is GuidedMovement -> "guided:$id:$step"
         EnduranceStart -> "endurance-start"
         StrengthStart -> "strength-start"
         Live -> "live"
@@ -204,6 +208,8 @@ sealed interface Route {
     companion object {
         fun decode(s: String): Route = when {
             s.startsWith("main:") -> Main(Tab.entries.firstOrNull { it.name == s.removePrefix("main:") } ?: Tab.START)
+            s == "routines" -> Routines
+            s.startsWith("guided:") -> GuidedMovement(s.removePrefix("guided:").substringBeforeLast(":"), s.substringAfterLast(":").toIntOrNull() ?: 0)
             s == "endurance-start" -> EnduranceStart
             s == "strength-start" -> StrengthStart
             s == "live" -> Live
@@ -278,6 +284,11 @@ class Navigator(val stack: SnapshotStateList<Route>) {
 
     fun replaceTop(route: Route) {
         stack[stack.lastIndex] = route
+    }
+
+    fun training(id: String) {
+        while (stack.size > 1 && (current == Route.Live || current == Route.EnduranceStart || current is Route.GuidedMovement)) back()
+        push(Route.Workout(id))
     }
 
     fun selectTab(tab: Tab) {
@@ -360,9 +371,15 @@ private fun AppContent(app: AppViewModel, navigator: Navigator, openLiveRequests
 
     val route = navigator.current
     if (route == Route.Live) {
+        val currentLive by app.live.collectAsStateWithLifecycle()
+        if (currentLive.part?.pulseOnly == true) {
+            LaunchedEffect(currentLive.part) { currentLive.part?.let { navigator.training(it.workoutId) } }
+            return
+        }
         states.SaveableStateProvider(route.encode()) {
             LiveScreen(
                 app, onClose = { navigator.back() },
+                onTraining = { navigator.training(it) },
                 onSetupZones = { sport, day -> navigator.push(Route.ZoneSetup(sport, day)) },
                 onFinished = { id ->
                     if (id != null) {
@@ -467,6 +484,8 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                         Tab.INSIGHTS -> HistoryScreen(app, navigator)
                         Tab.PLAN -> PlanHomeScreen(viewModel(), navigator)
                     }
+                    Route.Routines -> malteish.athlete.ui.strength.RoutineScreen(navigator)
+                    is Route.GuidedMovement -> EnduranceStartScreen(app, navigator, route)
                     Route.EnduranceStart -> EnduranceStartScreen(app, navigator)
                     Route.StrengthStart -> malteish.athlete.ui.strength.StrengthStartScreen(app, viewModel(), navigator)
                     is Route.Sessions -> SessionsScreen(route.enduranceOnly, app, navigator)
@@ -542,7 +561,9 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
 private fun titleOf(route: Route): Int = when (route) {
     is Route.Main -> route.tab.title
     Route.EnduranceStart -> R.string.training_endurance
-    Route.StrengthStart -> R.string.ux_strength_workout
+    Route.StrengthStart -> R.string.unified_start
+    Route.Routines -> R.string.unified_routines
+    is Route.GuidedMovement -> R.string.unified_movement
     Route.Live -> R.string.title_live
     is Route.Detail -> R.string.title_session
     is Route.Sessions -> if (route.enduranceOnly) R.string.training_endurance else R.string.insights_timeline
@@ -563,7 +584,7 @@ private fun titleOf(route: Route): Int = when (route) {
     Route.MorningTrend -> R.string.morning_trend_title
     Route.MorningProtocol -> R.string.morning_protocol
     Route.MorningNotes -> R.string.compare_title
-    is Route.Workout -> R.string.strength_workout_title
+    is Route.Workout -> R.string.unified_title
     is Route.ExerciseDetail -> R.string.strength_exercise_title
     Route.Catalogue -> R.string.strength_catalogue
     Route.Templates -> R.string.strength_templates
@@ -604,13 +625,13 @@ private fun ResumeActivity(app: AppViewModel, navigator: Navigator, strength: St
     val morning by app.morningLive.collectAsStateWithLifecycle()
     val data by strength.data.collectAsStateWithLifecycle()
     val workout = strength.active(data)
-    val recording = if (live.sessionId == null) null else stringResource(
+    val recording = if (live.sessionId == null || live.part?.pulseOnly == true) null else stringResource(
         if (live.state == malteish.athlete.recording.SessionState.PAUSED) R.string.live_paused else R.string.live_recording,
     ) + " · " + stringResource(Format.sportLabel(live.sport))
     val routes = buildList {
         recording?.let { add(Triple(it, R.drawable.ic_endurance, Route.Live)) }
         if (morning.measurementId != null) add(Triple(stringResource(R.string.morning_running), R.drawable.ic_sunrise, Route.Morning))
-        if (workout != null) add(Triple(stringResource(R.string.strength_continue), R.drawable.ic_dumbbell, Route.Workout(workout.id)))
+        if (workout != null && recording == null) add(Triple(stringResource(R.string.unified_continue), R.drawable.ic_dumbbell, Route.Workout(workout.id)))
     }
     if (routes.size == 1) {
         val (title, icon, route) = routes.single()

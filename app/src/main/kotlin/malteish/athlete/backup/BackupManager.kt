@@ -409,12 +409,18 @@ class BackupManager @Inject constructor(
             uri = uri,
             manifest = m,
             encrypted = summary.encrypted,
-            sessions = m.database.tables.firstOrNull { it.name == "session" }?.rows ?: 0,
+            sessions = m.database.tables.sumOf { table ->
+                when (table.name) {
+                    "session", "strength_workout" -> table.rows
+                    "training_part" -> -table.rows
+                    else -> 0L
+                }
+            },
             unpackedBytes = summary.totalBytes,
             // Unpacked files, plus the database built from the rows (rows text is a generous upper bound), plus margin.
             neededBytes = summary.totalBytes + rowsBytes + MARGIN_BYTES,
             freeBytes = context.filesDir.usableSpace,
-            currentSessions = dao.sessionCount(),
+            currentSessions = database.unifiedDao().count(),
             currentHealthData = database.healthDao().hasHealthData(),
             healthValues = m.database.tables.firstOrNull { it.name == "health_value" }?.rows ?: 0,
             includesDetails = m.database.tables.any { it.name == "health_document" && it.rows > 0 },
@@ -452,6 +458,10 @@ class BackupManager @Inject constructor(
                 }
                 File(archive, "db").deleteRecursively()
                 migrate(dbFile)
+                BundledSQLiteDriver().open(dbFile.path).use { conn ->
+                    DatabaseDump.restoreProblem(conn, summary.manifest.files.mapTo(HashSet()) { it.path })
+                        ?.let { throw BackupException(BackupException.Kind.CORRUPT, it) }
+                }
                 File(staged, READY).writeText(preview.manifest.createdUtcMs.toString())
             } catch (e: Throwable) {
                 staged.deleteRecursively()

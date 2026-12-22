@@ -42,6 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import malteish.athlete.R
+import malteish.athlete.ui.MetricRow
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.BalanceStatus
 import malteish.athlete.plan.DataTable
@@ -63,8 +64,14 @@ fun Navigator.openActivity(a: Activity) = push(if (a.kind == KIND_STRENGTH) Rout
 
 @Composable
 fun activityText(a: Activity): String {
-    val what = if (a.kind == KIND_STRENGTH) stringResource(R.string.kind_strength) else a.sport?.let { stringResource(Format.sportLabel(it)) }.orEmpty()
-    val minutes = a.activeMs?.let { " · " + Format.duration(it) }.orEmpty()
+    val names = mutableListOf<String>()
+    if (a.hasStrength) names += stringResource(R.string.kind_strength)
+    for (recording in a.recordings) {
+        if (recording.part?.rowing == true) names += stringResource(R.string.unified_row)
+        else recording.sport?.let { names += stringResource(Format.sportLabel(it)) }
+    }
+    val what = names.distinct().joinToString(" + ")
+    val minutes = a.loadDurationMs?.let { " · " + Format.duration(it) }.orEmpty()
     return what + minutes + if (a.manual) " · " + stringResource(R.string.plan_entered_later) else ""
 }
 
@@ -78,6 +85,8 @@ fun CalendarScreen(vm: PlanViewModel, navigator: Navigator) {
     val d = data ?: return
     val planned = d.plans.flatMap { p -> p.sessions.map { p to it } }.groupBy { it.second.localDate }
     val logged = activities.orEmpty().groupBy { it.localDate }
+    val routineVm: malteish.athlete.ui.strength.UnifiedViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val routines by routineVm.routines.collectAsStateWithLifecycle()
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { month = ym.minusMonths(1).toString() }) { Text(stringResource(R.string.plan_month_prev)) }
@@ -88,12 +97,14 @@ fun CalendarScreen(vm: PlanViewModel, navigator: Navigator) {
         (1..ym.lengthOfMonth()).map { ym.atDay(it) }.forEach { day ->
             val p = planned[day.toString()].orEmpty()
             val l = logged[day].orEmpty()
-            if (p.isEmpty() && l.isEmpty()) return@forEach
+            val scheduled = routines.any { it.owner == null && day.toString() in it.routine.dates }
+            if (!scheduled && p.isEmpty() && l.isEmpty()) return@forEach
             any = true
             SectionCard(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(day)) {
                 if (day <= vm.today()) TextButton(onClick = { navigator.push(Route.HealthDay(day.toString())) }) {
                     Text(stringResource(R.string.hc_day))
                 }
+                if (scheduled) malteish.athlete.ui.strength.RoutineAppointments(navigator, day)
                 p.forEach { (info, s) ->
                     val status = when (d.sessionStatus(info.planId, s.key)) {
                         malteish.athlete.plan.SessionStatus.OPEN -> R.string.plan_status_open
@@ -124,9 +135,10 @@ fun WeeklyVolumesScreen(vm: PlanViewModel) {
     var span by rememberSaveable { mutableStateOf(12) }
     val today = vm.today()
     val from = Volumes.weekStart(today).minusWeeks(span - 1L)
-    val acts = activities.orEmpty()
+    val acts = activities.orEmpty().filter { it.finished }
+    val trainingCount = acts.groupingBy { Volumes.weekStart(it.localDate) }.eachCount()
     val weeks = Volumes.weekly(acts.mapNotNull { a -> a.time?.let { Volumes.Item(a.localDate, it) } }, from, today).reversed()
-    val strengthPerWeek = acts.filter { it.kind == KIND_STRENGTH }.groupingBy { Volumes.weekStart(it.localDate) }.eachCount()
+    val strengthPerWeek = acts.filter { it.hasStrength }.groupingBy { Volumes.weekStart(it.localDate) }.eachCount()
     fun min(ms: Long) = TableCsv.number(ms / 60_000.0, 1)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -137,6 +149,7 @@ fun WeeklyVolumesScreen(vm: PlanViewModel) {
             weeks.forEach { w ->
                 val strength = strengthPerWeek[w.weekStart] ?: 0
                 Text(stringResource(R.string.plan_week_of, dateText(w.weekStart)), style = MaterialTheme.typography.titleSmall)
+                if (w.sessions + strength > 0) MetricRow(stringResource(R.string.unified_total_activities), (trainingCount[w.weekStart] ?: 0).toString())
                 if (w.sessions == 0 && strength == 0) Muted(stringResource(R.string.volumes_no_entries))
                 else Muted(stringResource(R.string.volumes_line, min(w.time.runMs).orEmpty(), min(w.time.walkMs).orEmpty(), min(w.time.aerobicMs).orEmpty(), w.sessions, strength))
             }
@@ -145,18 +158,18 @@ fun WeeklyVolumesScreen(vm: PlanViewModel) {
             "volumes",
             listOf(
                 TableColumn("week_start"), TableColumn("run", "min"), TableColumn("walk", "min"), TableColumn("aerobic", "min"),
-                TableColumn("endurance_sessions", "count"), TableColumn("strength_workouts", "count"),
+                TableColumn("endurance_sessions", "count"), TableColumn("strength_workouts", "count"), TableColumn("trainings", "count"),
             ),
             weeks.map { w ->
                 val strength = strengthPerWeek[w.weekStart] ?: 0
                 val empty = w.sessions == 0
                 listOf(
                     w.weekStart.toString(), if (empty) null else min(w.time.runMs), if (empty) null else min(w.time.walkMs),
-                    if (empty) null else min(w.time.aerobicMs), w.sessions.toString(), strength.toString(),
+                    if (empty) null else min(w.time.aerobicMs), w.sessions.toString(), strength.toString(), (trainingCount[w.weekStart] ?: 0).toString(),
                 )
             },
             timeBase = "week starting Monday, by local training date",
-            filter = "finished endurance sessions, corrections applied, last $span weeks",
+            filter = "finished trainings, corrections applied, last $span weeks",
             gaps = "a week without endurance sessions has empty minute cells; it is not counted as zero",
         )
         TableCard(stringResource(R.string.plan_table), table, "weekly-volumes.csv", vm)

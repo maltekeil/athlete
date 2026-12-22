@@ -1,0 +1,169 @@
+package malteish.athlete.ui.strength
+
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room3.withWriteTransaction
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import malteish.athlete.R
+import malteish.athlete.data.AppDatabase
+import malteish.athlete.data.RoutineRow
+import malteish.athlete.data.TrainingLog
+import malteish.athlete.data.TrainingSpan
+import malteish.athlete.plan.Routine
+import malteish.athlete.plan.RoutineExchange
+import malteish.athlete.recording.RecordingEngine
+import malteish.athlete.recording.RecordingService
+import malteish.athlete.recording.Sport
+import malteish.athlete.recording.StartRequest
+import malteish.athlete.recording.Uuid7
+import malteish.athlete.strength.Catalogue
+import malteish.athlete.strength.StrengthRepository
+import malteish.athlete.strength.checkCatalogue
+
+data class SavedRoutine(val id: String, val owner: String?, val routine: Routine)
+
+@HiltViewModel
+class UnifiedViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val db: AppDatabase,
+    private val strength: StrengthRepository,
+    private val engine: RecordingEngine,
+) : ViewModel() {
+    private val timeline = db.unifiedDao()
+    private val lock = Mutex()
+    private val subscribed = SharingStarted.WhileSubscribed(5_000)
+    val log = db.planDao().observeLog().stateIn(viewModelScope, subscribed, TrainingLog())
+    val routines = timeline.routines().map { rows ->
+        rows.map { SavedRoutine(it.id, it.workoutId, Routine.decode(it.content)) }
+    }.stateIn(viewModelScope, subscribed, emptyList())
+    val live = engine.live
+    fun samples(id: String) = timeline.pulse(id)
+
+    private fun runAction(block: suspend () -> Unit) = viewModelScope.launch {
+        try {
+            lock.withLock { block() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.e("Training", "Action failed", e)
+            Toast.makeText(context, R.string.unified_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun id() = Uuid7.generate(engine.clock.nowUtcMs())
+
+    /** Only explicit actions create boundaries. Merely viewing or entering a past set changes no span. */
+    private fun change(owner: String, pause: Boolean? = null, transform: (List<TrainingSpan>, List<TrainingSpan>) -> List<TrainingSpan>) = runAction {
+        db.withWriteTransaction {
+            check(db.strengthDao().activeWorkout()?.id == owner)
+            val history = timeline.history(owner)
+            val before = history.filter { it.endMs == null }
+            val after = transform(before, history).distinctBy { it.entryId }
+            val now = engine.clock.nowUtcMs()
+            if (before != after) {
+                timeline.close(owner, now)
+                timeline.addSpans(after.map { it.copy(id = id(), workoutId = owner, startMs = now, endMs = null) })
+            }
+        }
+        if (pause != null) engine.trainingPause(owner, pause)
+        reconcile(owner)
+    }
+
+    private suspend fun reconcile(owner: String) {
+        val active = live.value
+        if (active.sessionId == null && timeline.open(owner).any { it.pulse }) {
+            engine.clearStartError()
+            RecordingService.start(context, StartRequest(Sport.OTHER, false, unified = true, workoutId = owner, pulseOnly = true))
+        } else if (active.part?.workoutId == owner) engine.refreshPulse(owner)
+    }
+
+    fun select(owner: String, entries: List<String>, pulse: Map<String, Boolean> = emptyMap()) = change(owner) { _, history ->
+        entries.map { entry ->
+            val last = history.lastOrNull { it.entryId == entry }
+            TrainingSpan("", owner, entry, 0, pulse = last?.pulse ?: pulse[entry] ?: false)
+        }
+    }
+
+    fun end(owner: String, entry: String) = change(owner) { before, _ -> before.filterNot { it.entryId == entry } }
+    fun toggle(owner: String, entry: String) = change(owner) { before, _ ->
+        before.map { if (it.entryId == entry) it.copy(pulse = !it.pulse) else it }
+    }
+
+    fun focus(owner: String, entry: String?) = change(owner) { before, _ -> before.map { it.copy(focus = it.entryId == entry) } }
+
+    fun pause(owner: String) = change(owner, true) { _, _ -> listOf(TrainingSpan("", owner, null, 0)) }
+    fun resume(owner: String) = change(owner, false) { before, history ->
+        val at = before.singleOrNull { it.entryId == null }?.startMs
+        if (at == null) before else history.filter { it.endMs == at && it.entryId != null }
+    }
+
+    fun movementPulse(owner: String, enabled: Boolean) = runAction { engine.refreshPulse(owner, enabled) }
+
+    fun stop(owner: String, finish: Boolean, done: () -> Unit) = runAction {
+        val recording = live.value.part?.workoutId == owner
+        if (recording) check(engine.stop(finishOwner = finish) != null)
+        if (finish && !recording) {
+            if (timeline.pending(owner)) {
+                Toast.makeText(context, R.string.unified_busy, Toast.LENGTH_LONG).show()
+                return@runAction
+            }
+            strength.finish(owner)
+        } else if (!finish) reconcile(owner)
+        done()
+    }
+
+    fun start(routine: Routine, done: (String) -> Unit) = runAction {
+        routine.checkCatalogue(Catalogue(strength.snapshot().exercises))
+        val started = strength.start(null, routine = routine)
+        if (started == null) Toast.makeText(context, R.string.restore_pending_blocks_recording, Toast.LENGTH_LONG).show()
+        else {
+            reconcile(started)
+            done(started)
+        }
+    }
+
+    fun save(items: List<Routine>, replace: String? = null, done: () -> Unit = {}) = runAction {
+        val catalogue = Catalogue(strength.snapshot().exercises)
+        items.forEach { it.checkCatalogue(catalogue) }
+        val rows = items.map { RoutineRow(replace ?: id(), null, it.encode()) }
+        db.withWriteTransaction { timeline.save(rows) }
+        done()
+    }
+
+    fun delete(id: String) = runAction { timeline.deleteRoutine(id) }
+
+    fun preview(uri: Uri, done: (List<Routine>) -> Unit) = runAction {
+        val catalogue = Catalogue(strength.snapshot().exercises)
+        val items = withContext(Dispatchers.IO) {
+            val bytes = requireNotNull(context.contentResolver.openInputStream(uri)).use { it.readNBytes(RoutineExchange.MAX_BYTES + 1) }
+            require(bytes.size <= RoutineExchange.MAX_BYTES)
+            RoutineExchange.parse(bytes.decodeToString(throwOnInvalidSequence = true)).routines.also { list ->
+                list.forEach { it.checkCatalogue(catalogue) }
+            }
+        }
+        done(items)
+    }
+
+    fun export(uri: Uri, items: List<Routine>) = runAction {
+        withContext(Dispatchers.IO) {
+            val bytes = RoutineExchange.of(items).encode().toByteArray()
+            require(bytes.size <= RoutineExchange.MAX_BYTES)
+            requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+        }
+        Toast.makeText(context, R.string.unified_exported, Toast.LENGTH_SHORT).show()
+    }
+}

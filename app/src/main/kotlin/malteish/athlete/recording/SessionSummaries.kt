@@ -163,7 +163,7 @@ class SessionSummaries @Inject constructor(
                 computedUtcMs = computedUtcMs,
                 elapsedMs = (end - session.startUtcMs).coerceAtLeast(0),
                 activeMs = active.totalMs(),
-                distanceM = layer.distanceM(track?.distanceM),
+                distanceM = layer.movementDistanceM(track?.distanceM, active.totalMs()),
                 avgHr = hr.averageBpm,
                 maxHr = hr.maxBpm,
                 hrValidMs = hr.validMs,
