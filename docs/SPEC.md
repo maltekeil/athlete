@@ -56,27 +56,22 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 - **[MVP]** Jede Übung hat ein Messprofil, das die Eingabefelder bestimmt: Gewicht×Wdh., Körpergewicht (mit Zusatzlast oder Unterstützung), nur Wdh., Zeit, Gewicht×Zeit, Distanz×Gewicht, Distanz×Zeit, Gerätestufe (ordinal, wird nie in kg umgerechnet). Die Lastkonvention (je Hantel oder gesamt) gehört zur Übung.
 - **[MVP]** Übungskatalog aus freigegebenen wger-Datensätzen plus eigene Übungen und Varianten. Vergleiche („letztes Mal“, Bestleistung) gelten je Variante und Gerät.
 - **[MVP]** Vorlagen. Frühere Werte bleiben zum Vergleich sichtbar. Für den ersten Satz darf die App Last und Wiederholungen aus dem letzten vergleichbaren Training oder der Vorlage vorschlagen. Ab dem zweiten Satz übernimmt sie beides aus dem letzten zählenden Satz dieser Übung in der laufenden Einheit. Das gilt auch nach dem Wechsel zu einer anderen Übung und zurück, bei einer manuellen Senkung und bei bewusst leerem Zusatzgewicht. Nur ausdrücklich übernommene offene Sätze behalten ihre Einzelwerte (Abschnitt 6).
-- **Früheres Training wiederholen** (2026-12-16). Die Auswahl nummeriert abgeschlossene Krafttrainings mit mindestens einem zählenden Satz ab 1, neuestes zuerst. Nach einer Vorschau startet eine neue Einheit mit den ausgeführten Übungen und Supersätzen. Die korrigierten Werte der gewählten Einheit dienen zum Vergleich und als Startwerte. Auch hier gelten anschließend die heutigen Lasten und Wiederholungen. Bestätigt wird jeder Satz neu. Das beendete Training steht seinerseits als Vorlage zur Verfügung.
-- **[MVP] Satzprotokoll ohne Zeitvorgabe (20.12.2026).** Regelmäßiges Training und nachvollziehbare Gewichte, Wiederholungen und Sätze haben Vorrang vor sekundengenauer Protokollierung. Mehrere bereits ausgeführte Sätze dürfen direkt nacheinander eingetragen werden. Die Bestätigung dokumentiert den Eingabezeitpunkt. Beginn, Ende und tatsächliche Pause zwischen Sätzen bleiben unbekannt. Aus Bestätigungsabständen dürfen keine Satzpausen, Erholungsgrade oder Empfehlungen abgeleitet werden. Die Uhr bleibt in der Trainingsansicht als freiwillige Orientierung für zeitsparendes Training sichtbar. Sie zeigt die Zeit seit der letzten Satzbestätigung, bei parallelen Übungen getrennt je Übung. Ein fester Zielwert ist nicht vorgegeben. Es gibt keine Pflicht, einen Timer zu starten oder auf eine Freigabe zu warten.
+- **Früheres Training wiederholen** (2026-12-16, erweitert am 23.12.2026). Start bietet das zuletzt beendete Training mit einem Tipp erneut an, einschließlich seiner Bewegungen. Jedes ältere öffnet man aus der Trainingsliste und startet es dort erneut. Die neue Einheit enthält die ausgeführten Übungen, Supersätze und Bewegungen. Die korrigierten Werte der gewählten Einheit dienen zum Vergleich und als Startwerte. Auch hier gelten anschließend die heutigen Gewichte und Wiederholungen. Bestätigt wird jeder Satz neu. Das beendete Training steht seinerseits als Vorlage zur Verfügung.
+- **[MVP] Satzprotokoll ohne Zeitvorgabe (20.12.2026).** Regelmäßiges Training und nachvollziehbare Gewichte, Wiederholungen und Sätze haben Vorrang vor sekundengenauer Protokollierung. Mehrere bereits ausgeführte Sätze dürfen direkt nacheinander eingetragen werden. Die Bestätigung dokumentiert den Eingabezeitpunkt. Beginn, Ende und tatsächliche Pause zwischen Sätzen bleiben unbekannt. Aus Bestätigungsabständen dürfen keine Satzpausen, Erholungsgrade oder Empfehlungen abgeleitet werden. Die Uhr bleibt in der Trainingsansicht als freiwillige Orientierung für zeitsparendes Training sichtbar. Sie zeigt die Zeit seit der letzten Satzbestätigung, getrennt je Übung. Ein fester Zielwert ist nicht vorgegeben. Es gibt keine Pflicht, einen Timer zu starten oder auf eine Freigabe zu warten.
 - **[MVP]** Bei Übungen mit Körpergewicht wird das zeitlich passende Körpergewicht mit Quelle gespeichert.
 - **[MVP]** Kennzahlen:
   - *Bestleistungen je Wiederholungszahl:* höchste Last für 1, 2, 3 … Wiederholungen und meiste Wiederholungen je Last. Das sind gemessene Werte; sie zeigen Fortschritt über verschiedene Wiederholungsbereiche, ohne etwas hochzurechnen.
   - *Arbeitssätze* je Muskelgruppe und Woche als reine Zählung: alle Sätze außer Aufwärmsätzen. Ein Satz mit angehängten Drop-Teilen zählt einmal. Direkte und indirekte Beteiligung stehen nebeneinander, ohne Zielband. Die Zahl sagt nichts über die Härte der Sätze.
   - *Bestleistungen* je Variante: Last, Wiederholungen bei Last, Zeit, Distanz.
-- **Kraftpuls, aktualisiert am 22.12.2026.** Krafttraining funktioniert weiterhin ohne Gurt. In einem freien Krafttraining ist die Messung anfangs aus. Eine Vorlage darf sie vorgeben. Die manuelle Wahl gilt im laufenden Krafttraining auch für neue und früher geöffnete Übungen, parallele Sätze und Gerätewechsel. Eine ausdrückliche Trainingspause unterbricht die Messung bis zur Fortsetzung. Beim nächsten Training gelten wieder die eigenen Vorgaben. Die subjektive Anstrengung bleibt freiwillig erfassbar.
+- **Kraftpuls, aktualisiert am 22.12.2026.** Krafttraining funktioniert weiterhin ohne Gurt. In einem freien Krafttraining ist die Messung anfangs aus. Eine Vorlage darf sie vorgeben. Die manuelle Wahl gilt im laufenden Training für alle Übungen, auch für neue. Eine ausdrückliche Trainingspause unterbricht die Messung bis zur Fortsetzung. Beim nächsten Training gelten wieder die eigenen Vorgaben. Die subjektive Anstrengung bleibt freiwillig erfassbar.
 - **[MVP]** **Import und Export von Kraftdaten** in einem eigenen, dokumentierten Format (JSON mit Schema, zusätzlich CSV zum Lesen): Einheiten mit Sätzen und Notizen, Vorlagen und eigene Übungen. Der Rundlauf Export → Import ergibt denselben Bestand. Für Verweise auf Übungen und für Validierungsfehler gelten dieselben Regeln wie beim Planaustausch (3.5), damit ein Assistent Kraftdaten lesen und Vorlagen schreiben kann.
 - **[Nicht]** Geschätztes 1RM (ohne grenznahe Sätze und ohne RIR nur eine unscharfe Untergrenze), Kalorienschätzung, „Kraftstandards“-Tabellen, behauptete Volumenschwellen.
 
-**Ausdauer vor oder nach dem Krafttraining (Bedarf vom 20.12.2026)**
+**Ein Training (Beschluss vom 23.12.2026)**
 
-Eine Ausdauerphase mit Pulsmessung soll sich einem Krafttraining als Aufwärmen oder Ausklang zuordnen lassen, beispielsweise 20 Minuten Laufen vor dem ersten Satz oder nach dem Kraftteil. Die Zusammengehörigkeit muss im Rückblick erkennbar sein. Datum und Uhrzeit allein reichen dafür nicht aus. Aufwärmsätze im Kraftprotokoll bleiben davon unabhängig.
-
-**Gestaltungsvorschlag zur Diskussion**
-
-- Eine gemeinsame Trainingsansicht zeigt die Abschnitte in zeitlicher Reihenfolge. Kraftprotokoll und Ausdaueraufzeichnung behalten ihre eigenen Messwerte. Die Verknüpfung ist ausdrücklich und lässt sich nachträglich herstellen oder lösen, ohne Messdaten zu löschen.
-- Vor dem Kraftstart „Mit Aufwärmen starten“ anbieten. Ein Tipp auf „Zum Krafttraining“ beendet den Lauf und startet den vorbereiteten Kraftteil. Nach dem letzten Satz bietet „Mit Ausdauer fortfahren“ den umgekehrten Übergang an. Ein bereits begonnener freier Lauf kann direkt beim Beenden zugeordnet werden.
-- Die Gesamtübersicht zeigt die verstrichene Zeit und die Dauer je Abschnitt. Wechselzeiten und Überschneidungen getrennt behandeln. Laufzeit verlängert weder die Kraftdauer noch die Satzpausen. Puls, Strecke und Tempo bleiben dem Ausdauerabschnitt zugeordnet. Jede Messung zählt nur einmal. Die Zuordnung zu einer Ausdauer-Wochenvorgabe bleibt eine eigene Entscheidung.
-- Beispiel zur Abnahme. 20 Minuten Laufen, 5 Minuten Gerätewechsel und 45 Minuten Krafttraining ergeben 70 Minuten vom Start bis zum Ende, davon 65 Minuten in Trainingsabschnitten. Der Lauf ist separat auswertbar. Der Kalender zeigt den Zusammenhang. Nach dem Lösen der Verknüpfung sind beide Protokolle vollständig erhalten.
+- Es gibt nur „ein Training“. Laufen, Kraft- und Stabilitätsübungen gehören in dieselbe Einheit, in beliebiger Reihenfolge und Anzahl. Vor dem Start ist keine Trainingsart zu wählen. Jede Bewegung behält ihre eigenen Messwerte und zählt einmal.
+- **Übungszeiten entstehen von selbst.** Die Zeit seit der vorherigen Grenze gehört zu der Übung, deren Satz bestätigt wird. Grenzen sind der Trainingsbeginn, das Ende einer Bewegung, das Ende einer Pause und jeder bestätigte Satz. Pausen und die Zeit nach dem letzten Satz gehören zu keiner Übung. Einzelne Zeiten sind bei gesammelt eingetragenen Sätzen ungenau, ihre Summe stimmt. Ältere Trainings behalten ihre gespeicherten Zeiten.
+- Beispiel zur Abnahme. 20 Minuten Laufen, dann drei Übungen im Zirkel: Nach jedem Satz genügt ein Tipp bei der jeweiligen Übung. Lauf, Übungszeiten, Pausen und der Rest ergeben zusammen die Dauer vom Start bis zum Ende.
 
 ### 3.3 Nachtragen, korrigieren, löschen
 
@@ -84,6 +79,7 @@ Ein versehentlich gestopptes Training oder ein vergessener Satz ist der Normalfa
 
 - **[MVP]** Vergangene Einheiten ohne Sensordaten manuell anlegen.
 - **[MVP]** Sätze, Distanz, Belastungsempfinden und Zuordnung zum Plan nachträglich ändern. Satzbestätigung ist sofort rücknehmbar.
+- Ein versehentlich beendetes Training lässt sich aus der Zusammenfassung fortsetzen. Es bleibt dieselbe Einheit; die Zeit dazwischen gilt als Pause.
 - **[MVP]** Einheiten teilen und zusammenführen; mögliche Duplikate werden angeboten, zusammengeführt wird nur auf Wunsch.
 - **[MVP]** Löschen zeigt vorher, welche Soll-Ist-Verknüpfungen betroffen sind. Endgültiges Löschen umfasst Rohdaten und Zwischenspeicher und weist auf bestehende externe Sicherungen hin. Mit der Einheit werden in derselben Transaktion ihre Zuordnungen zu Terminen und Wochenvorgaben gelöscht, und aus einer gespeicherten Planwoche, in der sie zählte, wird nur ihre Zählung entfernt; kein anderes Training rückt dafür nach (3.4); die Bestätigung nennt die Zuordnung, die dabei entfällt; ein Training wird dabei immer über Art (Ausdauer, Kraft) und ID zusammen erkannt.
 - **[MVP]** Zeit: lokales Trainingsdatum, Zeitzone (IANA), tatsächliche Dauer und UTC-Zeitpunkt werden getrennt gespeichert. Sommerzeit, Mitternacht und Reisen ändern die gewählte Wochenzuordnung nicht.
@@ -349,26 +345,29 @@ Leitlinie: Der häufigste Schritt ist ein Tipp, die Tiefe liegt höchstens zwei 
 
 | Bereich | Inhalt |
 |---|---|
-| **Start** | Morgenmessung, Ausdauer und Krafttraining, gefolgt von offenen Terminen für heute. Bei bereitem Gurt ist die erste Morgenmessung direkt startbar. Das heutige Ergebnis ist danach an derselben Stelle erreichbar. Unterbrochene Aufzeichnungen und Handlungsbedarf bei der Sicherung bleiben zugänglich. |
+| **Start** | Morgenmessung, darunter eine Trainingskarte: das laufende Training, sonst der heutige Termin aus Plan oder Vorlage, sonst das letzte Training zum Wiederholen. Die Karte nennt die Herkunft. Daneben „Neues Training“ und „Vorlagen“, darunter eine Wochenzeile mit Trainingstagen, Anzahl und Zeit ohne Ziel und Bewertung. Bei bereitem Gurt ist die erste Morgenmessung direkt startbar. Das heutige Ergebnis ist danach an derselben Stelle erreichbar. Unterbrochene Aufzeichnungen und Handlungsbedarf bei der Sicherung bleiben zugänglich. |
 | **Plan** | Wochenansicht mit Terminen und flexiblen Wochenvorgaben, Wochenumfänge, Phasen, Ziele und Meilensteine, Import |
 | **Auswertung** | Letzte Einheit, Zeitleiste, Morgenmessungsverlauf, Kraft, Ausdauer, Tests, Benchmarks und Belastung |
 | *Profil* | Gurt, Pulszonen, Morgenprotokoll, Daten und Sicherung, Einstellungen und Hilfe |
 
-Laufende Aufzeichnungen, Krafttrainings und Morgenmessungen bleiben über dieselbe Schaltfläche in allen drei Reitern erreichbar. Das Morgenmessergebnis endet mit „Fertig“ auf Start oder führt mit „Zum Verlauf“ dorthin zurück, wenn es aus dem Verlauf geöffnet wurde.
+Laufende Aufzeichnungen, Krafttrainings und Morgenmessungen bleiben in allen drei Reitern erreichbar, auf Start über die Trainingskarte. Das Morgenmessergebnis endet mit „Fertig“ auf Start oder führt mit „Zum Verlauf“ dorthin zurück, wenn es aus dem Verlauf geöffnet wurde.
 
-**Kraft live**
+**Training live**
 
-Verbindliche Bedienanforderungen vom 20.12.2026, präzisiert am 22.12.2026
+Verbindliche Bedienanforderungen vom 20.12.2026, überarbeitet am 23.12.2026
 
-- **Übungen in der Einheit.** Alle Satzübungen bleiben in ihrer Reihenfolge sichtbar, mindestens als kompakte Zeile mit Namen und Satznummer. Ein Tipp auf den Namen zeigt die Übung, ohne die Zeitmessung umzustellen. Aktive Übungen sind erkennbar. Ansehen und paralleles Öffnen brauchen kein Auswahlmenü.
-- **Parallel trainieren.** Mindestens zwei Übungen müssen gleichzeitig aktiv und direkt bedienbar sein. Zur laufenden Übung lässt sich eine zweite aus derselben Einheit in ihrer Zeile öffnen oder neu hinzufügen. Beide zeigen gleichzeitig ihre Namen, aktuellen Eingaben und nächste Satznummer. Beide Bestätigungstasten bleiben im normalen Hochformat ohne Scrollen oder Umschalten erreichbar.
-- **Satzeingabe.** Die Taste „Satz … bestätigen“ gehört in die jeweilige Übung unmittelbar unter die Eingabefelder und Satzmarkierungen, vor Notizen und weiteren Aktionen. Bei einer übernommenen Folge steht sie unmittelbar unter der ersten offenen Zeile. Keine losgelöste Fußleiste, auch bei parallelen Übungen. Last und Wiederholungen sind vor dem Bestätigen gemeinsam ablesbar. „Last“ bzw. „Last je Seite“ genügen als Beschriftung. Die Gewichtseinheit steht zentral in den Krafteinstellungen. Negative Werte bleiben bei Körpergewichtsübungen möglich.
+- **Eine Liste.** Alle Übungen und Bewegungen stehen in einer Liste in ihrer Reihenfolge. Jede Übung ist eine Karte, die unabhängig auf- und zuklappt. Beliebig viele dürfen offen sein.
+- **Zugeklappt** zeigt die Karte Namen, nächsten Satz mit den vorbelegten Werten und eine Taste, die genau diese Werte bestätigt. Ein Zirkel braucht so einen Tipp je Übung. Fehlen Werte oder sind sie ungültig, öffnet die Taste die Karte.
+- **Aufgeklappt** folgen das letzte Mal, die heutigen Sätze, Gewicht und Wiederholungen nebeneinander, die Bestätigung, die Pausenzeit und „Rückgängig“. Reicht die Breite oder die Schriftgröße nicht, stehen die Felder untereinander. Satzart, Notiz, Verlauf, Ändern und Entfernen liegen im Menü der Karte; Pause, Puls, Trainingsnotiz und Löschen im Menü der Seite.
+- **Reihenfolge ändern** am Griff der Karte, ebenso über „Nach oben“ und „Nach unten“. Vorgaben und Werte bleiben bei ihrer Übung.
+- **Eine Auswahl.** Bewegungen und Übungen werden gemeinsam gesucht. Zuletzt benutzte stehen oben, danach alle nach Namen. „Neues Training“ öffnet diese Auswahl; die erste gewählte Übung startet das Training.
+- **Satzeingabe.** Die Taste „Satz … bestätigen“ gehört in die jeweilige Übung unmittelbar unter die Eingabefelder und Satzmarkierungen, vor Notizen und weiteren Aktionen. Bei einer übernommenen Folge steht sie unmittelbar unter der ersten offenen Zeile. Gewicht und Wiederholungen sind vor dem Bestätigen gemeinsam ablesbar. Die Beschriftung nennt die Einheit, etwa „kg“, „kg extra“ oder „kg je Seite“. Negative Werte bleiben bei Körpergewichtsübungen möglich.
 - **Puls im Blick.** Bei laufender Pulsmessung steht oben ein kleiner aktueller Wert, auch beim Scrollen und bei offener Tastatur. Bei fehlendem Signal muss die Anzeige den fehlenden Empfang von einer ausgeschalteten Messung unterscheiden. Keinen alten Wert weiter anzeigen.
-- Die Reihenfolge ist frei, auch mehrere Sätze derselben Übung hintereinander sind möglich. Eine Bestätigung lässt die andere Eingabe, deren offene Sätze und deren Satznummer unberührt. Keine Übung wird automatisch abgeschlossen. Das Ändern oder Auflösen des Paars verändert weder das Protokoll noch die Reihenfolge im Plan oder die Supersatzgruppen.
+- Die Reihenfolge ist frei, auch mehrere Sätze derselben Übung hintereinander sind möglich. Eine Bestätigung lässt die andere Eingabe, deren offene Sätze und deren Satznummer unberührt. Keine Übung wird automatisch abgeschlossen. Übungen ohne Satz lassen sich entfernen und verschwinden nach dem Training.
 - **Gleiche Trefferfläche.** Nach erfolgreichem Speichern gleicht die Liste die tatsächliche Verschiebung durch automatisches Scrollen aus. Bei unveränderter Tastatur und Fenstergröße erscheint die Taste für den Folgesatz am zuvor angetippten Ort. Das gilt beim ersten Satz mit neuer Uhr, bei wachsendem Protokoll und beim Übergang vom letzten übernommenen zum frei erfassten Satz. Danach ist die Liste wieder frei scrollbar.
 - **Rückmeldung.** Erst nach erfolgreichem Speichern zeigt die Taste kurz ein Häkchen und die gespeicherte Satznummer. Eine kurze Animation wechselt zur nächsten Nummer. Während der Rückmeldung erzeugt ein zweiter Tipp keinen weiteren Satz. Bei einem Fehler bleiben Eingabe und Satznummer erhalten. Keine Erfolgsmeldung bei Fehlern.
-- **Abschluss.** „Training beenden“ steht am Ende der scrollbaren Liste mit eigener Sicherheitsabfrage. Die Aktion belegt keinen festen Platz über der Tastatur.
-- **Sätze übernehmen.** Eine Schaltfläche je Übung zeigt das Datum des jüngsten abgeschlossenen Trainings mit mindestens einem gültigen Satz derselben Übungsvariante am selben Gerät. Auch bei Wiederholung eines älteren Trainings zählt die jüngste passende Einheit. Reine Notizen, spätere Einheiten und zurückgenommene Sätze überspringen. Korrekturen berücksichtigen.
+- **Abschluss.** „Training beenden“ steht am Ende der scrollbaren Liste und fragt nicht nach. Es folgt eine Zusammenfassung mit Übungen und Bewegungen, dem Vergleich mit dem letzten Mal, der Anstrengung von 0 bis 10 in einer Zeile (freiwillig, sofort gespeichert) und einer Notiz. „Fertig“ führt zu Start, „Doch weiter trainieren“ zurück in dasselbe Training.
+- **Sätze übernehmen.** Ein Eintrag im Menü der Übung verwendet das jüngste abgeschlossene Training mit mindestens einem gültigen Satz derselben Übungsvariante am selben Gerät. Auch bei Wiederholung eines älteren Trainings zählt die jüngste passende Einheit. Reine Notizen, spätere Einheiten und zurückgenommene Sätze überspringen. Korrekturen berücksichtigen.
 - **Offene Sätze.** Ein Tipp zeigt sofort alle noch ausstehenden Sätze in ursprünglicher Reihenfolge mit Einzelgewichten und Wiederholungen bzw. den üblichen Messwerten. Bereits bestätigte Positionen bleiben erhalten. Jede offene Zeile ist vorab einzeln änderbar. Änderungen bleiben beim Übungswechsel erhalten. Aufwärm- und Dropsatzkennzeichen übernehmen, Versagen und RIR neu erfassen. Erst einzeln bestätigte Sätze zählen zum Training. Verwerfen entfernt nur Entwürfe.
 - **Persönlicher Gewichtsrekord.** Beim ersten erfolgreich bestätigten Satz mit einem höheren Gewicht als jemals zuvor in derselben Übungsvariante erscheint kurz Konfetti mit Übung und neuem Gewicht, gegebenenfalls je Seite. Die Anzeige lässt sich ohne zusätzlichen Tipp weiterbedienen. Unabhängig von der Wiederholungszahl zählen auch frühere Sätze derselben laufenden Einheit. Der erste gültige Gewichtseintrag setzt die Vergleichsbasis. Gleichstand, Aufwärmsätze, zurückgenommene Sätze und Versuche mit null Wiederholungen zählen nicht. Übernahme, nachträgliche Eingabe und erneutes Öffnen lösen keine Feier aus.
 
@@ -379,11 +378,11 @@ Abnahme am Gerät
 3. Bei bisher 50 kg lösen 52,5 kg, erneut 52,5 kg und dann 55 kg genau zwei Rekordmeldungen aus. Der zweite Satz löst keine aus.
 
 4. Beim Anlegen und Bearbeiten einer eigenen Übung mit geöffneter Tastatur eine mehrzeilige Anleitung eingeben. Beim Zeilenumbruch, beim Wechsel der Wortvorschläge und bei einer langen Anleitung müssen Cursor, aktive Textzeile, „Abbrechen“ und „Speichern“ sichtbar bleiben. Die Ansicht darf nicht zwischen zwei Positionen springen. Direkt bei geöffneter Tastatur speichern und den vollständigen Text beim erneuten Öffnen prüfen.
-5. Klimmzüge und Kreuzheben parallel öffnen. Jeweils unterschiedliche Werte eintragen. Erst einen Satz Klimmzüge, dann zwei Sätze Kreuzheben und erneut Klimmzüge bestätigen. Beide Übungen müssen unabhängig bei Satz 3 stehen. Beim Wechsel zur Einzelansicht und erneuten Koppeln bleiben alle bestätigten Werte und die getrennten Satznummern erhalten.
+5. Drei Übungen zuklappen und im Zirkel je zwei Sätze mit einem Tipp bestätigen. Jede Übung zählt ihre Sätze unabhängig, alle Werte bleiben erhalten.
 6. Drei bereits ausgeführte Sätze unmittelbar nacheinander eintragen. Im Protokoll stehen drei Sätze. Die kurzen Eingabeabstände erscheinen weder als Satzpausen noch als Hinweis auf zu kurze Erholung.
-7. Mit drei Übungen die mittlere ansehen und direkt parallel öffnen. Die übrigen Namen bleiben als Zeilen erreichbar. Beide Lasten und Wiederholungen prüfen, abwechselnd bestätigen und anschließend eine der beiden Übungen allein fortsetzen.
+7. Die dritte Übung am Griff an die erste Stelle ziehen, dann mit „Nach unten“ wieder zurück. Vorbelegte Werte und Vorgaben wandern mit. Nach dem Beenden „Doch weiter trainieren“ wählen und einen weiteren Satz bestätigen.
 8. Bei früher sechs Wiederholungen heute drei bestätigen. Für den nächsten Satz stehen drei in der Eingabe. Sechs bleiben als Vergleich sichtbar. Bei der zweiten Übung acht bestätigen und zur ersten zurückkehren. Die erste zeigt weiterhin drei.
-9. Puls im freien Krafttraining einschalten, Übung wechseln, eine zweite parallel öffnen, eine beenden, Training pausieren und fortsetzen. Oben beim Scrollen auf aktuellen Puls bzw. Signalausfall achten. Puls ausdrücklich ausschalten und erneut wechseln. Das nächste freie Training beginnt ohne Messung.
+9. Puls im freien Training einschalten, Sätze zweier Übungen bestätigen, Training pausieren und fortsetzen. Oben beim Scrollen auf aktuellen Puls bzw. Signalausfall achten. Puls ausdrücklich ausschalten und erneut wechseln. Das nächste freie Training beginnt ohne Messung.
 
 **Eigene Übungen anlegen und bearbeiten**
 
@@ -391,19 +390,21 @@ Abnahme am Gerät
 
 Weitere Bedienregeln
 
-- Satztabelle; jede Zeile zeigt den Wert vom letzten Mal neben dem aktuellen, beide eindeutig beschriftet. Ein Tipp bestätigt den Satz mit den vorbelegten Werten, die Bestätigung ist rücknehmbar, der letzte Satz bleibt editierbar.
+- Die Werte vom letzten Mal stehen mit ihrem Tag über den heutigen Sätzen. Ein Tipp bestätigt den Satz mit den vorbelegten Werten, die Bestätigung ist rücknehmbar, der letzte Satz bleibt editierbar.
 - Antippen eines Werts öffnet die Eingabe mit Schrittknöpfen und Ziffernfeld. Dezimalkomma, externe Tastatur und Bildschirmleser funktionieren gleichwertig.
 - Antippen der Übung zeigt alle früheren Sätze dieser Variante, die früheren Notizen und die Bestleistungen.
-- Die Übungsnotiz lässt sich direkt unter der Satztabelle öffnen.
-- Beim Wechsel im Supersatz oder zu einem anderen Gerät bleiben die Eingaben erhalten.
+- Beim Zuklappen und beim Wechsel zu einer anderen Übung bleiben die Eingaben erhalten.
+- Tage heißen „Heute“, „Gestern“ oder „Montag“, ältere erscheinen als Datum wie „21.12.“.
 
 **Ausdauer live**
 
+- Die Einstellung einer Bewegung (drinnen oder draußen, frei oder Intervalle, Puls) ist wie beim letzten Mal vorbelegt. Ein fehlender Gurt ist ein kleiner Hinweis, keine Warnung.
+- Bei Intervallen stehen der aktuelle Schritt mit Restzeit und der nächste Schritt zuerst und am größten. „Bildschirm anlassen“ und Puls liegen im Menü. Nach dem Beenden einer Bewegung erscheint wieder die Trainingsliste.
 - **Ablesbarkeit während der Bewegung (20.12.2026).** Bewegungszeit und aktueller Puls sind die beiden größten Werte. Die Zeit hat eine eigene volle Zeile und bleibt auch ab einer Stunde vollständig lesbar. Den verfügbaren Platz auch ohne GPS für aussagekräftige Messwerte nutzen. Keine große ungenutzte Fläche bei gleichzeitig klein dargestellter Bewegungszeit.
 - Durchschnitts- und Höchstpuls der aktiven Zeit direkt zeigen, sobald gültige Werte vorliegen. Bei GPS-Aufzeichnung Distanz, aktuelles Tempo und Durchschnittstempo ohne Aufklappen anzeigen. Sobald eine Pause die Zeiten unterscheidet, zusätzlich die verstrichene Gesamtzeit zeigen. Ohne GPS keine erfundene Strecke oder Geschwindigkeit.
 
 - Die erste Seite zeigt aktuellen und nächsten Schritt, Restzeit, Herzfrequenz und Signalstatus. Weitere Seiten (Runden, Verlauf, alle Schritte) sind per Wischen *und* per Schaltfläche erreichbar.
-- Die Bildschirmsperre hat eine sichtbare Entriegelung. Pause und Fortsetzen sind einhändig erreichbar; Beenden wird getrennt bestätigt.
+- Die Bildschirmsperre hat eine sichtbare Entriegelung. Pause und Fortsetzen sind einhändig erreichbar; Beenden wird getrennt bestätigt, außer innerhalb eines Trainings: Dort läuft die Einheit weiter.
 - Keine Aufgabe erfordert zwingend eine Wischgeste, einen Langdruck oder das Erkennen einer Farbe.
 
 **Plan**
