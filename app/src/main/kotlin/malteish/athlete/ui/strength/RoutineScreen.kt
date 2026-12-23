@@ -1,33 +1,47 @@
 package malteish.athlete.ui.strength
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.text.KeyboardOptions
 import java.time.LocalDate
 import malteish.athlete.R
 import malteish.athlete.plan.Activity
@@ -35,13 +49,14 @@ import malteish.athlete.plan.MOVEMENTS
 import malteish.athlete.plan.ROWING
 import malteish.athlete.plan.Routine
 import malteish.athlete.plan.RoutineExercise
-import malteish.athlete.recording.IntervalProgram
+import malteish.athlete.plan.Step
+import malteish.athlete.plan.recentExercises
+import malteish.athlete.recording.Movement
 import malteish.athlete.recording.Sport
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.Template
 import malteish.athlete.strength.prescription
 import malteish.athlete.strength.values
-import malteish.athlete.ui.AppViewModel
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Muted
@@ -49,208 +64,246 @@ import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
-import malteish.athlete.ui.dayLabel
+import malteish.athlete.ui.health.rememberToday
 import malteish.athlete.ui.movementName
+import malteish.athlete.ui.plan.DayPicker
+import malteish.athlete.ui.plan.PlanViewModel
+import malteish.athlete.ui.plan.PlannedSteps
+import malteish.athlete.ui.plan.dueTemplates
+import malteish.athlete.ui.plan.nextDays
+import malteish.athlete.ui.plan.program
+import malteish.athlete.ui.plan.stepsDescription
+import malteish.athlete.ui.plan.stepsFromText
+import malteish.athlete.ui.rememberKeepAboveKeyboard
 
+/** Templates due on [day] in the calendar; one already trained that day is shown by its training alone. */
 @Composable
-fun RoutineAppointments(
-    navigator: Navigator, day: LocalDate, vm: UnifiedViewModel = viewModel(), strength: StrengthViewModel = viewModel(),
-    app: AppViewModel = viewModel(),
-) {
-    val routines by vm.routines.collectAsStateWithLifecycle()
-    val data by strength.data.collectAsStateWithLifecycle()
-    val live by vm.live.collectAsStateWithLifecycle()
-    val morning by app.morningLive.collectAsStateWithLifecycle()
-    for (row in routines.filter { it.owner == null && day.toString() in it.routine.dates }) {
-        NavigationRow(row.routine.name, icon = R.drawable.ic_plan) {
-            if (data != null && strength.active(data) == null && live.sessionId == null && morning.measurementId == null) vm.start(row.routine) { navigator.training(it) }
-            else navigator.push(Route.Routines)
-        }
+fun RoutineAppointments(navigator: Navigator, routines: List<SavedRoutine>, activities: List<Activity>, day: LocalDate) {
+    for (row in remember(routines, activities, day) { dueTemplates(routines, activities, day) }) {
+        NavigationRow(row.routine.name, icon = R.drawable.ic_plan) { navigator.push(Route.RoutineEdit(row.id)) }
     }
 }
 
+/** Edits the template [id], or a new one if empty, then with [day] as its first day. Nothing is stored before "Speichern". */
 @Composable
-fun RoutineScreen(
-    navigator: Navigator, vm: UnifiedViewModel = viewModel(), strength: StrengthViewModel = viewModel(), app: AppViewModel = viewModel(),
+fun RoutineEditScreen(
+    id: String, day: String, navigator: Navigator, vm: UnifiedViewModel = viewModel(), strength: StrengthViewModel = viewModel(),
+    plan: PlanViewModel = viewModel(),
 ) {
     val rows by vm.routines.collectAsStateWithLifecycle()
     val data by strength.data.collectAsStateWithLifecycle()
-    val live by vm.live.collectAsStateWithLifecycle()
-    val morning by app.morningLive.collectAsStateWithLifecycle()
-    val items = rows.filter { it.owner == null }
-    val catalogue = strength.catalogue(data)
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    var removing by remember { mutableStateOf<SavedRoutine?>(null) }
-    var preview by remember { mutableStateOf<List<Routine>?>(null) }
-    val write = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) vm.export(uri, items.map { it.routine })
-    }
-    val read = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.preview(uri) { preview = it }
-    }
-    val key = editing
-    if (key != null) {
-        BackHandler { editing = null }
-        val row = items.firstOrNull { it.id == key }
-        if (key.isNotEmpty() && row == null) return
-        RoutineEditor(row?.routine, strength, catalogue, data?.templates.orEmpty().filterNot { it.archived },
-            onDismiss = { editing = null }, onSave = { vm.save(listOf(it), row?.id) { editing = null } })
+    val activities by plan.activities.collectAsStateWithLifecycle()
+    val row = rows.firstOrNull { it.id == id && it.owner == null }
+    val stored = data
+    if (stored == null || (id.isNotEmpty() && row == null)) {
+        Muted(stringResource(R.string.ux_loading), Modifier.padding(16.dp))
         return
     }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Muted(stringResource(R.string.unified_plan_hint))
-        BigButton(stringResource(R.string.unified_new), onClick = { editing = "" })
-        items.forEach { row ->
-            SectionCard(row.routine.name) {
-                if (row.routine.dates.isNotEmpty()) Muted(row.routine.dates.map { dayLabel(it) }.joinToString(" · "))
-                row.routine.exercises.forEachIndexed { index, step ->
-                    Text("${index + 1}. " + step.title(catalogue))
-                    step.program?.let { Muted(it) }
-                    step.exercise?.let { ref -> catalogue[ref]?.let { ex ->
-                        if (step.values().presentFields().isNotEmpty()) Muted(setText(step.values(), ex.profile))
-                    } }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(enabled = data != null && strength.active(data) == null && live.sessionId == null && morning.measurementId == null,
-                        onClick = { vm.start(row.routine) { navigator.training(it) } }) { Text(stringResource(R.string.unified_start)) }
-                    TextButton(onClick = { editing = row.id }) { Text(stringResource(R.string.unified_edit)) }
-                    TextButton(onClick = { removing = row }) { Text(stringResource(R.string.unified_remove)) }
-                }
-            }
-        }
-        OutlinedButton(onClick = { read.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
-            Text(stringResource(R.string.unified_import))
-        }
-        OutlinedButton(enabled = items.isNotEmpty(), onClick = { write.launch("athlete-training-${LocalDate.now()}.json") }) {
-            Text(stringResource(R.string.unified_export))
-        }
-    }
-    preview?.let { candidates ->
-        AlertDialog(onDismissRequest = { preview = null }, title = { Text(stringResource(R.string.unified_preview)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    candidates.forEach { routine ->
-                        Text(routine.name, style = MaterialTheme.typography.titleMedium)
-                        if (routine.dates.isNotEmpty()) Muted(routine.dates.map { dayLabel(it) }.joinToString())
-                        routine.exercises.forEach { Text(it.title(catalogue)) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { vm.save(candidates) { preview = null } }) { Text(stringResource(R.string.action_save)) } },
-            dismissButton = { TextButton(onClick = { preview = null }) { Text(stringResource(R.string.action_cancel)) } })
-    }
-    removing?.let { row ->
-        AlertDialog(onDismissRequest = { removing = null }, title = { Text(row.routine.name) },
-            text = { Text(stringResource(R.string.unified_delete_routine)) },
-            confirmButton = { TextButton(onClick = { vm.delete(row.id); removing = null }) { Text(stringResource(R.string.action_delete_confirm)) } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.action_cancel)) } })
-    }
+    var removing by rememberSaveable { mutableStateOf(false) }
+    RoutineEditor(
+        row?.routine, listOf(day).filter { it.isNotEmpty() }, strength, strength.catalogue(stored), stored.templates.filterNot { it.archived }, activities.orEmpty(),
+        onDismiss = { navigator.back() }, onRemove = if (row == null) null else ({ removing = true }),
+    ) { vm.save(listOf(it), row?.id) { navigator.back() } }
+    if (removing && row != null) AlertDialog(
+        onDismissRequest = { removing = false }, title = { Text(row.routine.name) },
+        text = { Text(stringResource(R.string.unified_delete_routine)) },
+        confirmButton = { TextButton(onClick = { removing = false; vm.delete(row.id); navigator.back() }) { Text(stringResource(R.string.action_delete_confirm)) } },
+        dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable
 private fun RoutineEditor(
-    old: Routine?, strength: StrengthViewModel, catalogue: Catalogue, templates: List<Template>,
-    onDismiss: () -> Unit, onSave: (Routine) -> Unit,
+    old: Routine?, firstDays: List<String>, strength: StrengthViewModel, catalogue: Catalogue, templates: List<Template>, activities: List<Activity>,
+    onDismiss: () -> Unit, onRemove: (() -> Unit)?, onSave: (Routine) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
-    var dates by rememberSaveable { mutableStateOf(old?.dates?.joinToString().orEmpty()) }
+    var dates by rememberSaveable { mutableStateOf(old?.dates ?: firstDays) }
     var encoded by rememberSaveable { mutableStateOf(old?.encode().orEmpty()) }
     val steps = remember(encoded) { if (encoded.isEmpty()) emptyList() else Routine.decode(encoded).exercises }
-    fun setSteps(updated: List<RoutineExercise>) {
-        if (updated.size <= 200) encoded = if (updated.isEmpty()) "" else Routine("draft", updated).encode()
+    // The rows need names of their own while they are dragged; they are not stored.
+    var ids by rememberSaveable { mutableStateOf(steps.indices.map { "step-$it" }) }
+    var next by rememberSaveable { mutableStateOf(steps.size) }
+    fun set(updated: List<Pair<String, RoutineExercise>>) {
+        if (updated.size > Routine.MAX_EXERCISES) return
+        encoded = if (updated.isEmpty()) "" else Routine("draft", updated.map { it.second }).encode()
+        ids = updated.map { it.first }
     }
-    var pick by rememberSaveable { mutableStateOf(false) }
-    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
-    val dateList = dates.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-    val valid = dateList.size <= 730 && dateList.distinct().size == dateList.size &&
-        dateList.all { runCatching { LocalDate.parse(it).toString() == it }.getOrDefault(false) }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(name, { name = it.take(200) }, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.strength_template_name)) }, singleLine = true)
-        OutlinedTextField(dates, { dates = it }, modifier = Modifier.fillMaxWidth(), isError = !valid,
-            label = { Text(stringResource(R.string.unified_dates)) }, supportingText = { Text(stringResource(R.string.unified_dates_hint)) })
-        steps.forEachIndexed { i, step ->
-            SectionCard("${i + 1}. " + step.title(catalogue)) {
-                Muted(stringResource(if (step.pulse) R.string.unified_pulse_on else R.string.unified_pulse_off))
-                FlowRow {
-                    TextButton(onClick = { editing = i }) { Text(stringResource(R.string.unified_edit)) }
-                    fun move(to: Int) = setSteps(steps.toMutableList().apply { add(to, removeAt(i)) })
-                    if (i > 0) TextButton(onClick = { move(i - 1) }) { Text(stringResource(R.string.unified_up)) }
-                    if (i < steps.lastIndex) TextButton(onClick = { move(i + 1) }) { Text(stringResource(R.string.unified_down)) }
-                    TextButton(onClick = { setSteps(steps.filterIndexed { index, _ -> i != index }) }) { Text(stringResource(R.string.unified_remove)) }
+    val rows = ids.zip(steps)
+    fun add(added: List<RoutineExercise>) {
+        set(rows + added.map { "step-${next++}" to it })
+    }
+    fun move(id: String, to: Int) = set(rows.toMutableList().apply { val from = indexOfFirst { it.first == id }; add(to, removeAt(from)) })
+
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var discard by rememberSaveable { mutableStateOf(false) }
+    val changed = name.trim() != old?.name.orEmpty() || dates != (old?.dates ?: firstDays) || steps != old?.exercises.orEmpty()
+    BackHandler(enabled = changed) { discard = true }
+    val today = rememberToday()
+
+    val list = rememberLazyListState()
+    val reorder = remember { Reorder(list) { id, index -> move(id, index) } }
+    LaunchedEffect(ids, reorder.dragged) { if (reorder.dragged == null && reorder.order.orEmpty() == ids) reorder.order = null }
+    val edge = with(LocalDensity.current) { 88.dp.toPx() }
+    LaunchedEffect(reorder.dragged) { reorder.scrollAtEdges(edge) }
+    val order = reorder.order?.takeIf { it.toSet() == ids.toSet() } ?: ids
+    val latest = rememberUpdatedState(order)
+    val byId = rows.toMap()
+
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item(key = "name") {
+                OutlinedTextField(
+                    name, { name = it.take(200) }, modifier = Modifier.fillMaxWidth().then(rememberKeepAboveKeyboard()),
+                    label = { Text(stringResource(R.string.strength_template_name)) }, singleLine = true,
+                )
+            }
+            items(order, key = { it }) { id ->
+                val step = byId[id] ?: return@items
+                val index = order.indexOf(id)
+                StepRow(
+                    step, catalogue, reorder.card(id), reorder.handle(id) { latest.value },
+                    up = if (index > 0) ({ move(id, index - 1) }) else null, down = if (index < order.lastIndex) ({ move(id, index + 1) }) else null,
+                ) { editing = id }
+            }
+            if (steps.size < Routine.MAX_EXERCISES) item(key = "add") {
+                OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.training_add)) }
+            }
+            item(key = "days") {
+                Disclosure(
+                    stringResource(R.string.template_days), summary = nextDays(dates, today) ?: stringResource(R.string.template_days_none),
+                    icon = R.drawable.ic_plan,
+                ) {
+                    DayPicker(dates.map(LocalDate::parse).toSet(), today) { days ->
+                        if (days.size <= Routine.MAX_DATES) dates = days.sorted().map { it.toString() }
+                    }
                 }
             }
-        }
-        if (steps.size < 200) {
-            OutlinedButton(onClick = { editing = steps.size }) { Text(stringResource(R.string.unified_add_move)) }
-            OutlinedButton(onClick = { pick = true }) { Text(stringResource(R.string.unified_add_set)) }
-            if (templates.isNotEmpty()) Disclosure(stringResource(R.string.unified_use_template)) {
-                templates.forEach { template ->
-                    TextButton(enabled = template.items.size + steps.size <= 200, onClick = {
-                        val offset = steps.mapNotNull { it.group }.maxOrNull() ?: 0
-                        setSteps(steps + template.items.map { item -> item.prescription().copy(group = item.supersetGroup?.plus(offset)) })
-                    }) { Text(template.name) }
+            if (templates.isNotEmpty() && steps.size < Routine.MAX_EXERCISES) item(key = "insert") {
+                Disclosure(stringResource(R.string.unified_use_template)) {
+                    templates.forEach { template ->
+                        TextButton(enabled = template.items.size + steps.size <= Routine.MAX_EXERCISES, onClick = {
+                            val offset = steps.mapNotNull { it.group }.maxOrNull() ?: 0
+                            add(template.items.map { item -> item.prescription().copy(group = item.supersetGroup?.plus(offset)) })
+                        }) { Text(template.name) }
+                    }
                 }
             }
+            if (onRemove != null) item(key = "remove") {
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.strength_delete_template), color = MaterialTheme.colorScheme.error) }
+            }
         }
-        BigButton(stringResource(R.string.action_save), onClick = { onSave(Routine(name.trim(), steps, dateList.sorted())) },
-            enabled = name.isNotBlank() && valid && steps.isNotEmpty())
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                BigButton(
+                    stringResource(R.string.action_save), onClick = { onSave(Routine(name.trim(), steps, dates.sorted())) },
+                    enabled = name.isNotBlank() && steps.isNotEmpty(),
+                )
+            }
+        }
     }
-    if (pick) ExercisePicker(catalogue, onDismiss = { pick = false }, onPick = { exercise ->
-        pick = false
-        setSteps(steps + RoutineExercise(exercise = exercise.ref, sets = 3))
-    }, onCreate = { strength.saveExercise(it) }, createdUtcMs = strength::createdNow)
-    editing?.let { index ->
-        StepEditor(steps.getOrNull(index) ?: RoutineExercise(sport = "RUNNING"), catalogue, { editing = null }) { step ->
-            setSteps(steps.toMutableList().apply { if (index == size) add(step) else set(index, step) })
+    if (picking) ExercisePicker(
+        catalogue, onDismiss = { picking = false }, onPick = { exercise ->
+            picking = false
+            add(listOf(RoutineExercise(exercise = exercise.ref, sets = 3)))
+        },
+        onCreate = { strength.saveExercise(it) }, createdUtcMs = strength::createdNow, recent = remember(activities) { recentExercises(activities) },
+        onMove = { key ->
+            picking = false
+            add(listOf(RoutineExercise(sport = key)))
+        },
+    )
+    editing?.let { id ->
+        val step = byId[id]
+        if (step != null) StepEditor(step, catalogue, dismiss = { editing = null }, remove = { editing = null; set(rows.filter { it.first != id }) }) { updated ->
+            set(rows.map { if (it.first == id) id to updated else it })
             editing = null
+        }
+    }
+    if (discard) AlertDialog(
+        onDismissRequest = { discard = false }, title = { Text(stringResource(R.string.iv_confirm)) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.iv_discard)) } },
+        dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.iv_keep)) } },
+    )
+}
+
+@Composable
+private fun StepRow(
+    step: RoutineExercise, catalogue: Catalogue, card: Modifier, handle: Modifier, up: (() -> Unit)?, down: (() -> Unit)?, onEdit: () -> Unit,
+) = SectionCard(null, card, inset = 0.dp) {
+    val title = step.title(catalogue)
+    Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        DragHandle(title, handle, up, down)
+        Column(
+            Modifier.weight(1f).clickable(role = Role.Button, onClick = onEdit).heightIn(min = 64.dp).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            val exercise = step.exercise?.let { catalogue[it] }
+            val detail = if (step.exercise == null) step.program?.let { stepsDescription(programSteps(it)) } else listOfNotNull(
+                step.sets?.let { pluralStringResource(R.plurals.summary_sets, it, it) },
+                exercise?.let { e -> step.values().takeIf { it.presentFields().isNotEmpty() }?.let { setText(it, e.profile) } },
+            ).joinToString(" · ")
+            if (!detail.isNullOrEmpty()) Muted(detail)
         }
     }
 }
 
+/** A stored programme as steps of the plan's editor; a bare number is a duration in seconds. */
+internal fun programSteps(program: String?): List<Step> = program?.let { stepsFromText(it, emptyList(), "template", mutableSetOf()) }.orEmpty()
+
+private fun motionOf(sport: String?): Movement =
+    if (sport == null || sport == ROWING) Movement.OTHER else Activity.sportMovement(Sport.valueOf(sport))
+
 @Composable
-private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: () -> Unit, save: (RoutineExercise) -> Unit) {
-    var step by remember { mutableStateOf(initial) }
+private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: () -> Unit, remove: () -> Unit, save: (RoutineExercise) -> Unit) {
+    var stepText by rememberSaveable { mutableStateOf(Routine("draft", listOf(initial)).encode()) }
+    val step = remember(stepText) { Routine.decode(stepText).exercises.single() }
+    fun change(updated: RoutineExercise) { stepText = Routine("draft", listOf(updated)).encode() }
     val exercise = step.exercise?.let { catalogue[it] }
     val loc = locale()
     var draft by remember { mutableStateOf(SetDraft.of(step.values(), loc)) }
-    var program by rememberSaveable { mutableStateOf(step.program.orEmpty()) }
     var sets by rememberSaveable { mutableStateOf(step.sets?.toString().orEmpty()) }
-    val interval = remember(program, step.sport) {
-        val sport = step.sport?.let { if (it == ROWING) Sport.OTHER else Sport.valueOf(it) }
-        val input = if (program.trim().toIntOrNull() != null && sport != null) Activity.sportMovement(sport).code + " " + program.trim() else program
-        if (input.isBlank() || input.length > 32000) null else runCatching { IntervalProgram.decode(input).encode() }.getOrNull()
-    }
-    val valid = if (exercise != null) (sets.toIntOrNull() ?: 0) in 1..1000 && draft.valid(exercise.profile, complete = false)
-        else step.sport != null && (program.isBlank() || interval != null)
-    AlertDialog(onDismissRequest = dismiss, title = { Text(step.title(catalogue)) },
+    val program = remember(step.program) { programSteps(step.program) }
+    val valid = if (step.exercise == null) true
+        else (sets.toIntOrNull() ?: 0) in 1..1000 && (exercise == null || draft.valid(exercise.profile, complete = false))
+    AlertDialog(
+        onDismissRequest = dismiss, title = { Text(step.title(catalogue)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PulseSwitch(step.pulse) { step = step.copy(pulse = it) }
-                if (exercise != null) {
-                    OutlinedTextField(sets, { sets = it }, label = { Text(stringResource(R.string.unified_set_count)) })
-                    SetFields(draft, exercise, false) { draft = it }
+                if (step.exercise != null) {
+                    OutlinedTextField(
+                        sets, { sets = it }, label = { Text(stringResource(R.string.unified_set_count)) }, singleLine = true, isError = !valid,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    if (exercise != null) SetFields(draft, exercise, false) { draft = it }
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (sport in MOVEMENTS) {
-                            ChoiceChip(step.sport == sport, { step = step.copy(sport = sport, outdoor = sport != ROWING && step.outdoor) },
-                                label = { Text(stringResource(movementName(sport))) })
-                        }
+                        for (sport in MOVEMENTS) ChoiceChip(
+                            step.sport == sport, { change(step.copy(sport = sport, outdoor = sport != ROWING && step.outdoor)) },
+                            label = { Text(stringResource(movementName(sport))) },
+                        )
                     }
-                    if (step.sport != ROWING) ToggleRow(stringResource(R.string.env_outdoor_gps), step.outdoor) { step = step.copy(outdoor = it) }
-                    OutlinedTextField(program, { program = it.take(32000) }, label = { Text(stringResource(R.string.unified_program)) },
-                        placeholder = { Text("1200 · 3x(run 60; walk 30)") })
+                    if (step.sport != ROWING) ToggleRow(stringResource(R.string.env_outdoor_gps), step.outdoor) { change(step.copy(outdoor = it)) }
+                    PlannedSteps(program, "template", emptySet(), motionOf(step.sport)) { change(step.copy(program = it.program()?.encode())) }
                 }
-                OutlinedTextField(step.note.orEmpty(), { step = step.copy(note = it.take(10000).ifBlank { null }) },
-                    label = { Text(stringResource(R.string.edit_note)) })
-                if (!valid) Muted(stringResource(R.string.unified_invalid))
+                PulseSwitch(step.pulse) { change(step.copy(pulse = it)) }
+                OutlinedTextField(
+                    step.note.orEmpty(), { change(step.copy(note = it.take(10000).ifBlank { null })) }, label = { Text(stringResource(R.string.edit_note)) },
+                )
+                TextButton(onClick = remove) { Text(stringResource(R.string.unified_remove), color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { TextButton(enabled = valid, onClick = {
-            val values = draft.values()
-            save(step.copy(program = interval, sets = sets.toIntOrNull(), loadMilli = values.loadMilli,
-                reps = values.reps, durationS = values.durationS, distanceM = values.distanceM))
-        }) { Text(stringResource(R.string.action_save)) } },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.action_cancel)) } })
+        confirmButton = {
+            TextButton(enabled = valid, onClick = {
+                val values = draft.values()
+                save(
+                    if (exercise == null) step.copy(sets = sets.toIntOrNull())
+                    else step.copy(sets = sets.toIntOrNull(), loadMilli = values.loadMilli, reps = values.reps, durationS = values.durationS, distanceM = values.distanceM),
+                )
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }

@@ -13,7 +13,7 @@
     <string name="plan_vs_actual_hint">Eine erledigte Einheit wird mit der Planfassung verglichen, die beim Start galt. Offene Einheiten zeigen den aktuellen Plan.</string>
     <string name="plan_name">Name</string>
     <string name="plan_gone">Diesen Plan gibt es nicht mehr.</string>
-    <string name="plan_header">Zeitzone %1$s · Fassung %2$s</string>
+    <string name="plan_header">Fassung %1$s</string>
     <string name="plan_serves">Ziele: %s</string>
     <string name="plan_week_of">Woche ab %s</string>
     <string name="plan_week_prev">Vorige Woche</string>
@@ -45,7 +45,6 @@
     <string name="plan_copy_name">Kopie von %s</string>
     <string name="plan_delete_text">„%s“ mit allen Fassungen und abgeschlossenen Wochen löschen? Alles, was dieser Plan gezählt hat, geht verloren: die Zählungen für seine Wochenvorgaben, seine abgeschlossenen Wochen und welche Trainings für seine geplanten Einheiten gemacht wurden. Deine aufgezeichneten Trainings bleiben. Sie sind wieder frei und können für einen anderen Plan zählen, oder für diesen Plan, wenn du ihn wieder importierst.</string>
     <string name="plan_delete_confirm">Löschen</string>
-    <string name="plan_zone">Zeitzone (IANA, z. B. Europe/Berlin)</string>
 
     <string name="week_load">Belastungswoche</string>
     <string name="week_recovery">Erholungswoche</string>
@@ -162,7 +161,6 @@
     <string name="plan_week_start">Beginnt am</string>
     <string name="plan_no_phase">Keine Phase</string>
     <string name="plan_week_targets">Wochenvorgaben</string>
-    <string name="plan_week_targets_hint">Eine pro Zeile als Name=Wert, z. B. run_minutes=90.</string>
 
     <string name="plan_import_hint">Wähle eine Plandatei (JSON). Es ändert sich nichts, bevor du jeden Unterschied gesehen und bestätigt hast.</string>
     <string name="plan_import_pick">Datei wählen</string>
@@ -323,7 +321,6 @@
     <string name="quota_sport">Sportart</string>
     <string name="quota_template_none">Keine Vorlage: beliebiges Krafttraining</string>
     <string name="quota_template_missing">Vorlage fehlt (gelöscht). Wähle eine andere oder keine.</string>
-    <string name="quota_no_templates">Noch keine Kraft-Vorlagen. Lege zuerst eine im Kraftbereich an oder speichere ohne.</string>
     <string name="quota_sport_any">Beliebige Sportart: jedes Ausdauertraining</string>
     <string name="quota_valid_from">Gilt ab (optional)</string>
     <string name="quota_valid_until">Gilt bis (optional)</string>

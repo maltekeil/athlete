@@ -209,7 +209,6 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
                 }
             }
             NumberField(stringResource(R.string.manual_duration_min), durationMin, Modifier.fillMaxWidth()) { durationMin = it }
-            Muted(stringResource(R.string.manual_zone, zone.id))
             when (problem) {
                 ManualSession.Problem.DURATION -> Text(stringResource(R.string.manual_problem_duration), color = MaterialTheme.colorScheme.error)
                 ManualSession.Problem.IN_FUTURE -> Text(stringResource(R.string.manual_problem_future), color = MaterialTheme.colorScheme.error)

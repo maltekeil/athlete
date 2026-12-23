@@ -51,6 +51,7 @@ import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.ui.plan.AppointmentRow
 import malteish.athlete.ui.plan.PlanViewModel
+import malteish.athlete.ui.plan.dueTemplates
 import malteish.athlete.ui.plan.todayAppointments
 import malteish.athlete.ui.strength.StrengthViewModel
 import malteish.athlete.ui.strength.UnifiedViewModel
@@ -90,11 +91,8 @@ fun TrainingSection(
 
     val appointments = todayAppointments(p, pausedDays, now)
     // A template already trained today is not offered for the same day again.
-    val doneToday = remember(all, routines, today) {
-        val ids = all.filter { it.finished && it.localDate == today }.map { it.id }.toSet()
-        routines.filter { it.owner in ids }.map { it.routine.name }.toSet()
-    }
-    val dated = routines.filter { it.owner == null && today.toString() in it.routine.dates && it.routine.name !in doneToday }.map { it.routine }
+    val due = remember(all, routines, today) { dueTemplates(routines, all, today) }
+    val dated = due.map { it.routine }
     val planned = appointments.firstOrNull { it.second.kind != SessionKind.EVENT }
     val offer = planned?.let { Offer.Planned(it.first, it.second) } ?: dated.firstOrNull()?.let { Offer.Dated(it) }
         ?: remember(all) { lastTraining(all) }?.let { Offer.Again(it) }
@@ -138,19 +136,19 @@ fun TrainingSection(
         }
     }
     val further = appointments.filter { running || it != planned }
-    val furtherDated = dated.filter { running || offer != Offer.Dated(it) }
+    val furtherDated = due.filter { running || offer != Offer.Dated(it.routine) }
     if (further.isNotEmpty() || furtherDated.isNotEmpty()) {
         SectionHeading(stringResource(R.string.ux_today_appointments))
-        further.forEach { (info, session) -> AppointmentRow(info, session, p, navigator, includeStatus = false) }
-        furtherDated.forEach { routine ->
-            NavigationRow(routine.name, routine.names(catalogue, lang), R.drawable.ic_plan) { navigator.push(Route.Routines) }
+        further.forEach { (info, session) -> AppointmentRow(info, session, navigator) }
+        furtherDated.forEach { row ->
+            NavigationRow(row.routine.name, row.routine.names(catalogue, lang), R.drawable.ic_plan) { navigator.push(Route.RoutineEdit(row.id)) }
         }
     }
     WeekRow(all, today) { navigator.push(Route.Sessions()) }
 }
 
 @Composable
-private fun Routine.names(catalogue: Catalogue, lang: String): String = exercises.map { step ->
+internal fun Routine.names(catalogue: Catalogue, lang: String): String = exercises.map { step ->
     step.exercise?.let { catalogue[it]?.name(lang) ?: it } ?: stringResource(movementName(step.sport.orEmpty()))
 }.joinToString(" · ")
 

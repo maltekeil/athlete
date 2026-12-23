@@ -277,13 +277,11 @@ fun PlanStructureScreen(planId: String, vm: PlanViewModel) {
     var editWeek by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable(info.head.id) { mutableStateOf(plan.name) }
     var notes by rememberSaveable(info.head.id) { mutableStateOf(plan.notes.orEmpty()) }
-    var zone by rememberSaveable(info.head.id) { mutableStateOf(plan.timeZone) }
     var goals by rememberSaveable(info.head.id) { mutableStateOf(plan.goals) }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(stringResource(R.string.plan_fields)) {
             PlanTextField(stringResource(R.string.plan_name), name, { name = it.take(200) })
-            PlanTextField(stringResource(R.string.plan_zone), zone, { zone = it.trim() })
             PlanTextField(stringResource(R.string.plan_notes), notes, { notes = it.take(4000) }, singleLine = false)
             if (d.catalog.goals.isNotEmpty()) {
                 Muted(stringResource(R.string.plan_goals_hint))
@@ -296,7 +294,6 @@ fun PlanStructureScreen(planId: String, vm: PlanViewModel) {
             Button(enabled = name.isNotBlank(), onClick = {
                 val ops = buildList {
                     if (name.trim() != plan.name) add(PlanEdits.set(EntityKind.PLAN, null, "name", JsonPrimitive(name.trim())))
-                    if (zone != plan.timeZone) add(PlanEdits.set(EntityKind.PLAN, null, "timeZone", JsonPrimitive(zone)))
                     if (notes.trim() != plan.notes.orEmpty()) add(PlanEdits.set(EntityKind.PLAN, null, "notes", notes.trim().ifEmpty { null }?.let(::JsonPrimitive)))
                     if (goals != plan.goals) add(PlanEdits.set(EntityKind.PLAN, null, "goals", JsonArray(goals.map(::JsonPrimitive))))
                 }
@@ -323,7 +320,7 @@ fun PlanStructureScreen(planId: String, vm: PlanViewModel) {
                 Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { editWeek = w.key }.padding(vertical = 6.dp)) {
                     Text(stringResource(R.string.plan_week_of, dateText(w.startDate)) + " · " + weekTypeText(w.type.name), style = MaterialTheme.typography.titleSmall)
                     val phaseName = w.phase?.let { k -> plan.phases.firstOrNull { it.key == k }?.name }
-                    val targets = w.targets.entries.joinToString { "${it.key}: ${malteish.athlete.plan.TableCsv.number(it.value)}" }
+                    val targets = targetsText(w.targets)
                     Muted(listOfNotNull(phaseName, targets.ifEmpty { null }).joinToString(" · "))
                 }
             }
@@ -397,13 +394,9 @@ private fun WeekDialog(week: Week?, phases: List<Phase>, onDismiss: () -> Unit, 
     var start by rememberSaveable { mutableStateOf(week?.startDate.orEmpty()) }
     var type by rememberSaveable { mutableStateOf(week?.type ?: WeekType.LOAD) }
     var phase by rememberSaveable { mutableStateOf(week?.phase.orEmpty()) }
-    var targets by rememberSaveable { mutableStateOf(week?.targets.orEmpty().entries.joinToString("\n") { "${it.key}=${malteish.athlete.plan.TableCsv.number(it.value)}" }) }
+    var targets by rememberSaveable { mutableStateOf(targetTexts(week?.targets.orEmpty())) }
     var notes by rememberSaveable { mutableStateOf(week?.notes.orEmpty()) }
-    val parsedTargets = targets.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { line ->
-        val k = line.substringBefore('=').trim()
-        val v = decimal(line.substringAfter('=', ""))
-        if (k.isEmpty() || v == null) null else k to v
-    }
+    val values = targetValues(targets, week?.targets.orEmpty())
     val validStart = runCatching { LocalDate.parse(start.trim()) }.isSuccess
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -418,15 +411,14 @@ private fun WeekDialog(week: Week?, phases: List<Phase>, onDismiss: () -> Unit, 
                     ChoiceChip(selected = phase.isEmpty(), onClick = { phase = "" }, label = { Text(stringResource(R.string.plan_no_phase)) })
                     phases.forEach { p -> ChoiceChip(selected = phase == p.key, onClick = { phase = p.key }, label = { Text(p.name) }) }
                 }
-                PlanTextField(stringResource(R.string.plan_week_targets), targets, { targets = it }, singleLine = false, isError = parsedTargets.any { it == null })
-                Muted(stringResource(R.string.plan_week_targets_hint))
+                TargetFields(targets) { targets = it }
                 PlanTextField(stringResource(R.string.plan_notes), notes, { notes = it.take(4000) }, singleLine = false)
                 onRemove?.let { TextButton(onClick = it) { Text(stringResource(R.string.plan_remove)) } }
             }
         },
         confirmButton = {
-            TextButton(enabled = validStart && parsedTargets.none { it == null }, onClick = {
-                onSave(Week(week?.key ?: "", start.trim(), type, phase.ifEmpty { null }, parsedTargets.filterNotNull().toMap(), notes.trim().ifEmpty { null }))
+            TextButton(enabled = validStart && values != null, onClick = {
+                onSave(Week(week?.key ?: "", start.trim(), type, phase.ifEmpty { null }, values.orEmpty(), notes.trim().ifEmpty { null }))
             }) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },

@@ -179,6 +179,10 @@ interface StrengthDao {
     @Query(SESSION_TAKEN_SQL)
     suspend fun planSessionTaken(planId: String, internalId: String, kind: String, activityId: String): Boolean
 
+    /** Whether [link] is to a dated session another workout holds already. */
+    suspend fun taken(link: PlanLinkEntity): Boolean =
+        link.targetType == LINK_SESSION && planSessionTaken(link.planId, link.sessionInternalId, link.activityKind, link.activityId)
+
     /**
      * Starts [rows] (one active workout) linked to a planned session or a quota by [link], both in one transaction.
      * Writes nothing when a workout is active already, so a double tap cannot link the same workout twice, or when
@@ -187,9 +191,7 @@ interface StrengthDao {
     @Transaction
     suspend fun startLinkedWorkout(rows: StrengthRows, link: PlanLinkEntity): LinkedStart {
         if (activeWorkout() != null) return LinkedStart.Active
-        if (link.targetType == LINK_SESSION && planSessionTaken(link.planId, link.sessionInternalId, link.activityKind, link.activityId)) {
-            return LinkedStart.SessionTaken
-        }
+        if (taken(link)) return LinkedStart.SessionTaken
         insertAll(rows)
         insertPlanLink(link)
         return LinkedStart.Started(rows.workouts.single().id)

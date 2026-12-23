@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -177,7 +176,7 @@ fun QuotaScreen(planId: String, key: String, weekText: String, vm: PlanViewModel
                 "bike" -> Sport.CYCLING
                 else -> Sport.OTHER
             }
-            app.start(StartRequest(sport, withGps, null, target))
+            app.start(StartRequest(sport, withGps, null, target, unified = true))
             navigator.push(Route.Live)
         }
     }
@@ -366,9 +365,9 @@ fun QuotaEditScreen(planId: String, key: String, vm: PlanViewModel, navigator: N
             }
         }
         when (kind) {
-            QuotaKind.STRENGTH -> SectionCard(stringResource(R.string.quota_template)) {
+            // Only the older strength templates can be tied to a quota; without any there is nothing to choose.
+            QuotaKind.STRENGTH -> if (d.catalog.strengthTemplates.isNotEmpty() || !templateOk) SectionCard(stringResource(R.string.quota_template)) {
                 if (!templateOk) Muted(stringResource(R.string.quota_template_missing))
-                if (d.catalog.strengthTemplates.isEmpty()) Muted(stringResource(R.string.quota_no_templates))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoiceChip(selected = template.isEmpty(), onClick = { template = "" }, label = { Text(stringResource(R.string.quota_template_none)) })
                     d.catalog.strengthTemplates.forEach { t -> ChoiceChip(selected = template == t.id, onClick = { template = t.id }, label = { Text(t.name) }) }

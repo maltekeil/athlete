@@ -578,7 +578,7 @@ private fun ExerciseCard(
 }
 
 @Composable
-private fun DragHandle(name: String, handle: Modifier, up: (() -> Unit)?, down: (() -> Unit)?) {
+internal fun DragHandle(name: String, handle: Modifier, up: (() -> Unit)?, down: (() -> Unit)?) {
     val label = stringResource(R.string.training_move, name)
     val upLabel = stringResource(R.string.strength_move_up)
     val downLabel = stringResource(R.string.training_move_down)

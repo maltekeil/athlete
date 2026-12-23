@@ -54,7 +54,6 @@ import malteish.athlete.ui.plan.GoalDetailScreen
 import malteish.athlete.ui.plan.GoalEditScreen
 import malteish.athlete.ui.plan.PlanDetailScreen
 import malteish.athlete.ui.plan.PlanHistoryScreen
-import malteish.athlete.ui.plan.PlanHomeScreen
 import malteish.athlete.ui.plan.PlanImportScreen
 import malteish.athlete.ui.plan.PlanSessionEditScreen
 import malteish.athlete.ui.plan.PlanStructureScreen
@@ -81,13 +80,16 @@ enum class Tab(val title: Int, val icon: Int) {
 /** Destinations, encoded as strings so the back stack survives configuration changes. */
 sealed interface Route {
     data class Main(val tab: Tab) : Route
-    data object Routines : Route
+    /** Editor of a template; [id] empty: a new one, with [day] as its first day if given. */
+    data class RoutineEdit(val id: String, val day: String = "") : Route
     data class GuidedMovement(val id: String, val step: Int) : Route
     /** Setup of one movement ([malteish.athlete.plan.MOVEMENTS]). */
     data class Movement(val key: String) : Route
     data object NewTraining : Route
     data class Summary(val id: String) : Route
+    /** All templates. */
     data object StrengthStart : Route
+    data object WholePlan : Route
     data object Live : Route
     data class Detail(val sessionId: String) : Route
     data class Sessions(val enduranceOnly: Boolean = false) : Route
@@ -112,7 +114,6 @@ sealed interface Route {
     /** [metric]: what the progress chart starts with, else the first one of the exercise. */
     data class ExerciseDetail(val ref: String, val metric: ProgressMetric? = null) : Route
     data object Catalogue : Route
-    data object Templates : Route
     data class TemplateEdit(val id: String) : Route
     data object StrengthInsights : Route
     data object StrengthData : Route
@@ -152,12 +153,13 @@ sealed interface Route {
 
     fun encode(): String = when (this) {
         is Main -> "main:${tab.name}"
-        Routines -> "routines"
+        is RoutineEdit -> "routine:" + join(id, day)
         is GuidedMovement -> "guided:$id:$step"
         is Movement -> "movement:$key"
         NewTraining -> "new-training"
         is Summary -> "summary:$id"
         StrengthStart -> "strength-start"
+        WholePlan -> "whole-plan"
         Live -> "live"
         is Detail -> "detail:$sessionId"
         is Sessions -> if (enduranceOnly) "endurance-sessions" else "sessions"
@@ -181,7 +183,6 @@ sealed interface Route {
         is Workout -> "workout:$id"
         is ExerciseDetail -> "exercise:" + if (metric == null) ref else join(ref, metric.name)
         Catalogue -> "catalogue"
-        Templates -> "templates"
         is TemplateEdit -> "template:$id"
         StrengthInsights -> "strength-insights"
         StrengthData -> "strength-data"
@@ -216,13 +217,15 @@ sealed interface Route {
     companion object {
         fun decode(s: String): Route = when {
             s.startsWith("main:") -> Main(Tab.entries.firstOrNull { it.name == s.removePrefix("main:") } ?: Tab.START)
-            s == "routines" -> Routines
+            s.startsWith("routine:") -> split(s.removePrefix("routine:"), 2).let { RoutineEdit(it[0], it[1]) }
             s.startsWith("guided:") -> GuidedMovement(s.removePrefix("guided:").substringBeforeLast(":"), s.substringAfterLast(":").toIntOrNull() ?: 0)
             s == "endurance-start" -> Movement(Sport.RUNNING.name)
             s.startsWith("movement:") -> Movement(s.removePrefix("movement:"))
             s == "new-training" -> NewTraining
             s.startsWith("summary:") -> Summary(s.removePrefix("summary:"))
-            s == "strength-start" -> StrengthStart
+            // The last two were pages of their own before all templates shared one.
+            s == "strength-start" || s == "routines" || s == "templates" -> StrengthStart
+            s == "whole-plan" -> WholePlan
             s == "live" -> Live
             s.startsWith("detail:") -> Detail(s.removePrefix("detail:"))
             s == "sessions" -> Sessions()
@@ -250,7 +253,6 @@ sealed interface Route {
                 ExerciseDetail(ref, ProgressMetric.entries.firstOrNull { it.name == metric })
             }
             s == "catalogue" -> Catalogue
-            s == "templates" -> Templates
             s.startsWith("template:") -> TemplateEdit(s.removePrefix("template:"))
             s == "strength-insights" -> StrengthInsights
             s == "strength-data" -> StrengthData
@@ -512,14 +514,15 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     is Route.Main -> when (route.tab) {
                         Tab.START -> StartScreen(app, navigator)
                         Tab.INSIGHTS -> InsightsScreen(navigator)
-                        Tab.PLAN -> PlanHomeScreen(viewModel(), navigator)
+                        Tab.PLAN -> malteish.athlete.ui.plan.PlanWeekScreen(app, viewModel(), navigator)
                     }
-                    Route.Routines -> malteish.athlete.ui.strength.RoutineScreen(navigator)
+                    is Route.RoutineEdit -> malteish.athlete.ui.strength.RoutineEditScreen(route.id, route.day, navigator)
                     is Route.GuidedMovement -> EnduranceStartScreen(app, navigator, guided = route)
                     is Route.Movement -> EnduranceStartScreen(app, navigator, movement = route.key)
                     Route.NewTraining -> malteish.athlete.ui.strength.NewTrainingScreen(viewModel(), navigator)
                     is Route.Summary -> malteish.athlete.ui.strength.SummaryScreen(route.id, viewModel(), navigator)
-                    Route.StrengthStart -> malteish.athlete.ui.strength.StrengthStartScreen(app, viewModel(), navigator)
+                    Route.StrengthStart -> TemplatesScreen(app, viewModel(), navigator)
+                    Route.WholePlan -> malteish.athlete.ui.plan.WholePlanScreen(viewModel(), navigator)
                     is Route.Sessions -> SessionsScreen(route.enduranceOnly, app, navigator)
                     is Route.Detail -> SessionDetailScreen(route.sessionId, app, onDeleted = { navigator.back() })
                     Route.Profile -> ProfileScreen(app, navigator)
@@ -552,7 +555,6 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     is Route.Workout -> WorkoutScreen(route.id, viewModel(), navigator)
                     is Route.ExerciseDetail -> ExerciseDetailScreen(route.ref, viewModel(), navigator, route.metric)
                     Route.Catalogue -> CatalogueScreen(viewModel(), navigator)
-                    Route.Templates -> TemplatesScreen(viewModel(), navigator)
                     is Route.TemplateEdit -> TemplateEditScreen(route.id, viewModel(), navigator)
                     Route.StrengthInsights -> StrengthInsightsScreen(viewModel(), navigator)
                     Route.StrengthData -> StrengthDataScreen(viewModel())
@@ -613,7 +615,8 @@ private fun titleOf(route: Route): Int = when (route) {
     Route.NewTraining -> R.string.unified_add
     is Route.Summary -> R.string.unified_title
     Route.StrengthStart -> R.string.strength_templates
-    Route.Routines -> R.string.unified_routines
+    is Route.RoutineEdit -> R.string.strength_template_title
+    Route.WholePlan -> R.string.plan_whole
     is Route.GuidedMovement -> R.string.unified_movement
     Route.Live -> R.string.title_live
     is Route.Detail -> R.string.title_session
@@ -638,7 +641,6 @@ private fun titleOf(route: Route): Int = when (route) {
     is Route.Workout -> R.string.unified_title
     is Route.ExerciseDetail -> R.string.strength_exercise_title
     Route.Catalogue -> R.string.strength_catalogue
-    Route.Templates -> R.string.strength_templates
     is Route.TemplateEdit -> R.string.strength_template_title
     Route.StrengthInsights -> R.string.strength_insights_title
     Route.StrengthData -> R.string.strength_data_title

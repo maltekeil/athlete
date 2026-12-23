@@ -40,9 +40,7 @@
     <string name="hc_switch_notice">Ab %1$s gilt ausschließlich %2$s. Die bisherige Zuordnung für diesen und alle späteren Tage wird ersetzt. Lücken bleiben leer. Gespeicherte Werte bleiben erhalten.</string>
     <string name="hc_all_time">Beginn</string>
     <string name="hc_on_date">Ab %1$s</string>
-    <string name="hc_zone">Zeitzone</string>
-    <string name="hc_zone_hint">Zeitzone für die Tagesgrenze, z. B. Europe/Berlin</string>
-    <string name="hc_more">Zeitraum und Zeitzone</string>
+    <string name="hc_more">Zeitraum</string>
     <string name="hc_disconnect">Trennen</string>
     <string name="hc_remove">Lokale Kopien dieser Quelle löschen</string>
     <string name="hc_disconnect_body">Athlete beendet das Lesen von %1$s. Der Verlauf bis gestern bleibt zugeordnet. Die Daten in Health Connect und vorhandene Sicherungen bleiben erhalten.</string>

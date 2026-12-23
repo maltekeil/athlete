@@ -97,14 +97,14 @@ fun CalendarScreen(vm: PlanViewModel, navigator: Navigator) {
         (1..ym.lengthOfMonth()).map { ym.atDay(it) }.forEach { day ->
             val p = planned[day.toString()].orEmpty()
             val l = logged[day].orEmpty()
-            val scheduled = routines.any { it.owner == null && day.toString() in it.routine.dates }
+            val scheduled = dueTemplates(routines, l, day).isNotEmpty()
             if (!scheduled && p.isEmpty() && l.isEmpty()) return@forEach
             any = true
             SectionCard(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(day)) {
                 if (day <= vm.today()) TextButton(onClick = { navigator.push(Route.HealthDay(day.toString())) }) {
                     Text(stringResource(R.string.hc_day))
                 }
-                if (scheduled) malteish.athlete.ui.strength.RoutineAppointments(navigator, day)
+                if (scheduled) malteish.athlete.ui.strength.RoutineAppointments(navigator, routines, l, day)
                 p.forEach { (info, s) ->
                     val status = when (d.sessionStatus(info.planId, s.key)) {
                         malteish.athlete.plan.SessionStatus.OPEN -> R.string.plan_status_open

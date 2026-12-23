@@ -130,7 +130,7 @@ fun PlannedSessionScreen(planId: String, key: String, vm: PlanViewModel, app: Ap
         if (app.morningLive.value.measurementId != null || app.live.value.sessionId != null) return
         val s = current ?: return
         vm.pinForEnduranceStart(planId, key) { target ->
-            app.start(StartRequest(s.recordingSport(), withGps, s.toProgram(), target))
+            app.start(StartRequest(s.recordingSport(), withGps, s.toProgram(), target, unified = true))
             navigator.push(Route.Live)
         }
     }

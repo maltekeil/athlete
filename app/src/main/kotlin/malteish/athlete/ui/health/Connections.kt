@@ -147,11 +147,11 @@ internal fun SourceEditor(vm: HealthViewModel, area: Area, sources: List<Source>
     var other by rememberSaveable(area, current?.origin) { mutableStateOf(origin !in options + files) }
     var sinceText by rememberSaveable(area, current?.since) { mutableStateOf(today.toString()) }
     var all by rememberSaveable(area, current?.origin) { mutableStateOf(current == null) }
-    var zoneText by rememberSaveable(area, current?.origin) { mutableStateOf(current?.zone?.id ?: ZoneId.systemDefault().id) }
+    // Days are cut in the device's zone; a source set up with another one keeps it.
+    val zone = current?.zone ?: ZoneId.systemDefault()
     val since = if (all) BEGINNING else runCatching { LocalDate.parse(sinceText) }.getOrNull()
-    val zone = runCatching { ZoneId.of(zoneText) }.getOrNull()
     val valid = if (area == Area.CUSTOM) origin in options else !other || Origins.healthConnect(origin)
-    val source = if (valid && since != null && since in BEGINNING..today && zone != null) Source(area, since, origin, zone) else null
+    val source = if (valid && since != null && since in BEGINNING..today) Source(area, since, origin, zone) else null
     var confirm by rememberSaveable { mutableStateOf(false) }
     var disconnect by rememberSaveable { mutableStateOf(false) }
     var erase by rememberSaveable { mutableStateOf(false) }
@@ -202,12 +202,9 @@ internal fun SourceEditor(vm: HealthViewModel, area: Area, sources: List<Source>
             isError = !valid, supportingText = { if (!valid) Text(stringResource(R.string.hc_package_error)) })
     }
     Disclosure(stringResource(R.string.hc_more), summary = (if (all) stringResource(R.string.hc_first)
-        else stringResource(R.string.hc_on_date, sinceText)) + " · " + zoneText) {
+        else stringResource(R.string.hc_on_date, sinceText))) {
         ChoiceChip(all, { all = !all }, { Text(stringResource(R.string.hc_first)) })
         if (!all) DateField(stringResource(R.string.hc_change_date), sinceText, { sinceText = it })
-        OutlinedTextField(zoneText, { zoneText = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.hc_zone)) }, isError = zone == null,
-            supportingText = { Text(stringResource(R.string.hc_zone_hint)) })
     }
     if (Origins.healthConnect(origin) && !vm.reader.available()) Muted(stringResource(R.string.hc_no_service))
     val asking = Origins.healthConnect(origin) && !granted
@@ -232,7 +229,7 @@ internal fun SourceEditor(vm: HealthViewModel, area: Area, sources: List<Source>
     if (sources.any { it.area == area }) Disclosure(stringResource(R.string.hc_source_history)) {
         for (rule in sources.filter { it.area == area }.sortedByDescending { it.since }) {
             Text(context.sourceName(rule.origin))
-            Muted((if (rule.since == BEGINNING) stringResource(R.string.hc_first) else rule.since.toString()) + " · " + rule.zone.id)
+            Muted((if (rule.since == BEGINNING) stringResource(R.string.hc_first) else rule.since.toString()))
         }
     }
     if (confirm && source != null) AlertDialog(

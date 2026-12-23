@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +66,6 @@ import malteish.athlete.strength.StrengthData
 import malteish.athlete.strength.StrengthField
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.WorkoutState
-import malteish.athlete.strength.asRoutine
 import malteish.athlete.strength.comparison
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.parseMilli
@@ -187,7 +185,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
             item { RatingCard(workout, activity?.loadDurationMs, zone, loc) { vm.setRating(workout.id, it) } }
             item {
                 Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
-                    OutlinedButton(onClick = { askTemplate = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_save_as_template)) }
+                    OutlinedButton(onClick = { askTemplate = true }, enabled = activity?.performed == true, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_save_as_template)) }
                     TrainingAssignment(workout, log, planVm, navigator)
                     TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.strength_delete_workout), color = MaterialTheme.colorScheme.error) }
                 }
@@ -234,22 +232,8 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
         }
     }
     if (askDelete) DeleteTrainingDialog(workout.id, hasRecordings, planVm, { askDelete = false }) { vm.delete(workout.id) { navigator.back() } }
-    if (askTemplate) {
-        var title by rememberSaveable { mutableStateOf(name.orEmpty()) }
-        AlertDialog(
-            onDismissRequest = { askTemplate = false },
-            title = { Text(stringResource(R.string.strength_save_as_template)) },
-            text = { OutlinedTextField(title, { title = it.take(200) }, label = { Text(stringResource(R.string.strength_template_name)) }, singleLine = true) },
-            confirmButton = {
-                TextButton(enabled = title.isNotBlank(), onClick = {
-                    askTemplate = false
-                    if (activity != null && hasRecordings) {
-                        unified.save(listOf(activity.asRoutine(title.trim(), log))) { navigator.push(Route.Routines) }
-                    } else vm.templateFromWorkout(workout, title.trim()) { navigator.push(Route.TemplateEdit(it)) }
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = { TextButton(onClick = { askTemplate = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+    if (askTemplate && activity != null) SaveAsTemplateDialog(activity, name.orEmpty(), log, unified, { askTemplate = false }) {
+        navigator.push(Route.StrengthStart)
     }
 }
 

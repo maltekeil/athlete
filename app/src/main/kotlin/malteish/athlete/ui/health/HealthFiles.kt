@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.ZoneId
 import malteish.athlete.R
 import malteish.athlete.health.*
 import malteish.athlete.ui.*
@@ -64,15 +63,12 @@ fun HealthFilesScreen(navigator: Navigator, vm: FilesViewModel = viewModel()) {
                 SectionCard(stringResource(R.string.hc_files_pick)) {
                     Muted(stringResource(R.string.hc_file_choices))
                     MetricPicker(TransferKind.entries, vm.picking, { resources.getString(it.label) }) { vm.picking = it }
-                    val valid = runCatching { ZoneId.of(vm.zone) }.isSuccess
-                    OutlinedTextField(vm.zone, { vm.zone = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(stringResource(R.string.hc_zone)) }, isError = !valid)
                     Muted(stringResource(when (vm.picking) {
                         TransferKind.SCALE -> R.string.hc_scale_limit
                         TransferKind.DIARY -> R.string.hc_restore_detail
                         TransferKind.DAY_TOTALS -> R.string.hc_waist_limit
                     }))
-                    Button(enabled = valid && !vm.busy, onClick = {
+                    Button(enabled = !vm.busy, onClick = {
                         chooser.launch(arrayOf(vm.picking.mime, "application/octet-stream",
                             if (vm.picking == TransferKind.SCALE) "application/x-zip-compressed" else "text/*"))
                     }) { Text(stringResource(R.string.hc_files_pick)) }
@@ -95,7 +91,6 @@ private fun ReviewFile(file: FileReview, vm: FilesViewModel) {
     val existing = file.previous != null
     SectionCard(stringResource(R.string.hc_preview)) {
         Text(stringResource(file.kind.label))
-        Muted(file.zone.id)
         if (file.kind == TransferKind.SCALE) {
             Text(stringResource(R.string.hc_import_profile))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

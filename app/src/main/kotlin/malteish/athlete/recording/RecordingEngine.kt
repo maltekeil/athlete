@@ -1,13 +1,8 @@
 package malteish.athlete.recording
 
 import android.content.Context
-import androidx.room3.withWriteTransaction
 import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.TrainingPart
-import malteish.athlete.data.StrengthWorkoutEntity
-import malteish.athlete.data.RoutineRow
-import malteish.athlete.data.StrengthEntryEntity
-import malteish.athlete.plan.Routine
 import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
@@ -44,7 +39,6 @@ import malteish.athlete.data.RawStreamEntity
 import malteish.athlete.data.SessionDao
 import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
-import malteish.athlete.strength.templateMarker
 import malteish.athlete.sensor.FitnessMachine
 import malteish.athlete.sensor.MachineReading
 import malteish.athlete.sensor.HeartRateSensor
@@ -258,9 +252,12 @@ class RecordingEngine @Inject constructor(
         val device = sensor.status.value.device
         // Started from the plan: the pinned target is attached right away (spec 3.4), in the same transaction as the
         // session. A target that cannot be read never stops a recording; the session then starts without a link.
+        // A training with several parts carries the target itself: it counts once, when the whole training is finished.
+        val owner = request.workoutId ?: Uuid7.generate(now)
         val link = request.planTarget?.let { json ->
             try {
-                malteish.athlete.plan.PlanStore.linkRowFromJson(Uuid7.generate(now), id, "endurance", json, now)
+                if (request.unified) malteish.athlete.plan.PlanStore.linkRowFromJson(Uuid7.generate(now), owner, "strength", json, now)
+                else malteish.athlete.plan.PlanStore.linkRowFromJson(Uuid7.generate(now), id, "endurance", json, now)
             } catch (e: Exception) {
                 Log.e(TAG, "plan link", e)
                 null
@@ -284,43 +281,20 @@ class RecordingEngine @Inject constructor(
         // The transaction writes both rows or neither; should the link row fail, the recording still starts unlinked.
         // A dated session another workout took meanwhile is no failure: nothing is started, and the user is told.
         val part = if (request.unified) {
-            require(link == null)
-            val timeline = database.unifiedDao()
-            val owner = request.workoutId ?: Uuid7.generate(now)
             val row = TrainingPart(id, owner, request.pulseOnly, request.pulse, request.role, request.rowing, request.step)
-            val started = database.withWriteTransaction {
-                val current = database.strengthDao().activeWorkout()
-                if (current?.id != request.workoutId || timeline.pending(owner)) return@withWriteTransaction false
-                if (request.pulseOnly && !wantsStrengthPulse(owner, timeline.open(owner), strengthPulse.value)) {
-                    return@withWriteTransaction false
-                }
-                if (current == null) {
-                    database.strengthDao().insertWorkout(
-                        StrengthWorkoutEntity(owner, "active", now, null, zone.id, session.localDate, null, null, null),
-                    )
-                    request.routineId?.let { key ->
-                        val stored = requireNotNull(timeline.routine(key))
-                        val routine = Routine.decode(stored.content).copy(dates = emptyList())
-                        timeline.save(listOf(RoutineRow(Uuid7.generate(now), owner, routine.encode())))
-                        val sets = routine.exercises.filter { it.exercise != null }.mapIndexed { index, item ->
-                            StrengthEntryEntity(Uuid7.generate(now), owner, index, item.exercise!!, item.group, null, templateMarker(index))
-                        }
-                        database.strengthDao().insertEntries(sets)
-                    }
-                } else if (!request.pulseOnly) timeline.close(owner, now)
-                dao.insertSession(session)
-                timeline.insertPart(row)
-                true
+            val result = database.startPart(session, row, isNew = request.workoutId == null, link, request.routineId) {
+                !request.pulseOnly || wantsStrengthPulse(owner, database.unifiedDao().open(owner), strengthPulse.value)
             }
-            if (!started) {
-                if (!request.pulseOnly) reportStartError(context.getString(R.string.unified_busy))
+            if (result != PartStart.STARTED) {
+                val message = if (result == PartStart.SESSION_TAKEN) R.string.plan_session_taken else R.string.unified_busy
+                if (!request.pulseOnly) reportStartError(context.getString(message))
                 return@withSessionStart null
             }
             row
         } else null
         if (part == null && link == null) {
             dao.insertSession(session)
-        } else if (link != null) {
+        } else if (part == null && link != null) {
             val written = try {
                 dao.insertSessionWithLink(session, link)
             } catch (e: CancellationException) {

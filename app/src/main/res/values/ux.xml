@@ -48,9 +48,6 @@
     <string name="ux_strength_workout">Strength training</string>
     <string name="ux_strength_subtitle">Templates and free workouts</string>
     <string name="ux_today_appointments">Planned today</string>
-    <string name="ux_appointments">Daily schedule</string>
-    <string name="ux_no_appointment">No appointment on this day</string>
-    <string name="ux_flexible_week">Flexible this week</string>
     <string name="ux_session_sets">%1$d exercises · %2$d sets</string>
     <string name="ux_goals_phases">Goals and phases</string>
     <string name="ux_more_options">More options</string>
