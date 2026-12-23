@@ -94,6 +94,9 @@ interface HealthDao {
     @Query("SELECT * FROM health_document WHERE origin = :origin AND section = 'data' ORDER BY part")
     suspend fun primaryDocument(origin: String): List<HealthDocumentEntity>
 
+    @Query("SELECT id FROM health_document WHERE origin = :origin AND section = 'data' ORDER BY part LIMIT 1")
+    suspend fun primaryDocumentId(origin: String): String?
+
     @Query("SELECT COUNT(*) FROM health_read WHERE origin = :origin AND area = :area AND readAt > :time")
     suspend fun newerReadCount(origin: String, area: String, time: Long): Int
 

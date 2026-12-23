@@ -200,8 +200,10 @@ fun QuotaScreen(planId: String, key: String, weekText: String, vm: PlanViewModel
             if (balance != null) Text(stringResource(R.string.quota_count, balance.count, balance.times), style = MaterialTheme.typography.titleMedium)
             Muted(quotaContent(shown, d, balance))
         }
-        if (current != null && current.appliesOn(today)) SectionCard(null) {
-            when (current.kind) {
+        val showStart = today.toString() !in paused
+        val recording = live.sessionId != null && current?.kind != QuotaKind.STRENGTH
+        if (current != null && current.appliesOn(today) && (showStart || measuring || recording)) SectionCard(null) {
+            if (showStart) when (current.kind) {
                 QuotaKind.STRENGTH -> {
                     if (current.strengthTemplateId != null && d.templateName(current.strengthTemplateId) == null) Muted(stringResource(R.string.quota_template_missing))
                     if (current.strengthTemplateId == null) Muted(stringResource(R.string.quota_template_none))
@@ -229,10 +231,10 @@ fun QuotaScreen(planId: String, key: String, weekText: String, vm: PlanViewModel
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) { Text(stringResource(R.string.quota_start_recording)) }
-                    if (live.sessionId != null) Muted(stringResource(R.string.training_already_running))
                     if (current.kind == QuotaKind.OTHER || current.sport == null) Muted(stringResource(R.string.quota_start_other_hint))
                 }
             }
+            if (recording) Muted(stringResource(R.string.training_already_running))
             if (measuring) TextButton(onClick = { navigator.push(Route.Morning) }) { Text(stringResource(R.string.morning_running)) }
         }
         if (shown != null) Disclosure(stringResource(R.string.ux_quota_details), icon = R.drawable.ic_book) {
