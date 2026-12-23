@@ -2,14 +2,20 @@ package malteish.athlete.ui.morning
 
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToInt
 import malteish.athlete.data.MorningListRow
 import malteish.athlete.hrv.BaselineDay
 import malteish.athlete.hrv.BaselineParams
+import malteish.athlete.hrv.BaselinePosition
 import malteish.athlete.hrv.DayMeasurement
 import malteish.athlete.hrv.MorningValidity
+import malteish.athlete.hrv.PeriodTrend
+import malteish.athlete.hrv.UsualRange
 import malteish.athlete.hrv.baseline
 import malteish.athlete.hrv.firstValidPerDay
+import malteish.athlete.hrv.periodTrend
 import malteish.athlete.hrv.protocolChanges
+import malteish.athlete.hrv.usualRange
 import malteish.athlete.ui.chart.ChartBand
 import malteish.athlete.ui.chart.ChartPoint
 
@@ -53,6 +59,25 @@ fun MorningListRow.value(metric: TrendMetric): Double? = when (metric) {
 
 /** The measurement as the baseline sees it: ln RMSSD when valid. */
 fun MorningListRow.dayMeasurement() = DayMeasurement(LocalDate.parse(localDate), startUtcMs, protocolVersion, lnRmssd.takeIf { isValid() })
+
+/** Day values of the resting heart rate, by its own validity rule. */
+private fun restingHrDays(rows: List<MorningListRow>) =
+    firstValidPerDay(rows.map { DayMeasurement(LocalDate.parse(it.localDate), it.startUtcMs, it.protocolVersion, it.value(TrendMetric.RESTING_HR)) })
+
+/** Where the resting heart rate of a morning on [date] usually lies under [protocolVersion]; null without enough earlier values. */
+fun usualRestingHr(rows: List<MorningListRow>, date: LocalDate, protocolVersion: Int): UsualRange? =
+    baseline(restingHrDays(rows).filter { it.protocolVersion == protocolVersion }, until = date).lastOrNull()?.usualRange()
+
+/** [bpm] against [usual] as whole beats, the way both are shown, so the words never contradict the numbers. */
+fun againstUsual(bpm: Double, usual: UsualRange): BaselinePosition = when {
+    bpm.roundToInt() < usual.lower.roundToInt() -> BaselinePosition.BELOW
+    bpm.roundToInt() > usual.upper.roundToInt() -> BaselinePosition.ABOVE
+    else -> BaselinePosition.WITHIN
+}
+
+/** The last four weeks of resting heart rate against earlier ones, under the newest protocol; null without measurements. */
+fun restingHrTrend(rows: List<MorningListRow>, today: LocalDate): PeriodTrend? =
+    rows.maxOfOrNull { it.protocolVersion }?.let { periodTrend(restingHrDays(rows), it, today) }
 
 private const val DAY_MS = 86_400_000L
 

@@ -3,9 +3,12 @@ package malteish.athlete.ui.morning
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import malteish.athlete.data.MorningListRow
 import malteish.athlete.hrv.BaselinePosition
+import malteish.athlete.hrv.PeriodChange
+import malteish.athlete.hrv.UsualRange
 import org.junit.Test
 
 /** Synthetic measurements only; no personal data. */
@@ -20,6 +23,7 @@ class MorningTrendTest {
         hour: Int = 7,
         validity: String = if (ln != null) "VALID" else "TOO_MANY_ARTIFACTS",
         restingHrValid: Boolean = ln != null,
+        bpm: Double = 50.0,
     ) =
         day0.plusDays(day).let { d ->
             MorningListRow(
@@ -32,7 +36,7 @@ class MorningTrendTest {
                 localDate = d.toString(),
                 validity = validity,
                 restingHrValid = restingHrValid,
-                restingHrBpm = 50.0,
+                restingHrBpm = bpm,
                 rmssdMs = ln?.let { kotlin.math.exp(it) } ?: 80.0,
                 lnRmssd = ln,
                 artifactPercent = 1.0,
@@ -89,6 +93,41 @@ class MorningTrendTest {
         assertTrue(t.lower.isNotEmpty() && t.upper.isNotEmpty())
         // Days 21–29 have no recent mean: the line breaks there.
         assertTrue(t.recentMean.any { it.gapBefore })
+    }
+
+    @Test
+    fun usualRestingHrComesFromTheWeeksBeforeAndOneProtocol() {
+        // 21 mornings of 50, 52, 54 in turn: median 52, absolute deviations 2, 0, 2: spread 2.97, half width 4.45.
+        val rows = (0L..20L).map { row(it, null, restingHrValid = true, bpm = 50.0 + 2 * (it % 3)) }
+        val usual = usualRestingHr(rows + row(30, 4.0, bpm = 70.0), day0.plusDays(30), 1)!!
+        assertEquals(52 - 1.5 * 1.4826 * 2, usual.lower, 1e-9)
+        assertEquals(52 + 1.5 * 1.4826 * 2, usual.upper, 1e-9)
+        assertNull(usualRestingHr(rows, day0.plusDays(26), 1), "only 20 values lie before the last seven days")
+        assertNull(usualRestingHr(rows, day0.plusDays(30), 2))
+        assertNull(usualRestingHr(emptyList(), day0, 1))
+    }
+
+    @Test
+    fun comparisonWithUsualFollowsTheNumbersShown() {
+        val usual = UsualRange(47.6, 56.4) // shown as 48–56
+        assertEquals(BaselinePosition.WITHIN, againstUsual(56.45, usual))
+        assertEquals(BaselinePosition.ABOVE, againstUsual(56.5, usual))
+        assertEquals(BaselinePosition.WITHIN, againstUsual(47.5, usual))
+        assertEquals(BaselinePosition.BELOW, againstUsual(47.4, usual))
+    }
+
+    @Test
+    fun restingHrTrendUsesTheNewestProtocolAndTheRestingHrRule() {
+        val today = day0.plusDays(55)
+        val rows = (0L..27L).map { row(it, null, restingHrValid = true, bpm = 58.0 + it % 2) } + (28L..55L).map { row(it, 4.0, bpm = 54.0 + it % 2) }
+        val t = restingHrTrend(rows, today)!!
+        assertEquals(54.5, t.recent.mean!!, 1e-9)
+        assertEquals(PeriodChange.LOWER, t.earlier[0].change)
+        assertNull(t.earlier[1].change)
+        val changed = restingHrTrend(rows + row(56, 4.0, protocol = 2), day0.plusDays(56))!!
+        assertEquals(1, changed.recent.count, "only the new protocol counts")
+        assertNull(changed.earlier[0].change)
+        assertNull(restingHrTrend(emptyList(), today))
     }
 
     @Test

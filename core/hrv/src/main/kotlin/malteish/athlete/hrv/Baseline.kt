@@ -48,8 +48,9 @@ fun protocolChanges(measurements: List<DayMeasurement>): List<DayMeasurement> {
 
 /**
  * The baseline rule. All numbers here are product conventions, named as such in the app and the method sheet;
- * the 60-day window follows HRV4Training's "normal values" idea, the half-spread band the "smallest worthwhile
- * change" used by Vesterinen et al. 2016 and Javaloyes et al. 2019 (research report 02, 4.3).
+ * the 60-day window follows HRV4Training's "normal values" idea. The band is one robust standard deviation wide on
+ * each side since version 2: with half of one, the mean of an unchanged person lay outside on about a quarter to
+ * two fifths of all days (simulation in research report 08, section 2).
  */
 data class BaselineParams(
     /** Days in the recent mean, today included. */
@@ -59,17 +60,19 @@ data class BaselineParams(
     val referenceDays: Int = 60,
     val minReferenceValues: Int = 21,
     /** Half width of the normal range in robust standard deviations. */
-    val bandWidth: Double = 0.5,
+    val bandWidth: Double = 1.0,
+    /** Half width of the usual range of a single morning ([usualRange]); single values vary more than their mean. */
+    val usualWidth: Double = 1.5,
 ) {
     init {
         require(recentDays >= 1 && minRecentValues in 1..recentDays)
         require(referenceDays >= 1 && minReferenceValues in 1..referenceDays)
-        require(bandWidth > 0)
+        require(bandWidth > 0 && usualWidth > 0)
     }
 
     companion object {
         /** Bump whenever a default above or a rule in [baseline] changes. */
-        const val VERSION = 1
+        const val VERSION = 2
 
         /** Scales the median absolute deviation to the standard deviation of a normal distribution. */
         const val MAD_TO_SD = 1.4826
@@ -107,7 +110,7 @@ data class BaselineDay(
  * The normal range is centre ± bandWidth × spread. Only values of the protocol in effect on day d count, so
  * after a protocol change the baseline starts again from nothing. The protocol in effect is the newest protocol of
  * any measurement on or before d, including [measurements] that are not valid (protocol versions only grow).
- * Feed it ln RMSSD, not RMSSD.
+ * Feed it ln RMSSD, not RMSSD; resting heart rate goes in as it is (used for [usualRange]).
  */
 fun baseline(
     values: List<DailyValue>,
@@ -150,6 +153,15 @@ fun baseline(
         d = d.plusDays(1)
     }
     return result
+}
+
+/** Where a single morning's value usually lies. */
+data class UsualRange(val lower: Double, val upper: Double)
+
+/** Centre ± [BaselineParams.usualWidth] × spread of the reference period; null while that has too few values. */
+fun BaselineDay.usualRange(params: BaselineParams = BaselineParams()): UsualRange? {
+    val half = params.usualWidth * (spread ?: return null)
+    return centre?.let { UsualRange(it - half, it + half) }
 }
 
 internal fun median(values: List<Double>): Double {
