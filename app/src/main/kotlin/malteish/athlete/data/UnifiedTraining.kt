@@ -5,6 +5,7 @@ import androidx.room3.Dao
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Transaction
@@ -114,7 +115,7 @@ interface UnifiedDao {
     @Query("DELETE FROM training_span WHERE id=:id")
     suspend fun removeSpan(id: String)
 
-    @Upsert suspend fun saveSpans(rows: List<TrainingSpan>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveSpans(rows: List<TrainingSpan>)
 
     @Query("SELECT * FROM training_routine ORDER BY rowid")
     fun routines(): Flow<List<RoutineRow>>
