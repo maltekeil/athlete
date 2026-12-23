@@ -3,7 +3,7 @@
 | Area | Primary actions | Details |
 | --- | --- | --- |
 | Start | Open the morning measurement. One training card continues the running training, starts today's appointment or repeats the last training, and names where it comes from. "New training" opens the exercise picker, "Templates" everything else. | A plain week row, weighing, interrupted recordings and backup problems. |
-| Plan | Select a day in the plan's current week. Open a dated appointment or a flexible weekly quota. | Weekly volume, goals, phases, calendar, plan changes and export. |
+| Plan | See one week day by day: finished trainings and what is due. Start today's entry, put a template on an empty day, start a weekly quota. | "Templates" and "Whole plan": plans, import, goals, phases, calendar, weekly volumes, comparisons and export. |
 | Insights | See the week, strength and movement at a glance. Open a training day, an exercise, the movement history or one of the last trainings. | One plain list: tests, benchmarks, training load, day records, body, nutrition and the morning trend. |
 | Profile | Check the chest strap, heart rate zones and backup status. | Morning protocol, permissions, storage, strength data and help. |
 
@@ -25,7 +25,7 @@ The result puts its technical status and time above the optional rating. The fiv
 
 There is only "a training". Movements and exercises share one picker, with the recently used ones on top. The setup of a movement starts with last time's choice. Roles such as warm-up are not asked for. A missing strap is a small neutral hint.
 
-In intervals the current step, its remaining time and the next step come first. Otherwise the live screen groups current, average and peak heart rate above the stopwatch. The average and peak cover active periods. Outdoor sessions also show distance and pace. Total elapsed time appears after a pause. **Keep the screen on** and the heart rate switch are in the menu. The screen option works while this view is visible, including during a pause. Pause and resume stay in the same position. Within a training, finishing a movement returns to the training list without asking. A recording started from a plan asks first and then opens its post-session entries.
+In intervals the current step, its remaining time and the next step come first. Otherwise the live screen groups current, average and peak heart rate above the stopwatch. The average and peak cover active periods. Outdoor sessions also show distance and pace. Total elapsed time appears after a pause. **Keep the screen on** and the heart rate switch are in the menu. The screen option works while this view is visible, including during a pause. Pause and resume stay in the same position. Within a training, finishing a movement returns to the training list without asking. A run started from a plan appointment or a weekly quota is such a training too, so strength exercises can follow.
 
 The zone strip uses the saved boundaries for the sport and the local day the session started. Without them, the setup button opens the editor with both fields filled in. Tap the strip to change the live target from zone 2 to another zone. The choice leaves the stored boundaries unchanged. The tall segment and text identify the current zone. Outside the target, the number shows how many beats per minute separate the pulse from the nearest edge. If the signal drops out, the target stays visible while the current zone and difference clear.
 
@@ -38,6 +38,16 @@ The next set keeps the most recently confirmed weight and repetitions for that e
 "Finish training" asks nothing and opens a summary with a comparison, exertion in one row and a note. All of it is optional and saved at once. "Keep training after all" reopens the same training and counts the time in between as a break. Corrections and forgotten sets are reached from the summary and from the history.
 
 The training's heart rate switch keeps the user's choice across exercises in the current workout. A training pause suspends recording. The app bar shows a recent pulse or a signal status while scrolling. A movement has its own switch.
+
+## Plan and templates
+
+The Plan tab is a week. With a plan it is the plan's own week, which can be shorter than seven days; without one it runs from Monday to Sunday. Arrows step to other weeks. Each day lists finished trainings by what was done, then what is due. Plan appointments and templates with a day look the same. Only today's open entries have a Start button. Tapping an entry opens it. An empty day from today on has a plus that puts a template there. If the plan has weekly quotas, they stand above the days as "1 of 3".
+
+An appointment is shown by its training once that is finished. A template counts as done on a day when a finished training was started from it that day. This is only what the page shows; it never changes how plans and quotas count.
+
+All templates share one list with start, edit and days. Older strength templates open in their own editor and cannot hold days, so giving one a day saves a copy. New templates and "Save as template" include movements. The editor uses the same picker and handle as the training page, the plan's step editor for a movement's programme, and a month in which days are tapped on and off.
+
+Weekly targets are chosen from a list and get a number. Names the app does not know are shown and kept. Time zones are not asked for: new entries use the device's zone, stored ones keep theirs.
 
 ## Insights
 

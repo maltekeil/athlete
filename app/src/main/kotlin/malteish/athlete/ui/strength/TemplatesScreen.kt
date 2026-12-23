@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -12,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,7 +85,9 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
                 navigator.push(if (moving || active == null) Route.Live else Route.Workout(active.id))
             })
         }
-        BigButton(stringResource(R.string.unified_new), onClick = { navigator.push(Route.RoutineEdit("")) })
+        OutlinedButton(onClick = { navigator.push(Route.RoutineEdit("")) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.unified_new))
+        }
         if (data != null && routines.isEmpty() && templates.isEmpty()) Muted(stringResource(R.string.templates_none))
         val cards = routines.map { row ->
             row.routine.name to @Composable {

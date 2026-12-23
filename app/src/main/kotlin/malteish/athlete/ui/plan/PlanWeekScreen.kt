@@ -119,7 +119,7 @@ fun PlanWeekScreen(
             rememberOffMain(d, plan.planId, week, paused) { d.tracker.weeklyBalance(plan.planId, week, paused, d.quotas) }
         }
         if (plan != null && d.unreadable(plan.planId, week)) Muted(stringResource(R.string.plan_week_unreadable))
-        if (plan != null && balance != null && balance.quotas.isNotEmpty()) SectionCard(null, inset = 0.dp) {
+        if (plan != null && balance != null && balance.quotas.isNotEmpty()) SectionCard(null, inset = 0.dp) { Column {
             balance.quotas.forEachIndexed { i, q ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
                 val startable = planToday in week && q.owed && !q.paused && q.current?.appliesOn(planToday) == true
@@ -130,14 +130,14 @@ fun PlanWeekScreen(
                         else navigator.push(Route.PlanQuota(plan.planId, q.quotaKey))
                     }))
             }
-        }
+        } }
         if (plan == null || balance != null) {
             val linked = plan?.let { p -> d.links.entries.filter { it.value.target.planId == p.planId }.associate { it.value.target.sessionKey to it.key } }.orEmpty()
             val days = remember(week, today, planToday, activities, routines, balance, linked, paused) {
                 weekDays(week, today, activities, routines, balance?.entries.orEmpty(), linked, paused, planToday)
             }
             val catalogue = remember(s.exercises) { strength.catalogue(s) }
-            SectionCard(null, inset = 0.dp) {
+            SectionCard(null, inset = 0.dp) { Column {
                 days.forEachIndexed { i, day ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
                     DayRow(day, today, onAdd = { adding = day.date.toString() }) { entry ->
@@ -164,7 +164,7 @@ fun PlanWeekScreen(
                         )
                     }
                 }
-            }
+            } }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { navigator.push(Route.StrengthStart) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
@@ -272,7 +272,7 @@ private fun EntryRow(
     when (entry) {
         is DayEntry.Done -> {
             title = entry.training.names(catalogue, catalogueLanguage()).ifEmpty { stringResource(R.string.unified_title) }
-            detail = entry.training.exerciseMs.takeIf { it > 0 }?.let { minutesText(it) }
+            detail = entry.training.exerciseMs.takeIf { it >= 60_000 }?.let { minutesText(it) }
             done = true
             startable = false
         }

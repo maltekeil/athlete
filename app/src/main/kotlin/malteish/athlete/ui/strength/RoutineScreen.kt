@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -241,10 +240,8 @@ private fun StepRow(
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             val exercise = step.exercise?.let { catalogue[it] }
-            val detail = if (step.exercise == null) step.program?.let { stepsDescription(programSteps(it)) } else listOfNotNull(
-                step.sets?.let { pluralStringResource(R.plurals.summary_sets, it, it) },
-                exercise?.let { e -> step.values().takeIf { it.presentFields().isNotEmpty() }?.let { setText(it, e.profile) } },
-            ).joinToString(" · ")
+            val detail = if (step.exercise == null) step.program?.let { stepsDescription(programSteps(it)) } 
+                else exercise?.let { e -> step.values().takeIf { it.presentFields().isNotEmpty() }?.let { setText(it, e.profile) } }
             if (!detail.isNullOrEmpty()) Muted(detail)
         }
     }

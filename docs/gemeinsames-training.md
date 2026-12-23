@@ -1,6 +1,6 @@
 # Gemeinsames Training in Athlete
 
-Es gibt nur ein Training. Es kann Laufen, Kraft- und Stabilitätsübungen in beliebiger Reihenfolge enthalten. Die Anrechnung auf künftige Planvorgaben bleibt offen.
+Es gibt nur ein Training. Es kann Laufen, Kraft- und Stabilitätsübungen in beliebiger Reihenfolge enthalten.
 
 ## Im Studio
 
@@ -39,9 +39,15 @@ Ein reiner Pulsabschnitt zählt weder als Lauf noch für dessen Zonen. Die Einga
 
 ## Vorlagen und Termine
 
-Unter **Vorlagen → Vorlagen und Trainingstermine** lassen sich Bewegungen, Übungen und die Übungen einer bestehenden Satzvorlage in einer Reihenfolge zusammenstellen. Ein Datum ist optional. Mehrere lokale Termine mit Komma trennen. Die Startseite zeigt heutige Termine, der Kalender alle Termine. Eine aus dem Plan gestartete Ausdauereinheit bleibt vorerst eine eigene Einheit und gehört nicht zu einem gemeinsamen Training. Beim Start speichert Athlete eine eigene Kopie der Vorgaben. Änderungen am Original und das Löschen der Vorlage wirken sich auf diese Kopie nicht aus.
+Unter **Vorlagen** stehen alle Vorlagen in einer Liste, jede mit **Starten**, **Bearbeiten** und **Tage**. **Neue Vorlage** stellt Bewegungen und Übungen in einer Reihenfolge zusammen, mit derselben Auswahl und demselben Griff wie auf der Trainingsseite. Den Ablauf einer Bewegung legt der Schritteditor in Minuten und Sekunden fest. Tage sind freiwillig und werden im Monatskalender angetippt. Auch ein beendetes Training lässt sich samt Bewegungen als Vorlage speichern, in der Zusammenfassung oder auf seiner Seite.
 
-Der Kalender zeigt einen angelegten Termin und die tatsächliche Einheit separat. Die App bewertet für diese Termine weder Erfüllung noch Abweichung. Es gibt keine neue Regel zur Anrechnung auf Wochenvorgaben. Die bisherigen, getrennt importierbaren [Planrevisionen](formats/plan-format.md) bleiben erhalten.
+Ältere Kraftvorlagen bleiben unverändert und behalten ihren eigenen Editor. Sie können keine Tage tragen. Wer einer solchen Vorlage einen Tag gibt, speichert eine Kopie mit diesem Tag. Nur ältere Kraftvorlagen lassen sich mit einer Wochenvorgabe verknüpfen.
+
+Beim Start speichert Athlete eine eigene Kopie der Vorgaben. Änderungen am Original und das Löschen der Vorlage wirken sich auf diese Kopie nicht aus.
+
+Der Reiter **Plan** zeigt die Woche Tag für Tag: beendete Trainings und was ansteht, Termine aus dem Plan und Tage von Vorlagen gleich dargestellt. Der heutige offene Eintrag hat **Starten**, ein leerer Tag ab heute ein **+**. Ein Vorlagentermin erscheint als erledigt, wenn an diesem Tag ein aus der Vorlage gestartetes Training beendet wurde; erkannt wird das am Namen in der gespeicherten Kopie. Das ist reine Anzeige und zählt nicht für Wochenvorgaben.
+
+Ein Lauf aus einem Plantermin oder einer Wochenvorgabe ist ein gemeinsames Training. Danach lassen sich weitere Übungen hinzufügen. Die Soll-Fassung hängt am ganzen Training: Termin oder Vorgabe zählen genau einmal, sobald das Training beendet ist. Die Laufminuten gehen wie bisher in den Wochenumfang ein. Früher aufgezeichnete Einheiten behalten ihre Zuordnung.
 
 Für den Austausch gibt es ein [Beispiel](formats/training-routines-v2.example.json) und ein [JSON-Schema](formats/training-routines-v2.schema.json). Das Format `athlete-training-routines` mit `version: 2` überträgt Vorlagen samt Terminen als eigenständige Kopien. Die Reihenfolge und der Index unterscheiden auch wiederholte Übungen. Beim Import erzeugt Athlete neue lokale IDs. Ein erneuter Import erzeugt weitere Kopien. Das vermeidet ein unbeabsichtigtes Überschreiben lokaler Vorlagen. Änderungen werden nicht automatisch zwischen Geräten zusammengeführt.
 
