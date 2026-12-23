@@ -44,6 +44,7 @@ import malteish.athlete.data.RawStreamEntity
 import malteish.athlete.data.SessionDao
 import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
+import malteish.athlete.strength.templateMarker
 import malteish.athlete.sensor.FitnessMachine
 import malteish.athlete.sensor.MachineReading
 import malteish.athlete.sensor.HeartRateSensor
@@ -57,7 +58,7 @@ data class StartRequest(
     val sport: Sport, val outdoor: Boolean, val program: IntervalProgram? = null, val planTarget: String? = null,
     val unified: Boolean = false, val workoutId: String? = null, val pulse: Boolean = true,
     val pulseOnly: Boolean = false, val role: String = "main", val rowing: Boolean = false, val step: Int? = null,
-    val parallel: Boolean = false, val routineId: String? = null,
+    val routineId: String? = null,
 )
 
 enum class GpsState { NOT_USED, NO_PERMISSION, DISABLED, WAITING, OK, STALE }
@@ -217,7 +218,9 @@ class RecordingEngine @Inject constructor(
             dao.markPersisted(s.id, seq, t)
             dao.setState(s.id, SessionState.INTERRUPTED.name, null)
             database.unifiedDao().part(s.id)?.let { part ->
-                database.unifiedDao().close(part.workoutId, t)
+                // The waiting span survives, so the next set still gets its time, but pulse is never switched on again.
+                database.unifiedDao().endPauses(part.workoutId, t)
+                database.unifiedDao().setOpenPulse(part.workoutId, false)
                 if (part.pulseOnly) finishInterrupted(s.id)
             }
         }
@@ -300,11 +303,11 @@ class RecordingEngine @Inject constructor(
                         val routine = Routine.decode(stored.content).copy(dates = emptyList())
                         timeline.save(listOf(RoutineRow(Uuid7.generate(now), owner, routine.encode())))
                         val sets = routine.exercises.filter { it.exercise != null }.mapIndexed { index, item ->
-                            StrengthEntryEntity(Uuid7.generate(now), owner, index, item.exercise!!, item.group, null)
+                            StrengthEntryEntity(Uuid7.generate(now), owner, index, item.exercise!!, item.group, null, templateMarker(index))
                         }
                         database.strengthDao().insertEntries(sets)
                     }
-                } else if (!request.pulseOnly && !request.parallel) timeline.close(owner, now)
+                } else if (!request.pulseOnly) timeline.close(owner, now)
                 dao.insertSession(session)
                 timeline.insertPart(row)
                 true

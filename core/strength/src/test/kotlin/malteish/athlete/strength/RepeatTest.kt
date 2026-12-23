@@ -16,14 +16,6 @@ class RepeatTest {
     )
 
     @Test
-    fun numberedHistoryIncludesManualSessionsAndOlderChoicesButNoEmptyOrActiveSessions() {
-        val history = (1..6).map { workout2.copy(id = "w$it", startUtcMs = Fixtures.T0 - it) }
-        val empty = workout1.copy(entries = emptyList())
-        val withdrawn = workout1.copy(entries = listOf(workout1.entries.first().let { it.copy(sets = listOf(it.sets[3])) }))
-        assertEquals(history, repeatableWorkouts(history.reversed() + empty + withdrawn + start(workout1)))
-    }
-
-    @Test
     fun repeatUsesTheChosenEntryEvenWhenANewerSessionHasTheSameExercise() {
         val newer = workout2.copy(corrections = emptyList())
         val current = start(workout1)

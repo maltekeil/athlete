@@ -1,7 +1,12 @@
 package malteish.athlete.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import java.time.Instant
+import java.time.LocalDate
+import malteish.athlete.plan.ROWING
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -11,6 +16,19 @@ import malteish.athlete.recording.Sport
 
 /** Display formatting. Values are stored in SI units; only the display is localised (spec 3.3). */
 object Format {
+    private const val DAYS_NAMED = 6L
+
+    /** The weekday within the last week, otherwise day and month. */
+    fun day(date: LocalDate, today: LocalDate, locale: Locale): String {
+        val german = locale.language == "de"
+        val pattern = when {
+            date < today && date >= today.minusDays(DAYS_NAMED) -> "EEEE"
+            date.year == today.year -> if (german) "d.M." else "d MMM"
+            else -> if (german) "d.M.yyyy" else "d MMM yyyy"
+        }
+        return DateTimeFormatter.ofPattern(pattern, locale).format(date)
+    }
+
     /**
      * A share in percent with one decimal, without the % sign. A share above zero but below 0.1 % reads
      * "< 0.1" instead of "0.0", so a few artefacts in a long recording are not shown as none.
@@ -58,4 +76,27 @@ object Format {
         Sport.CYCLING -> R.string.sport_cycling
         Sport.OTHER -> R.string.sport_other
     }
+}
+
+@StringRes
+fun movementName(key: String): Int =
+    if (key == ROWING) R.string.unified_row else Sport.entries.firstOrNull { it.name == key }?.let(Format::sportLabel) ?: R.string.sport_other
+
+/** A day as people say it: "Heute", "Gestern", "Montag", then "21.12." and with the year once it differs. */
+@Composable
+fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String = when (date) {
+    today -> stringResource(R.string.day_today)
+    today.minusDays(1) -> stringResource(R.string.day_yesterday)
+    else -> Format.day(date, today, LocalConfiguration.current.locales[0])
+}
+
+@Composable
+fun dayLabel(date: String): String = runCatching { LocalDate.parse(date) }.getOrNull()?.let { dayLabel(it) } ?: date
+
+/** "Wie am Montag": where the exercises of a repeated training come from. */
+@Composable
+fun likeLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String = when (date) {
+    today -> stringResource(R.string.training_like_today)
+    today.minusDays(1) -> stringResource(R.string.training_like_yesterday)
+    else -> stringResource(R.string.training_like, Format.day(date, today, LocalConfiguration.current.locales[0]))
 }

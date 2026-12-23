@@ -31,6 +31,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import malteish.athlete.R
 import malteish.athlete.plan.Activity
+import malteish.athlete.plan.MOVEMENTS
+import malteish.athlete.plan.ROWING
 import malteish.athlete.plan.Routine
 import malteish.athlete.plan.RoutineExercise
 import malteish.athlete.recording.IntervalProgram
@@ -42,17 +44,13 @@ import malteish.athlete.strength.values
 import malteish.athlete.ui.AppViewModel
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
-import malteish.athlete.ui.Format
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
-
-private fun begin(row: SavedRoutine, vm: UnifiedViewModel, navigator: Navigator) {
-    if (row.routine.exercises.first().sport != null) navigator.push(Route.GuidedMovement(row.id, 0))
-    else vm.start(row.routine) { navigator.push(Route.Workout(it)) }
-}
+import malteish.athlete.ui.dayLabel
+import malteish.athlete.ui.movementName
 
 @Composable
 fun RoutineAppointments(
@@ -64,8 +62,8 @@ fun RoutineAppointments(
     val live by vm.live.collectAsStateWithLifecycle()
     val morning by app.morningLive.collectAsStateWithLifecycle()
     for (row in routines.filter { it.owner == null && day.toString() in it.routine.dates }) {
-        NavigationRow(row.routine.name, day.toString(), R.drawable.ic_plan) {
-            if (data != null && strength.active(data) == null && live.sessionId == null && morning.measurementId == null) begin(row, vm, navigator)
+        NavigationRow(row.routine.name, icon = R.drawable.ic_plan) {
+            if (data != null && strength.active(data) == null && live.sessionId == null && morning.measurementId == null) vm.start(row.routine) { navigator.training(it) }
             else navigator.push(Route.Routines)
         }
     }
@@ -104,9 +102,9 @@ fun RoutineScreen(
         BigButton(stringResource(R.string.unified_new), onClick = { editing = "" })
         items.forEach { row ->
             SectionCard(row.routine.name) {
-                if (row.routine.dates.isNotEmpty()) Muted(row.routine.dates.joinToString(" · "))
+                if (row.routine.dates.isNotEmpty()) Muted(row.routine.dates.map { dayLabel(it) }.joinToString(" · "))
                 row.routine.exercises.forEachIndexed { index, step ->
-                    Text("${index + 1}. " + step.title(catalogue) + " · " + stringResource(roleLabel(step.role)))
+                    Text("${index + 1}. " + step.title(catalogue))
                     step.program?.let { Muted(it) }
                     step.exercise?.let { ref -> catalogue[ref]?.let { ex ->
                         if (step.values().presentFields().isNotEmpty()) Muted(setText(step.values(), ex.profile))
@@ -114,7 +112,7 @@ fun RoutineScreen(
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(enabled = data != null && strength.active(data) == null && live.sessionId == null && morning.measurementId == null,
-                        onClick = { begin(row, vm, navigator) }) { Text(stringResource(R.string.unified_start)) }
+                        onClick = { vm.start(row.routine) { navigator.training(it) } }) { Text(stringResource(R.string.unified_start)) }
                     TextButton(onClick = { editing = row.id }) { Text(stringResource(R.string.unified_edit)) }
                     TextButton(onClick = { removing = row }) { Text(stringResource(R.string.unified_remove)) }
                 }
@@ -133,7 +131,7 @@ fun RoutineScreen(
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     candidates.forEach { routine ->
                         Text(routine.name, style = MaterialTheme.typography.titleMedium)
-                        if (routine.dates.isNotEmpty()) Muted(routine.dates.joinToString())
+                        if (routine.dates.isNotEmpty()) Muted(routine.dates.map { dayLabel(it) }.joinToString())
                         routine.exercises.forEach { Text(it.title(catalogue)) }
                     }
                 }
@@ -173,7 +171,7 @@ private fun RoutineEditor(
             label = { Text(stringResource(R.string.unified_dates)) }, supportingText = { Text(stringResource(R.string.unified_dates_hint)) })
         steps.forEachIndexed { i, step ->
             SectionCard("${i + 1}. " + step.title(catalogue)) {
-                Muted(stringResource(roleLabel(step.role)) + " · " + stringResource(if (step.pulse) R.string.unified_pulse_on else R.string.unified_pulse_off))
+                Muted(stringResource(if (step.pulse) R.string.unified_pulse_on else R.string.unified_pulse_off))
                 FlowRow {
                     TextButton(onClick = { editing = i }) { Text(stringResource(R.string.unified_edit)) }
                     fun move(to: Int) = setSteps(steps.toMutableList().apply { add(to, removeAt(i)) })
@@ -220,7 +218,7 @@ private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: 
     var program by rememberSaveable { mutableStateOf(step.program.orEmpty()) }
     var sets by rememberSaveable { mutableStateOf(step.sets?.toString().orEmpty()) }
     val interval = remember(program, step.sport) {
-        val sport = step.sport?.let { if (it == "ROWING") Sport.OTHER else Sport.valueOf(it) }
+        val sport = step.sport?.let { if (it == ROWING) Sport.OTHER else Sport.valueOf(it) }
         val input = if (program.trim().toIntOrNull() != null && sport != null) Activity.sportMovement(sport).code + " " + program.trim() else program
         if (input.isBlank() || input.length > 32000) null else runCatching { IntervalProgram.decode(input).encode() }.getOrNull()
     }
@@ -229,19 +227,18 @@ private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: 
     AlertDialog(onDismissRequest = dismiss, title = { Text(step.title(catalogue)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RoleSelector(step.role) { step = step.copy(role = it) }
                 PulseSwitch(step.pulse) { step = step.copy(pulse = it) }
                 if (exercise != null) {
                     OutlinedTextField(sets, { sets = it }, label = { Text(stringResource(R.string.unified_set_count)) })
                     SetFields(draft, exercise, false) { draft = it }
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (sport in Sport.entries.map { it.name } + "ROWING") {
-                            ChoiceChip(step.sport == sport, { step = step.copy(sport = sport, outdoor = sport != "ROWING" && step.outdoor) },
-                                label = { Text(stringResource(if (sport == "ROWING") R.string.unified_row else Format.sportLabel(Sport.valueOf(sport)))) })
+                        for (sport in MOVEMENTS) {
+                            ChoiceChip(step.sport == sport, { step = step.copy(sport = sport, outdoor = sport != ROWING && step.outdoor) },
+                                label = { Text(stringResource(movementName(sport))) })
                         }
                     }
-                    if (step.sport != "ROWING") ToggleRow(stringResource(R.string.env_outdoor_gps), step.outdoor) { step = step.copy(outdoor = it) }
+                    if (step.sport != ROWING) ToggleRow(stringResource(R.string.env_outdoor_gps), step.outdoor) { step = step.copy(outdoor = it) }
                     OutlinedTextField(program, { program = it.take(32000) }, label = { Text(stringResource(R.string.unified_program)) },
                         placeholder = { Text("1200 · 3x(run 60; walk 30)") })
                 }

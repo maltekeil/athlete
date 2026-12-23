@@ -5,8 +5,10 @@ import androidx.room3.Dao
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -25,7 +27,10 @@ data class TrainingPart(
     val step: Int? = null,
 )
 
-/** A closed-open interval. A null entry denotes a deliberate training pause. */
+/** Entry of the one open span whose exercise is not known yet: the next confirmed set decides it. */
+const val PENDING_SET = ""
+
+/** A closed-open interval. A null entry denotes a deliberate training pause, [PENDING_SET] time waiting for a set. */
 @Entity(tableName = "training_span", indices = [Index("workout_id")])
 data class TrainingSpan(
     @PrimaryKey val id: String,
@@ -88,10 +93,29 @@ interface UnifiedDao {
     @Query("SELECT * FROM training_span WHERE workout_id=:id ORDER BY rowid")
     suspend fun history(id: String): List<TrainingSpan>
 
-    @Query("UPDATE training_span SET end_ms=MAX(start_ms,:now) WHERE workout_id=:id AND end_ms IS NULL")
-    suspend fun close(id: String, now: Long)
+    @Query("DELETE FROM training_span WHERE workout_id=:id AND end_ms IS NULL AND entry_id=''")
+    suspend fun dropPending(id: String)
 
-    @Insert suspend fun addSpans(rows: List<TrainingSpan>)
+    @Query("UPDATE training_span SET end_ms=MAX(start_ms,:now) WHERE workout_id=:id AND end_ms IS NULL")
+    suspend fun endOpen(id: String, now: Long)
+
+    @Query("UPDATE training_span SET end_ms=MAX(start_ms,:now) WHERE workout_id=:id AND end_ms IS NULL AND entry_id IS NULL")
+    suspend fun endPauses(id: String, now: Long)
+
+    /** Ends pauses and named exercises. Time after the last set belongs to no exercise and leaves no span. */
+    @Transaction
+    suspend fun close(id: String, now: Long) {
+        dropPending(id)
+        endOpen(id, now)
+    }
+
+    @Query("UPDATE training_span SET pulse=:pulse WHERE workout_id=:id AND end_ms IS NULL AND entry_id IS NOT NULL")
+    suspend fun setOpenPulse(id: String, pulse: Boolean)
+
+    @Query("DELETE FROM training_span WHERE id=:id")
+    suspend fun removeSpan(id: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveSpans(rows: List<TrainingSpan>)
 
     @Query("SELECT * FROM training_routine ORDER BY rowid")
     fun routines(): Flow<List<RoutineRow>>

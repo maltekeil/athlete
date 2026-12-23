@@ -41,21 +41,11 @@ import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionHeading
 
 /** Only open appointments whose planned date is today in the plan's own time zone. */
-@Composable
-fun TodayAppointments(now: Long, navigator: Navigator, vm: PlanViewModel = viewModel()) {
-    val data by vm.data.collectAsStateWithLifecycle()
-    val paused by vm.pausedDays.collectAsStateWithLifecycle()
-    val d = data ?: return
-    val appointments = d.plans.flatMap { plan ->
-        val date = Instant.ofEpochMilli(now).atZone(ZoneId.of(plan.plan.timeZone)).toLocalDate().toString()
-        if (date in paused) emptyList() else plan.sessions
-            .filter { it.localDate == date && d.sessionStatus(plan.planId, it.key) == SessionStatus.OPEN }
-            .map { plan to it }
-    }
-    if (appointments.isNotEmpty()) {
-        SectionHeading(stringResource(R.string.ux_today_appointments))
-        appointments.forEach { (plan, session) -> AppointmentRow(plan, session, d, navigator, includeStatus = false) }
-    }
+internal fun todayAppointments(d: PlanData, pausedDays: Set<String>, now: Long): List<Pair<PlanInfo, Session>> = d.plans.flatMap { plan ->
+    val date = Instant.ofEpochMilli(now).atZone(ZoneId.of(plan.plan.timeZone)).toLocalDate().toString()
+    if (date in pausedDays) emptyList() else plan.sessions
+        .filter { it.localDate == date && d.sessionStatus(plan.planId, it.key) == SessionStatus.OPEN }
+        .map { plan to it }
 }
 
 /** The current plan week, with dates and flexible quotas in separate sections. */
@@ -119,7 +109,7 @@ fun PlanOverview(vm: PlanViewModel, d: PlanData, navigator: Navigator) {
 }
 
 @Composable
-private fun AppointmentRow(plan: PlanInfo, session: Session, data: PlanData, navigator: Navigator, includeStatus: Boolean) {
+internal fun AppointmentRow(plan: PlanInfo, session: Session, data: PlanData, navigator: Navigator, includeStatus: Boolean) {
     val details = when (session.kind) {
         SessionKind.STRENGTH -> session.sets.takeIf { it.isNotEmpty() }?.let {
             stringResource(R.string.ux_session_sets, it.map { set -> set.exercise }.distinct().size, it.sumOf { set -> set.sets })

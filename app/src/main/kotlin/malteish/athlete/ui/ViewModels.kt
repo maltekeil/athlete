@@ -132,6 +132,14 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) { runCatching { settings.put(SettingEntity(IntervalSetup.SETTING_KEY, setup.encode())) } }
     }
 
+    suspend fun loadMovementSetup(key: String): MovementSetup? = withContext(Dispatchers.IO) {
+        runCatching { settings.get(MovementSetup.SETTING_KEY + key) }.getOrNull()?.let(MovementSetup::decode)
+    }
+
+    fun saveMovementSetup(key: String, setup: MovementSetup) {
+        viewModelScope.launch(Dispatchers.IO) { runCatching { settings.put(SettingEntity(MovementSetup.SETTING_KEY + key, setup.encode())) } }
+    }
+
     /** Bytes used by the database files and by raw stream files. */
     suspend fun storage(): Pair<Long, Long> = withContext(Dispatchers.IO) {
         val db = context.getDatabasePath(AppDatabase.FILE_NAME)

@@ -244,7 +244,8 @@ object DatabaseDump {
         if ("training_span" in names) {
             val invalid = count("""SELECT COUNT(*) FROM training_span t JOIN strength_workout w ON w.id=t.workout_id
                 WHERE t.end_ms < t.start_ms OR (w.state='finished' AND t.end_ms IS NULL)
-                   OR (t.entry_id IS NOT NULL AND NOT EXISTS
+                   OR (t.entry_id='' AND t.end_ms IS NOT NULL)
+                   OR (t.entry_id IS NOT NULL AND t.entry_id!='' AND NOT EXISTS
                        (SELECT 1 FROM strength_entry e WHERE e.id=t.entry_id AND e.workout_id=t.workout_id))""")
             if (invalid > 0) return "training_span: invalid interval or owner"
         }

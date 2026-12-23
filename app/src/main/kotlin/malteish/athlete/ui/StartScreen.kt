@@ -54,7 +54,6 @@ import malteish.athlete.sensor.SensorConnection
 import malteish.athlete.ui.morning.MorningViewModel
 import malteish.athlete.ui.morning.rememberMorningStart
 import malteish.athlete.ui.morning.shortReason
-import malteish.athlete.ui.plan.TodayAppointments
 
 /** Current time on the engine clock, updated every second. */
 @Composable
@@ -65,7 +64,7 @@ fun ticker(app: AppViewModel): State<Long> = produceState(app.nowUtcMs()) {
     }
 }
 
-/** The three independent starting points and today's real appointments. */
+/** The morning measurement, one training card, the week and the scales. */
 @Composable
 fun StartScreen(app: AppViewModel, navigator: Navigator, vm: MorningViewModel = viewModel()) {
     val live by app.live.collectAsStateWithLifecycle()
@@ -146,23 +145,7 @@ fun StartScreen(app: AppViewModel, navigator: Navigator, vm: MorningViewModel = 
                 if (result != null && morning.measurementId == null) Route.MorningResult(result.id) else Route.Morning,
             )
         }
-        val strength: malteish.athlete.ui.strength.StrengthViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
-        val trainingData by strength.data.collectAsStateWithLifecycle()
-        val active = strength.active(trainingData)
-        StartEntry(
-            stringResource(if (active != null || live.sessionId != null) R.string.unified_continue else R.string.unified_start),
-            stringResource(R.string.unified_subtitle),
-            R.drawable.ic_dumbbell, palette.strengthAccent, palette.strengthTile,
-        ) {
-            navigator.push(when {
-                live.sessionId != null && live.part?.pulseOnly != true -> Route.Live
-                active != null -> Route.Workout(active.id)
-                else -> Route.StrengthStart
-            })
-        }
-        malteish.athlete.ui.strength.RoutineAppointments(navigator, java.time.LocalDate.now())
-
-        TodayAppointments(now, navigator)
+        TrainingSection(app, navigator, now)
         NavigationRow(stringResource(R.string.hc_weigh), stringResource(R.string.hc_quick_measurement),
             R.drawable.ic_note) { navigator.push(Route.BodyMeasurements) }
 
@@ -238,7 +221,7 @@ private fun QuickStart(onStart: () -> Unit, modifier: Modifier) {
 }
 
 @Composable
-private fun InterruptedCard(session: SessionEntity, app: AppViewModel, navigator: Navigator, canContinue: Boolean) {
+internal fun InterruptedCard(session: SessionEntity, app: AppViewModel, navigator: Navigator, canContinue: Boolean) {
     val live by app.live.collectAsStateWithLifecycle()
     var confirmFinish by rememberSaveable(session.id) { mutableStateOf(false) }
     SectionCard(stringResource(R.string.interrupted_title)) {

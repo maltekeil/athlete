@@ -2,6 +2,7 @@ package malteish.athlete.recording
 
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import malteish.athlete.data.PENDING_SET
 import malteish.athlete.data.TrainingSpan
 import org.junit.Test
 
@@ -13,11 +14,17 @@ class StrengthPulseTest {
     private val off = StrengthPulseChoice("workout", false)
 
     @Test
-    fun manualChoiceSurvivesSwitchingPairingAndTimeBetweenExercises() {
+    fun manualChoiceSurvivesEverySetAndTheTimeBetween() {
         for (spans in listOf(listOf(pull), listOf(pull, dip), listOf(dip), emptyList())) {
             assertTrue(wantsStrengthPulse("workout", spans, on))
             assertFalse(wantsStrengthPulse("workout", spans, off))
         }
+    }
+
+    @Test
+    fun theStrapKeepsRecordingWhileTheNextSetIsAwaited() {
+        assertTrue(wantsStrengthPulse("workout", listOf(TrainingSpan("4", "workout", PENDING_SET, 4, pulse = true)), null))
+        assertFalse(wantsStrengthPulse("workout", listOf(TrainingSpan("4", "workout", PENDING_SET, 4)), null))
     }
 
     @Test

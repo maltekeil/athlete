@@ -2,9 +2,12 @@ package malteish.athlete.strength
 
 import android.content.Context
 import androidx.room3.withWriteTransaction
-import malteish.athlete.data.TrainingSpan
 import malteish.athlete.data.RoutineRow
 import malteish.athlete.plan.Routine
+import malteish.athlete.plan.awaitSet
+import malteish.athlete.plan.revokeCorrection
+import malteish.athlete.plan.timeSet
+import malteish.athlete.plan.timeWithdrawal
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.LocalDate
@@ -93,10 +96,13 @@ class StrengthRepository @Inject constructor(
 
     // ------------------------------------------------------------ workouts
 
-    /** Returns the existing or new active workout, or null if a restore has been staged. */
+    /**
+     * Returns the existing or new active workout, or null if a restore has been staged. Together with [repeat], a
+     * [routine] only adds the movements between the repeated exercises.
+     */
     suspend fun start(template: Template?, zone: ZoneId = ZoneId.systemDefault(), repeat: Workout? = null, routine: Routine? = null, first: String? = null): String? =
         RestoreSwitch.recordingStart.withLock {
-            require(listOfNotNull(repeat, template, routine, first).size <= 1)
+            require(listOfNotNull(repeat ?: routine, template, first).size <= 1)
             dao.activeWorkout()?.let { return@withLock it.id }
             if (RestoreSwitch.pending(context.filesDir)) return@withLock null
             if (morning.running || engine.get().live.value.sessionId != null) return@withLock null
@@ -111,11 +117,7 @@ class StrengthRepository @Inject constructor(
                 val started = dao.startWorkout(StrengthData(workouts = listOf(w)).toRows())
                 if (started == w.id) {
                     if (routine != null) database.unifiedDao().save(listOf(RoutineRow(id(), w.id, routine.copy(dates = emptyList()).encode())))
-                    if (routine == null || routine.exercises.first().exercise != null) {
-                        w.entries.firstOrNull()?.let { entry ->
-                            database.unifiedDao().addSpans(listOf(TrainingSpan(id(), w.id, entry.id, start, pulse = routine?.exercises?.first()?.pulse == true)))
-                        }
-                    }
+                    database.awaitSet(w.id, start)
                 }
                 started
             }
@@ -138,9 +140,7 @@ class StrengthRepository @Inject constructor(
 
     private suspend fun startLinked(w: Workout, link: PlanLinkEntity): LinkedStart = database.withWriteTransaction {
         val result = dao.startLinkedWorkout(StrengthData(workouts = listOf(w)).toRows(), link)
-        if (result is LinkedStart.Started) w.entries.firstOrNull()?.let { entry ->
-            database.unifiedDao().addSpans(listOf(TrainingSpan(id(), w.id, entry.id, w.startUtcMs)))
-        }
+        if (result is LinkedStart.Started) database.awaitSet(w.id, w.startUtcMs)
         result
     }
 
@@ -176,6 +176,20 @@ class StrengthRepository @Inject constructor(
 
     suspend fun finish(workoutId: String) = weeks.finishWorkout(workoutId, now())
 
+    /** Continues a finished training; false while a measurement, a recording, another training or a restore is in the way. */
+    suspend fun resume(workoutId: String): Boolean = RestoreSwitch.recordingStart.withLock {
+        if (RestoreSwitch.pending(context.filesDir) || morning.running || engine.get().live.value.sessionId != null) return@withLock false
+        weeks.resumeWorkout(workoutId, now())
+    }
+
+    /** Planned exercises that were not done leave no trace once the summary is closed. */
+    suspend fun removeEmptyEntries(workoutId: String) {
+        val workout = snapshot().workouts.firstOrNull { it.id == workoutId && it.state == WorkoutState.FINISHED } ?: return
+        workout.entries.filter { it.sets.isEmpty() }.forEach { dao.deleteEmptyEntry(it.id) }
+    }
+
+    suspend fun moveEntry(workoutId: String, entryId: String, index: Int) = dao.moveEntry(workoutId, entryId, index)
+
     /** Final deletion (spec 3.3), its plan links too; a stored plan week it counted in is updated with it. */
     suspend fun delete(workoutId: String) {
         val children = weeks.deleteWorkout(workoutId)
@@ -196,14 +210,23 @@ class StrengthRepository @Inject constructor(
      */
     suspend fun confirmSet(workoutId: String, entryId: String, values: SetValues, rir: Double?, flags: SetFlags, addedLater: Boolean = false): String {
         val set = LoggedSet(id(), values, rir, flags, now(), addedLater)
-        return dao.appendSet(set.toEntity(workoutId, entryId, 0)).id
+        return database.withWriteTransaction {
+            if (!addedLater) database.timeSet(workoutId, entryId, set.confirmedUtcMs)
+            dao.appendSet(set.toEntity(workoutId, entryId, 0)).id
+        }
     }
 
     /** Takes a confirmation back without losing it (spec 3.3, stage 2 acceptance); returns the correction id. */
-    suspend fun withdraw(workoutId: String, setId: String): String = addCorrection(workoutId, setId, StrengthField.WITHDRAWN, "true")
+    suspend fun withdraw(workoutId: String, setId: String): String = database.withWriteTransaction {
+        database.timeWithdrawal(workoutId, setId, withdrawn = true)
+        addCorrection(workoutId, setId, StrengthField.WITHDRAWN, "true")
+    }
 
     /** Puts a withdrawn set back. */
-    suspend fun restore(workoutId: String, setId: String) = addCorrection(workoutId, setId, StrengthField.WITHDRAWN, "false")
+    suspend fun restore(workoutId: String, setId: String): String = database.withWriteTransaction {
+        database.timeWithdrawal(workoutId, setId, withdrawn = false)
+        addCorrection(workoutId, setId, StrengthField.WITHDRAWN, "false")
+    }
 
     suspend fun correctSet(workoutId: String, current: EffectiveSet, values: SetValues, rir: Double?, flags: SetFlags) {
         val rows = correctionsFor(current, values, rir, flags, ::id, now())
@@ -215,7 +238,7 @@ class StrengthRepository @Inject constructor(
     /** Rates the whole workout 0–10, or removes the rating with null; the row's time is the time of rating (spec 3.9). */
     suspend fun setRating(workoutId: String, rpe: Int?) = addCorrection(workoutId, workoutId, StrengthField.RPE, rpe?.takeIf { it in 0..10 }?.toString())
 
-    suspend fun revoke(correctionId: String) = dao.revokeCorrection(correctionId, now())
+    suspend fun revoke(correctionId: String) = database.revokeCorrection(correctionId, now())
 
     private suspend fun addCorrection(workoutId: String, targetId: String, field: StrengthField, value: String?): String {
         val c = StrengthCorrection(id(), targetId, field, value, now())

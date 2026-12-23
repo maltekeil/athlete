@@ -10,8 +10,6 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,7 +41,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.cos
@@ -58,7 +55,6 @@ import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.SetFlags
 import malteish.athlete.strength.SetValues
 import malteish.athlete.strength.Workout
-import malteish.athlete.ui.SectionCard
 
 internal data class WeightCandidate(
     val id: String,
@@ -159,7 +155,7 @@ internal class SetButtonPosition(private val list: LazyListState) {
 
 @Composable
 internal fun InlineSetButton(
-    number: Int, receipt: SetReceipt?, enabled: Boolean, position: SetButtonPosition, compact: Boolean = false,
+    number: Int, receipt: SetReceipt?, enabled: Boolean, position: SetButtonPosition,
     onConfirm: (Float?) -> Unit,
 ) {
     // Wait for this set's layout. History, the first timer and the switch from copied rows to
@@ -174,47 +170,27 @@ internal fun InlineSetButton(
     ConfirmSetButton(
         number, receipt?.number, enabled, onConfirm = { onConfirm(top) },
         modifier = Modifier.fillMaxWidth().onGloballyPositioned { top = it.positionInRoot().y },
-        compact = compact,
     )
 }
 
 @Composable
-private fun ConfirmSetButton(number: Int, confirmed: Int?, enabled: Boolean, onConfirm: () -> Unit, modifier: Modifier, compact: Boolean = false) {
+private fun ConfirmSetButton(number: Int, confirmed: Int?, enabled: Boolean, onConfirm: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Button(
         onClick = onConfirm,
         enabled = enabled && confirmed == null,
         modifier = modifier.heightIn(min = 64.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        contentPadding = if (compact) PaddingValues(8.dp) else ButtonDefaults.ContentPadding,
         colors = if (confirmed == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(
             disabledContainerColor = colors.primaryContainer, disabledContentColor = colors.onPrimaryContainer,
         ),
     ) {
         Crossfade(targetState = confirmed, animationSpec = tween(140), label = "Set saved") { saved ->
             Text(
-                if (saved == null) stringResource(if (compact) R.string.ux_log_set else R.string.ux_next_set, number)
-                else stringResource(if (compact) R.string.ux_logged_set else R.string.ux_set_saved, saved),
+                if (saved == null) stringResource(R.string.ux_next_set, number)
+                else stringResource(R.string.ux_set_saved, saved),
                 style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
             )
         }
-    }
-}
-
-/** Show both sets side by side, with the corresponding action immediately below each draft. */
-@Composable
-internal fun ParallelSetCard(
-    title: String, exercise: Exercise, draft: SetDraft, showRir: Boolean, rest: String?,
-    number: Int, receipt: SetReceipt?, position: SetButtonPosition, onEdit: (SetDraft) -> Unit,
-    onConfirm: (Float?) -> Unit, modifier: Modifier,
-) {
-    SectionCard(null, modifier.fillMaxHeight(), inset = 10.dp) {
-        Text(title, style = MaterialTheme.typography.titleMedium, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(
-            stringResource(R.string.strength_next_set, number) + " · " + (rest ?: "–"),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        SetFields(draft, exercise, showRir, compact = true, onChange = onEdit)
-        InlineSetButton(number, receipt, draft.valid(exercise.profile), position, compact = true, onConfirm = onConfirm)
     }
 }

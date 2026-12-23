@@ -186,6 +186,27 @@ fun SensorIndicator(status: SensorStatus, onManage: (() -> Unit)? = null) {
     }
 }
 
+/** A missing strap is an offer, not a fault: small, neutral, one tap to the strap page. */
+@Composable
+fun SensorHint(status: SensorStatus, onManage: () -> Unit) {
+    val ready = status.signal == Signal.READY
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onManage),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_heart), null, Modifier.size(18.dp), tint = if (ready) colors.primary else colors.onSurfaceVariant)
+        Text(
+            stringResource(when (status.connection) {
+                SensorConnection.STREAMING -> status.statusText()
+                SensorConnection.CONNECTING, SensorConnection.CONNECTED -> R.string.ux_connecting
+                else -> R.string.movement_connect_strap
+            }),
+            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+        )
+    }
+}
+
 /** Equal-width alternatives keep their positions as the selection changes. */
 @Composable
 fun ChoicePair(first: String, second: String, firstSelected: Boolean, onSelect: (Boolean) -> Unit) {

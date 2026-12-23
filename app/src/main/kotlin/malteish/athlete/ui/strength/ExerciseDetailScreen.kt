@@ -37,7 +37,9 @@ import malteish.athlete.strength.setsOf
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.MetricRow
+import malteish.athlete.ui.Format
 import malteish.athlete.ui.Muted
+import malteish.athlete.ui.dayLabel
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
@@ -176,7 +178,7 @@ private fun metricUnit(m: ProgressMetric, loadUnit: String): String = when (m) {
 
 @Composable
 private fun BestRow(label: String, value: String, best: Best) {
-    MetricRow(label, value, origin = stringResource(R.string.strength_best_origin, best.set.localDate))
+    MetricRow(label, value, origin = stringResource(R.string.strength_best_origin, dayLabel(best.set.localDate)))
 }
 
 @Composable
@@ -203,7 +205,7 @@ private fun ProgressChart(days: List<ExerciseDay>, metric: ProgressMetric, unit:
             val hit = sel.hit(0) ?: return@TimeSeriesChart emptyList()
             val day = byX[hit.point.x]
             listOfNotNull(
-                day?.localDate,
+                day?.let { Format.dateTime(it.startUtcMs, zone) },
                 "$label: " + if (metric == ProgressMetric.TOP_LOAD) decimal((hit.point.y * 1000).toLong(), loc) + " " + unit else hit.point.y.toLong().toString() + if (unit.isNotEmpty()) " $unit" else "",
                 day?.let { "$workingLabel: ${it.workingSets}" },
             )
@@ -214,7 +216,7 @@ private fun ProgressChart(days: List<ExerciseDay>, metric: ProgressMetric, unit:
 @Composable
 private fun WorkoutSets(group: List<DatedSet>, profile: MeasurementProfile, onOpen: () -> Unit) {
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 6.dp)) {
-        Text(group.first().localDate, style = MaterialTheme.typography.titleSmall)
+        Text(dayLabel(group.first().localDate), style = MaterialTheme.typography.titleSmall)
         group.forEach { s ->
             val flags = buildList {
                 if (s.set.flags.warmup) add(stringResource(R.string.strength_flag_warmup))

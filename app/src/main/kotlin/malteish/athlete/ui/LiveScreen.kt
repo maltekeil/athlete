@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,17 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import malteish.athlete.R
+import malteish.athlete.ui.strength.ToggleRow
 import malteish.athlete.recording.Announcer
 import malteish.athlete.recording.GpsState
 import malteish.athlete.recording.IntervalProgram
@@ -73,12 +73,14 @@ import malteish.athlete.ui.training.TrainingViewModel
 
 /**
  * Endurance live screen (spec 3.1, 6): time, heart rate, distance and pace outdoors, sensor and GPS state.
- * Back leaves the session running; stopping is confirmed separately.
+ * With intervals the current step and its remaining time come first. Settings and sensor details are behind "⋯".
+ * Back leaves the session running; only a session outside a training is confirmed before it stops.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveScreen(
     app: AppViewModel, onClose: () -> Unit, onFinished: (String?) -> Unit,
-    onTraining: (String) -> Unit, onSetupZones: (Sport, String) -> Unit, training: TrainingViewModel = viewModel(),
+    onTraining: (String) -> Unit, onSensor: () -> Unit, onSetupZones: (Sport, String) -> Unit, training: TrainingViewModel = viewModel(),
     unified: malteish.athlete.ui.strength.UnifiedViewModel = viewModel(),
 ) {
     val live by app.live.collectAsStateWithLifecycle()
@@ -90,19 +92,24 @@ fun LiveScreen(
     var stopping by remember { mutableStateOf(false) }
     var waitedMs by remember { mutableLongStateOf(0L) }
 
-    fun stopTrainingPart(owner: String, finish: Boolean) {
+    fun stopTrainingPart(owner: String) {
         if (stopping) return
         stopping = true
         scope.launch {
             try {
-                unified.stop(owner, finish) { onTraining(owner) }.join()
+                unified.stop(owner, finish = false) { onTraining(owner) }.join()
             } finally {
                 stopping = false
             }
         }
     }
 
-    BackHandler(onBack = onClose)
+    // Leaving the live view never ends the movement. Within a training it leads to the list with the other exercises.
+    fun close() = live.part?.let { onTraining(it.workoutId) } ?: onClose()
+    var options by rememberSaveable { mutableStateOf(false) }
+    var keepOnFor by rememberSaveable { mutableStateOf<String?>(null) }
+
+    BackHandler(onBack = ::close)
     LaunchedEffect(live.sessionId) {
         waitedMs = 0
         while (live.sessionId == null) {
@@ -137,34 +144,36 @@ fun LiveScreen(
         val hr = liveHeartRate(live, sensor, app::nowUtcMs)
         val locale = LocalConfiguration.current.locales[0]
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp)) {
+            KeepScreenOn(keepOnFor == sessionId)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_back)) }
+                IconButton(onClick = ::close) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back)) }
                 Text(
                     stringResource(if (live.part?.rowing == true) R.string.unified_row else Format.sportLabel(live.sport)), Modifier.weight(1f).padding(start = 8.dp),
                     style = MaterialTheme.typography.titleLarge,
                 )
+                IconButton(onClick = { options = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.ux_other_options)) }
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                RecordingStatus(sessionId, paused)
+                if (paused) SignalLabel(Signal.WAITING, stringResource(R.string.live_paused))
                 if (live.persistLate) PersistenceWarning(live)
-                live.part?.let { part ->
-                    if (!live.trainingPaused) malteish.athlete.ui.strength.PulseSwitch(part.pulse) { unified.movementPulse(part.workoutId, it) }
-                    if (!part.pulse && live.measuring) Muted(stringResource(R.string.unified_pulse_other))
-                }
-                if (live.measuring) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    LiveMetric(
-                        hr?.toString() ?: "–", stringResource(R.string.live_hr),
-                        icon = R.drawable.ic_heart, prominent = true,
-                        color = if (hr == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                val program = live.program
+                if (program != null) {
+                    ProgramBlock(program, activeMs)
+                    ProgramStrip(program, activeMs)
+                    MetricPair(
+                        Format.duration(activeMs), stringResource(R.string.live_time),
+                        Format.duration((program.totalMs - activeMs).coerceAtLeast(0)), stringResource(R.string.live_total_left),
                     )
-                    if (hr == null) {
-                        val label = if (sensor.signal == Signal.READY) R.string.ux_waiting else sensor.statusText()
-                        SignalLabel(if (sensor.signal == Signal.READY) Signal.WAITING else sensor.signal, stringResource(label))
-                    }
-                }
+                } else LiveMetric(Format.duration(activeMs), stringResource(R.string.live_time), icon = R.drawable.ic_stopwatch, prominent = true)
+                if (live.recoveryStartUtcMs != null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
+                if (live.measuring && hr != null) LiveMetric(
+                    hr.toString(), stringResource(R.string.live_hr), icon = R.drawable.ic_heart, prominent = program == null,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                else if (live.measuring) SensorHint(sensor, onSensor)
                 if (live.averageBpm != null || live.peakBpm != null) {
                     MetricPair(
                         live.averageBpm?.toString() ?: "–", stringResource(R.string.ux_live_average),
@@ -172,14 +181,11 @@ fun LiveScreen(
                         leftIcon = R.drawable.ic_average, rightIcon = R.drawable.ic_peak,
                     )
                 }
-                if (live.measuring) zoneSets?.let { sets ->
+                // Without a strap there is no zone to be in.
+                if (live.measuring && (hr != null || live.averageBpm != null)) zoneSets?.let { sets ->
                     val date = remember(live.localDate, live.startUtcMs) { liveStartDate(live) }
                     LiveZone(sessionId, live.sport, date, sets, hr) { onSetupZones(live.sport, date.toString()) }
                 }
-                live.program?.let { program -> ProgramStrip(program, activeMs) }
-                LiveMetric(Format.duration(activeMs), stringResource(R.string.live_time), icon = R.drawable.ic_stopwatch, prominent = true)
-                live.program?.let { ProgramBlock(it, activeMs) }
-                if (live.recoveryStartUtcMs != null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
                 if (!live.outdoor) MachineEntry(app.machine, live)
                 if (live.outdoor) {
                     MetricPair(
@@ -187,7 +193,7 @@ fun LiveScreen(
                         Format.pace(paceSecondsPerKm(live.speedMps)), stringResource(R.string.live_pace),
                     )
                     val avg = live.distanceM.takeIf { it > 50 }?.let { activeMs / it }
-                    Text(
+                    if (avg != null) Text(
                         stringResource(R.string.live_avg_pace, Format.pace(avg)),
                         Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge.tabular(),
                         textAlign = TextAlign.Center,
@@ -195,24 +201,6 @@ fun LiveScreen(
                 }
                 if (paused || now - live.startUtcMs - activeMs >= 1000L) {
                     LiveMetric(Format.duration(now - live.startUtcMs), stringResource(R.string.metric_elapsed), icon = R.drawable.ic_clock)
-                }
-                Disclosure(stringResource(R.string.ux_live_controls), icon = R.drawable.ic_sliders) {
-                    StatusRow(live, sensor, now)
-                    live.part?.let { part ->
-                        if (!live.trainingPaused) OutlinedButton(onClick = { unified.pause(part.workoutId) }) {
-                            Text(stringResource(R.string.unified_pause))
-                        }
-                    }
-                    if (!paused && live.recoveryStartUtcMs == null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
-                }
-            }
-            live.part?.let { part ->
-                OutlinedButton(
-                    onClick = { stopTrainingPart(part.workoutId, finish = false) },
-                    modifier = Modifier.fillMaxWidth(), enabled = !stopping,
-                ) { Text(stringResource(R.string.unified_end_continue)) }
-                TextButton(onClick = { onTraining(part.workoutId) }, enabled = !stopping, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.unified_pair))
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -229,30 +217,46 @@ fun LiveScreen(
                     ),
                 ) { Text(stringResource(if (live.trainingPaused) R.string.unified_resume else if (paused) R.string.action_resume else R.string.action_pause), style = MaterialTheme.typography.titleMedium) }
                 OutlinedButton(
-                    onClick = { confirmStop = true }, enabled = !stopping,
+                    // Ending a movement leads back to the training, so there is nothing to confirm.
+                    onClick = { live.part?.let { stopTrainingPart(it.workoutId) } ?: run { confirmStop = true } },
+                    enabled = !stopping,
                     modifier = Modifier.weight(1f).heightIn(min = 64.dp),
                 ) { Text(stringResource(R.string.action_stop), style = MaterialTheme.typography.titleMedium) }
             }
         }
     }
 
+    live.sessionId?.takeIf { options }?.let { sessionId ->
+        ModalBottomSheet(onDismissRequest = { options = false }) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ToggleRow(stringResource(R.string.morning_keep_screen_on), keepOnFor == sessionId) { keepOnFor = if (it) sessionId else null }
+                live.part?.let { part ->
+                    if (!live.trainingPaused) {
+                        ToggleRow(stringResource(R.string.movement_strap), part.pulse) { unified.movementPulse(part.workoutId, it) }
+                        OutlinedButton(onClick = { options = false; unified.pause(part.workoutId) }) { Text(stringResource(R.string.unified_pause)) }
+                    }
+                }
+                StatusRow(live, sensor, now)
+                if (live.state != SessionState.PAUSED && live.recoveryStartUtcMs == null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
+            }
+        }
+    }
     if (confirmStop) {
         AlertDialog(
             onDismissRequest = { confirmStop = false },
-            title = { Text(stringResource(if (live.part == null) R.string.stop_title else R.string.unified_training_stop)) },
-            text = { Text(stringResource(if (live.part == null) R.string.stop_text else R.string.unified_stop_text)) },
+            title = { Text(stringResource(R.string.stop_title)) },
+            text = { Text(stringResource(R.string.stop_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmStop = false
-                    val owner = live.part?.workoutId
-                    if (owner != null) stopTrainingPart(owner, finish = true)
-                    else {
-                        stopping = true
-                        scope.launch {
-                            val saved = app.stop()
-                            stopping = false
-                            if (saved != null) onFinished(saved)
-                        }
+                    stopping = true
+                    scope.launch {
+                        val saved = app.stop()
+                        stopping = false
+                        if (saved != null) onFinished(saved)
                     }
                 }) { Text(stringResource(R.string.action_stop_confirm)) }
             },
@@ -273,26 +277,26 @@ fun LiveScreen(
 private fun ProgramBlock(program: IntervalProgram, activeMs: Long) {
     val pos = program.positionAt(activeMs)
     val step = pos.current
-    SectionCard(null) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (step == null) {
-            Text(stringResource(R.string.live_program_done), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text(stringResource(R.string.live_program_done), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Muted(stringResource(R.string.live_program_done_hint))
         } else {
-            val counter = stringResource(R.string.live_step_counter, step.index + 1, pos.stepCount)
-            val round = if (step.rounds > 0) stringResource(R.string.live_step_round, step.round, step.rounds) else null
-            Text(listOfNotNull(counter, round).joinToString(" · "), style = MaterialTheme.typography.labelLarge)
             Text(
-                stringResource(Announcer.movementLabel(step.movement)), style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                stringResource(Announcer.movementLabel(step.movement)), style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, textAlign = TextAlign.Center,
             )
-            Text(
-                stringResource(R.string.ux_remaining) + " · " + Format.duration(pos.remainingMs + 999),
-                style = MaterialTheme.typography.headlineSmall.tabular(),
-            )
+            LiveMetric(Format.duration(pos.remainingMs + 999), stringResource(R.string.ux_remaining), prominent = true)
             val next = pos.next
-            Muted(
+            Text(
                 if (next == null) stringResource(R.string.live_step_last)
                 else stringResource(R.string.live_step_next, stringResource(Announcer.movementLabel(next.movement)), Format.duration(next.durationMs)),
+                style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
+            )
+            Muted(
+                if (step.rounds > 0) stringResource(R.string.live_step_round, step.round, step.rounds)
+                else stringResource(R.string.live_step_counter, step.index + 1, pos.stepCount),
+                Modifier.padding(top = 4.dp),
             )
         }
     }
@@ -307,34 +311,15 @@ internal fun liveHeartRate(live: LiveState, sensor: SensorStatus, nowUtcMs: () -
     return live.heartRate?.takeIf { it > 0 }
 }
 
-/** Only this visible session may hold the display on. A training pause leaves the switch usable. */
+/** Only while this session is visible. */
 @Composable
-private fun RecordingStatus(sessionId: String, paused: Boolean) {
-    var keepOnFor by rememberSaveable { mutableStateOf<String?>(null) }
-    val keepOn = keepOnFor == sessionId
-    if (keepOn) {
-        val view = LocalView.current
-        LifecycleStartEffect(view) {
-            val previous = view.keepScreenOn
-            view.keepScreenOn = true
-            onStopOrDispose { view.keepScreenOn = previous }
-        }
-    }
-
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Box(Modifier.align(Alignment.CenterVertically).padding(end = 12.dp)) {
-            SignalLabel(
-                if (paused) Signal.WAITING else Signal.READY,
-                stringResource(if (paused) R.string.live_paused else R.string.live_recording),
-            )
-        }
-        Row(
-            Modifier.heightIn(min = 48.dp).toggleable(keepOn, role = Role.Switch) { keepOnFor = if (it) sessionId else null },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.morning_keep_screen_on), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
-            Switch(checked = keepOn, onCheckedChange = null)
-        }
+private fun KeepScreenOn(on: Boolean) {
+    if (!on) return
+    val view = LocalView.current
+    LifecycleStartEffect(view) {
+        val previous = view.keepScreenOn
+        view.keepScreenOn = true
+        onStopOrDispose { view.keepScreenOn = previous }
     }
 }
 

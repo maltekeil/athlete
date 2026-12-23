@@ -15,6 +15,9 @@ import malteish.athlete.data.TrainingSpan
 import malteish.athlete.recording.CorrectionField
 import malteish.athlete.recording.Interval
 import malteish.athlete.strength.Catalogue
+import malteish.athlete.strength.LoggedSet
+import malteish.athlete.strength.SetFlags
+import malteish.athlete.strength.SetValues
 import malteish.athlete.strength.StrengthData
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.WorkoutEntry
@@ -28,7 +31,8 @@ class UnifiedTrainingTest {
     private val minute = 60_000L
     private val day = "2026-12-22"
     private val workout = Workout("gym", WorkoutState.FINISHED, 0, 70 * minute, "Europe/Berlin", day, entries = listOf(
-        WorkoutEntry("a", "athlete:bench-press"), WorkoutEntry("b", "athlete:barbell-row"),
+        WorkoutEntry("a", "athlete:bench-press", sets = listOf(LoggedSet("s1", SetValues(40_000, 8), null, SetFlags(), 55 * minute))),
+        WorkoutEntry("b", "athlete:barbell-row", sets = listOf(LoggedSet("s2", SetValues(40_000, 8), null, SetFlags(), 70 * minute))),
     ))
     private fun section(name: String, start: Int, end: Int) = EnduranceRow(
         name, "RUNNING", false, "FINISHED", start * minute, end * minute, "UTC", "2026-12-23",

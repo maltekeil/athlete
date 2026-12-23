@@ -82,7 +82,10 @@ sealed interface Route {
     data class Main(val tab: Tab) : Route
     data object Routines : Route
     data class GuidedMovement(val id: String, val step: Int) : Route
-    data object EnduranceStart : Route
+    /** Setup of one movement ([malteish.athlete.plan.MOVEMENTS]). */
+    data class Movement(val key: String) : Route
+    data object NewTraining : Route
+    data class Summary(val id: String) : Route
     data object StrengthStart : Route
     data object Live : Route
     data class Detail(val sessionId: String) : Route
@@ -149,7 +152,9 @@ sealed interface Route {
         is Main -> "main:${tab.name}"
         Routines -> "routines"
         is GuidedMovement -> "guided:$id:$step"
-        EnduranceStart -> "endurance-start"
+        is Movement -> "movement:$key"
+        NewTraining -> "new-training"
+        is Summary -> "summary:$id"
         StrengthStart -> "strength-start"
         Live -> "live"
         is Detail -> "detail:$sessionId"
@@ -211,7 +216,10 @@ sealed interface Route {
             s.startsWith("main:") -> Main(Tab.entries.firstOrNull { it.name == s.removePrefix("main:") } ?: Tab.START)
             s == "routines" -> Routines
             s.startsWith("guided:") -> GuidedMovement(s.removePrefix("guided:").substringBeforeLast(":"), s.substringAfterLast(":").toIntOrNull() ?: 0)
-            s == "endurance-start" -> EnduranceStart
+            s == "endurance-start" -> Movement(Sport.RUNNING.name)
+            s.startsWith("movement:") -> Movement(s.removePrefix("movement:"))
+            s == "new-training" -> NewTraining
+            s.startsWith("summary:") -> Summary(s.removePrefix("summary:"))
             s == "strength-start" -> StrengthStart
             s == "live" -> Live
             s.startsWith("detail:") -> Detail(s.removePrefix("detail:"))
@@ -288,8 +296,22 @@ class Navigator(val stack: SnapshotStateList<Route>) {
     }
 
     fun training(id: String) {
-        while (stack.size > 1 && (current == Route.Live || current == Route.EnduranceStart || current is Route.GuidedMovement)) back()
+        leaveSteps()
         push(Route.Workout(id))
+    }
+
+    /** From the training list to its summary; going back never lands in the finished training by accident. */
+    fun summary(id: String) {
+        leaveSteps()
+        if (stack.size > 1 && current == Route.Workout(id)) back()
+        push(Route.Summary(id))
+    }
+
+    private fun leaveSteps() {
+        while (stack.size > 1 && when (current) {
+            Route.Live, Route.NewTraining, is Route.Movement, is Route.GuidedMovement, is Route.Summary -> true
+            else -> false
+        }) back()
     }
 
     fun selectTab(tab: Tab) {
@@ -381,6 +403,7 @@ private fun AppContent(app: AppViewModel, navigator: Navigator, openLiveRequests
             LiveScreen(
                 app, onClose = { navigator.back() },
                 onTraining = { navigator.training(it) },
+                onSensor = { navigator.push(Route.Sensor) },
                 onSetupZones = { sport, day -> navigator.push(Route.ZoneSetup(sport, day)) },
                 onFinished = { id ->
                     if (id != null) {
@@ -428,7 +451,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                         if (route !is Route.Main) {
                             val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
                             IconButton(onClick = {
-                                if (dispatcher != null && (route == Route.BodyMeasurements || route == Route.HealthFiles)) {
+                                if (dispatcher != null && (route == Route.BodyMeasurements || route == Route.HealthFiles || route is Route.Summary)) {
                                     dispatcher.onBackPressed()
                                 } else navigator.back()
                             }) {
@@ -454,7 +477,8 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
             // NavigationBar handles its own insets. On detail pages reserve the system gesture area here.
             Column(if (route is Route.Main) Modifier else Modifier.navigationBarsPadding()) {
                 if (route is Route.Main) {
-                    ResumeActivity(app, navigator)
+                    // Start already offers the running training in its own card.
+                    if (route.tab != Tab.START) ResumeActivity(app, navigator)
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Tab.entries.forEach { tab ->
                             NavigationBarItem(
@@ -487,8 +511,10 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                         Tab.PLAN -> PlanHomeScreen(viewModel(), navigator)
                     }
                     Route.Routines -> malteish.athlete.ui.strength.RoutineScreen(navigator)
-                    is Route.GuidedMovement -> EnduranceStartScreen(app, navigator, route)
-                    Route.EnduranceStart -> EnduranceStartScreen(app, navigator)
+                    is Route.GuidedMovement -> EnduranceStartScreen(app, navigator, guided = route)
+                    is Route.Movement -> EnduranceStartScreen(app, navigator, movement = route.key)
+                    Route.NewTraining -> malteish.athlete.ui.strength.NewTrainingScreen(viewModel(), navigator)
+                    is Route.Summary -> malteish.athlete.ui.strength.SummaryScreen(route.id, viewModel(), navigator)
                     Route.StrengthStart -> malteish.athlete.ui.strength.StrengthStartScreen(app, viewModel(), navigator)
                     is Route.Sessions -> SessionsScreen(route.enduranceOnly, app, navigator)
                     is Route.Detail -> SessionDetailScreen(route.sessionId, app, onDeleted = { navigator.back() })
@@ -579,8 +605,10 @@ private fun WorkoutPulse(app: AppViewModel, workoutId: String) {
 
 private fun titleOf(route: Route): Int = when (route) {
     is Route.Main -> route.tab.title
-    Route.EnduranceStart -> R.string.training_endurance
-    Route.StrengthStart -> R.string.unified_start
+    is Route.Movement -> movementName(route.key)
+    Route.NewTraining -> R.string.unified_add
+    is Route.Summary -> R.string.unified_title
+    Route.StrengthStart -> R.string.strength_templates
     Route.Routines -> R.string.unified_routines
     is Route.GuidedMovement -> R.string.unified_movement
     Route.Live -> R.string.title_live

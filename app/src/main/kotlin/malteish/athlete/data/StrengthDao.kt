@@ -81,6 +81,27 @@ interface StrengthDao {
     @Query("SELECT * FROM strength_workout WHERE state = 'active' ORDER BY start_utc_ms DESC LIMIT 1")
     suspend fun activeWorkout(): StrengthWorkoutEntity?
 
+    @Query("SELECT * FROM strength_workout WHERE id = :id")
+    suspend fun workout(id: String): StrengthWorkoutEntity?
+
+    @Query("SELECT * FROM strength_entry WHERE workout_id = :id ORDER BY position")
+    suspend fun entriesOf(id: String): List<StrengthEntryEntity>
+
+    @Query("SELECT * FROM strength_set WHERE id = :id")
+    suspend fun set(id: String): StrengthSetEntity?
+
+    @Query("UPDATE strength_entry SET position = :position WHERE id = :id")
+    suspend fun setEntryPosition(id: String, position: Int)
+
+    /** Moves an exercise to [index] in its training. Only positions change, so sets and prescriptions stay with it. */
+    @Transaction
+    suspend fun moveEntry(workoutId: String, id: String, index: Int) {
+        val ids = entriesOf(workoutId).map { it.id }.toMutableList()
+        if (!ids.remove(id)) return
+        ids.add(index.coerceIn(0, ids.size), id)
+        ids.forEachIndexed { position, entry -> setEntryPosition(entry, position) }
+    }
+
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM strength_set WHERE entry_id = :entryId")
     suspend fun nextSetPosition(entryId: String): Int
 
@@ -173,6 +194,13 @@ interface StrengthDao {
         insertPlanLink(link)
         return LinkedStart.Started(rows.workouts.single().id)
     }
+
+    @Query("SELECT * FROM strength_correction WHERE id = :id")
+    suspend fun correction(id: String): StrengthCorrectionEntity?
+
+    /** The one in force; storage order decides, as in [observeCorrections]. */
+    @Query("SELECT * FROM strength_correction WHERE target_id = :targetId AND field = :field AND revoked_utc_ms IS NULL ORDER BY rowid DESC LIMIT 1")
+    suspend fun activeCorrection(targetId: String, field: String): StrengthCorrectionEntity?
 
     @Query("UPDATE strength_correction SET revoked_utc_ms = :nowUtcMs WHERE id = :id AND revoked_utc_ms IS NULL")
     suspend fun revokeCorrection(id: String, nowUtcMs: Long)

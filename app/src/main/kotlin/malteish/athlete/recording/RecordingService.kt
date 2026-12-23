@@ -80,7 +80,6 @@ class RecordingService : Service() {
                     role = intent.getStringExtra("role") ?: "main",
                     rowing = intent.getBooleanExtra("rowing", false),
                     step = intent.getIntExtra("step", -1).takeIf { it >= 0 },
-                    parallel = intent.getBooleanExtra("parallel", false),
                     routineId = intent.getStringExtra("routine"),
                 )
                 if (enterForeground(request.outdoor)) {
@@ -346,7 +345,6 @@ class RecordingService : Service() {
                 .putExtra("role", request.role)
                 .putExtra("rowing", request.rowing)
                 .putExtra("step", request.step ?: -1)
-                .putExtra("parallel", request.parallel)
                 .putExtra("routine", request.routineId)
             try {
                 context.startForegroundService(intent)

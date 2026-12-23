@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -51,12 +52,8 @@ import malteish.athlete.strength.TemplateItem
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.WorkoutState
 import malteish.athlete.strength.effectiveEntries
-import malteish.athlete.strength.repeatEntries
-import malteish.athlete.strength.repeatableWorkouts
 import malteish.athlete.strength.weeklyWorkingSets
 import malteish.athlete.ui.AppViewModel
-import malteish.athlete.ui.ChoiceChip
-import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
@@ -67,89 +64,46 @@ import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.SectionHeading
 import malteish.athlete.ui.rememberKeepAboveKeyboard
 
-/** Start free or from a template and retain access to manual workouts and the exercise catalogue. */
+/** "Vorlagen": start from a template, and everything else around trainings that is not needed every day. */
 @Composable
-fun StrengthStartScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigator) {
+fun StrengthStartScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigator, unified: UnifiedViewModel = viewModel()) {
     val data by vm.data.collectAsStateWithLifecycle()
     val morning by app.morningLive.collectAsStateWithLifecycle()
-    val active = vm.active(data)
-    val unified: UnifiedViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
-    val log by unified.log.collectAsStateWithLifecycle()
     val live by app.live.collectAsStateWithLifecycle()
-    val history = remember(data, log.parts) { repeatableWorkouts(data?.workouts.orEmpty()).filter { w -> log.parts.none { it.workoutId == w.id } } }
-    var choose by rememberSaveable { mutableStateOf(false) }
-    var previewId by rememberSaveable { mutableStateOf<String?>(null) }
+    val saved by unified.routines.collectAsStateWithLifecycle()
     var manual by rememberSaveable { mutableStateOf(false) }
-    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val templates = data?.templates.orEmpty().filterNot { it.archived }
-    val selected = if (selectedId == "") null else templates.firstOrNull { it.id == selectedId } ?: templates.firstOrNull()
-    val templateDetails = selected?.let { t -> stringResource(R.string.ux_session_sets, t.items.size, t.items.sumOf { it.sets }) }
-    val blocked = morning.measurementId != null
+    val active = vm.active(data)
+    val moving = live.sessionId != null && live.part?.pulseOnly != true
+    val free = data != null && active == null && live.sessionId == null && morning.measurementId == null
+    val templates = data?.templates.orEmpty().filterNot { it.archived }.sortedBy { it.name.lowercase() }
+    val routines = saved.filter { it.owner == null }
     val catalogue = vm.catalogue(data)
     val lang = catalogueLanguage()
-    val free = stringResource(R.string.strength_start_empty)
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (active == null && !blocked && live.sessionId == null) {
-            SectionHeading(stringResource(R.string.unified_first))
-            NavigationRow(stringResource(R.string.unified_movement), stringResource(R.string.unified_role), R.drawable.ic_endurance, emphasized = true) {
-                navigator.push(Route.EnduranceStart)
-            }
-            NavigationRow(stringResource(R.string.unified_add_set), icon = R.drawable.ic_dumbbell, emphasized = true) { choose = true }
-        }
-        NavigationRow(stringResource(R.string.unified_routines), icon = R.drawable.ic_plan) { navigator.push(Route.Routines) }
-        if (templates.isNotEmpty()) {
-            SectionHeading(stringResource(R.string.ux_template_choice))
-            Disclosure(selected?.name ?: free, summary = templateDetails, icon = R.drawable.ic_dumbbell) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    templates.forEach { template ->
-                        ChoiceChip(selected?.id == template.id, { selectedId = template.id }, label = { Text(template.name) })
-                    }
-                    ChoiceChip(selected == null, { selectedId = "" }, label = { Text(free) })
-                }
-                selected?.items.orEmpty().forEach { item ->
-                    val name = catalogue[item.exerciseRef]?.name(lang) ?: item.exerciseRef
-                    Text("$name · ×${item.sets}", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
         when {
-            active != null -> BigButton(stringResource(R.string.unified_continue), onClick = { navigator.push(Route.Workout(active.id)) })
-            blocked -> NavigationRow(
+            morning.measurementId != null -> NavigationRow(
                 stringResource(R.string.morning_running), stringResource(R.string.strength_blocked_by_recording), R.drawable.ic_sunrise,
             ) { navigator.push(Route.Morning) }
-            live.sessionId != null -> BigButton(stringResource(R.string.unified_continue), onClick = { navigator.push(Route.Live) })
-            else -> if (templates.isNotEmpty()) Button(
-                onClick = { if (app.morningLive.value.measurementId == null) vm.start(selected) { navigator.push(Route.Workout(it)) } },
-                enabled = data != null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-            ) { Text(selected?.let { stringResource(R.string.strength_start_template, it.name) } ?: free, style = MaterialTheme.typography.titleMedium) }
+            active != null || moving -> BigButton(stringResource(R.string.unified_continue), onClick = {
+                navigator.push(if (moving || active == null) Route.Live else Route.Workout(active.id))
+            })
         }
-        if (active == null && !blocked && history.isNotEmpty()) {
-            NavigationRow(
-                stringResource(R.string.strength_repeat), stringResource(R.string.strength_repeat_hint),
-                R.drawable.ic_clock, emphasized = true,
-            ) { previewId = history.first().id }
-        }
+        for (row in routines) TemplateCard(
+            row.routine.name, row.routine.exercises.map { it.title(catalogue) }, free, onEdit = { navigator.push(Route.Routines) },
+        ) { unified.start(row.routine) { navigator.training(it) } }
+        for (template in templates) TemplateCard(
+            template.name, template.items.map { (catalogue[it.exerciseRef]?.name(lang) ?: it.exerciseRef) + " × " + it.sets }, free,
+            onEdit = { navigator.push(Route.TemplateEdit(template.id)) },
+        ) { if (app.morningLive.value.measurementId == null) vm.start(template) { navigator.training(it) } }
+        if (routines.isEmpty() && templates.isEmpty()) Muted(stringResource(R.string.templates_none))
+        SectionHeading(stringResource(R.string.templates_manage))
+        NavigationRow(stringResource(R.string.strength_templates), icon = R.drawable.ic_dumbbell) { navigator.push(Route.Templates) }
+        NavigationRow(stringResource(R.string.unified_routines), icon = R.drawable.ic_plan) { navigator.push(Route.Routines) }
         SectionHeading(stringResource(R.string.ux_other_options))
-        NavigationRow(stringResource(R.string.strength_templates), icon = R.drawable.ic_plan) { navigator.push(Route.Templates) }
+        NavigationRow(stringResource(R.string.strength_repeat), stringResource(R.string.strength_repeat_hint), R.drawable.ic_clock) { navigator.push(Route.Sessions()) }
         NavigationRow(stringResource(R.string.strength_catalogue), icon = R.drawable.ic_book) { navigator.push(Route.Catalogue) }
         NavigationRow(stringResource(R.string.strength_add_past), icon = R.drawable.ic_note) { manual = true }
-    }
-    if (choose) ExercisePicker(catalogue, onDismiss = { choose = false }, onPick = { exercise ->
-        choose = false
-        vm.start(null, first = exercise.ref) { id -> navigator.push(Route.Workout(id)) }
-    }, onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow)
-    if (active == null && !blocked) history.firstOrNull { it.id == previewId }?.let { source ->
-        RepeatWorkoutDialog(
-            history, source, catalogue, onSelect = { previewId = it.id }, onDismiss = { previewId = null },
-            onStart = {
-                previewId = null
-                if (app.morningLive.value.measurementId == null) {
-                    vm.start(template = null, repeat = source) { navigator.push(Route.Workout(it)) }
-                }
-            },
-        )
     }
     if (manual) ManualWorkoutDialog(onDismiss = { manual = false }) { date, time, minutes ->
         manual = false
@@ -158,67 +112,12 @@ fun StrengthStartScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Nav
 }
 
 @Composable
-private fun RepeatWorkoutDialog(
-    history: List<Workout>,
-    source: Workout,
-    catalogue: Catalogue,
-    onSelect: (Workout) -> Unit,
-    onDismiss: () -> Unit,
-    onStart: () -> Unit,
-) {
-    val entries = remember(source) { source.repeatEntries() }
-    val zone = runCatching { ZoneId.of(source.timeZone) }.getOrDefault(ZoneId.systemDefault())
-    val lang = catalogueLanguage()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.strength_repeat)) },
-        text = {
-            key(source.id) {
-                val pageSize = 4
-                val first = history.indexOfFirst { it.id == source.id } / pageSize * pageSize
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Muted(stringResource(R.string.strength_repeat_order))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (index in first until minOf(first + pageSize, history.size)) {
-                            val workout = history[index]
-                            ChoiceChip(source.id == workout.id, { onSelect(workout) }, { Text((index + 1).toString()) })
-                        }
-                    }
-                    if (history.size > pageSize) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton(enabled = first > 0, onClick = { onSelect(history[first - pageSize]) }) {
-                                Text(stringResource(R.string.strength_repeat_newer))
-                            }
-                            TextButton(enabled = first + pageSize < history.size, onClick = { onSelect(history[first + pageSize]) }) {
-                                Text(stringResource(R.string.strength_repeat_older))
-                            }
-                        }
-                    }
-                    Text(Format.dateTime(source.startUtcMs, zone), style = MaterialTheme.typography.titleMedium)
-                    Muted(stringResource(R.string.strength_repeat_counts, entries.size, entries.sumOf { it.sets.size }))
-                    source.note?.let { Text(it) }
-                    entries.forEachIndexed { index, e ->
-                        HorizontalDivider()
-                        val exercise = catalogue[e.exerciseRef]
-                        Text("${index + 1}. ${exercise?.name(lang) ?: e.exerciseRef}", style = MaterialTheme.typography.titleSmall)
-                        e.entry.supersetGroup?.let { Muted(stringResource(R.string.strength_superset_label, it)) }
-                        if (exercise != null) e.sets.forEach { set ->
-                            val parts = buildList {
-                                add(setText(set.values, exercise.profile))
-                                if (set.flags.warmup) add(stringResource(R.string.strength_flag_warmup))
-                                if (set.flags.drop) add(stringResource(R.string.strength_flag_drop))
-                                if (set.flags.failure) add(stringResource(R.string.strength_flag_failure))
-                            }
-                            Text(parts.joinToString(" · "))
-                        }
-                        e.entry.note?.let { Muted(it) }
-                    }
-                }
-            }
-        },
-        confirmButton = { Button(onClick = onStart) { Text(stringResource(R.string.strength_repeat_start)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+private fun TemplateCard(name: String, content: List<String>, enabled: Boolean, onEdit: () -> Unit, onStart: () -> Unit) = SectionCard(name) {
+    Muted(content.joinToString(" · "))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onStart, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ux_attempt_start)) }
+        TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.unified_edit)) }
+    }
 }
 
 @Composable
