@@ -74,7 +74,7 @@ class ResumeTrainingTest {
     }
 
     private suspend fun times() = db.unifiedDao().history("gym").filter { it.endMs != null && it.entryId != null }
-        .groupBy { it.entryId }.mapValues { (_, s) -> s.sumOf { it.endMs!! - it.startMs } }
+        .groupBy { it.entryId!! }.mapValues { (_, s) -> s.sumOf { it.endMs!! - it.startMs } }
 
     @Test
     fun revokingAWithdrawalMovesTheTimeLikePuttingTheSetBack() = runBlocking {
