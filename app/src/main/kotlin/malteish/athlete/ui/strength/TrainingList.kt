@@ -523,7 +523,8 @@ private fun ExerciseCard(
                 CardMenu(name, draft, last, actions)
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.padding(end = 8.dp).size(20.dp).rotate(-90f), tint = colors.onSurfaceVariant)
             } else {
-                val label = stringResource(R.string.ux_next_set, number) + ", " + name + ", " + setText(draft.values(), exercise.profile)
+                val label = if (valid) stringResource(R.string.ux_next_set, number) + ", " + name + ", " + setText(draft.values(), exercise.profile)
+                else stringResource(R.string.ux_expand) + ", " + name
                 FilledIconButton(
                     // Missing or invalid values open the card instead of storing something unintended.
                     onClick = { if (valid) actions.confirm(null) else actions.toggle() },

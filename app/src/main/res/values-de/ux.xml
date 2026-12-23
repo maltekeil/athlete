@@ -87,7 +87,7 @@
     <string name="ux_live_above">%1$d S/min darüber</string>
     <string name="ux_live_no_hr">Kein aktueller Puls</string>
     <string name="ux_sensor_help">Hilfe zum Gurt</string>
-    <string name="ux_attempt_start">Start</string>
+    <string name="ux_attempt_start">Starten</string>
     <string name="ux_choose_exercise">Wechseln</string>
     <string name="ux_choose_unit">Einheit wählen</string>
     <string name="ux_session_details">Einheitsdetails</string>
