@@ -653,7 +653,7 @@
     <string name="strength_delete_text">The workout with all its sets, notes and corrections is deleted for good. %1$s Copies in existing backups and exports are not affected.</string>
     <string name="strength_delete_title">Delete this workout?</string>
     <string name="strength_delete_workout">Delete workout</string>
-    <string name="strength_duration">Duration</string>
+    <string name="strength_duration">Total duration</string>
     <string name="strength_edit_exercise">Edit exercise</string>
     <string name="strength_edit_set">Correct set %1$d</string>
     <string name="strength_edit_values">Values</string>

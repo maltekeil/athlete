@@ -195,6 +195,13 @@ interface StrengthDao {
         return LinkedStart.Started(rows.workouts.single().id)
     }
 
+    @Query("SELECT * FROM strength_correction WHERE id = :id")
+    suspend fun correction(id: String): StrengthCorrectionEntity?
+
+    /** The one in force; storage order decides, as in [observeCorrections]. */
+    @Query("SELECT * FROM strength_correction WHERE target_id = :targetId AND field = :field AND revoked_utc_ms IS NULL ORDER BY rowid DESC LIMIT 1")
+    suspend fun activeCorrection(targetId: String, field: String): StrengthCorrectionEntity?
+
     @Query("UPDATE strength_correction SET revoked_utc_ms = :nowUtcMs WHERE id = :id AND revoked_utc_ms IS NULL")
     suspend fun revokeCorrection(id: String, nowUtcMs: Long)
 

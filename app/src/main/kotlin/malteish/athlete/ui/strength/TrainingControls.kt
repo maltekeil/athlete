@@ -19,13 +19,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
 import java.time.ZoneId
 import malteish.athlete.R
 import malteish.athlete.data.TrainingLog
 import malteish.athlete.plan.Activity
+import malteish.athlete.plan.KIND_STRENGTH
 import malteish.athlete.plan.RoutineExercise
 import malteish.athlete.plan.movementKey
 import malteish.athlete.strength.Catalogue
+import malteish.athlete.strength.Workout
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
@@ -36,6 +39,8 @@ import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.movementName
+import malteish.athlete.ui.plan.PlanLinkCard
+import malteish.athlete.ui.plan.PlanViewModel
 
 @Composable
 fun ToggleRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
@@ -54,6 +59,19 @@ fun RoutineExercise.title(catalogue: Catalogue): String {
     val ref = exercise
     return if (ref != null) (catalogue[ref]?.name(catalogueLanguage()) ?: ref) + " × " + sets
     else stringResource(movementName(requireNotNull(sport)))
+}
+
+/**
+ * The plan assignment of a training. One with recorded movements cannot be assigned yet, but an assignment it already
+ * has stays removable.
+ */
+@Composable
+internal fun TrainingAssignment(workout: Workout, log: TrainingLog, planVm: PlanViewModel, navigator: Navigator) {
+    val data by planVm.data.collectAsStateWithLifecycle()
+    val assigned = data?.let { it.link(KIND_STRENGTH, workout.id) != null || it.quotaLink(KIND_STRENGTH, workout.id) != null } == true
+    if (!assigned && log.parts.any { it.workoutId == workout.id && !it.pulseOnly }) return
+    val date = runCatching { LocalDate.parse(workout.localDate) }.getOrNull() ?: return
+    PlanLinkCard(workout.id, KIND_STRENGTH, date, planVm, navigator)
 }
 
 @Composable

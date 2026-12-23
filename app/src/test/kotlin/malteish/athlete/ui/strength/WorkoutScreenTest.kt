@@ -43,6 +43,24 @@ class WorkoutScreenTest {
     }
 
     @Test
+    fun valuesTypedForOneExerciseAreNotOfferedForAnother() {
+        val bench = EffectiveEntry(WorkoutEntry("1", "athlete:bench-press"), "athlete:bench-press", false, emptyList())
+        val changed = bench.copy(exerciseRef = "athlete:squat", exerciseCorrected = true)
+        val drafts = mapOf(bench.draftKey to "typed")
+        assertEquals(null, drafts[changed.draftKey])
+        assertEquals("typed", drafts[changed.copy(exerciseRef = "athlete:bench-press").draftKey])
+    }
+
+    @Test
+    fun anExerciseWithoutSetsIsOnlyExchangedForOneMeasuredAlike() {
+        val catalogue = Catalogue(emptyList())
+        for (ref in listOf("athlete:bench-press", "athlete:side-plank")) {
+            val empty = EffectiveEntry(WorkoutEntry("1", ref), ref, false, emptyList())
+            assertEquals(catalogue[ref]!!.profile, empty.exchangeProfile(catalogue))
+        }
+    }
+
+    @Test
     fun movementsAreFoundTogetherWithExercises() {
         val catalogue = Catalogue(emptyList())
         val movements = listOf(Choice("RUNNING", "Laufen"), Choice("ROWING", "Rudergerät"))

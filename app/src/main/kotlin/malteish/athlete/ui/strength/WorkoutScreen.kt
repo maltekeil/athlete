@@ -54,7 +54,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 import malteish.athlete.R
-import malteish.athlete.plan.KIND_STRENGTH
 import malteish.athlete.plan.performed
 import malteish.athlete.plan.recentExercises
 import malteish.athlete.strength.Catalogue
@@ -87,7 +86,6 @@ import malteish.athlete.ui.Signal
 import malteish.athlete.ui.SignalLabel
 import malteish.athlete.ui.dayLabel
 import malteish.athlete.ui.likeLabel
-import malteish.athlete.ui.plan.PlanLinkCard
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.rememberKeepAboveKeyboard
 import malteish.athlete.ui.rpeAnchor
@@ -121,7 +119,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
     val lang = catalogueLanguage()
     val loc = locale()
     val zone = runCatching { ZoneId.of(workout.timeZone) }.getOrDefault(ZoneId.systemDefault())
-    val drafts = remember(workout.id) { mutableStateMapOf<String, SetDraft>() }
+    val drafts = remember(workout.id) { mutableStateMapOf<DraftKey, SetDraft>() }
     // Exercises that were not done are left out, unless they were added here to enter their sets.
     var added by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val entries = workout.effectiveEntries().filter { it.sets.isNotEmpty() || workout.manual || it.entry.id in added }
@@ -159,13 +157,13 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                 }
                 val last = remember(d, id) { e.comparison(d.workouts, workout) }
                 val index = workout.entries.indexOfFirst { it.id == id }
-                val draft = drafts[id] ?: SetDraft.of(prefill(e.sets.count { it.counts }, last, null, e.sets), loc)
+                val draft = drafts[e.draftKey] ?: SetDraft.of(prefill(e.sets.count { it.counts }, last, null, e.sets), loc)
                 FinishedExercise(
                     workout, e, index, exercise, last, showRir, draft, inputOpen = addingLater == id,
-                    onDraft = { drafts[id] = it },
+                    onDraft = { drafts[e.draftKey] = it },
                     onConfirm = {
                         vm.confirm(workout.id, id, draft.values(), if (showRir) draft.rirValue() else null, draft.flags, addedLater = true) {
-                            drafts.remove(id)
+                            drafts.remove(e.draftKey)
                             if (addingLater == id) addingLater = null
                         }
                     },
@@ -190,9 +188,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
             item {
                 Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
                     OutlinedButton(onClick = { askTemplate = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_save_as_template)) }
-                    if (!hasRecordings) runCatching { LocalDate.parse(workout.localDate) }.getOrNull()?.let { date ->
-                        PlanLinkCard(workout.id, KIND_STRENGTH, date, planVm, navigator)
-                    }
+                    TrainingAssignment(workout, log, planVm, navigator)
                     TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.strength_delete_workout), color = MaterialTheme.colorScheme.error) }
                 }
             }
@@ -222,7 +218,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
         ExercisePicker(
             catalogue, onDismiss = { changing = null },
             onPick = { changing = null; if (e != null && it.ref != e.exerciseRef) vm.changeExercise(workout.id, entryId, it.ref) },
-            onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow, profile = e?.let { catalogue[it.exerciseRef]?.profile },
+            onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow, profile = e?.exchangeProfile(catalogue),
         )
     }
     editing?.let { (e, s) ->
@@ -382,18 +378,20 @@ private fun SetRow(s: EffectiveSet, exercise: Exercise, onRestore: () -> Unit, o
 /** A note field that saves shortly after typing stops, and at once when the screen is left. */
 @Composable
 fun NoteField(stored: String, label: String, onSave: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf(stored) }
-    val latest = rememberUpdatedState(Triple(text, stored, onSave))
-    LaunchedEffect(text) {
-        if (text != stored) {
+    // Null until something is typed here: the field then follows the stored note, which another page may have changed.
+    // Not saveable, because leaving stores what was typed and an old text must not come back later.
+    var typed by remember { mutableStateOf<String?>(null) }
+    val latest = rememberUpdatedState(Triple(typed, stored, onSave))
+    LaunchedEffect(typed) {
+        typed?.let {
             delay(700)
-            onSave(text)
+            onSave(it)
         }
     }
     DisposableEffect(Unit) {
-        onDispose { latest.value.let { (now, was, save) -> if (now != was) save(now) } }
+        onDispose { latest.value.let { (now, was, save) -> if (now != null && now.trim() != was.trim()) save(now) } }
     }
-    OutlinedTextField(text, { text = it.take(10_000) }, label = { Text(label) }, modifier = Modifier.fillMaxWidth().then(rememberKeepAboveKeyboard()), minLines = 1)
+    OutlinedTextField(typed ?: stored, { typed = it.take(10_000) }, label = { Text(label) }, modifier = Modifier.fillMaxWidth().then(rememberKeepAboveKeyboard()), minLines = 1)
 }
 
 @Composable

@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.room3.withWriteTransaction
 import malteish.athlete.data.RoutineRow
 import malteish.athlete.plan.Routine
-import malteish.athlete.plan.SetTimes
-import malteish.athlete.plan.apply
 import malteish.athlete.plan.awaitSet
+import malteish.athlete.plan.revokeCorrection
 import malteish.athlete.plan.timeSet
+import malteish.athlete.plan.timeWithdrawal
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.LocalDate
@@ -218,17 +218,13 @@ class StrengthRepository @Inject constructor(
 
     /** Takes a confirmation back without losing it (spec 3.3, stage 2 acceptance); returns the correction id. */
     suspend fun withdraw(workoutId: String, setId: String): String = database.withWriteTransaction {
-        dao.set(setId)?.let { set ->
-            database.apply(SetTimes.withdraw(database.unifiedDao().history(workoutId), set.entryId, set.confirmedUtcMs))
-        }
+        database.timeWithdrawal(workoutId, setId, withdrawn = true)
         addCorrection(workoutId, setId, StrengthField.WITHDRAWN, "true")
     }
 
     /** Puts a withdrawn set back. */
     suspend fun restore(workoutId: String, setId: String): String = database.withWriteTransaction {
-        dao.set(setId)?.takeIf { !it.addedLater }?.let { set ->
-            database.apply(SetTimes.restore(database.unifiedDao().history(workoutId), set.entryId, set.confirmedUtcMs, ::id))
-        }
+        database.timeWithdrawal(workoutId, setId, withdrawn = false)
         addCorrection(workoutId, setId, StrengthField.WITHDRAWN, "false")
     }
 
@@ -242,7 +238,7 @@ class StrengthRepository @Inject constructor(
     /** Rates the whole workout 0–10, or removes the rating with null; the row's time is the time of rating (spec 3.9). */
     suspend fun setRating(workoutId: String, rpe: Int?) = addCorrection(workoutId, workoutId, StrengthField.RPE, rpe?.takeIf { it in 0..10 }?.toString())
 
-    suspend fun revoke(correctionId: String) = dao.revokeCorrection(correctionId, now())
+    suspend fun revoke(correctionId: String) = database.revokeCorrection(correctionId, now())
 
     private suspend fun addCorrection(workoutId: String, targetId: String, field: StrengthField, value: String?): String {
         val c = StrengthCorrection(id(), targetId, field, value, now())

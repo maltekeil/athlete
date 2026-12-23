@@ -81,7 +81,10 @@ fun SummaryScreen(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.summary_duration, Format.duration(activity.elapsedMs ?: 0)),
+                stringResource(
+                    if (activity.timing != null) R.string.summary_exercise_time else R.string.summary_duration,
+                    Format.duration(activity.loadDurationMs ?: activity.elapsedMs ?: 0),
+                ),
                 style = MaterialTheme.typography.headlineSmall.tabular(),
             )
             if (rows.isEmpty()) Muted(stringResource(R.string.summary_empty))

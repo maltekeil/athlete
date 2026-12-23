@@ -6,6 +6,7 @@ import kotlin.test.assertNull
 import malteish.athlete.data.EnduranceRow
 import malteish.athlete.data.TrainingLog
 import malteish.athlete.data.TrainingPart
+import malteish.athlete.data.TrainingSpan
 import malteish.athlete.recording.Sport
 import malteish.athlete.strength.LoggedSet
 import malteish.athlete.strength.SetFlags
@@ -51,7 +52,8 @@ class TrainingRowsTest {
     }
 
     private val mixed = workout("mixed", 10 * dayMs, "2026-12-21", entry("a", "x", set("1", 10 * dayMs + 1_000_000)), entry("skipped", "y"))
-    private val log = TrainingLog(parts = listOf(TrainingPart("warm", "mixed", false, true, "main")))
+    private val log = TrainingLog(parts = listOf(TrainingPart("warm", "mixed", false, true, "main")),
+        spans = listOf(TrainingSpan("s", "mixed", "a", 10 * dayMs + 600_000, 10 * dayMs + 1_000_000)))
     private fun activities(vararg workouts: Workout) =
         Activity.build(listOf(run("warm", 10 * dayMs, "2026-12-21"), run("solo", 8 * dayMs, "2026-12-19")), emptyList(), StrengthData(workouts = workouts.toList()), log)
 
@@ -87,11 +89,13 @@ class TrainingRowsTest {
 
     @Test
     fun theWeekCountsTrainingsAndTimeFromMondayToSunday() {
-        val week = trainingWeek(activities(mixed), LocalDate.parse("2026-12-23"))
+        // Exercise time as in every other list; only a training without single times counts from start to end.
+        val plain = workout("plain", 11 * dayMs, "2026-12-22", entry("p", "x", set("2", 11 * dayMs + 1)))
+        val week = trainingWeek(activities(mixed, plain), LocalDate.parse("2026-12-23"))
         assertEquals(LocalDate.parse("2026-12-21"), week.days.first())
-        assertEquals(setOf(LocalDate.parse("2026-12-21")), week.trained)
-        assertEquals(1, week.count)
-        assertEquals(hour, week.totalMs)
+        assertEquals(setOf(LocalDate.parse("2026-12-21"), LocalDate.parse("2026-12-22")), week.trained)
+        assertEquals(2, week.count)
+        assertEquals(400_000 + hour, week.totalMs)
     }
 
     @Test

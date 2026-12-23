@@ -1,10 +1,12 @@
 package malteish.athlete.plan
 
+import androidx.room3.withWriteTransaction
 import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.PENDING_SET
 import malteish.athlete.data.TrainingSpan
 import malteish.athlete.recording.SessionState
 import malteish.athlete.recording.Uuid7
+import malteish.athlete.strength.StrengthField
 
 /** Rows to store and to delete so that the timeline matches a set that was confirmed or taken back. */
 data class SpanEdit(val save: List<TrainingSpan> = emptyList(), val remove: List<String> = emptyList())
@@ -35,11 +37,18 @@ object SetTimes {
         )
     }
 
-    /** Taking back the latest set gives its time back to whichever exercise is confirmed next. */
+    /**
+     * Taking back the latest set gives its time back to whichever exercise is confirmed next. After a pause or a
+     * movement the next exercise starts anew, so the time then belongs to none.
+     */
     fun withdraw(spans: List<TrainingSpan>, entry: String, confirmedMs: Long): SpanEdit {
-        val waiting = spans.lastOrNull { it.endMs == null && it.entryId == PENDING_SET } ?: return SpanEdit()
-        val last = spans.lastOrNull { it.entryId == entry && it.endMs == confirmedMs && confirmedMs == waiting.startMs } ?: return SpanEdit()
-        return SpanEdit(listOf(last.copy(entryId = PENDING_SET, endMs = null, pulse = waiting.pulse)), listOf(waiting.id))
+        val last = spans.lastOrNull { it.entryId == entry && it.endMs == confirmedMs } ?: return SpanEdit()
+        val waiting = spans.lastOrNull { it.endMs == null && it.entryId == PENDING_SET }
+        if (waiting?.startMs == confirmedMs) {
+            return SpanEdit(listOf(last.copy(entryId = PENDING_SET, endMs = null, pulse = waiting.pulse)), listOf(waiting.id))
+        }
+        val later = spans.any { !it.entryId.isNullOrEmpty() && (it.endMs ?: Long.MAX_VALUE) > confirmedMs }
+        return if (later) SpanEdit() else SpanEdit(remove = listOf(last.id))
     }
 
     /** Puts the time back with a restored set, unless a later boundary has already claimed it. */
@@ -75,6 +84,27 @@ suspend fun AppDatabase.timeSet(owner: String, entry: String, now: Long) {
     val spans = unifiedDao().history(owner)
     val ends = unifiedDao().partsOf(owner).filter { !it.pulseOnly }.mapNotNull { sessionDao().session(it.sessionId)?.endUtcMs }
     apply(SetTimes.confirm(spans, owner, entry, SetTimes.boundary(workout.startUtcMs, spans, ends), now) { Uuid7.generate(now) })
+}
+
+/** Called in the transaction that takes a set back ([withdrawn]) or puts it back. A finished training keeps its times. */
+suspend fun AppDatabase.timeWithdrawal(owner: String, setId: String, withdrawn: Boolean) {
+    val set = strengthDao().set(setId)?.takeIf { !it.addedLater } ?: return
+    if (strengthDao().workout(owner)?.state != "active") return
+    val spans = unifiedDao().history(owner)
+    apply(
+        if (withdrawn) SetTimes.withdraw(spans, set.entryId, set.confirmedUtcMs)
+        else SetTimes.restore(spans, set.entryId, set.confirmedUtcMs) { Uuid7.generate(set.confirmedUtcMs) },
+    )
+}
+
+/** Revokes a correction. If that takes a set back or puts it back, its time follows as with the direct action. */
+suspend fun AppDatabase.revokeCorrection(id: String, now: Long) = withWriteTransaction {
+    val row = strengthDao().correction(id) ?: return@withWriteTransaction
+    suspend fun withdrawn() = strengthDao().activeCorrection(row.targetId, StrengthField.WITHDRAWN.id)?.value == "true"
+    val before = withdrawn()
+    strengthDao().revokeCorrection(id, now)
+    val after = withdrawn()
+    if (before != after) timeWithdrawal(row.workoutId, row.targetId, after)
 }
 
 suspend fun AppDatabase.apply(edit: SpanEdit) {

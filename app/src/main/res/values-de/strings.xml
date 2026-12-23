@@ -651,7 +651,7 @@
     <string name="strength_delete_text">Das Training mit allen Sätzen, Notizen und Korrekturen wird endgültig gelöscht. %1$s Kopien in bestehenden Sicherungen und Exporten bleiben davon unberührt.</string>
     <string name="strength_delete_title">Dieses Training löschen?</string>
     <string name="strength_delete_workout">Training löschen</string>
-    <string name="strength_duration">Dauer</string>
+    <string name="strength_duration">Gesamtdauer</string>
     <string name="strength_edit_exercise">Übung bearbeiten</string>
     <string name="strength_edit_set">Satz %1$d korrigieren</string>
     <string name="strength_edit_values">Werte</string>

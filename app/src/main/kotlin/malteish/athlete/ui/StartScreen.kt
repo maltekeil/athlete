@@ -221,7 +221,7 @@ private fun QuickStart(onStart: () -> Unit, modifier: Modifier) {
 }
 
 @Composable
-private fun InterruptedCard(session: SessionEntity, app: AppViewModel, navigator: Navigator, canContinue: Boolean) {
+internal fun InterruptedCard(session: SessionEntity, app: AppViewModel, navigator: Navigator, canContinue: Boolean) {
     val live by app.live.collectAsStateWithLifecycle()
     var confirmFinish by rememberSaveable(session.id) { mutableStateOf(false) }
     SectionCard(stringResource(R.string.interrupted_title)) {

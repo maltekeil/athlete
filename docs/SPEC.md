@@ -71,6 +71,8 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 
 - Es gibt nur „ein Training“. Laufen, Kraft- und Stabilitätsübungen gehören in dieselbe Einheit, in beliebiger Reihenfolge und Anzahl. Vor dem Start ist keine Trainingsart zu wählen. Jede Bewegung behält ihre eigenen Messwerte und zählt einmal.
 - **Übungszeiten entstehen von selbst.** Die Zeit seit der vorherigen Grenze gehört zu der Übung, deren Satz bestätigt wird. Grenzen sind der Trainingsbeginn, das Ende einer Bewegung, das Ende einer Pause und jeder bestätigte Satz. Pausen und die Zeit nach dem letzten Satz gehören zu keiner Übung. Einzelne Zeiten sind bei gesammelt eingetragenen Sätzen ungenau, ihre Summe stimmt. Ältere Trainings behalten ihre gespeicherten Zeiten.
+- **Eine Dauer.** Zusammenfassung, Wochenzeile und Listen nennen die Übungszeit. Nur Trainings ohne Einzelzeiten nennen die Zeit vom Start bis zum Ende. Die laufende Uhr und die Aufschlüsselung auf der Trainingsseite zeigen zusätzlich die Gesamtdauer.
+- Nach einer unterbrochenen Bewegung bietet die Trainingsliste „Fortsetzen“ und „Abschließen“ an.
 - Beispiel zur Abnahme. 20 Minuten Laufen, dann drei Übungen im Zirkel: Nach jedem Satz genügt ein Tipp bei der jeweiligen Übung. Lauf, Übungszeiten, Pausen und der Rest ergeben zusammen die Dauer vom Start bis zum Ende.
 
 ### 3.3 Nachtragen, korrigieren, löschen
@@ -345,7 +347,7 @@ Leitlinie: Der häufigste Schritt ist ein Tipp, die Tiefe liegt höchstens zwei 
 
 | Bereich | Inhalt |
 |---|---|
-| **Start** | Morgenmessung, darunter eine Trainingskarte: das laufende Training, sonst der heutige Termin aus Plan oder Vorlage, sonst das letzte Training zum Wiederholen. Die Karte nennt die Herkunft. Daneben „Neues Training“ und „Vorlagen“, darunter eine Wochenzeile mit Trainingstagen, Anzahl und Zeit ohne Ziel und Bewertung. Bei bereitem Gurt ist die erste Morgenmessung direkt startbar. Das heutige Ergebnis ist danach an derselben Stelle erreichbar. Unterbrochene Aufzeichnungen und Handlungsbedarf bei der Sicherung bleiben zugänglich. |
+| **Start** | Morgenmessung, darunter eine Trainingskarte: das laufende Training, sonst der heutige Termin aus Plan oder Vorlage, sonst das letzte Training zum Wiederholen. Die Karte nennt die Herkunft. Daneben „Neues Training“ und „Vorlagen“, darunter eine Wochenzeile mit Trainingstagen, Anzahl und Übungszeit ohne Ziel und Bewertung. Bei bereitem Gurt ist die erste Morgenmessung direkt startbar. Das heutige Ergebnis ist danach an derselben Stelle erreichbar. Unterbrochene Aufzeichnungen und Handlungsbedarf bei der Sicherung bleiben zugänglich. |
 | **Plan** | Wochenansicht mit Terminen und flexiblen Wochenvorgaben, Wochenumfänge, Phasen, Ziele und Meilensteine, Import |
 | **Auswertung** | Letzte Einheit, Zeitleiste, Morgenmessungsverlauf, Kraft, Ausdauer, Tests, Benchmarks und Belastung |
 | *Profil* | Gurt, Pulszonen, Morgenprotokoll, Daten und Sicherung, Einstellungen und Hilfe |
@@ -358,7 +360,7 @@ Verbindliche Bedienanforderungen vom 20.12.2026, überarbeitet am 23.12.2026
 
 - **Eine Liste.** Alle Übungen und Bewegungen stehen in einer Liste in ihrer Reihenfolge. Jede Übung ist eine Karte, die unabhängig auf- und zuklappt. Beliebig viele dürfen offen sein.
 - **Zugeklappt** zeigt die Karte Namen, nächsten Satz mit den vorbelegten Werten und eine Taste, die genau diese Werte bestätigt. Ein Zirkel braucht so einen Tipp je Übung. Fehlen Werte oder sind sie ungültig, öffnet die Taste die Karte.
-- **Aufgeklappt** folgen das letzte Mal, die heutigen Sätze, Gewicht und Wiederholungen nebeneinander, die Bestätigung, die Pausenzeit und „Rückgängig“. Reicht die Breite oder die Schriftgröße nicht, stehen die Felder untereinander. Satzart, Notiz, Verlauf, Ändern und Entfernen liegen im Menü der Karte; Pause, Puls, Trainingsnotiz und Löschen im Menü der Seite.
+- **Aufgeklappt** folgen das letzte Mal, die heutigen Sätze, Gewicht und Wiederholungen nebeneinander, die Bestätigung, die Pausenzeit und „Rückgängig“. Reicht die Breite oder die Schriftgröße nicht, stehen die Felder untereinander. Ändern bietet Übungen mit denselben Messwerten an. Satzart, Notiz, Verlauf, Ändern und Entfernen liegen im Menü der Karte; Pause, Puls, Trainingsnotiz und Löschen im Menü der Seite.
 - **Reihenfolge ändern** am Griff der Karte, ebenso über „Nach oben“ und „Nach unten“. Vorgaben und Werte bleiben bei ihrer Übung.
 - **Eine Auswahl.** Bewegungen und Übungen werden gemeinsam gesucht. Zuletzt benutzte stehen oben, danach alle nach Namen. „Neues Training“ öffnet diese Auswahl; die erste gewählte Übung startet das Training.
 - **Satzeingabe.** Die Taste „Satz … bestätigen“ gehört in die jeweilige Übung unmittelbar unter die Eingabefelder und Satzmarkierungen, vor Notizen und weiteren Aktionen. Bei einer übernommenen Folge steht sie unmittelbar unter der ersten offenen Zeile. Gewicht und Wiederholungen sind vor dem Bestätigen gemeinsam ablesbar. Die Beschriftung nennt die Einheit, etwa „kg“, „kg extra“ oder „kg je Seite“. Negative Werte bleiben bei Körpergewichtsübungen möglich.

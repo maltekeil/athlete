@@ -13,6 +13,15 @@ import malteish.athlete.data.PENDING_SET
 import malteish.athlete.data.StrengthEntryEntity
 import malteish.athlete.data.StrengthWorkoutEntity
 import malteish.athlete.data.toData
+import malteish.athlete.data.toEntity
+import malteish.athlete.recording.StrengthPulseChoice
+import malteish.athlete.recording.afterSummary
+import malteish.athlete.recording.wantsStrengthPulse
+import malteish.athlete.strength.LoggedSet
+import malteish.athlete.strength.SetFlags
+import malteish.athlete.strength.SetValues
+import malteish.athlete.strength.StrengthCorrection
+import malteish.athlete.strength.StrengthField
 import malteish.athlete.strength.prescriptions
 import malteish.athlete.strength.templateMarker
 import org.junit.After
@@ -52,6 +61,55 @@ class ResumeTrainingTest {
         assertEquals(160L, time.strength)
         assertEquals(50L, time.paused)
         assertEquals(90L, time.transition)
+    }
+
+    private suspend fun set(id: String, entry: String, at: Long) {
+        db.timeSet("gym", entry, at)
+        db.strengthDao().appendSet(LoggedSet(id, SetValues(40_000, 8), null, SetFlags(), at).toEntity("gym", entry, 0))
+    }
+
+    private suspend fun withdrawal(id: String, set: String, value: Boolean) {
+        db.timeWithdrawal("gym", set, value)
+        db.strengthDao().insertCorrections(listOf(StrengthCorrection(id, set, StrengthField.WITHDRAWN, value.toString(), 0).toEntity("gym")))
+    }
+
+    private suspend fun times() = db.unifiedDao().history("gym").filter { it.endMs != null && it.entryId != null }
+        .groupBy { it.entryId }.mapValues { (_, s) -> s.sumOf { it.endMs!! - it.startMs } }
+
+    @Test
+    fun revokingAWithdrawalMovesTheTimeLikePuttingTheSetBack() = runBlocking {
+        start()
+        set("s1", "gym-0", 50)
+        set("s2", "gym-1", 90)
+        val both = mapOf("gym-0" to 50L, "gym-1" to 40L)
+        withdrawal("c1", "s2", true)
+        assertEquals(mapOf("gym-0" to 50L), times())
+        db.revokeCorrection("c1", 100)
+        assertEquals(both, times())
+        // Revoking it again changes nothing.
+        db.revokeCorrection("c1", 101)
+        assertEquals(both, times())
+        // Revoking a restore takes the set back again.
+        withdrawal("c2", "s2", true)
+        withdrawal("c3", "s2", false)
+        assertEquals(both, times())
+        db.revokeCorrection("c3", 102)
+        assertEquals(mapOf("gym-0" to 50L), times())
+    }
+
+    @Test
+    fun pulseSwitchedOffStaysOffWhenTheTrainingContinues() = runBlocking {
+        start()
+        db.unifiedDao().setOpenPulse("gym", true)
+        set("s1", "gym-0", 50)
+        val off = StrengthPulseChoice("gym", false)
+        weeks.finishWorkout("gym", 150)
+        weeks.resumeWorkout("gym", 200)
+        // Without the choice the last set would switch the strap on again.
+        assertTrue(wantsStrengthPulse("gym", db.unifiedDao().open("gym"), null))
+        assertFalse(wantsStrengthPulse("gym", db.unifiedDao().open("gym"), off))
+        assertFalse(wantsStrengthPulse("gym", db.unifiedDao().open("gym"), off.afterSummary("other")))
+        assertNull(off.afterSummary("gym"))
     }
 
     @Test

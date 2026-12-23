@@ -79,6 +79,21 @@ class SetTimesTest {
     }
 
     @Test
+    fun aSetTakenBackAfterAPauseLosesItsTimeWithoutReachingAcrossThePause() {
+        confirm("a", 50); confirm("b", 90)
+        spans = spans.filter { it.entryId != PENDING_SET } + TrainingSpan("pause", "gym", null, 100)
+        apply(SetTimes.withdraw(spans, "b", 90))
+        assertEquals(mapOf("a" to 50L), times())
+        spans = spans.map { if (it.id == "pause") it.copy(endMs = 130) else it } + TrainingSpan("again", "gym", PENDING_SET, 130)
+        // The same after continuing: the waiting time still starts at the end of the pause.
+        apply(SetTimes.withdraw(spans, "a", 50))
+        assertEquals(emptyMap(), times())
+        assertEquals(130L, waiting.startMs)
+        confirm("c", 150)
+        assertEquals(mapOf("c" to 20L), times())
+    }
+
+    @Test
     fun waitingTimeCountsForNothingAndPulseCarriesOn() {
         spans = listOf(TrainingSpan("first", "gym", PENDING_SET, 0, pulse = true))
         assertEquals(0L, TrainingTime.calculate(0, 40, spans, emptyList(), emptyList()).sections)

@@ -83,6 +83,7 @@
     <string name="summary_correct">Sätze korrigieren oder nachtragen</string>
     <string name="summary_done">Fertig</string>
     <string name="summary_duration">Geschafft · %1$s</string>
+    <string name="summary_exercise_time">Geschafft · %1$s Übungszeit</string>
     <string name="summary_empty">In diesem Training wurde nichts erfasst.</string>
     <string name="summary_exertion">Wie anstrengend war es?</string>
     <string name="templates_manage">Vorlagen bearbeiten</string>
@@ -95,7 +96,7 @@
     <string name="training_fold_all">Alle zuklappen</string>
     <string name="training_from_plan">Heute im Plan · %1$s</string>
     <string name="training_from_template">Heute · Vorlage</string>
-    <string name="training_hours">%1$d Std. %2$d Min.</string>
+    <string name="training_hours">%1$d Std. %2$d Min. Übungszeit</string>
     <string name="training_last">Letztes Training</string>
     <string name="training_like">Wie am %1$s</string>
     <string name="training_like_today">Wie heute</string>

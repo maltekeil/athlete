@@ -63,7 +63,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -89,6 +88,7 @@ import malteish.athlete.strength.EffectiveEntry
 import malteish.athlete.strength.EffectiveSet
 import malteish.athlete.strength.Exercise
 import malteish.athlete.strength.LastTime
+import malteish.athlete.strength.MeasurementProfile
 import malteish.athlete.strength.StrengthCorrections
 import malteish.athlete.strength.StrengthData
 import malteish.athlete.strength.Workout
@@ -105,13 +105,13 @@ import malteish.athlete.strength.setsOf
 import malteish.athlete.strength.suggestedFlags
 import malteish.athlete.ui.AppViewModel
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.InterruptedCard
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.dayLabel
 import malteish.athlete.ui.movementName
-import malteish.athlete.ui.plan.PlanLinkCard
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.rememberKeepAboveKeyboard
 import malteish.athlete.ui.rememberMovementStart
@@ -121,6 +121,13 @@ import malteish.athlete.ui.tabular
 internal fun initiallyOpen(entries: List<EffectiveEntry>): List<String> = listOfNotNull(
     (entries.filter { it.sets.isNotEmpty() }.maxByOrNull { e -> e.sets.maxOf { it.set.confirmedUtcMs } } ?: entries.firstOrNull())?.entry?.id,
 )
+
+/** What was typed belongs to an exercise in its place in the list, so changing the exercise never confirms it for another one. */
+internal typealias DraftKey = Pair<String, String>
+internal val EffectiveEntry.draftKey: DraftKey get() = entry.id to exerciseRef
+
+/** Only exercises measured alike can replace each other, also before the first set: the change can be revoked later. */
+internal fun EffectiveEntry.exchangeProfile(catalogue: Catalogue): MeasurementProfile? = catalogue[exerciseRef]?.profile
 
 /** Everything a card needs besides the exercise itself. */
 private class CardActions(
@@ -143,6 +150,8 @@ internal fun TrainingList(
     val log by unified.log.collectAsStateWithLifecycle()
     val routines by unified.routines.collectAsStateWithLifecycle()
     val capture by unified.live.collectAsStateWithLifecycle()
+    val interrupted by app.interrupted.collectAsStateWithLifecycle()
+    val morning by app.morningLive.collectAsStateWithLifecycle()
     val showRir by vm.showRir.collectAsStateWithLifecycle()
     val planData by planVm.data.collectAsStateWithLifecycle()
     val activities by planVm.activities.collectAsStateWithLifecycle()
@@ -156,9 +165,9 @@ internal fun TrainingList(
     var now by remember { mutableLongStateOf(vm.now()) }
     LaunchedEffect(Unit) { while (true) { now = vm.now(); delay(1_000) } }
 
-    val drafts = remember(id) { mutableStateMapOf<String, SetDraft>() }
+    val drafts = remember(id) { mutableStateMapOf<DraftKey, SetDraft>() }
     // Keep edited rows when a card is folded. Only confirmed sets enter the workout.
-    val copies = remember(id) { mutableStateMapOf<Pair<String, String>, List<SetDraft>>() }
+    val copies = remember(id) { mutableStateMapOf<DraftKey, List<SetDraft>>() }
     var openIds by rememberSaveable(id) { mutableStateOf<List<String>?>(null) }
     val open = openIds ?: initiallyOpen(entries)
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -204,16 +213,16 @@ internal fun TrainingList(
         val n = entry.sets.count { it.counts }
         val last = comparisons[entry.entry.id]
         val item = prescriptions[entry.entry.id]?.let { source?.items?.getOrNull(it) }?.takeIf { it.exerciseRef == entry.exerciseRef }
-        return copies[entry.entry.id to entry.exerciseRef]?.getOrNull(n) ?: drafts[entry.entry.id] ?: SetDraft.of(
+        return copies[entry.draftKey]?.getOrNull(n) ?: drafts[entry.draftKey] ?: SetDraft.of(
             prefill(n, last, item, entry.sets), loc, flags = last.suggestedFlags(n),
         )
     }
 
     fun setDraft(entry: EffectiveEntry, draft: SetDraft) {
-        val key = entry.entry.id to entry.exerciseRef
+        val key = entry.draftKey
         val n = entry.sets.count { it.counts }
         val rows = copies[key]
-        if (rows != null && n < rows.size) copies[key] = rows.toMutableList().apply { set(n, draft) } else drafts[entry.entry.id] = draft
+        if (rows != null && n < rows.size) copies[key] = rows.toMutableList().apply { set(n, draft) } else drafts[key] = draft
     }
 
     fun confirm(entry: EffectiveEntry, exercise: Exercise, draft: SetDraft, buttonTop: Float?) {
@@ -225,7 +234,7 @@ internal fun TrainingList(
             if (loadUnit(exercise.profile) == "kg" && values.loadMilli != null) {
                 candidate = WeightCandidate(set, exercise, values, draft.flags, d.workouts)
             }
-            drafts.remove(entry.entry.id)
+            drafts.remove(entry.draftKey)
         }
     }
 
@@ -234,9 +243,9 @@ internal fun TrainingList(
         // The values go back into the input row, so nothing typed is lost.
         val restored = SetDraft.of(set.values, loc, set.rir, set.flags)
         val counted = entry.sets.count { it.counts }
-        val key = entry.entry.id to entry.exerciseRef
+        val key = entry.draftKey
         val rows = copies[key].orEmpty()
-        if (counted in 1..rows.size) copies[key] = rows.toMutableList().apply { set(counted - 1, restored) } else drafts[entry.entry.id] = restored
+        if (counted in 1..rows.size) copies[key] = rows.toMutableList().apply { set(counted - 1, restored) } else drafts[key] = restored
         if (candidate?.id == set.set.id) candidate = null
         if (record?.id == set.set.id) record = null
         receipts.remove(entry.entry.id)
@@ -293,7 +302,9 @@ internal fun TrainingList(
                 when (row) {
                     is TrainingRow.Moved -> {
                         val done = movements.firstOrNull { it.id == row.session }
-                        if (done != null) DoneMovement(done) { navigator.push(Route.Detail(done.id)) }
+                        val broken = interrupted.firstOrNull { it.id == row.session }
+                        if (broken != null) InterruptedCard(broken, app, navigator, canContinue = capture.sessionId == null && morning.measurementId == null)
+                        else if (done != null) DoneMovement(done) { navigator.push(Route.Detail(done.id)) }
                         else RunningMovement(
                             stringResource(movementName(movementKey(capture.sport, running?.rowing == true))),
                             Format.duration(capture.activeMs(now)), onOpen = { navigator.push(Route.Live) },
@@ -318,7 +329,7 @@ internal fun TrainingList(
                         }
                         val draft = draftFor(entry)
                         val counted = entry.sets.count { it.counts }
-                        val copyKey = row.entry to entry.exerciseRef
+                        val copyKey = entry.draftKey
                         val previous = remember(d.workouts, entry.exerciseRef) { latestPerformed(entry.exerciseRef, d.workouts, workout) }
                         val name = exercise.name(lang)
                         fun shift(by: Int): (() -> Unit)? =
@@ -415,8 +426,7 @@ internal fun TrainingList(
             catalogue, onDismiss = { changing = null },
             onPick = { changing = null; if (entry != null && it.ref != entry.exerciseRef) vm.changeExercise(id, entryId, it.ref) },
             onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow,
-            // Logged sets keep what was measured. Before the first set any exercise will do.
-            profile = entry?.takeIf { it.sets.isNotEmpty() }?.let { catalogue[it.exerciseRef]?.profile },
+            profile = entry?.exchangeProfile(catalogue),
         )
     }
     noting?.let { entryId ->
@@ -663,9 +673,7 @@ private fun TrainingOptions(
             }
             NoteField(workout.note.orEmpty(), stringResource(R.string.strength_workout_note)) { vm.setWorkoutNote(workout.id, it) }
             BodyWeightField(workout) { vm.setBodyWeight(workout.id, it) }
-            if (log.parts.none { it.workoutId == workout.id }) runCatching { LocalDate.parse(workout.localDate) }.getOrNull()?.let { date ->
-                PlanLinkCard(workout.id, KIND_STRENGTH, date, planVm, navigator)
-            }
+            TrainingAssignment(workout, log, planVm, navigator)
             val history = StrengthCorrections(workout.corrections).history
             if (history.isNotEmpty()) {
                 val zone = runCatching { ZoneId.of(workout.timeZone) }.getOrDefault(ZoneId.systemDefault())

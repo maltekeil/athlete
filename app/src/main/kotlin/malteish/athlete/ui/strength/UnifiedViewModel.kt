@@ -36,6 +36,7 @@ import malteish.athlete.recording.Sport
 import malteish.athlete.recording.StartRequest
 import malteish.athlete.recording.StrengthPulseChoice
 import malteish.athlete.recording.Uuid7
+import malteish.athlete.recording.afterSummary
 import malteish.athlete.recording.forWorkout
 import malteish.athlete.recording.wantsStrengthPulse
 import malteish.athlete.strength.Catalogue
@@ -120,7 +121,6 @@ class UnifiedViewModel @Inject constructor(
         val recording = live.value.part?.workoutId == owner
         if (recording) check(engine.stop(finishOwner = finish) != null)
         if (finish && !recording) strength.finish(owner) else if (!finish) reconcile(owner)
-        if (finish) engine.strengthPulse.value = null
         done()
     }
 
@@ -132,8 +132,11 @@ class UnifiedViewModel @Inject constructor(
         } else Toast.makeText(context, R.string.training_resume_blocked, Toast.LENGTH_LONG).show()
     }
 
-    /** Closing the summary: planned exercises that were not done are dropped. */
-    fun closeSummary(owner: String) = runAction { strength.removeEmptyEntries(owner) }
+    /** Closing the summary: planned exercises that were not done are dropped, and the pulse choice ends with the training. */
+    fun closeSummary(owner: String) = runAction {
+        engine.strengthPulse.value = strengthPulse.value.afterSummary(owner)
+        strength.removeEmptyEntries(owner)
+    }
 
     fun start(routine: Routine, done: (String) -> Unit) = runAction {
         routine.checkCatalogue(Catalogue(strength.snapshot().exercises))
@@ -146,7 +149,7 @@ class UnifiedViewModel @Inject constructor(
         val routine = when {
             source == null -> Routine(name, listOf(activity.asStep()))
             activity.movements.isEmpty() -> null
-            else -> activity.asRoutine(name, log.value)
+            else -> activity.asRoutine(name, TrainingLog(spans = timeline.history(activity.id)))
         }
         routine?.validate()
         started(strength.start(null, repeat = source, routine = routine), done)

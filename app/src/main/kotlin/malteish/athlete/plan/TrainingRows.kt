@@ -87,5 +87,5 @@ fun trainingWeek(activities: List<Activity>, today: LocalDate): TrainingWeek {
     val monday = Volumes.weekStart(today)
     val days = List(7) { monday.plusDays(it.toLong()) }
     val done = activities.filter { it.performed && it.localDate in days }
-    return TrainingWeek(days, done.map { it.localDate }.toSet(), done.size, done.sumOf { it.elapsedMs ?: it.activeMs ?: 0L })
+    return TrainingWeek(days, done.map { it.localDate }.toSet(), done.size, done.sumOf { it.loadDurationMs ?: it.elapsedMs ?: 0L })
 }

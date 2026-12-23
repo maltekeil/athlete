@@ -9,5 +9,8 @@ internal data class StrengthPulseChoice(val workoutId: String, val enabled: Bool
 internal fun StrengthPulseChoice?.forWorkout(id: String): Boolean? =
     this?.takeIf { it.workoutId == id }?.enabled
 
+/** The choice lasts through the summary, so continuing keeps it, and ends when the summary of [closed] does. */
+internal fun StrengthPulseChoice?.afterSummary(closed: String): StrengthPulseChoice? = this?.takeIf { it.workoutId != closed }
+
 internal fun wantsStrengthPulse(owner: String, open: List<TrainingSpan>, choice: StrengthPulseChoice?): Boolean =
     open.none { it.entryId == null } && (choice.forWorkout(owner) ?: open.any { it.pulse })
