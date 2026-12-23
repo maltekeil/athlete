@@ -96,7 +96,7 @@
     <string name="training_fold_all">Fold all</string>
     <string name="training_from_plan">Today in the plan · %1$s</string>
     <string name="training_from_template">Today · template</string>
-    <string name="training_hours">%1$d h %2$d min exercise time</string>
+    <string name="training_time">%1$s exercise time</string>
     <string name="training_last">Last training</string>
     <string name="training_like">Same as %1$s</string>
     <string name="training_like_today">Same as today</string>
@@ -118,6 +118,7 @@
     <string name="insights_minutes_per_day">Minutes per day</string>
     <string name="insights_minutes_per_week">Minutes per week</string>
     <string name="insights_morning_compare">Compare morning measurement with notes</string>
+    <string name="insights_per_side">per side</string>
     <string name="insights_strength_once">%1$s. %2$s, trained once, %3$s.</string>
     <string name="insights_strength_trend">%1$s. %2$s, first %3$s, latest %4$s, %5$d trainings.</string>
     <string name="insights_week_next">Next week</string>

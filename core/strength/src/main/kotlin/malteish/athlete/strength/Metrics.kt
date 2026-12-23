@@ -65,6 +65,9 @@ fun prefill(index: Int, last: LastTime?, template: TemplateItem?, thisWorkout: L
     return if (previous == null) suggested else suggested.copy(loadMilli = previous.loadMilli, reps = previous.reps)
 }
 
+/** A weight that was moved: no warm-up and no failed attempt. Sets measured by time or distance have no reps. */
+private val EffectiveSet.lifted: Boolean get() = counts && !flags.warmup && values.reps != 0
+
 /** A personal best with the set that set it. */
 data class Best(val value: Long, val set: DatedSet)
 
@@ -98,7 +101,7 @@ fun personalBests(sets: List<DatedSet>): PersonalBests {
     var maxDistance: Best? = null
     for (s in counted) {
         val v = s.set.values
-        maxLoad = better(maxLoad, v.loadMilli, s)
+        if (s.set.lifted) maxLoad = better(maxLoad, v.loadMilli, s)
         maxReps = better(maxReps, v.reps?.toLong(), s)
         maxDuration = better(maxDuration, v.durationS?.toLong(), s)
         maxDistance = better(maxDistance, v.distanceM?.toLong(), s)
@@ -130,7 +133,7 @@ fun progress(sets: List<DatedSet>): List<ExerciseDay> = sets.groupBy { it.workou
         localDate = first.localDate,
         startUtcMs = first.startUtcMs,
         workingSets = day.count { it.set.isWorkingSet },
-        topLoadMilli = counted.mapNotNull { it.set.values.loadMilli }.maxOrNull(),
+        topLoadMilli = counted.filter { it.set.lifted }.mapNotNull { it.set.values.loadMilli }.maxOrNull(),
         totalReps = counted.mapNotNull { it.set.values.reps }.takeIf { it.isNotEmpty() }?.sum(),
         maxDurationS = counted.mapNotNull { it.set.values.durationS }.maxOrNull(),
         maxDistanceM = counted.mapNotNull { it.set.values.distanceM }.maxOrNull(),
@@ -175,7 +178,7 @@ fun beatsMaxWeight(history: List<DatedSet>, values: SetValues, flags: SetFlags):
     val load = values.loadMilli ?: return false
     if (load <= 0 || flags.warmup || values.reps == 0) return false
     val previous = history.asSequence()
-        .filter { it.set.counts && !it.set.flags.warmup && it.set.values.reps != 0 }
+        .filter { it.set.lifted }
         .mapNotNull { it.set.values.loadMilli }
         .maxOrNull() ?: return false
     return load > previous

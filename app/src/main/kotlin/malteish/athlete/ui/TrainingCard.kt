@@ -201,14 +201,13 @@ private fun WeekRow(activities: List<Activity>, today: LocalDate, onOpen: () -> 
     val week = remember(activities, today) { trainingWeek(activities, today) }
     val locale = LocalConfiguration.current.locales[0]
     val colors = MaterialTheme.colorScheme
-    val minutes = week.totalMs / 60_000
     Column(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).semantics(mergeDescendants = true) { }.padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             stringResource(R.string.training_week) + " · " + pluralStringResource(R.plurals.training_count, week.count, week.count) +
-                if (week.count > 0) " · " + stringResource(R.string.training_hours, minutes / 60, minutes % 60) else "",
+                if (week.count > 0) " · " + stringResource(R.string.training_time, minutesText(week.totalMs)) else "",
             style = MaterialTheme.typography.bodyMedium.tabular(), color = colors.onSurfaceVariant,
         )
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {

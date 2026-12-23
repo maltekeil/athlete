@@ -3,9 +3,11 @@ package malteish.athlete.ui
 import java.time.LocalDate
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.MOVEMENTS
+import malteish.athlete.plan.ROWING
 import malteish.athlete.plan.movement
 import malteish.athlete.plan.performed
 import malteish.athlete.plan.recentExercises
+import malteish.athlete.recording.Movement
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.Volumes
 import malteish.athlete.strength.Catalogue
@@ -32,8 +34,8 @@ internal fun strengthTrends(activities: List<Activity>, catalogue: Catalogue, to
     return recentExercises(recent, Int.MAX_VALUE).asSequence().filter { it.movement == null }.mapNotNull { use ->
         val exercise = catalogue[use.key] ?: return@mapNotNull null
         val metrics = metricsFor(exercise.profile) - ProgressMetric.WORKING_SETS
-        // A training with nothing but warm-ups has no value to show.
-        val days = progress(setsOf(use.key, workouts)).filter { day -> metrics.any { day.value(it) != null } }
+        // A training with nothing but warm-ups or failed attempts has no value to show.
+        val days = progress(setsOf(use.key, workouts)).filter { day -> metrics.any { (day.value(it) ?: 0.0) != 0.0 } }
         val last = days.lastOrNull() ?: return@mapNotNull null
         val metric = metrics.firstOrNull { m -> days.all { it.value(m) != null } } ?: metrics.first { last.value(it) != null }
         StrengthTrend(exercise, metric, days.filter { it.value(metric) != null })
@@ -58,9 +60,28 @@ internal fun movementTrend(activities: List<Activity>, today: LocalDate): Moveme
     return if (weeks.all { it.ms == 0L }) null else MovementTrend(key, weeks)
 }
 
-/** Running and walking follow the interval steps, as the weekly volumes do (spec 3.7). */
-private fun Activity.movementMs(key: String): Long = when (key) {
-    Sport.RUNNING.name -> time?.runMs ?: 0
-    Sport.WALKING.name -> time?.walkMs ?: 0
-    else -> recordings.filter { it.movement == key }.sumOf { it.activeMs ?: 0 }
+/** Interval steps decide what was moved, as in the weekly volumes (spec 3.7). Time after the last step is the recorded movement. */
+private fun Activity.movementMs(key: String): Long = recordings.sumOf { r ->
+    val active = r.activeMs ?: 0
+    val program = r.program ?: return@sumOf if (r.movement == key) active else 0
+    val steps = program.movementTotals(active).entries.sumOf { (movement, ms) -> if (r.keyOf(movement) == key) ms else 0 }
+    steps + if (r.movement == key) (active - program.totalMs).coerceAtLeast(0) else 0
+}
+
+/** Null for rest. A rowing recording has no sport of its own, so its unnamed steps are rowing. */
+private fun Activity.keyOf(step: Movement): String? = when (step) {
+    Movement.RUN -> Sport.RUNNING.name
+    Movement.WALK, Movement.HIKE -> Sport.WALKING.name
+    Movement.BIKE -> Sport.CYCLING.name
+    Movement.ROW -> ROWING
+    Movement.OTHER -> if (movement == ROWING) ROWING else Sport.OTHER.name
+    Movement.REST -> null
+}
+
+/** Everything the overview shows, worked out in one go away from the main thread. */
+internal class Overview(activities: List<Activity>, catalogue: Catalogue, today: LocalDate) {
+    /** Newest first. */
+    val done = activities.filter { it.performed }.sortedByDescending { it.startUtcMs }
+    val exercises = strengthTrends(done, catalogue, today)
+    val movement = movementTrend(done, today)
 }

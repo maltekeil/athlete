@@ -47,6 +47,9 @@ object Format {
         return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s) else String.format(Locale.ROOT, "%d:%02d", m, s)
     }
 
+    /** Full hours and the full minutes left over. */
+    fun hoursMinutes(ms: Long): Pair<Long, Long> = (ms.coerceAtLeast(0) / 60_000).let { it / 60 to it % 60 }
+
     fun distanceKm(meters: Double, locale: Locale): String = String.format(locale, "%.2f", meters / 1000.0)
 
     /** Minutes and seconds per kilometre, e.g. 5:12. */
@@ -98,8 +101,8 @@ fun dayLabel(date: String): String = runCatching { LocalDate.parse(date) }.getOr
 /** "48 Min." or "1 Std. 18 Min.": how long, without looking like a time of day. */
 @Composable
 fun minutesText(ms: Long): String {
-    val minutes = ms / 60_000
-    return if (minutes < 60) stringResource(R.string.minutes_short, minutes) else stringResource(R.string.hours_short, minutes / 60, minutes % 60)
+    val (hours, minutes) = Format.hoursMinutes(ms)
+    return if (hours == 0L) stringResource(R.string.minutes_short, minutes) else stringResource(R.string.hours_short, hours, minutes)
 }
 
 /** "Wie am Montag": where the exercises of a repeated training come from. */

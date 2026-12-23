@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,23 +44,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import malteish.athlete.R
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.exerciseMs
-import malteish.athlete.plan.performed
 import malteish.athlete.plan.trainingWeek
 import malteish.athlete.recording.Volumes
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.ExerciseDay
+import malteish.athlete.strength.LoadConvention
 import malteish.athlete.ui.chart.Bar
 import malteish.athlete.ui.chart.BarRow
 import malteish.athlete.ui.chart.ChartPoint
 import malteish.athlete.ui.chart.Sparkline
+import malteish.athlete.ui.health.rememberToday
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.plan.openActivity
 import malteish.athlete.ui.strength.ProgressMetric
@@ -67,11 +68,13 @@ import malteish.athlete.ui.strength.catalogueLanguage
 import malteish.athlete.ui.strength.loadText
 import malteish.athlete.ui.strength.metricLabel
 import malteish.athlete.ui.strength.value
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The week, strength and movement at a glance, then the last trainings and every other view (spec 3.8). */
 @Composable
 fun InsightsScreen(
-    app: AppViewModel, navigator: Navigator, plan: PlanViewModel = viewModel(), strength: StrengthViewModel = viewModel(),
+    navigator: Navigator, plan: PlanViewModel = viewModel(), strength: StrengthViewModel = viewModel(),
 ) {
     val activities by plan.activities.collectAsStateWithLifecycle()
     val data by strength.data.collectAsStateWithLifecycle()
@@ -81,11 +84,15 @@ fun InsightsScreen(
         Muted(stringResource(R.string.ux_loading), Modifier.padding(16.dp))
         return
     }
-    val today = Instant.ofEpochMilli(app.nowUtcMs()).atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = rememberToday()
     val catalogue = remember(d.exercises) { strength.catalogue(d) }
-    val done = remember(all) { all.filter { it.performed }.sortedByDescending { it.startUtcMs } }
-    val exercises = remember(done, catalogue, today) { strengthTrends(done, catalogue, today) }
-    val movement = remember(done, today) { movementTrend(done, today) }
+    val overview by produceState<Overview?>(null, all, catalogue, today) {
+        value = withContext(Dispatchers.Default) { Overview(all, catalogue, today) }
+    }
+    val shown = overview ?: return
+    val done = shown.done
+    val exercises = shown.exercises
+    val movement = shown.movement
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -144,10 +151,9 @@ private fun WeekCard(done: List<Activity>, catalogue: Catalogue, today: LocalDat
                 Icon(painterResource(R.drawable.ic_chevron), stringResource(R.string.insights_week_next), Modifier.size(24.dp))
             }
         }
-        val minutes = week.totalMs / 60_000
         Text(
             pluralStringResource(R.plurals.training_count, week.count, week.count) +
-                if (week.count > 0) " · " + stringResource(R.string.training_hours, minutes / 60, minutes % 60) else "",
+                if (week.count > 0) " · " + stringResource(R.string.training_time, minutesText(week.totalMs)) else "",
             style = MaterialTheme.typography.bodyLarge.tabular(),
         )
         val names = week.trainings.associate { it.id to it.names(catalogue, lang) }
@@ -186,7 +192,7 @@ private fun WeekCard(done: List<Activity>, catalogue: Catalogue, today: LocalDat
 private fun StrengthCard(trends: List<StrengthTrend>, today: LocalDate, navigator: Navigator) = SectionCard(stringResource(R.string.strength_insights_title)) {
     Muted(stringResource(R.string.insights_weeks, INSIGHT_WEEKS))
     for (trend in trends) {
-        StrengthRow(trend, today) { navigator.push(Route.ExerciseDetail(trend.exercise.ref)) }
+        StrengthRow(trend, today) { navigator.push(Route.ExerciseDetail(trend.exercise.ref, trend.metric)) }
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHighest)
     }
     TextButton(
@@ -203,16 +209,20 @@ private fun StrengthRow(trend: StrengthTrend, today: LocalDate, onOpen: () -> Un
     val metric = metricLabel(trend.metric)
     val first = trend.text(trend.days.first())
     val last = trend.text(trend.days.last())
+    val side = if (trend.metric == ProgressMetric.TOP_LOAD && trend.exercise.loadConvention == LoadConvention.PER_SIDE) {
+        " " + stringResource(R.string.insights_per_side)
+    } else ""
     val several = trend.days.size > 1
     val dates = listOf(trend.days.first(), trend.days.last())
         .map { Format.shortDate(LocalDate.parse(it.localDate), today, locale) }.distinct().joinToString(" – ")
-    val description = if (several) stringResource(R.string.insights_strength_trend, name, metric, first, last, trend.days.size)
-        else stringResource(R.string.insights_strength_once, name, metric, last)
+    val description = if (several) stringResource(R.string.insights_strength_trend, name, metric, first + side, last + side, trend.days.size)
+        else stringResource(R.string.insights_strength_once, name, metric, last + side)
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).heightIn(min = 56.dp).padding(vertical = 4.dp)) {
         Column(Modifier.clearAndSetSemantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge)
-                Text(if (several) "$first → $last" else last, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium.tabular())
+            // The values move below the name when both do not fit on one line.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(name, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                Text((if (several) "$first → $last" else last) + side, style = MaterialTheme.typography.titleMedium.tabular())
             }
             if (several) Sparkline(
                 remember(trend) { trend.days.map { ChartPoint(it.startUtcMs, it.value(trend.metric) ?: 0.0) } }, LocalTheme.current.palette.strengthAccent,
@@ -254,11 +264,10 @@ private fun MovementCard(trend: MovementTrend, today: LocalDate, onOpen: () -> U
             Text(lines.last(), style = MaterialTheme.typography.bodyLarge.tabular())
             // A single week needs no chart.
             if (moved.size > 1) {
-                val last = trend.weeks.lastIndex
                 BarRow(
-                    trend.weeks.mapIndexed { i, week ->
+                    trend.weeks.map { week ->
                         Bar(
-                            if ((last - i) % 2 == 0) Format.shortDate(week.start, week.start, locale) else "", week.ms,
+                            Format.shortDate(week.start, week.start, locale), week.ms,
                             if (week.ms > 0) "${week.ms / 60_000}" else null,
                         )
                     },

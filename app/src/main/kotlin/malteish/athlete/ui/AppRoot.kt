@@ -63,6 +63,7 @@ import malteish.athlete.ui.plan.PlannedSessionScreen
 import malteish.athlete.ui.plan.WeeklyVolumesScreen
 import malteish.athlete.ui.strength.CatalogueScreen
 import malteish.athlete.ui.strength.ExerciseDetailScreen
+import malteish.athlete.ui.strength.ProgressMetric
 import malteish.athlete.ui.strength.StrengthDataScreen
 import malteish.athlete.ui.strength.StrengthInsightsScreen
 import malteish.athlete.ui.strength.StrengthViewModel
@@ -108,7 +109,8 @@ sealed interface Route {
     data object MorningProtocol : Route
     data object MorningNotes : Route
     data class Workout(val id: String) : Route
-    data class ExerciseDetail(val ref: String) : Route
+    /** [metric]: what the progress chart starts with, else the first one of the exercise. */
+    data class ExerciseDetail(val ref: String, val metric: ProgressMetric? = null) : Route
     data object Catalogue : Route
     data object Templates : Route
     data class TemplateEdit(val id: String) : Route
@@ -177,7 +179,7 @@ sealed interface Route {
         MorningProtocol -> "morning-protocol"
         MorningNotes -> "morning-notes"
         is Workout -> "workout:$id"
-        is ExerciseDetail -> "exercise:$ref"
+        is ExerciseDetail -> "exercise:" + if (metric == null) ref else join(ref, metric.name)
         Catalogue -> "catalogue"
         Templates -> "templates"
         is TemplateEdit -> "template:$id"
@@ -244,7 +246,9 @@ sealed interface Route {
             s == "morning-protocol" -> MorningProtocol
             s == "morning-notes" -> MorningNotes
             s.startsWith("workout:") -> Workout(s.removePrefix("workout:"))
-            s.startsWith("exercise:") -> ExerciseDetail(s.removePrefix("exercise:"))
+            s.startsWith("exercise:") -> split(s.removePrefix("exercise:"), 2).let { (ref, metric) ->
+                ExerciseDetail(ref, ProgressMetric.entries.firstOrNull { it.name == metric })
+            }
             s == "catalogue" -> Catalogue
             s == "templates" -> Templates
             s.startsWith("template:") -> TemplateEdit(s.removePrefix("template:"))
@@ -507,7 +511,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                 when (route) {
                     is Route.Main -> when (route.tab) {
                         Tab.START -> StartScreen(app, navigator)
-                        Tab.INSIGHTS -> InsightsScreen(app, navigator)
+                        Tab.INSIGHTS -> InsightsScreen(navigator)
                         Tab.PLAN -> PlanHomeScreen(viewModel(), navigator)
                     }
                     Route.Routines -> malteish.athlete.ui.strength.RoutineScreen(navigator)
@@ -546,7 +550,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     Route.MorningProtocol -> MorningProtocolScreen(viewModel(), onDone = { navigator.back() })
                     Route.MorningNotes -> MorningNotesScreen(viewModel(), viewModel())
                     is Route.Workout -> WorkoutScreen(route.id, viewModel(), navigator)
-                    is Route.ExerciseDetail -> ExerciseDetailScreen(route.ref, viewModel(), navigator)
+                    is Route.ExerciseDetail -> ExerciseDetailScreen(route.ref, viewModel(), navigator, route.metric)
                     Route.Catalogue -> CatalogueScreen(viewModel(), navigator)
                     Route.Templates -> TemplatesScreen(viewModel(), navigator)
                     is Route.TemplateEdit -> TemplateEditScreen(route.id, viewModel(), navigator)

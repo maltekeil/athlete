@@ -262,6 +262,21 @@ class StrengthTest {
     }
 
     @Test
+    fun aFailedAttemptIsNoHighestLoad() {
+        fun of(vararg values: SetValues) = setsOf("athlete:bench-press", listOf(workout1.copy(
+            corrections = emptyList(),
+            entries = listOf(workout1.entries.first().copy(sets = values.mapIndexed { i, v -> LoggedSet("s$i", v, confirmedUtcMs = T0 + i) })),
+        )))
+        val failed = of(SetValues(60_000, 5), SetValues(70_000, 0))
+        assertEquals(60_000, progress(failed).single().topLoadMilli)
+        assertEquals(60_000, personalBests(failed).maxLoad!!.value)
+        assertNull(progress(of(SetValues(70_000, 0))).single().topLoadMilli)
+        val held = of(SetValues(20_000, durationS = 30))
+        assertEquals(20_000, progress(held).single().topLoadMilli)
+        assertEquals(20_000, personalBests(held).maxLoad!!.value)
+    }
+
+    @Test
     fun progressPerWorkout() {
         val days = progress(setsOf("athlete:bench-press", listOf(workout1)))
         assertEquals(1, days.size)

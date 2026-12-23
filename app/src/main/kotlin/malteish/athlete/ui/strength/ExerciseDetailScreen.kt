@@ -80,7 +80,7 @@ fun ExerciseDay.value(m: ProgressMetric): Double? = when (m) {
  * earlier sets of this variant, the earlier notes and the personal bests), with its instructions (spec 3.10).
  */
 @Composable
-fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigator) {
+fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigator, start: ProgressMetric? = null) {
     val data by vm.data.collectAsStateWithLifecycle()
     val d = data ?: run { Muted("…", Modifier.padding(16.dp)); return }
     val catalogue = vm.catalogue(d)
@@ -91,7 +91,7 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
     val days = remember(sets) { progress(sets) }
     val bests = remember(sets) { personalBests(sets) }
     val metrics = metricsFor(exercise.profile)
-    var metric by rememberSaveable(ref) { mutableStateOf(metrics.first()) }
+    var metric by rememberSaveable(ref) { mutableStateOf(start?.takeIf { it in metrics } ?: metrics.first()) }
     var editing by rememberSaveable { mutableStateOf(false) }
     val unit = unitLabel(exercise.profile, stringResource(R.string.strength_unit_level))
 

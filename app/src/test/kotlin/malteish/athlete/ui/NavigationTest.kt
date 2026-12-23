@@ -3,6 +3,7 @@ package malteish.athlete.ui
 import androidx.compose.runtime.mutableStateListOf
 import malteish.athlete.recording.Sport
 import org.junit.Assert.assertEquals
+import malteish.athlete.ui.strength.ProgressMetric
 import org.junit.Test
 
 class NavigationTest {
@@ -36,7 +37,8 @@ class NavigationTest {
 
     @Test
     fun eachEntryScreenHasItsOwnRoute() {
-        for (route in listOf(Route.Routines, Route.GuidedMovement("gym", 2), Route.Movement("ROWING"), Route.NewTraining, Route.Summary("gym"), Route.StrengthStart, Route.Sessions(), Route.Sessions(enduranceOnly = true))) {
+        for (route in listOf(Route.Routines, Route.GuidedMovement("gym", 2), Route.Movement("ROWING"), Route.NewTraining, Route.Summary("gym"), Route.StrengthStart, Route.ExerciseDetail("athlete:squat"),
+            Route.ExerciseDetail("athlete:push-up", ProgressMetric.TOTAL_REPS), Route.Sessions(), Route.Sessions(enduranceOnly = true))) {
             assertEquals(route, Route.decode(route.encode()))
         }
         assertEquals(Route.Movement("RUNNING"), Route.decode("endurance-start"))

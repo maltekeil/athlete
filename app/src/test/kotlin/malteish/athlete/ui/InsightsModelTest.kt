@@ -138,6 +138,40 @@ class InsightsModelTest {
     }
 
     @Test
+    fun otherMovementsFollowTheirIntervalStepsToo() {
+        fun steps(vararg s: Pair<Movement, Int>) = IntervalProgram(s.map { ProgramNode.Step(it.first, it.second) }).encode()
+        // 10 min bike, 5 min walk, 5 min rest; stopped 4 min after the last step.
+        val ride = moved("b", "2026-12-21", 24, "CYCLING", steps(Movement.BIKE to 600, Movement.WALK to 300, Movement.REST to 300))
+        val trend = movementTrend(build(moves = listOf(ride)), today)!!
+        assertEquals("CYCLING", trend.key)
+        assertEquals(14, trend.weeks.last().ms / minute)
+        // Stopped early: only the steps that were reached.
+        assertEquals(8, movementTrend(build(moves = listOf(ride.copy(activeMs = 8 * minute))), today)!!.weeks.last().ms / minute)
+        val row = moved("r", "2026-12-21", 15, "OTHER", steps(Movement.ROW to 300, Movement.REST to 300, Movement.OTHER to 300))
+        val rowed = movementTrend(build(listOf(workout("w", "2026-12-21")), listOf(row), listOf(TrainingPart("r", "w", false, false, "main", rowing = true))), today)!!
+        assertEquals(ROWING to 10L, rowed.key to rowed.weeks.last().ms / minute)
+    }
+
+    @Test
+    fun failedAttemptsNeitherRaiseTheLineNorChangeWhatItShows() {
+        val x = weights[0]
+        val trend = strengthTrends(build(listOf(
+            workout("a", "2026-12-07", x to listOf(kg(50), kg(70, reps = 0))), workout("b", "2026-12-14", x to listOf(kg(70, reps = 0))),
+            workout("c", "2026-12-21", x to listOf(kg(55))),
+        )), catalogue, today).single()
+        assertEquals(ProgressMetric.TOP_LOAD, trend.metric)
+        assertEquals(listOf<Double?>(50.0, 55.0), trend.values())
+    }
+
+    @Test
+    fun hoursAppearOnlyFromOneHourOn() {
+        assertEquals(0L to 42L, Format.hoursMinutes(42 * minute + 59_000))
+        assertEquals(0L to 59L, Format.hoursMinutes(60 * minute - 1))
+        assertEquals(1L to 0L, Format.hoursMinutes(60 * minute))
+        assertEquals(1L to 18L, Format.hoursMinutes(78 * minute))
+    }
+
+    @Test
     fun walkingBreaksAreNotRunningMinutes() {
         val program = IntervalProgram(listOf(ProgramNode.Step(Movement.RUN, 600), ProgramNode.Step(Movement.WALK, 300))).encode()
         assertEquals(10, movementTrend(build(moves = listOf(moved("r", "2026-12-21", 15, program = program))), today)!!.weeks.last().ms / minute)

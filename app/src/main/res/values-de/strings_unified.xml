@@ -96,7 +96,7 @@
     <string name="training_fold_all">Alle zuklappen</string>
     <string name="training_from_plan">Heute im Plan · %1$s</string>
     <string name="training_from_template">Heute · Vorlage</string>
-    <string name="training_hours">%1$d Std. %2$d Min. Übungszeit</string>
+    <string name="training_time">%1$s Übungszeit</string>
     <string name="training_last">Letztes Training</string>
     <string name="training_like">Wie am %1$s</string>
     <string name="training_like_today">Wie heute</string>
@@ -118,6 +118,7 @@
     <string name="insights_minutes_per_day">Minuten je Tag</string>
     <string name="insights_minutes_per_week">Minuten je Woche</string>
     <string name="insights_morning_compare">Morgenmessung mit Notizen vergleichen</string>
+    <string name="insights_per_side">je Seite</string>
     <string name="insights_strength_once">%1$s. %2$s, einmal trainiert, %3$s.</string>
     <string name="insights_strength_trend">%1$s. %2$s, zuerst %3$s, zuletzt %4$s, %5$d Trainings.</string>
     <string name="insights_week_next">Nächste Woche</string>
