@@ -14,7 +14,7 @@ internal val LocalTheme = staticCompositionLocalOf { AppTheme.DARK }
 internal val LocalSetTheme = staticCompositionLocalOf<(AppTheme) -> Unit> { {} }
 
 // Set every role explicitly, including the fixed roles, to avoid Material's default purple tones.
-private fun AthletePalette.scheme() = ColorScheme(
+internal fun AthletePalette.scheme() = ColorScheme(
     primary = primary,
     onPrimary = background,
     primaryContainer = selected,

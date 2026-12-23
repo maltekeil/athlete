@@ -1,22 +1,24 @@
 package malteish.athlete.ui.strength
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -50,8 +53,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import malteish.athlete.strength.beatsMaxWeight
-import malteish.athlete.strength.liveEntries
 import malteish.athlete.strength.restMs
+import malteish.athlete.strength.liveEntries
 import malteish.athlete.strength.loadUnit
 import malteish.athlete.strength.setsOf
 import malteish.athlete.R
@@ -95,6 +98,14 @@ import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.rememberKeepAboveKeyboard
 import malteish.athlete.ui.tabular
 
+/** A tap on either member of a running pair returns to both inputs, in their original order. */
+internal fun openExercises(
+    entries: List<EffectiveEntry>, viewedId: String?, activeIds: List<String>,
+): List<EffectiveEntry> {
+    val preview = viewedId?.takeIf { id -> id !in activeIds && entries.any { it.entry.id == id } }
+    return liveEntries(entries, preview ?: activeIds.firstOrNull(), if (preview == null) activeIds.getOrNull(1) else null)
+}
+
 /**
  * A strength workout focuses on the selected exercise, with last time's sets, a prefilled input and a one-tap
  * confirmation while active. The last set can be taken back and
@@ -120,12 +131,9 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
     val live = workout.state == WorkoutState.ACTIVE
     val entries = workout.effectiveEntries()
     var currentId by rememberSaveable(workoutId) { mutableStateOf<String?>(null) }
-    var chooseExercise by rememberSaveable(workoutId) { mutableStateOf(false) }
-    var parallelId by rememberSaveable(workoutId) { mutableStateOf<String?>(null) }
-    var chooseParallel by rememberSaveable(workoutId) { mutableStateOf(false) }
     var addParallel by rememberSaveable(workoutId) { mutableStateOf(false) }
     val defaults = entries.zip(routine?.exercises.orEmpty().filter { it.exercise != null }).associate { it.first.entry.id to it.second.pulse }
-    val visible = if (live) liveEntries(entries, currentId ?: activeIds.firstOrNull(), if (currentId == null) activeIds.getOrNull(1) else parallelId) else entries
+    val visible = if (live) openExercises(entries, currentId, activeIds) else entries
     val current = visible.firstOrNull()
     val paired = live && visible.size == 2
     val zone = runCatching { ZoneId.of(workout.timeZone) }.getOrDefault(ZoneId.systemDefault())
@@ -186,13 +194,13 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         )
     }
 
-    fun confirm(entry: EffectiveEntry, exercise: Exercise, draft: SetDraft) {
+    fun confirm(entry: EffectiveEntry, exercise: Exercise, draft: SetDraft, buttonTop: Float? = null) {
         val values = draft.values()
         val number = entry.sets.count { it.counts } + 1
         vm.confirm(workout.id, entry.entry.id, values, if (showRir) draft.rirValue() else null, draft.flags, addedLater = !live) { id ->
             lastConfirmed = id
             if (live) {
-                receipts[entry.entry.id] = SetReceipt(id, entry.entry.id, number)
+                receipts[entry.entry.id] = SetReceipt(id, entry.entry.id, number, buttonTop)
                 if (loadUnit(exercise.profile) == "kg" && values.loadMilli != null) {
                     candidate = WeightCandidate(id, exercise, values, draft.flags, d.workouts)
                 }
@@ -202,87 +210,42 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         }
     }
 
-    val comparisons = remember(d, currentId, parallelId, activeIds, live) {
+    val comparisons = remember(d, currentId, activeIds, live) {
         if (live) visible.associate { it.entry.id to it.comparison(d.workouts, workout) } else emptyMap()
+    }
+    val list = rememberLazyListState()
+    val position = remember(workoutId, current?.entry?.id, paired) { SetButtonPosition(list) }
+    val extraBottom = with(LocalDensity.current) { position.extraBottomPx.toDp() }
+    val hasSummary = activity != null && (!live || activity.movements.isNotEmpty())
+    fun showExercise(id: String) {
+        currentId = id
+        // Skip the training header and any recorded movements, keeping the exercise rows in reach.
+        list.requestScrollToItem(if (hasSummary) 2 else 1)
     }
     WorkoutFrame(if (live) record else null, onDismiss = { record = null }) {
         LazyColumn(
-            Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            Modifier.weight(1f), state = list, contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 16.dp + extraBottom),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (live) item {
-                TrainingControls(unified, workout, catalogue, active, now, routine, log, navigator) { id -> currentId = id; parallelId = null }
+                TrainingControls(unified, workout, catalogue, active, now, routine, log, navigator, ::showExercise)
             }
-            if (activity != null && (!live || activity.movements.isNotEmpty())) item {
+            if (activity != null && hasSummary) item {
                 TrainingSummary(activity, unified, log, catalogue, navigator, live)
             }
             item {
                 if (live) {
-                    if (entries.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                SectionHeading(stringResource(R.string.ux_exercise_position, entries.indexOfFirst { it.entry.id == current?.entry?.id } + 1, entries.size))
-                                Text(
-                                    routine?.name ?: template?.name ?: stringResource(R.string.unified_title),
-                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            if (entries.size > 1) Box {
-                                TextButton(onClick = { chooseExercise = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                    Text(stringResource(R.string.unified_choose))
-                                }
-                                DropdownMenu(expanded = chooseExercise, onDismissRequest = { chooseExercise = false }) {
-                                    entries.forEach { entry ->
-                                        DropdownMenuItem(
-                                            text = { Text(catalogue[entry.exerciseRef]?.name(lang) ?: entry.exerciseRef) },
-                                            onClick = { currentId = entry.entry.id; parallelId = null; chooseExercise = false },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    } else {
+                    if (entries.isEmpty()) {
                         SignalLabel(Signal.READY, stringResource(R.string.unified_title), Format.dateTime(workout.startUtcMs, zone))
-                    }
-                    if (current != null && !paused) {
-                        Box {
-                            OutlinedButton(
-                                onClick = { chooseParallel = true },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) {
-                                Text(stringResource(if (paired) R.string.ux_manage_pair else R.string.ux_pair))
-                            }
-                            DropdownMenu(expanded = chooseParallel, onDismissRequest = { chooseParallel = false }) {
-                                if (paired) DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.ux_unpair)) },
-                                    onClick = {
-                                        currentId = current.entry.id
-                                        parallelId = null
-                                        chooseParallel = false
-                                        unified.select(workoutId, listOf(current.entry.id), defaults)
-                                    },
-                                )
-                                entries.forEachIndexed { index, other ->
-                                    if (other != current && other.entry.id != parallelId) DropdownMenuItem(
-                                        text = { Text("${index + 1}. " + (catalogue[other.exerciseRef]?.name(lang) ?: other.exerciseRef)) },
-                                        onClick = {
-                                            currentId = current.entry.id
-                                            parallelId = other.entry.id
-                                            unified.select(workoutId, listOf(current.entry.id, other.entry.id), defaults)
-                                            chooseParallel = false
-                                        },
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.strength_add_exercise)) },
-                                    onClick = { chooseParallel = false; addParallel = true; picking = true },
-                                )
-                            }
-                        }
-                    }
-                    val rest = if (paired) null else sinceLastSetMs(workout, now)
-                    if (rest != null) SectionCard(stringResource(R.string.ux_set_pause)) {
-                        Text(Format.duration(rest), style = MaterialTheme.typography.headlineMedium.tabular())
+                    } else {
+                        template?.name?.let { SectionHeading(it) }
+                        if (entries.size > 1) ExerciseRows(
+                            entries, catalogue, visible, activeIds, paused, onShow = ::showExercise,
+                            onSelect = { ids ->
+                                showExercise(ids.first())
+                                unified.select(workoutId, ids, defaults)
+                            },
+                        )
                     }
                 } else {
                     SignalLabel(
@@ -291,6 +254,34 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                     )
                     if (workout.manual) Muted(stringResource(R.string.strength_manual_workout))
                     workout.endUtcMs?.let { MetricRow(stringResource(R.string.strength_duration), Format.duration(it - workout.startUtcMs)) }
+                }
+            }
+            if (paired) item {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    visible.forEach { entry ->
+                        val id = entry.entry.id
+                        val exercise = catalogue[entry.exerciseRef] ?: return@forEach
+                        val index = entries.indexOf(entry)
+                        val draft = draftFor(entry, comparisons[id], index)
+                        val count = entry.sets.count { it.counts }
+                        androidx.compose.runtime.key(id, entry.exerciseRef) {
+                            ParallelSetCard(
+                                modifier = Modifier.weight(1f),
+                                title = "${index + 1}. " + exercise.name(lang),
+                                exercise = exercise, draft = draft, showRir = showRir,
+                                rest = entry.restMs(now)?.let { Format.duration(it) },
+                                number = count + 1, receipt = receipts[id], position = position,
+                                onEdit = { updated ->
+                                    val key = id to entry.exerciseRef
+                                    val rows = copies[key]
+                                    if (rows != null && count < rows.size) {
+                                        copies[key] = rows.toMutableList().apply { set(count, updated) }
+                                    } else drafts[id] = updated
+                                },
+                                onConfirm = { top -> confirm(entry, exercise, draft, top) },
+                            )
+                        }
+                    }
                 }
             }
             items(visible, key = { it.entry.id }) { e ->
@@ -310,7 +301,6 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 val pending = rows.drop(counted.size)
                 val draft = draftFor(e, last, index)
                 val inputOpen = live || addingLater == e.entry.id
-                if (live && !paused) ExerciseTimeControls(unified, workoutId, e.entry.id, active, defaults)
                 EntryCard(
                     index = index,
                     workout = workout,
@@ -333,9 +323,27 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                         else copies[copyKey] = rows.take(counted.size) + updated
                     },
                     inputOpen = inputOpen,
+                    paired = paired,
+                    timeControls = {
+                        if (live && !paused) ExerciseTimeControls(unified, workoutId, e.entry.id, active, defaults) {
+                            currentId = activeIds.firstOrNull { it != e.entry.id } ?: e.entry.id
+                            unified.end(workoutId, e.entry.id)
+                        }
+                    },
+                    rest = if (live && !paired) sinceLastSetMs(workout, now) else null,
                     lastConfirmed = lastConfirmed,
                     onDraft = { drafts[e.entry.id] = it },
-                    onConfirm = { confirm(e, exercise, draft) },
+                    confirmation = {
+                        if (!live) BigButton(
+                            stringResource(R.string.strength_add_set_later),
+                            onClick = { confirm(e, exercise, draft) },
+                            enabled = draft.valid(exercise.profile),
+                        ) else if (!paired) InlineSetButton(
+                            number = counted.size + 1, receipt = receipts[e.entry.id],
+                            enabled = draft.valid(exercise.profile), position = position,
+                            onConfirm = { top -> confirm(e, exercise, draft, top) },
+                        )
+                    },
                     onUndo = { s ->
                         vm.withdraw(workout.id, s.set.id)
                         // The values go back into the input row, so nothing typed is lost.
@@ -359,8 +367,14 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 )
             }
             if (!paused) item {
-                OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text(stringResource(R.string.strength_add_exercise))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { picking = true }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                        Text(stringResource(R.string.strength_add_exercise))
+                    }
+                    if (live && current != null && activeIds.size < 2) OutlinedButton(
+                        onClick = { addParallel = true; picking = true },
+                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                    ) { Text(stringResource(R.string.ux_add_parallel)) }
                 }
             }
             item {
@@ -403,37 +417,6 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
                 }
             }
         }
-        if (live) visible.forEach { entry ->
-            val id = entry.entry.id
-            val exercise = catalogue[entry.exerciseRef] ?: return@forEach
-            val index = entries.indexOf(entry)
-            val draft = draftFor(entry, comparisons[id], index)
-            val count = entry.sets.count { it.counts }
-            androidx.compose.runtime.key(id, entry.exerciseRef) {
-                if (paired) {
-                    ParallelSetBar(
-                        title = "${index + 1}. " + exercise.name(lang),
-                        exercise = exercise, draft = draft, showRir = showRir,
-                        rest = entry.restMs(now)?.let { Format.duration(it) },
-                        number = count + 1, confirmed = receipts[id]?.number,
-                        onEdit = { updated ->
-                            val key = id to entry.exerciseRef
-                            val rows = copies[key]
-                            if (rows != null && count < rows.size) {
-                                copies[key] = rows.toMutableList().apply { set(count, updated) }
-                            } else drafts[id] = updated
-                        },
-                        onConfirm = { confirm(entry, exercise, draft) },
-                    )
-                } else {
-                    ConfirmSetBar(
-                        number = count + 1, confirmed = receipts[id]?.number,
-                        enabled = draft.valid(exercise.profile),
-                        onConfirm = { confirm(entry, exercise, draft) },
-                    )
-                }
-            }
-        }
         if (!live) Surface(color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 BigButton(stringResource(R.string.ux_done), onClick = { navigator.back() })
@@ -445,13 +428,14 @@ fun WorkoutScreen(workoutId: String, vm: StrengthViewModel, navigator: Navigator
         ExercisePicker(
             catalogue, onDismiss = { picking = false; addParallel = false },
             onPick = {
-                val partner = current?.entry?.id?.takeIf { addParallel }
+                val partner = (activeIds.singleOrNull() ?: current?.entry?.id)?.takeIf { addParallel }
                 picking = false
                 addParallel = false
                 vm.addExercise(workout.id, it.ref) { id ->
-                    currentId = partner ?: id
-                    parallelId = if (partner == null) null else id
-                    if (live) unified.select(workoutId, listOfNotNull(partner, id), defaults)
+                    if (live) {
+                        showExercise(partner ?: id)
+                        unified.select(workoutId, listOfNotNull(partner, id), defaults)
+                    }
                 }
             },
             onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow,
@@ -530,9 +514,12 @@ private fun EntryCard(
     onCopy: () -> Unit,
     onChangeCopies: (List<SetDraft>) -> Unit,
     inputOpen: Boolean,
+    paired: Boolean,
+    timeControls: @Composable () -> Unit,
+    rest: Long?,
     lastConfirmed: String?,
     onDraft: (SetDraft) -> Unit,
-    onConfirm: () -> Unit,
+    confirmation: @Composable () -> Unit,
     onUndo: (EffectiveSet) -> Unit,
     onRestore: (EffectiveSet) -> Unit,
     onEdit: (EffectiveSet) -> Unit,
@@ -558,6 +545,7 @@ private fun EntryCard(
             }
             Text(stringResource(R.string.strength_history_short), style = MaterialTheme.typography.labelLarge)
         }
+        timeControls()
         val counted = entry.sets.filter { it.counts }
         val comparisonLabel = if (last?.selected == true) R.string.strength_repeat_value else R.string.strength_last_time_short
         if (last?.selected == true) {
@@ -571,12 +559,12 @@ private fun EntryCard(
             SetRow(s, exercise, last?.sets?.getOrNull(counted.indexOf(s)), live && s.set.id == lastConfirmed && s.counts, comparisonLabel,
                 onUndo = { onUndo(s) }, onRestore = { onRestore(s) }, onEdit = { onEdit(s) })
         }
+        if (rest != null) MetricRow(stringResource(R.string.strength_since_last_set), Format.duration(rest))
         if (inputOpen && pending.isNotEmpty()) {
             HorizontalDivider()
-            PendingSets(pending, counted.size, exercise, showRir, onChangeCopies)
+            PendingSets(pending, counted.size, exercise, showRir, onChangeCopies, confirmation)
         } else if (inputOpen) {
-            HorizontalDivider()
-            val n = counted.size + 1
+            if (!paired) HorizontalDivider()
             if (source != null && source.sets.size > counted.size) {
                 OutlinedButton(onClick = onCopy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(
@@ -585,18 +573,22 @@ private fun EntryCard(
                     ))
                 }
             }
-            val previous = last?.sets?.getOrNull(n - 1)
-            val nextLabel = if (last?.selected == true && previous == null) R.string.strength_repeat_extra else R.string.strength_next_set
-            Text(
-                stringResource(nextLabel, n) + (previous?.let { " · " + stringResource(comparisonLabel, setText(it.values, exercise.profile)) } ?: ""),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            SetFields(draft, exercise, showRir, onDraft)
-            if (!live) BigButton(
-                stringResource(R.string.strength_add_set_later),
-                onClick = onConfirm,
-                enabled = draft.valid(exercise.profile),
-            )
+            if (!paired) {
+                val n = counted.size + 1
+                val previous = last?.sets?.getOrNull(n - 1)
+                val nextLabel = if (last?.selected == true && previous == null) R.string.strength_repeat_extra else R.string.strength_next_set
+                Text(
+                    stringResource(nextLabel, n) + (previous?.let { " · " + stringResource(comparisonLabel, setText(it.values, exercise.profile)) } ?: ""),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Column(
+                    Modifier.then(rememberKeepAboveKeyboard()).focusGroup(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SetFields(draft, exercise, showRir, onChange = onDraft)
+                    confirmation()
+                }
+            }
         } else {
             OutlinedButton(onClick = onAddLater) { Text(stringResource(R.string.strength_add_forgotten_set)) }
         }
@@ -627,6 +619,7 @@ private fun PendingSets(
     exercise: Exercise,
     showRir: Boolean,
     onChange: (List<SetDraft>) -> Unit,
+    confirmation: @Composable () -> Unit,
 ) {
     var editing by remember(completed) { mutableStateOf<Int?>(null) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -654,6 +647,7 @@ private fun PendingSets(
             )
             TextButton(onClick = { editing = index }) { Text(stringResource(R.string.ux_edit_draft)) }
         }
+        if (index == 0) confirmation()
     }
     editing?.let { index ->
         EditSetDialog(

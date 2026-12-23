@@ -31,8 +31,14 @@ The zone strip uses the saved boundaries for the sport and the local day the ses
 
 Strength setup starts a template, repeats a past workout or starts a free workout. It links to templates, the exercise catalogue and manual entry. The numbered preview starts at the latest finished workout with counted sets. Repeating uses the selected exercise blocks and their corrected set values, including warm-up and drop markers. Each set needs a new confirmation. Notes remain visible for reference. Exertion, failure, RIR, body weight and plan links are entered separately.
 
-The next set keeps the last confirmed weight for that exercise. Athletes can also copy the remaining sets from the latest matching workout and edit them before confirming each one. Training in parallel keeps two exercises open with independent inputs, confirmation buttons and timers. Timers show time since confirmation, so several sets can be logged together without implying actual rest intervals. A new weight record triggers a brief banner and confetti. Confirmed sets remain editable. Finishing requires confirmation. The saved workout keeps access to corrections, forgotten sets and notes.
+Each exercise has a row in the workout. Tap its name to inspect its sets without changing the active time window. Open a second exercise in parallel directly from its row or add a new partner. Each exercise card has its own inputs and a confirmation button directly below them. After saving, the list compensates for the change in height so the next set can be confirmed at the same spot. The first pending set in a copied sequence has its button immediately below its editable row.
+
+The next set keeps the most recently confirmed load and repetition count for that exercise in this workout. Previous values remain visible for comparison. Athletes can also copy the remaining sets from the latest matching workout and edit them before confirming each one. Timers show time since confirmation, separately for parallel exercises. A new weight record triggers a brief banner and confetti. Confirmed sets remain editable. Finishing requires confirmation. The saved workout keeps access to corrections, forgotten sets and notes.
+
+The strength heart rate switch keeps the user's choice across exercises in the current workout. A training pause suspends recording. The app bar shows a recent pulse or a signal status while scrolling. Movement recording has its own switch.
 
 ## Accessibility
+
+Exercise cards and other grouped controls share a continuous outline. The outline must reach a contrast of at least 3:1 against both the page and the card. The contrast tests use the tile style from the app's Material color scheme in all three themes.
 
 Status and selection have text or symbols as well as color. The morning shortcut is a separate touch target of at least 48 dp. A compact layout gives it its own line at large text sizes. Rating rows expose their selection state to screen readers. Scrollable content is independent of the primary completion controls, and live countdown ticks do not trigger repeated screen reader announcements.

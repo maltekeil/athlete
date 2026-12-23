@@ -671,7 +671,7 @@
     <string name="strength_export_info">JSON contains workouts with sets, notes and corrections, templates and your own exercises, plus a catalogue excerpt. It can be imported again; the format is documented in docs/formats/strength-format.md.</string>
     <string name="strength_export_json">Export as JSON</string>
     <string name="strength_fewer_sets">− Set</string>
-    <string name="strength_field_added_load">Added load (negative = assistance)</string>
+    <string name="strength_weight_unit">Weight unit</string>
     <string name="strength_field_distance">Distance (m)</string>
     <string name="strength_field_duration">Time (s)</string>
     <string name="strength_field_exercise">Exercise</string>

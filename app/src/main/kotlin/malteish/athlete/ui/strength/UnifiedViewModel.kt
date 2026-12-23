@@ -12,6 +12,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,7 +30,10 @@ import malteish.athlete.recording.RecordingEngine
 import malteish.athlete.recording.RecordingService
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.StartRequest
+import malteish.athlete.recording.StrengthPulseChoice
 import malteish.athlete.recording.Uuid7
+import malteish.athlete.recording.forWorkout
+import malteish.athlete.recording.wantsStrengthPulse
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.StrengthRepository
 import malteish.athlete.strength.checkCatalogue
@@ -51,6 +55,7 @@ class UnifiedViewModel @Inject constructor(
         rows.map { SavedRoutine(it.id, it.workoutId, Routine.decode(it.content)) }
     }.stateIn(viewModelScope, subscribed, emptyList())
     val live = engine.live
+    internal val strengthPulse = engine.strengthPulse.asStateFlow()
     fun samples(id: String) = timeline.pulse(id)
 
     private fun runAction(block: suspend () -> Unit) = viewModelScope.launch {
@@ -67,7 +72,10 @@ class UnifiedViewModel @Inject constructor(
     private fun id() = Uuid7.generate(engine.clock.nowUtcMs())
 
     /** Only explicit actions create boundaries. Merely viewing or entering a past set changes no span. */
-    private fun change(owner: String, pause: Boolean? = null, transform: (List<TrainingSpan>, List<TrainingSpan>) -> List<TrainingSpan>) = runAction {
+    private fun change(
+        owner: String, pause: Boolean? = null, pulseChoice: Boolean? = null,
+        transform: (List<TrainingSpan>, List<TrainingSpan>) -> List<TrainingSpan>,
+    ) = runAction {
         db.withWriteTransaction {
             check(db.strengthDao().activeWorkout()?.id == owner)
             val history = timeline.history(owner)
@@ -79,13 +87,14 @@ class UnifiedViewModel @Inject constructor(
                 timeline.addSpans(after.map { it.copy(id = id(), workoutId = owner, startMs = now, endMs = null) })
             }
         }
+        if (pulseChoice != null) engine.strengthPulse.value = StrengthPulseChoice(owner, pulseChoice)
         if (pause != null) engine.trainingPause(owner, pause)
         reconcile(owner)
     }
 
     private suspend fun reconcile(owner: String) {
         val active = live.value
-        if (active.sessionId == null && timeline.open(owner).any { it.pulse }) {
+        if (active.sessionId == null && wantsStrengthPulse(owner, timeline.open(owner), strengthPulse.value)) {
             engine.clearStartError()
             RecordingService.start(context, StartRequest(Sport.OTHER, false, unified = true, workoutId = owner, pulseOnly = true))
         } else if (active.part?.workoutId == owner) engine.refreshPulse(owner)
@@ -94,13 +103,13 @@ class UnifiedViewModel @Inject constructor(
     fun select(owner: String, entries: List<String>, pulse: Map<String, Boolean> = emptyMap()) = change(owner) { _, history ->
         entries.map { entry ->
             val last = history.lastOrNull { it.entryId == entry }
-            TrainingSpan("", owner, entry, 0, pulse = last?.pulse ?: pulse[entry] ?: false)
+            TrainingSpan("", owner, entry, 0, pulse = strengthPulse.value.forWorkout(owner) ?: last?.pulse ?: pulse[entry] ?: false)
         }
     }
 
     fun end(owner: String, entry: String) = change(owner) { before, _ -> before.filterNot { it.entryId == entry } }
-    fun toggle(owner: String, entry: String) = change(owner) { before, _ ->
-        before.map { if (it.entryId == entry) it.copy(pulse = !it.pulse) else it }
+    fun setStrengthPulse(owner: String, enabled: Boolean) = change(owner, pulseChoice = enabled) { before, _ ->
+        before.map { if (it.entryId != null) it.copy(pulse = enabled) else it }
     }
 
     fun focus(owner: String, entry: String?) = change(owner) { before, _ -> before.map { it.copy(focus = it.entryId == entry) } }
@@ -123,6 +132,7 @@ class UnifiedViewModel @Inject constructor(
             }
             strength.finish(owner)
         } else if (!finish) reconcile(owner)
+        if (finish) engine.strengthPulse.value = null
         done()
     }
 

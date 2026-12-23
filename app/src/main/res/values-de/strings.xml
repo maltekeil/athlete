@@ -669,7 +669,7 @@
     <string name="strength_export_info">JSON enthält Trainings mit Sätzen, Notizen und Korrekturen, Vorlagen und deine eigenen Übungen, dazu einen Katalogauszug. Es lässt sich wieder importieren; das Format ist in docs/formats/strength-format.md beschrieben.</string>
     <string name="strength_export_json">Als JSON exportieren</string>
     <string name="strength_fewer_sets">− Satz</string>
-    <string name="strength_field_added_load">Zusatzlast (negativ = Unterstützung)</string>
+    <string name="strength_weight_unit">Gewichtseinheit</string>
     <string name="strength_field_distance">Distanz (m)</string>
     <string name="strength_field_duration">Zeit (s)</string>
     <string name="strength_field_exercise">Übung</string>

@@ -87,7 +87,7 @@ fun NavigationRow(
     emphasized: Boolean = false,
     onClick: () -> Unit,
 ) {
-    if (emphasized) Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    if (emphasized) TileSurface {
         TaskRow(title, summary, icon, null, onClick = onClick)
     } else {
         Column {

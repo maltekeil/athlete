@@ -105,15 +105,15 @@ class StrengthTest {
     }
 
     @Test
-    fun nextSetKeepsTheLatestConfirmedLoadEvenWhenHistoryOrTemplateDiffers() {
+    fun nextSetKeepsTheLatestConfirmedLoadAndRepsEvenWhenHistoryOrTemplateDiffers() {
         val last = lastTime("athlete:bench-press", listOf(workout1), null)!!
         val first = last.sets.first().copy(values = SetValues(31_250, 10))
         val second = first.copy(values = SetValues(27_500, 7))
         val template = Fixtures.template.items.first()
-        assertEquals(SetValues(31_250, 8), prefill(1, last, template, listOf(first)))
+        assertEquals(first.values, prefill(1, last, template, listOf(first)))
         val current = listOf(first, second, first.copy(withdrawn = true))
-        assertEquals(27_500L, prefill(2, last, template, current)?.loadMilli)
-        assertEquals(27_500L, prefill(2, null, template, current)?.loadMilli)
+        assertEquals(second.values, prefill(2, last, template, current))
+        assertEquals(second.values, prefill(2, null, template, current))
         assertEquals(second.values, prefill(2, null, null, current))
         assertEquals(last.sets.first().values, prefill(0, last, template, listOf(first.copy(withdrawn = true))))
     }
@@ -122,7 +122,21 @@ class StrengthTest {
     fun clearedAddedWeightStaysEmpty() {
         val last = lastTime("athlete:bench-press", listOf(workout1), null)!!
         val unloaded = last.sets.first().copy(values = SetValues(reps = 10))
-        assertEquals(SetValues(reps = 8), prefill(1, last, null, listOf(unloaded)))
+        assertEquals(unloaded.values, prefill(1, last, null, listOf(unloaded)))
+    }
+
+    @Test
+    fun nextBodyweightSetUsesTodaysRepsEvenAfterSwitchingExercises() {
+        val source = workout1.effectiveEntries().first().sets.first()
+        val old = source.copy(values = SetValues(reps = 6))
+        val history = LastTime("old", "2026-01-01", listOf(old, old), null)
+        val today = old.copy(values = SetValues(reps = 3))
+        val other = old.copy(values = SetValues(reps = 9))
+        assertEquals(old.values, prefill(0, history, null, emptyList()))
+        assertEquals(today.values, prefill(1, history, null, listOf(today)))
+        assertEquals(other.values, prefill(1, history, null, listOf(other)))
+        assertEquals(today.values, prefill(2, history.copy(selected = true), null, listOf(today, other.copy(withdrawn = true))))
+        assertEquals(6, history.sets[1].values.reps)
     }
 
     @Test

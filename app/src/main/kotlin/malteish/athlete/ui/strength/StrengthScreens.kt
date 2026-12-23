@@ -58,6 +58,7 @@ import malteish.athlete.ui.AppViewModel
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
@@ -478,6 +479,7 @@ fun StrengthDataScreen(vm: StrengthViewModel) {
     val today = LocalDate.now().toString()
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(stringResource(R.string.strength_settings)) {
+            MetricRow(stringResource(R.string.strength_weight_unit), "kg")
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(showRir, role = Role.Switch) { vm.setShowRir(it) },
                 verticalAlignment = Alignment.CenterVertically,

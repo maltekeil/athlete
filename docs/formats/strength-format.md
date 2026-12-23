@@ -93,8 +93,9 @@ A `load` is `{"value": number, "unit": "kg" | "lb" | "level"}`. Pounds are conve
 | `created` | no | Creation time; the import time if left out. |
 | `exercises` | no | Lines in order: `exercise` (reference, required), `sets` (1 to 50, required), `superset` (group number, see below), the starting values `load`, `reps`, `durationSeconds`, `distanceMeters` as the profile allows (none is required), `note`. |
 
-In a workout each set row is pre-filled with the values of the same set last time; the template's values are used
-only when the exercise has no last time.
+The first set uses the last matching workout or, if absent, the template. Subsequent sets keep the load and
+repetitions from the last counted set of that exercise in this workout. Explicitly copied sets keep their
+individual values until edited or discarded.
 
 ### Workout (`workouts`)
 

@@ -129,6 +129,7 @@ class RecordingEngine @Inject constructor(
 
     private val _live = MutableStateFlow(LiveState())
     val live: StateFlow<LiveState> = _live.asStateFlow()
+    internal val strengthPulse = MutableStateFlow<StrengthPulseChoice?>(null)
 
     private var active: Active? = null
     private var recovery: Deferred<Unit>? = null
@@ -287,7 +288,9 @@ class RecordingEngine @Inject constructor(
             val started = database.withWriteTransaction {
                 val current = database.strengthDao().activeWorkout()
                 if (current?.id != request.workoutId || timeline.pending(owner)) return@withWriteTransaction false
-                if (request.pulseOnly && timeline.open(owner).none { it.pulse }) return@withWriteTransaction false
+                if (request.pulseOnly && !wantsStrengthPulse(owner, timeline.open(owner), strengthPulse.value)) {
+                    return@withWriteTransaction false
+                }
                 if (current == null) {
                     database.strengthDao().insertWorkout(
                         StrengthWorkoutEntity(owner, "active", now, null, zone.id, session.localDate, null, null, null),
@@ -540,7 +543,8 @@ class RecordingEngine @Inject constructor(
             a.part = part.copy(pulse = movementPulse)
         }
         val open = timeline.open(workoutId)
-        val wanted = open.none { it.entryId == null } && ((!part.pulseOnly && a.part?.pulse == true) || open.any { it.pulse })
+        val wanted = if (part.pulseOnly) wantsStrengthPulse(workoutId, open, strengthPulse.value)
+            else open.none { it.entryId == null } && (a.part?.pulse == true || open.any { it.pulse })
         if (a !== active || a.stoppingAt != null) return@withContext
         if (!wanted && part.pulseOnly) {
             stop()

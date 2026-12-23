@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -86,7 +89,7 @@ fun unitLabel(profile: MeasurementProfile, levelText: String): String = when (lo
     else -> levelText
 }
 
-/** "42,5 kg × 8", "+5 kg × 8", "45 s", "40 m · 20 kg" … in the order the profile measures. */
+/** The strength log uses one weight unit throughout. Machine levels keep their own label. */
 @Composable
 fun setText(values: SetValues, profile: MeasurementProfile): String {
     val loc = locale()
@@ -94,7 +97,7 @@ fun setText(values: SetValues, profile: MeasurementProfile): String {
     val parts = mutableListOf<String>()
     values.loadMilli?.let { l ->
         val sign = if (profile == MeasurementProfile.BODYWEIGHT_REPS && l > 0) "+" else ""
-        parts += sign + decimal(l, loc) + " " + unitLabel(profile, level)
+        parts += sign + decimal(l, loc) + if (profile == MeasurementProfile.MACHINE_LEVEL) " $level" else ""
     }
     val main = buildList {
         values.reps?.let { add(stringResource(R.string.strength_reps_value, it)) }
@@ -195,42 +198,43 @@ private fun stepInt(text: String, delta: Int): String = ((text.trim().toIntOrNul
  * so large text does not squeeze them.
  */
 @Composable
-fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, onChange: (SetDraft) -> Unit) {
+fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, compact: Boolean = false, onChange: (SetDraft) -> Unit) {
     val loc = locale()
     val allowed = allowedFields(exercise.profile)
     val loadStep = if (loadUnit(exercise.profile) == "kg") (if (exercise.loadConvention == LoadConvention.PER_SIDE) 1_000L else 2_500L) else 1_000L
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if ("load" in allowed) {
             val label = when {
-                exercise.profile == MeasurementProfile.BODYWEIGHT_REPS -> stringResource(R.string.strength_field_added_load)
+                exercise.profile == MeasurementProfile.MACHINE_LEVEL -> stringResource(R.string.strength_unit_level)
                 exercise.loadConvention == LoadConvention.PER_SIDE -> stringResource(R.string.strength_field_load_per_side)
                 else -> stringResource(R.string.strength_field_load)
-            } + " (" + unitLabel(exercise.profile, stringResource(R.string.strength_unit_level)) + ")"
-            StepField(label, draft.load, KeyboardType.Decimal,
+            }
+            StepField(label, draft.load, KeyboardType.Decimal, compact,
+                emptyLoad = exercise.profile == MeasurementProfile.BODYWEIGHT_REPS,
                 onMinus = { onChange(draft.copy(load = step(draft.load, -loadStep, exercise.profile == MeasurementProfile.BODYWEIGHT_REPS, loc))) },
                 onPlus = { onChange(draft.copy(load = step(draft.load, loadStep, true, loc))) },
                 onValue = { onChange(draft.copy(load = it)) })
         }
         if ("reps" in allowed) {
-            StepField(stringResource(R.string.strength_field_reps), draft.reps, KeyboardType.Number,
+            StepField(stringResource(R.string.strength_field_reps), draft.reps, KeyboardType.Number, compact,
                 onMinus = { onChange(draft.copy(reps = stepInt(draft.reps, -1))) },
                 onPlus = { onChange(draft.copy(reps = stepInt(draft.reps, 1))) },
                 onValue = { onChange(draft.copy(reps = it)) })
         }
         if ("durationSeconds" in allowed) {
-            StepField(stringResource(R.string.strength_field_duration), draft.duration, KeyboardType.Number,
+            StepField(stringResource(R.string.strength_field_duration), draft.duration, KeyboardType.Number, compact,
                 onMinus = { onChange(draft.copy(duration = stepInt(draft.duration, -5))) },
                 onPlus = { onChange(draft.copy(duration = stepInt(draft.duration, 5))) },
                 onValue = { onChange(draft.copy(duration = it)) })
         }
         if ("distanceMeters" in allowed) {
-            StepField(stringResource(R.string.strength_field_distance), draft.distance, KeyboardType.Number,
+            StepField(stringResource(R.string.strength_field_distance), draft.distance, KeyboardType.Number, compact,
                 onMinus = { onChange(draft.copy(distance = stepInt(draft.distance, -5))) },
                 onPlus = { onChange(draft.copy(distance = stepInt(draft.distance, 5))) },
                 onValue = { onChange(draft.copy(distance = it)) })
         }
         if (showRir) {
-            StepField(stringResource(R.string.strength_field_rir), draft.rir, KeyboardType.Decimal,
+            StepField(stringResource(R.string.strength_field_rir), draft.rir, KeyboardType.Decimal, compact,
                 onMinus = { onChange(draft.copy(rir = draft.rirValue()?.let { formatRir((it - 1).coerceAtLeast(0.0)) } ?: "")) },
                 onPlus = { onChange(draft.copy(rir = formatRir(((draft.rirValue() ?: -1.0) + 1).coerceAtMost(10.0)))) },
                 onValue = { onChange(draft.copy(rir = it)) })
@@ -244,21 +248,38 @@ fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, onChange: (
 }
 
 @Composable
-private fun StepField(label: String, value: String, keyboard: KeyboardType, onMinus: () -> Unit, onPlus: () -> Unit, onValue: (String) -> Unit) {
+private fun StepField(
+    label: String, value: String, keyboard: KeyboardType, compact: Boolean, emptyLoad: Boolean = false,
+    onMinus: () -> Unit, onPlus: () -> Unit, onValue: (String) -> Unit,
+) {
     val less = stringResource(R.string.strength_step_less, label)
     val more = stringResource(R.string.strength_step_more, label)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedButton(onClick = onMinus, modifier = Modifier.heightIn(min = 56.dp).semantics { contentDescription = less }) { Text("−", style = MaterialTheme.typography.titleLarge) }
+    @Composable fun field(modifier: Modifier) {
+        var focused by remember { mutableStateOf(false) }
+        // For bodyweight movements a blank field means no added weight. Keep the saved value
+        // empty and let the athlete type a signed amount without first having to delete a zero.
         OutlinedTextField(
-            value = value,
+            value = if (emptyLoad && value.isBlank() && !focused) "0" else value,
             onValueChange = onValue,
             label = { Text(label) },
+            placeholder = if (emptyLoad) ({ Text("0") }) else null,
             singleLine = true,
             textStyle = MaterialTheme.typography.titleLarge.tabular(),
             keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Done),
-            modifier = Modifier.weight(1f).then(rememberKeepAboveKeyboard(below = 64.dp)),
+            modifier = modifier.onFocusChanged { focused = it.isFocused }.then(rememberKeepAboveKeyboard(below = 64.dp)),
         )
-        OutlinedButton(onClick = onPlus, modifier = Modifier.heightIn(min = 56.dp).semantics { contentDescription = more }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    }
+    if (compact) field(Modifier.fillMaxWidth())
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        val step = if (compact) Modifier.weight(1f).heightIn(min = 48.dp) else Modifier.heightIn(min = 56.dp)
+        val padding = if (compact) PaddingValues(8.dp) else ButtonDefaults.ContentPadding
+        OutlinedButton(onClick = onMinus, contentPadding = padding, modifier = step.semantics { contentDescription = less }) {
+            Text("−", style = MaterialTheme.typography.titleLarge)
+        }
+        if (!compact) field(Modifier.weight(1f))
+        OutlinedButton(onClick = onPlus, contentPadding = padding, modifier = step.semantics { contentDescription = more }) {
+            Text("+", style = MaterialTheme.typography.titleLarge)
+        }
     }
 }
 

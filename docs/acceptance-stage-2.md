@@ -28,8 +28,9 @@ version. Use only invented values. Put results in a copy of this file under `doc
 
 ## 2. Next workout: last time, template, progress (spec 3.2, 3.8)
 
-1. *Save as template* from the finished workout. Start the template. Expect: rows pre-filled with last time's values,
-   last time's note visible, the superset kept.
+1. *Save as template* from the finished workout. Start the template. Check the first set and note against
+   the last workout and verify the superset. Change six reps to three and lower the load. Confirm the set.
+   The next input should keep three reps and the lower load. The old values remain visible for comparison.
 2. Open an exercise from the workout (or *Exercises*). Expect: personal bests, a progress chart once there are two
    workouts, all sets grouped by workout, the instruction with its source and licence line.
 
@@ -46,6 +47,25 @@ version. Use only invented values. Put results in a copy of this file under `doc
    reachable without scrolling sideways.
 2. With TalkBack: every −/+ button, the confirm button, Undo and the set rows are announced with a meaning.
 3. Gloves or wet fingers: the confirm and −/+ buttons hit reliably.
+4. In Dark, Light and Pink, check the full outline of each exercise against both the page and the card fill.
+   The controls and confirmation that belong to one exercise must share that outline.
+
+### Keeping a set under the finger
+
+1. Start a free workout with a pull-up. Enter a negative load and a repetition count. The short load label,
+   repetitions, markers and confirm button should be together, before exercise notes. No fixed confirm bar.
+2. With the keyboard closed, confirm three sets at the same screen coordinates. Include the first set, when
+   the timer appears. Verify the brief saved state, one stored set per tap and the next button's position.
+   Scroll manually to a different position, focus the reps field and repeat with the keyboard open.
+3. Finish, start another workout with the same exercise and copy the previous sets. Check that the button is
+   under the first pending set, including after an edit. Confirm through the last copy into free entry.
+4. Add dips and a third exercise. Inspect the other rows without changing the running exercise. Open the two
+   bodyweight exercises in parallel. Change the load on one and the reps on the other. Alternate confirmations,
+   inspect the third row and return. Check the two drafts, counters and clocks independently.
+5. Enable strength heart rate, scroll to the inputs and change exercises. The title bar should keep showing
+   either a fresh reading or a missing signal. End the last exercise, start another, pause and resume the
+   workout. Check that the manual choice survives. Switch it off, change exercises again and start another
+   free workout. With a real strap check that movement and strength recordings never duplicate the pulse.
 
 ## 5. Repeat a selected workout
 
@@ -55,7 +75,8 @@ version. Use only invented values. Put results in a copy of this file under `doc
    return. Select 2. Compare the preview with the recorded values. Cancel and check that no new workout exists.
 3. Select 2 again and start. Expect the performed exercises in order, the superset and the note for reference.
    No sets should be logged yet. Check the warm-up flag and corrected values against workout 2. The withdrawn
-   set and unused exercise should be absent. Change and confirm a load. Reopen the app and continue. Check the
-   next proposal still comes from 2 and that an extra set is available after the suggested sets.
+   set and unused exercise should be absent. Change and confirm a load and reps. Reopen the app and continue.
+   The comparison should still come from 2. The input should keep today's load and reps. Check that an extra
+   set is available after the suggested sets.
 4. Finish and repeat 1. Its proposals should reflect the new values. The previous workouts and saved templates
    should be unchanged. Check that the old dated plan assignment was not copied.

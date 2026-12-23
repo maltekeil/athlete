@@ -1,8 +1,10 @@
 package malteish.athlete.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +20,7 @@ class PaletteContrastTest(private val theme: AppTheme) {
     }
 
     private val palette = theme.palette
+    private val colors = palette.scheme()
 
     private fun contrast(a: Color, b: Color): Double {
         val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
@@ -38,11 +41,18 @@ class PaletteContrastTest(private val theme: AppTheme) {
         "container highest" to palette.containerHighest,
     )
 
+    private fun assertTileBorder(tile: TileStyle) {
+        assertTrue("continuous card outline", tile.border.width >= 1.dp)
+        val border = (tile.border.brush as SolidColor).value
+        assertContrast("card border on background", border, colors.background, 3.0)
+        assertContrast("card border on card", border, tile.fill, 3.0)
+    }
+
     @Test
     fun tilesStandOutFromThePage() {
-        assertContrast("card border on background", palette.border, palette.background, 3.0)
-        assertContrast("card border on card", palette.border, palette.card, 3.0)
-        assertContrast("card fill vs background", palette.card, palette.background, 1.25)
+        val tile = TileStyle(colors)
+        assertTileBorder(tile)
+        assertContrast("card fill vs background", tile.fill, colors.background, 1.25)
         assertTrue("layers progress in order", listOf(
             palette.containerLowest, palette.background, palette.containerLow, palette.card, palette.containerHigh, palette.containerHighest, palette.selected,
         ).map { it.luminance() }.zipWithNext().all { (a, b) -> if (theme == AppTheme.DARK) a < b else a > b })
@@ -112,6 +122,7 @@ class PaletteContrastTest(private val theme: AppTheme) {
             assertContrast("start title", palette.text, tile, 7.0)
             assertContrast("start subtitle", palette.textMuted, tile, 4.5)
             assertContrast("start icon", accent, tile, 3.0)
+            assertTileBorder(TileStyle(colors, tile))
         }
         assertContrast("feeling selection", palette.enduranceAccent, palette.ratingSelection, 4.5)
         assertContrast("visible hidden-eye control", palette.enduranceAccent, palette.background, 4.5)

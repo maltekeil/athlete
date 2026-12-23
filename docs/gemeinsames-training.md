@@ -2,13 +2,21 @@
 
 Ab Athlete 0.14.0 · Ein Training kann Bewegungen und Satzübungen enthalten. Die Anrechnung auf künftige Planvorgaben bleibt offen.
 
+Die Übungszeilen, die Bestätigung direkt unter dem Satz und der gemeinsame Pulsschalter fürs Krafttraining sind ab Athlete 0.16.0 verfügbar.
+
 ## Im Studio
 
 1. **Training starten** öffnen. Für das Laufband **Bewegung aufzeichnen** und **Drinnen** wählen. Die Rolle „Aufwärmen“ und der Pulsschalter gehören zu diesem Durchgang. Für ein Satztraining direkt eine Übung auswählen.
 2. Nach dem Lauf **Übung beenden und weiter** wählen. Unter **Gerätewerte** lassen sich Strecke, mittlere Geschwindigkeit und Leistung eintragen. Angaben sind freiwillig. Eine eingetragene Strecke hat Vorrang. Bei fehlender Strecke lässt sich aus Geschwindigkeit und aktiver Dauer eine Strecke berechnen.
-3. Eine Satzübung hinzufügen. **Parallel öffnen** hält beide Übungen aktiv. Mit **Übung ansehen** kann man einen Eintrag lesen, ohne die Uhr umzustellen. Für eine Zeitgrenze **Hiermit weiter**, **Übung beginnen** oder **Übung beenden** verwenden. Mehrere spät eingegebene Sätze ergeben keine künstlichen Satzanfänge.
+3. Eine Satzübung hinzufügen. Bei mehreren Übungen auf den Namen in der Liste tippen, um die Eingabe zu sehen. Die Uhr läuft für die bisherige Übung weiter. **Parallel öffnen** hält beide Übungen aktiv. Mit **Parallel hinzufügen** kann man auch eine neue Übung dazunehmen. Zum Wechseln **Hiermit weiter**, **Allein weiter**, **Übung beginnen** oder **Übung beenden** verwenden.
 4. Zum Auslaufen eine weitere Bewegung hinzufügen. Für denselben Sport entsteht ein weiterer Durchgang mit eigenem Programm und eigenen Gerätewerten. Zu jeder Zeit läuft höchstens eine Bewegungsaufzeichnung. Die Aufzeichnung vor einem Wechsel zu einer anderen Bewegung beenden.
 5. **Training beenden** schließt die Einheit. Die Gesamtnotiz und die Anstrengung bleiben freiwillig. Eine Bewegung öffnet ihre Detailansicht mit Messkurve, Korrekturen und gegebenenfalls GPX. Gelöscht wird die ganze Einheit einschließlich ihrer Messreihen.
+
+### Sätze eintragen
+
+Für den ersten Satz schlägt Athlete die letzten Werte der Übung oder die Vorgaben der Vorlage vor. Danach übernimmt die Eingabe Last und Wiederholungen vom letzten bestätigten Satz dieser Übung. Waren es früher sechs Wiederholungen und heute drei, steht beim nächsten Satz wieder drei. Die sechs bleiben als Vergleich sichtbar. Wer **Sätze übernehmen** wählt, erhält die einzelnen Werte der übernommenen Folge und kann sie vorab bearbeiten.
+
+Last und Wiederholungen in der Karte der Übung prüfen und direkt darunter **Satz bestätigen** antippen. Die Liste gleicht den zusätzlichen Platz nach dem Speichern aus. Die nächste Taste bleibt so unter dem Finger. Bei übernommenen Sätzen steht die Taste unter dem ersten offenen Satz. Bei parallelen Übungen hat jede Karte ihre eigene Eingabe, Uhr und Taste. Mehrere spät eingegebene Sätze ergeben keine künstlichen Satzanfänge. Die Gewichtseinheit Kilogramm steht unter **Kraftdaten → Einstellungen**. Negative Lasten für Unterstützung bleiben möglich.
 
 ## Live-Anzeige und Trainingsgeräte ab 0.15.0
 
@@ -27,7 +35,9 @@ Bei eingeschalteter Pulsmessung steht die Zielzone zunächst auf **Zone 2**. Ant
 
 Die Gesamtuhr läuft vom Beginn bis zum Abschluss. Die Übungszeit ist die Vereinigung der aktiven Zeitfenster. Satzpausen innerhalb eines laufenden Fensters gehören dazu. Lücken zwischen Übungen sind Wechsel. Die Übersicht fasst Pausen und technische Unterbrechungen zusammen. Bewegungsprogramme teilen die Zeit weiterhin nach Bewegungsart auf. Bei einer Anstrengung von 6 ergeben 65 Übungsminuten eine subjektive Last von 390. Zeit und Anstrengung fließen pro Training einmal ein. Alle Durchgänge verwenden für den Wochenumfang den lokalen Starttag des Trainings.
 
-Ein aktiver Pulsschalter genügt. Bei Satzübungen steht er zunächst auf Aus, bei Bewegungen auf An. Ein reiner Pulsabschnitt zählt weder als Lauf noch für dessen Zonen. Bei parallelen Übungen bleibt die Kurve gemeinsam. Die Markierung **Ab jetzt** setzt einen Schwerpunkt im Zeitfenster. Die Eingabezeit eines Satzes löst keine Pulsmessung aus. Ein getrennter Abschnitt und ein fehlendes Signal bleiben als Lücke sichtbar.
+**Puls im Krafttraining** gilt nach dem Umschalten für die laufende Einheit, auch beim Gerätewechsel und bei parallelen Sätzen. **Training pausieren** unterbricht die Messung, **Training fortsetzen** setzt sie mit derselben Wahl fort. Eine neue freie Krafteinheit startet ohne Puls. Vorlagen können den Anfangswert vorgeben. Bewegungen haben einen eigenen Schalter, der zunächst auf An steht. Bei laufender Messung zeigt die Titelleiste den aktuellen Puls oder **Signal fehlt**.
+
+Ein reiner Pulsabschnitt zählt weder als Lauf noch für dessen Zonen. Bei parallelen Übungen bleibt die Kurve gemeinsam. Die Markierung **Ab jetzt** setzt einen Schwerpunkt im Zeitfenster. Die Eingabezeit eines Satzes löst keine Pulsmessung aus. Ein getrennter Abschnitt und ein fehlendes Signal bleiben als Lücke sichtbar.
 
 ## Vorlagen und Termine
 

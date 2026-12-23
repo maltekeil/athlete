@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -436,6 +437,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                         }
                     },
                     actions = {
+                        if (route is Route.Workout) WorkoutPulse(app, route.id)
                         if (route.showsHrvValues()) HrvEye()
                         if (route is Route.MorningResult) MorningResultMenu(route, viewModel(), navigator)
                         if (route is Route.Main) {
@@ -556,6 +558,23 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
             }
         }
     }
+}
+
+/** Keep the pulse in the app bar even when the set editor is scrolled above the keyboard. */
+@Composable
+private fun WorkoutPulse(app: AppViewModel, workoutId: String) {
+    val live by app.live.collectAsStateWithLifecycle()
+    if (live.part?.workoutId != workoutId || !live.measuring) return
+    val sensor by app.sensorStatus.collectAsStateWithLifecycle()
+    val now by ticker(app)
+    val bpm = remember(live, sensor, now) { liveHeartRate(live, sensor, app::nowUtcMs) }
+    val color = if (bpm != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Icon(painterResource(R.drawable.ic_heart), stringResource(R.string.unified_pulse), Modifier.size(20.dp), tint = color)
+    Text(
+        if (bpm != null) stringResource(R.string.tip_bpm, bpm)
+        else stringResource(R.string.unified_no_signal),
+        Modifier.padding(start = 6.dp, end = 12.dp), color = color, style = MaterialTheme.typography.titleMedium.tabular(),
+    )
 }
 
 private fun titleOf(route: Route): Int = when (route) {

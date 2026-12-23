@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -196,7 +195,7 @@ private fun StartEntry(
     onOpen: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(color = tile, shape = MaterialTheme.shapes.extraLarge) {
+    TileSurface(shape = MaterialTheme.shapes.extraLarge, accent = tile) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val stackButton = onStart != null && (maxWidth < 350.dp || LocalDensity.current.fontScale > 1.15f)
             Column {

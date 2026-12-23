@@ -19,7 +19,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +65,7 @@ import malteish.athlete.ui.Route
 import malteish.athlete.ui.Signal
 import malteish.athlete.ui.SignalLabel
 import malteish.athlete.ui.Tab
+import malteish.athlete.ui.TileSurface
 import malteish.athlete.ui.tabular
 import malteish.athlete.ui.chart.ChartBand
 import malteish.athlete.ui.chart.ChartPoint
@@ -127,9 +127,7 @@ fun MorningResultScreen(route: Route.MorningResult, vm: MorningViewModel, naviga
                 val r = d.result
                 val hrv = r.rmssdMs?.takeIf { r.isValid }
                 val resting = r.restingHrBpm?.takeIf { r.restingHrValid }
-                if (hrv != null || resting != null) Surface(
-                    shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
+                if (hrv != null || resting != null) TileSurface {
                     FlowRow(
                         Modifier.fillMaxWidth().padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),

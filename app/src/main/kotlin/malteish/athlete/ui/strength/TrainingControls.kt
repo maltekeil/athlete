@@ -1,12 +1,19 @@
 package malteish.athlete.ui.strength
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -18,7 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.ZoneId
@@ -29,7 +40,9 @@ import malteish.athlete.plan.Activity
 import malteish.athlete.plan.Routine
 import malteish.athlete.plan.RoutineExercise
 import malteish.athlete.recording.Sport
+import malteish.athlete.recording.wantsStrengthPulse
 import malteish.athlete.strength.Catalogue
+import malteish.athlete.strength.EffectiveEntry
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.ui.ChoiceChip
@@ -41,6 +54,56 @@ import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
+
+/** Reading an exercise is independent of starting or stopping its time window. */
+@Composable
+internal fun ExerciseRows(
+    entries: List<EffectiveEntry>, catalogue: Catalogue, open: List<EffectiveEntry>,
+    activeIds: List<String>, paused: Boolean, onShow: (String) -> Unit, onSelect: (List<String>) -> Unit,
+) {
+    val lang = catalogueLanguage()
+    val colors = MaterialTheme.colorScheme
+    val partner = activeIds.singleOrNull() ?: open.singleOrNull()?.entry?.id
+    Column {
+        entries.forEachIndexed { index, entry ->
+            val id = entry.entry.id
+            val shown = entry in open
+            val name = catalogue[entry.exerciseRef]?.name(lang) ?: entry.exerciseRef
+            Row(
+                Modifier.fillMaxWidth().background(if (shown) colors.surfaceContainerHigh else colors.surface),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    Modifier.weight(1f)
+                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.unified_choose)) { onShow(id) }
+                        .semantics { selected = shown }
+                        .heightIn(min = 56.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painterResource(if (shown) R.drawable.ic_check else R.drawable.ic_chevron), null,
+                        Modifier.size(18.dp), tint = if (shown) colors.primary else colors.onSurfaceVariant,
+                    )
+                    Column {
+                        Text("${index + 1}. $name", style = MaterialTheme.typography.titleMedium)
+                        val next = stringResource(R.string.strength_next_set, entry.sets.count { it.counts } + 1)
+                        Text(
+                            if (id in activeIds) stringResource(R.string.ux_active_set, next) else next,
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (!paused && activeIds.size == 2 && id in activeIds) {
+                    TextButton(onClick = { onSelect(listOf(id)) }) { Text(stringResource(R.string.ux_continue_alone)) }
+                } else if (!paused && activeIds.size < 2 && partner != null && id != partner) {
+                    TextButton(onClick = { onSelect(listOf(partner, id)) }) { Text(stringResource(R.string.unified_pair)) }
+                }
+            }
+            HorizontalDivider(color = colors.surfaceContainerHigh)
+        }
+    }
+}
 
 @Composable
 fun ToggleRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
@@ -79,27 +142,17 @@ fun RoutineExercise.title(catalogue: Catalogue): String {
 @Composable
 fun ExerciseTimeControls(
     vm: UnifiedViewModel, owner: String, entry: String, active: List<TrainingSpan>, defaults: Map<String, Boolean>,
+    onEnd: () -> Unit,
 ) {
     val span = active.firstOrNull { it.entryId == entry }
     if (span == null) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { vm.select(owner, listOf(entry), defaults) }) {
-                Text(stringResource(if (active.isEmpty()) R.string.unified_begin else R.string.unified_switch))
-            }
-            if (active.size == 1 && active.first().entryId != null) {
-                TextButton(onClick = { vm.select(owner, listOfNotNull(active.first().entryId, entry), defaults) }) {
-                    Text(stringResource(R.string.unified_pair))
-                }
-            }
+        OutlinedButton(onClick = { vm.select(owner, listOf(entry), defaults) }) {
+            Text(stringResource(if (active.isEmpty()) R.string.unified_begin else R.string.unified_switch))
         }
     } else {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { vm.end(owner, entry) }) { Text(stringResource(R.string.unified_end_step)) }
-            Column(Modifier.weight(1f)) { PulseSwitch(span.pulse) { vm.toggle(owner, entry) } }
-        }
-        if (active.size > 1) {
-            if (!span.pulse && active.any { it.pulse }) Muted(stringResource(R.string.unified_pulse_other))
-            TextButton(onClick = { vm.focus(owner, if (span.focus) null else entry) }) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TextButton(onClick = onEnd) { Text(stringResource(R.string.unified_end_step)) }
+            if (active.size > 1) TextButton(onClick = { vm.focus(owner, if (span.focus) null else entry) }) {
                 Text(stringResource(if (span.focus) R.string.unified_joint else R.string.unified_focus))
             }
         }
@@ -125,12 +178,12 @@ fun TrainingControls(
     MetricRow(stringResource(R.string.unified_total), Format.duration((now - workout.startUtcMs).coerceAtLeast(0)))
     if (current.isNotEmpty()) Text(current.joinToString(" + "), style = MaterialTheme.typography.titleMedium)
     else if (!movement) Muted(stringResource(if (paused) R.string.live_paused else R.string.unified_switching))
-    if (own != null && live.measuring) {
-        val fresh = (live.heartRateUtcMs ?: 0) > now - 5_000 && live.contact != false
-        MetricRow(stringResource(R.string.unified_pulse), if (fresh && live.heartRate != null) "${live.heartRate} bpm"
-            else stringResource(if (live.heartRateUtcMs == null) R.string.unified_pulse_gap else R.string.unified_no_signal))
+    if (!paused && (!movement || active.isNotEmpty())) {
+        val choice by vm.strengthPulse.collectAsStateWithLifecycle()
+        val enabled = wantsStrengthPulse(owner, active, choice)
+        ToggleRow(stringResource(R.string.ux_strength_pulse), enabled) { vm.setStrengthPulse(owner, it) }
+        if (live.startError != null && enabled) Muted(live.startError!!)
     }
-    if (live.startError != null && active.any { it.pulse }) Muted(live.startError!!)
     if (movement) {
         NavigationRow(stringResource(R.string.action_open_live), Format.duration(live.activeMs(now)), R.drawable.ic_endurance) { navigator.push(Route.Live) }
         TextButton(onClick = { if (paused) vm.resume(owner) else vm.pause(owner) }) {

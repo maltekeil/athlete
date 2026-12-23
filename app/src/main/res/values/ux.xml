@@ -77,7 +77,6 @@
     <string name="ux_profile_admin">Management</string>
     <string name="ux_morning_compare">Compare with notes</string>
     <string name="ux_next_set">Confirm set %1$d</string>
-    <string name="ux_set_pause">Rest since last set</string>
     <string name="ux_live_zone">Zone %1$s · %2$s</string>
     <string name="ux_live_average">Average HR</string>
     <string name="ux_live_peak">Peak HR</string>
@@ -93,7 +92,6 @@
     <string name="ux_attempt_start">Start</string>
     <string name="ux_sport">Sport</string>
     <string name="ux_choose_exercise">Choose</string>
-    <string name="ux_exercise_position">Exercise %1$d of %2$d</string>
     <string name="ux_choose_unit">Choose session</string>
     <string name="ux_session_details">Session details</string>
     <string name="ux_quota_details">About this quota</string>
@@ -106,11 +104,10 @@
     <string name="ux_weight_record">New personal best! %1$s kg</string>
     <string name="ux_weight_record_side">New personal best! %1$s kg per side</string>
     <string name="ux_set_saved">✓ Set %1$d saved</string>
-    <string name="ux_pair">Train in parallel</string>
-    <string name="ux_manage_pair">Manage pair</string>
-    <string name="ux_unpair">Back to one exercise</string>
+    <string name="ux_add_parallel">Add in parallel</string>
+    <string name="ux_active_set">Active · %1$s</string>
+    <string name="ux_continue_alone">Continue alone</string>
     <string name="ux_log_set">Log set %1$d</string>
     <string name="ux_logged_set">✓ Set %1$d</string>
-    <string name="ux_enter_values">Enter values</string>
-    <string name="ux_pair_rest">Rest %1$s</string>
+    <string name="ux_strength_pulse">Strength heart rate</string>
 </resources>
