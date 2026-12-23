@@ -41,11 +41,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
 import malteish.athlete.R
 import malteish.athlete.hrv.BaselineParams
+import malteish.athlete.hrv.BaselinePosition
 import malteish.athlete.hrv.HrvParams
 import malteish.athlete.hrv.MorningParams
 import malteish.athlete.hrv.MorningValidity
@@ -89,6 +91,10 @@ fun MorningResultScreen(route: Route.MorningResult, vm: MorningViewModel, naviga
     }
     val observed by remember(id) { vm.observedRow(id) }.collectAsStateWithLifecycle(ObservedRow.Pending)
     val m = (observed as? ObservedRow.Present)?.row
+    val rows by vm.list.collectAsStateWithLifecycle()
+    val usual = remember(rows, m?.localDate, m?.protocolVersion) {
+        m?.let { usualRestingHr(rows.orEmpty(), LocalDate.parse(it.localDate), it.protocolVersion) }
+    }
     val currentCheck = check
     val canRetry = currentCheck?.usability?.let { !it.valid && it.reason != UnusableReason.PENDING } == true
     val locale = LocalConfiguration.current.locales[0]
@@ -136,6 +142,19 @@ fun MorningResultScreen(route: Route.MorningResult, vm: MorningViewModel, naviga
                         if (hrv != null) Reading(stringResource(R.string.metric_rmssd), fmt(locale, hrv, 0) + " ms")
                         if (resting != null) Reading(stringResource(R.string.morning_resting_hr), fmt(locale, resting, 0) + " bpm")
                     }
+                }
+                if (resting != null && usual != null) {
+                    Text(
+                        stringResource(
+                            when (againstUsual(resting, usual)) {
+                                BaselinePosition.BELOW -> R.string.morning_hr_below_usual
+                                BaselinePosition.WITHIN -> R.string.morning_hr_usual
+                                BaselinePosition.ABOVE -> R.string.morning_hr_above_usual
+                            },
+                            fmt(locale, usual.lower, 0), fmt(locale, usual.upper, 0),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
 

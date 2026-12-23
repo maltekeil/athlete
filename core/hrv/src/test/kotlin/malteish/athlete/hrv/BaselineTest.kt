@@ -28,9 +28,12 @@ class BaselineTest {
         assertEquals(4.00, d.centre!!, 1e-12)
         // Absolute deviations 0, 0.01, 0.01, …, 0.10, 0.10: the 11th of 21 is 0.05.
         assertEquals(1.4826 * 0.05, d.spread!!, 1e-12)
-        assertEquals(4.00 - 0.5 * 1.4826 * 0.05, d.lower!!, 1e-12)
-        assertEquals(4.00 + 0.5 * 1.4826 * 0.05, d.upper!!, 1e-12)
+        assertEquals(4.00 - 1.4826 * 0.05, d.lower!!, 1e-12)
+        assertEquals(4.00 + 1.4826 * 0.05, d.upper!!, 1e-12)
         assertEquals(BaselinePosition.ABOVE, d.position)
+        // A single morning: 4.00 ± 1.5 × spread.
+        assertEquals(4.00 - 1.5 * 1.4826 * 0.05, d.usualRange()!!.lower, 1e-12)
+        assertEquals(4.00 + 1.5 * 1.4826 * 0.05, d.usualRange()!!.upper, 1e-12)
     }
 
     @Test
@@ -50,6 +53,7 @@ class BaselineTest {
         assertNull(d.recentMean, "3 of the last 7 days are not enough")
         assertEquals(20, d.referenceCount)
         assertNull(d.centre)
+        assertNull(d.usualRange())
         assertNull(d.position)
     }
 

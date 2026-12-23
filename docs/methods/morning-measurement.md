@@ -13,7 +13,7 @@ report [02](../research/02-hrv-sleep-recovery.md), sections 1, 3.3, 4 and 5.
 | RR correction | 4 | `RrCorrectionParams.VERSION` |
 | HRV figures | 2 | `HrvParams.VERSION` |
 | Morning measurement (window, validity, resting HR) | 3 | `MorningParams.VERSION` |
-| Baseline | 1 | `BaselineParams.VERSION` |
+| Baseline, usual resting heart rate and its trend | 2 | `BaselineParams.VERSION` |
 
 Changing a default or a rule below requires bumping the version and updating this sheet. The result screen shows
 all four versions.
@@ -34,6 +34,11 @@ handles out-of-order beat timestamps. See the [RR correction and HRV sheet](rr-c
 window minus 5 s (`MorningParams.windowEdgeMs`, see Validity). The 60 s window needs 55 s to allow for packet
 timing at its edges. Windows of 65 s and longer still need the full minute. Stored results are recomputed at the
 next app start.
+
+**Baseline version 2** (decided 2026-12-23): the normal range is twice as wide, a single morning's resting heart rate
+is shown beside its usual range, and the resting heart rate of four weeks is compared with earlier periods. The
+baseline is computed when a screen opens, so no stored result changes. Reasons: research report
+[08](../research/08-morning-measurement-insights.md).
 
 ## Protocol
 
@@ -187,7 +192,7 @@ view, and is released only when the conditions of spec 3.11 are documented; they
 **Day value.** Only measurements with valid HRV figures count, one per local date: the first valid measurement of the day. Later
 measurements of the same day are shown in the course and the table but do not enter the baseline.
 
-**Rule (version 1)** for day d, using only day values of the protocol in effect on d: the newest protocol of any
+**Rule (version 2)** for day d, using only day values of the protocol in effect on d: the newest protocol of any
 measurement, valid or not, on or before d (protocol versions only grow):
 
 | Figure | Definition | Status |
@@ -196,12 +201,41 @@ measurement, valid or not, on or before d (protocol versions only grow):
 | Reference period | the 60 days [d − 66, d − 7]; needs at least 21 values | 60-day window: product convention after HRV4Training; 21 values: product convention |
 | Centre | median of the reference values | robust against single outliers |
 | Spread | 1.4826 × median(\|x − centre\|) | the factor scales the MAD to a standard deviation under normality |
-| Normal range | centre ± 0.5 × spread | half a standard deviation is the "smallest worthwhile change" used by Vesterinen et al. 2016 and Javaloyes et al. 2019 (exact formula there unverified); product convention |
+| Normal range | centre ± 1.0 × spread | product convention. Version 1 used ± 0.5, the "smallest worthwhile change" of studies on guided training; in a simulation the mean of an unchanged person then lay outside on 24–42 % of the days that had a 7-day mean, with ± 1.0 on 2–12 % (report 08, section 2) |
 | Position | below / within / above (bounds count as within) | shown neutrally |
 
 The app shows where the recent mean lies and nothing more: no colour, no score, no advice. A value above the range
 is not "good" and a value below it is not "bad"; both have many possible causes. Without enough values it says
-which condition is still missing. No baseline is computed for resting heart rate or RMSSD in milliseconds.
+which condition is still missing. No range is computed for RMSSD in milliseconds.
+
+## Usual resting heart rate of a morning
+
+The result screen says whether the resting heart rate lies within, above or below its usual range, for example
+"Resting heart rate higher than usual (50–56 bpm)". The range is centre ± 1.5 × spread of the same reference period as
+above (the 60 days before the last 7, at least 21 day values, only the measurement's own protocol), computed from
+resting heart rates valid by their own rule. The factor is wider than for the 7-day mean because single mornings vary
+more; it is a product convention. In the simulation about one unchanged morning in six lies
+outside before rounding; fewer do as shown. Value and bounds are compared
+as the whole beats shown. Without enough values the sentence is left out. It names no cause and gives no advice.
+
+The median keeps a week of illness from moving the range much. After a short infection the sentence therefore shows
+whether today's resting heart rate is back in the recent usual range. If a change lasts for weeks, the range moves
+with it, and "as usual" no longer means the level before the infection. A usual value is no clearance for training.
+
+## Resting heart rate trend
+
+The reference period of the baseline moves along and hides slow change. The course of resting heart rate therefore
+shows the mean of the last 28 days beside two fixed earlier periods of 28 days: the one directly before, and the one
+ending 84 days ago (`PeriodTrend.kt`). Day values as above, only under the most recently measured protocol, at least 12 per period.
+
+A difference is called clear if it exceeds 2 × √(1.5 × (s₁²/n₁ + s₂²/n₂)), with s² the sample variance and n the number
+of day values of each period. The factor 1.5 accounts for neighbouring days resembling each other. In the simulation of
+report 08, no real change was called clear in about 2–4 % of cases, and in 8–12 % if neighbouring days are strongly
+alike. All numbers are product conventions.
+
+**Worked example** (`PeriodTrendTest.workedExample_byHand`): 16 values in each period, alternating 2 bpm above and below
+the mean. s² = 16 × 4 / 15 = 4.267, so a difference is clear beyond 2 × √(1.5 × 2 × 4.267 / 16) = 1.79 bpm. A mean of
+54 now against 55 before is not clear; against 57 twelve weeks earlier it is clearly lower.
 
 ## Limits
 
@@ -255,8 +289,8 @@ hold 4.10. Baseline on day 36:
 - Reference period days −30 to 29: the 21 values of days 0–20, at least 21 → centre = median = **4.00**.
 - Absolute deviations from 4.00: 0, 0.01, 0.01, 0.02, 0.02, …, 0.10, 0.10 (21 values); their median, the 11th, is
   0.05. Spread = 1.4826 × 0.05 = **0.0741**.
-- Normal range = 4.00 ± 0.5 × 0.0741 = **3.963 to 4.037**.
-- 4.10 > 4.037: the recent mean lies **above the normal range**.
+- Normal range = 4.00 ± 0.0741 = **3.926 to 4.074**.
+- 4.10 > 4.074: the recent mean lies **above the normal range**.
 
 Had a measurement under a new protocol been taken on day 34, valid or not, the day-36 baseline would use only
 values of that protocol: no recent mean (fewer than 4 values) and no reference period.

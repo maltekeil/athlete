@@ -35,6 +35,10 @@ import malteish.athlete.hrv.BaselineDay
 import malteish.athlete.hrv.BaselineParams
 import malteish.athlete.hrv.BaselinePosition
 import malteish.athlete.hrv.MorningValidity
+import malteish.athlete.hrv.PeriodChange
+import malteish.athlete.hrv.PeriodMean
+import malteish.athlete.hrv.PeriodParams
+import malteish.athlete.hrv.PeriodTrend
 import malteish.athlete.hrv.Posture
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
@@ -46,6 +50,7 @@ import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.ScreenPadding
+import malteish.athlete.ui.TileSurface
 import malteish.athlete.ui.chart.CalendarAxis
 import malteish.athlete.ui.chart.ChartSeries
 import malteish.athlete.ui.chart.SeriesEmphasis
@@ -60,7 +65,7 @@ private const val DAY_MS = 86_400_000L
 fun MorningTrendScreen(vm: MorningViewModel, navigator: Navigator) {
     val list by vm.list.collectAsStateWithLifecycle()
     val rows = list
-    var metric by rememberSaveable { mutableStateOf(TrendMetric.LN_RMSSD) }
+    var metric by rememberSaveable { mutableStateOf(TrendMetric.RESTING_HR) }
     val zone = remember { ZoneId.systemDefault() }
     val locale = LocalConfiguration.current.locales[0]
     val hidden = LocalHrvHidden.current
@@ -83,6 +88,9 @@ fun MorningTrendScreen(vm: MorningViewModel, navigator: Navigator) {
                         }
                     }
                     item { TrendChart(trend, metric, rows, zone, locale) }
+                    if (metric == TrendMetric.RESTING_HR) {
+                        restingHrTrend(rows, LocalDate.now(zone))?.let { item { RestingHrTrendCard(it, locale) } }
+                    }
                     if (metric == TrendMetric.LN_RMSSD) item { BaselineCard(trend.baseline.lastOrNull(), locale) }
                     item {
                         Disclosure(stringResource(R.string.ux_chart_help), icon = R.drawable.ic_book) {
@@ -197,6 +205,42 @@ internal fun shortReasonText(res: android.content.res.Resources, validity: Strin
         else -> R.string.morning_short_pending
     },
 )
+
+/** The mean resting heart rate of the last four weeks beside earlier ones, and whether the difference is clear. */
+@Composable
+private fun RestingHrTrendCard(t: PeriodTrend, locale: Locale) {
+    val p = PeriodParams()
+    TileSurface {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.morning_hr_trend), style = MaterialTheme.typography.titleMedium)
+            PeriodLine(stringResource(R.string.morning_hr_trend_recent), t.recent, null, p, locale)
+            t.earlier.forEach { e ->
+                val label = if (e.daysBack == p.days) stringResource(R.string.morning_hr_trend_before) else stringResource(R.string.morning_hr_trend_weeks_ago, e.daysBack / 7)
+                PeriodLine(label, e.period, e.change, p, locale)
+            }
+            MetricRow(stringResource(R.string.morning_hr_trend_how), "", null, stringResource(R.string.explain_morning_hr_trend, p.minValues))
+        }
+    }
+}
+
+@Composable
+private fun PeriodLine(label: String, period: PeriodMean, change: PeriodChange?, p: PeriodParams, locale: Locale) {
+    Column {
+        val value = period.mean?.let { "${fmt(locale, it, 1)} bpm" } ?: stringResource(R.string.morning_hr_trend_missing, period.count, p.minValues)
+        Text("$label: $value", style = MaterialTheme.typography.bodyMedium.tabular())
+        change?.let {
+            Muted(
+                stringResource(
+                    when (it) {
+                        PeriodChange.LOWER -> R.string.morning_hr_trend_lower
+                        PeriodChange.HIGHER -> R.string.morning_hr_trend_higher
+                        PeriodChange.NOT_CLEAR -> R.string.morning_hr_trend_not_clear
+                    },
+                ),
+            )
+        }
+    }
+}
 
 /** Where the recent mean lies, said neutrally; or which condition is still missing. */
 @Composable
