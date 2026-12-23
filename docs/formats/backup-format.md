@@ -1,6 +1,6 @@
 # Full backup format
 
-Room schema 15 adds `training_part`, `training_span` and `training_routine`. Each attached recording retains its session ID, sequence and raw directory. For the number of trainings, add the row counts of `session` and `strength_workout` and subtract the count of `training_part`. A reusable routine has a null workout ID. A pinned copy, recording or span must belong to an existing training. The archive version and file paths remain unchanged.
+Room schema 15 adds `training_part`, `training_span` and `training_routine`. Each attached recording retains its session ID, sequence and raw directory. For the number of trainings, add the row counts of `session` and `strength_workout` and subtract the count of `training_part`. A reusable routine has a null workout ID. A pinned copy, recording or span must belong to an existing training. An open span with an empty `entry_id` is time in a running training that waits for the next set. The archive version and file paths remain unchanged.
 
 The only export with a complete round trip (spec 4). Reference implementation: `core/backup`
 (`BackupArchiveWriter`, `BackupArchiveReader`, `BackupEncryption`, `RowCodec`) and
