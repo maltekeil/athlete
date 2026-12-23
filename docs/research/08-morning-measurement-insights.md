@@ -89,7 +89,7 @@ drift, which makes false deviations more frequent.
 
 ### The range of baseline version 1 was too narrow
 
-Simulated share of days on which the 7-day mean lies outside the range **although nothing has changed**:
+Simulated share of days with a 7-day mean on which the 7-day mean lies outside the range **although nothing has changed**:
 
 | Lag-1 correlation, days measured | ±0.5 SD (version 1) | ±0.75 SD | ±1.0 SD |
 |---|---|---|---|
@@ -120,8 +120,9 @@ The average training effect on resting HR (2.7–5.8 bpm) is within reach after 
 
 ### Mornings needed to see a personal reaction
 
-Calculated for the average effects above, three comparison mornings per affected one, ln RMSSD SD 0.20 and resting
-HR SD 6 %. Both SDs are inferred from the published effect sizes, not measured in one person.
+A hypothetical example, calculated for the average effects above, three comparison mornings per affected one, ln RMSSD SD 0.20 and resting
+HR SD 6 %. Both SDs are assumptions guided by
+effect sizes across people; the spread of one person can differ, and the numbers change with it.
 
 | Factor | By RMSSD | By resting HR |
 |---|---|---|
@@ -131,7 +132,8 @@ HR SD 6 %. Both SDs are inferred from the published effect sizes, not measured i
 
 ### Why there should be no illness alarm
 
-Resting HR above +1.5 SD flags about 30 % of sick days and 7 % of healthy days. With 10 sick days a year that is
+A hypothetical example, assuming that illness shifts the values by the published effect sizes in units of the
+person's own day-to-day SD and that values are normally distributed: resting HR above +1.5 SD flags about 30 % of sick days and 7 % of healthy days. With 10 sick days a year that is
 about 3 correct and 24 false alarms: roughly one in nine is right. RMSSD alone does worse (about 6 %).
 
 ## 3. Proposal (see the status at the top)

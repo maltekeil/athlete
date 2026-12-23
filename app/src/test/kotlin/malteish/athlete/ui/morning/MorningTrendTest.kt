@@ -103,6 +103,8 @@ class MorningTrendTest {
         assertEquals(52 - 1.5 * 1.4826 * 2, usual.lower, 1e-9)
         assertEquals(52 + 1.5 * 1.4826 * 2, usual.upper, 1e-9)
         assertNull(usualRestingHr(rows, day0.plusDays(26), 1), "only 20 values lie before the last seven days")
+        assertEquals(usual, usualRestingHr(rows, day0.plusDays(66), 1), "day 0 is the first of the 60 reference days")
+        assertNull(usualRestingHr(rows, day0.plusDays(67), 1), "day 0 has left the reference period")
         assertNull(usualRestingHr(rows, day0.plusDays(30), 2))
         assertNull(usualRestingHr(emptyList(), day0, 1))
     }

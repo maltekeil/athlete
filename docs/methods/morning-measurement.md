@@ -201,7 +201,7 @@ measurement, valid or not, on or before d (protocol versions only grow):
 | Reference period | the 60 days [d − 66, d − 7]; needs at least 21 values | 60-day window: product convention after HRV4Training; 21 values: product convention |
 | Centre | median of the reference values | robust against single outliers |
 | Spread | 1.4826 × median(\|x − centre\|) | the factor scales the MAD to a standard deviation under normality |
-| Normal range | centre ± 1.0 × spread | product convention. Version 1 used ± 0.5, the "smallest worthwhile change" of studies on guided training; in a simulation the mean of an unchanged person then lay outside on 24–42 % of all days, with ± 1.0 on 2–12 % (report 08, section 2) |
+| Normal range | centre ± 1.0 × spread | product convention. Version 1 used ± 0.5, the "smallest worthwhile change" of studies on guided training; in a simulation the mean of an unchanged person then lay outside on 24–42 % of the days that had a 7-day mean, with ± 1.0 on 2–12 % (report 08, section 2) |
 | Position | below / within / above (bounds count as within) | shown neutrally |
 
 The app shows where the recent mean lies and nothing more: no colour, no score, no advice. A value above the range
@@ -214,17 +214,19 @@ The result screen says whether the resting heart rate lies within, above or belo
 "Resting heart rate higher than usual (50–56 bpm)". The range is centre ± 1.5 × spread of the same reference period as
 above (the 60 days before the last 7, at least 21 day values, only the measurement's own protocol), computed from
 resting heart rates valid by their own rule. The factor is wider than for the 7-day mean because single mornings vary
-more; it is a product convention. About one unchanged morning in six still lies outside. Value and bounds are compared
+more; it is a product convention. In the simulation about one unchanged morning in six lies
+outside before rounding; fewer do as shown. Value and bounds are compared
 as the whole beats shown. Without enough values the sentence is left out. It names no cause and gives no advice.
 
-The median keeps a week of illness from moving the range much, so the sentence also shows whether the resting heart
-rate has returned after an infection. A usual value is no clearance for training.
+The median keeps a week of illness from moving the range much. After a short infection the sentence therefore shows
+whether today's resting heart rate is back in the recent usual range. If a change lasts for weeks, the range moves
+with it, and "as usual" no longer means the level before the infection. A usual value is no clearance for training.
 
 ## Resting heart rate trend
 
 The reference period of the baseline moves along and hides slow change. The course of resting heart rate therefore
 shows the mean of the last 28 days beside two fixed earlier periods of 28 days: the one directly before, and the one
-ending 84 days ago (`PeriodTrend.kt`). Day values as above, only under the newest protocol, at least 12 per period.
+ending 84 days ago (`PeriodTrend.kt`). Day values as above, only under the most recently measured protocol, at least 12 per period.
 
 A difference is called clear if it exceeds 2 × √(1.5 × (s₁²/n₁ + s₂²/n₂)), with s² the sample variance and n the number
 of day values of each period. The factor 1.5 accounts for neighbouring days resembling each other. In the simulation of

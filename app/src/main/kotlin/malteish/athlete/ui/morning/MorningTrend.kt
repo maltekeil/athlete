@@ -65,8 +65,13 @@ private fun restingHrDays(rows: List<MorningListRow>) =
     firstValidPerDay(rows.map { DayMeasurement(LocalDate.parse(it.localDate), it.startUtcMs, it.protocolVersion, it.value(TrendMetric.RESTING_HR)) })
 
 /** Where the resting heart rate of a morning on [date] usually lies under [protocolVersion]; null without enough earlier values. */
-fun usualRestingHr(rows: List<MorningListRow>, date: LocalDate, protocolVersion: Int): UsualRange? =
-    baseline(restingHrDays(rows).filter { it.protocolVersion == protocolVersion }, until = date).lastOrNull()?.usualRange()
+fun usualRestingHr(rows: List<MorningListRow>, date: LocalDate, protocolVersion: Int): UsualRange? {
+    // Only the reference period matters here; without the cut, years of days would be computed for one range.
+    val p = BaselineParams()
+    val end = date.minusDays(p.recentDays.toLong())
+    val reference = restingHrDays(rows).filter { it.protocolVersion == protocolVersion && it.date > end.minusDays(p.referenceDays.toLong()) && it.date <= end }
+    return baseline(reference, p, until = date).lastOrNull()?.usualRange(p)
+}
 
 /** [bpm] against [usual] as whole beats, the way both are shown, so the words never contradict the numbers. */
 fun againstUsual(bpm: Double, usual: UsualRange): BaselinePosition = when {
