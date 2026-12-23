@@ -1,0 +1,91 @@
+package malteish.athlete.plan
+
+import java.time.LocalDate
+import malteish.athlete.recording.Sport
+import malteish.athlete.recording.Volumes
+import malteish.athlete.strength.SetValues
+import malteish.athlete.strength.WorkoutEntry
+import malteish.athlete.strength.effectiveEntries
+
+const val ROWING = "ROWING"
+
+/** Movements that can be chosen next to the exercises of the catalogue; [ROWING] is recorded as another sport. */
+val MOVEMENTS: List<String> = listOf(Sport.RUNNING.name, Sport.WALKING.name, Sport.CYCLING.name, ROWING, Sport.OTHER.name)
+
+fun movementKey(sport: Sport, rowing: Boolean): String = if (rowing) ROWING else sport.name
+
+val Activity.movement: String? get() = sport?.let { movementKey(it, part?.rowing == true) }
+
+/** One line of the training list. */
+sealed interface TrainingRow {
+    data class Sets(val entry: String) : TrainingRow
+    data class Moved(val session: String) : TrainingRow
+
+    /** A movement the routine asks for that has not been recorded yet. */
+    data class Planned(val step: Int) : TrainingRow
+}
+
+/** A recorded movement, or the one running now. */
+data class Move(val session: String, val startMs: Long, val step: Int? = null)
+
+/**
+ * Exercises and movements in one list. Exercises keep the order the user gave them. A movement follows the exercises
+ * that already had a set when it began, a planned one the exercises the routine puts before it.
+ */
+fun trainingRows(
+    entries: List<WorkoutEntry>, moves: List<Move>,
+    plan: List<RoutineExercise> = emptyList(), prescriptions: Map<String, Int> = emptyMap(),
+): List<TrainingRow> {
+    val after = HashMap<Int, MutableList<TrainingRow>>()
+    fun place(row: TrainingRow, precedes: (WorkoutEntry) -> Boolean) {
+        after.getOrPut(entries.indexOfLast(precedes)) { mutableListOf() } += row
+    }
+    for (move in moves.sortedBy { it.startMs }) place(TrainingRow.Moved(move.session)) { entry ->
+        entry.sets.any { !it.addedLater && it.confirmedUtcMs <= move.startMs }
+    }
+    var sets = 0
+    plan.forEachIndexed { step, item ->
+        val before = sets
+        if (item.exercise != null) sets++
+        else if (moves.none { it.step == step }) place(TrainingRow.Planned(step)) { (prescriptions[it.id] ?: Int.MAX_VALUE) < before }
+    }
+    return after[-1].orEmpty() + entries.flatMapIndexed { i, entry -> listOf(TrainingRow.Sets(entry.id)) + after[i].orEmpty() }
+}
+
+fun Activity.rows(): List<TrainingRow> =
+    trainingRows(workout?.entries.orEmpty(), recordings.map { Move(it.id, it.startUtcMs, it.part?.step) })
+
+/** True for a training that recorded something, not one that was opened and closed again. */
+val Activity.performed: Boolean
+    get() = finished && (recordings.isNotEmpty() || workout?.effectiveEntries().orEmpty().any { e -> e.sets.any { it.counts } })
+
+/** The training offered for another round on Start, movements included. */
+fun lastTraining(activities: List<Activity>): Activity? = activities.filter { it.performed }.maxByOrNull { it.startUtcMs }
+
+/** An exercise (catalogue reference) or movement ([MOVEMENTS]) with what was done the last time. */
+data class RecentUse(val key: String, val date: LocalDate, val values: SetValues? = null, val movement: Activity? = null)
+
+/** Newest first, each once. Within a training the exercise done last comes first. */
+fun recentExercises(activities: List<Activity>, limit: Int = 8): List<RecentUse> =
+    activities.filter { it.finished }.sortedByDescending { it.startUtcMs }.flatMap { a ->
+        val sets = a.workout?.effectiveEntries().orEmpty().mapNotNull { e ->
+            e.sets.lastOrNull { it.counts }?.let { it.set.confirmedUtcMs to RecentUse(e.exerciseRef, a.localDate, values = it.values) }
+        }
+        val moves = a.recordings.mapNotNull { m -> m.movement?.let { m.startUtcMs to RecentUse(it, a.localDate, movement = m) } }
+        (sets + moves).sortedByDescending { it.first }.map { it.second }
+    }.distinctBy { it.key }.take(limit)
+
+/** The previous recording of the same movement. */
+fun previousMovement(activities: List<Activity>, movement: Activity): Activity? =
+    activities.flatMap { it.recordings }.filter { it.finished && it.movement == movement.movement && it.startUtcMs < movement.startUtcMs }
+        .maxByOrNull { it.startUtcMs }
+
+data class TrainingWeek(val days: List<LocalDate>, val trained: Set<LocalDate>, val count: Int, val totalMs: Long)
+
+/** Monday to Sunday around [today], with nothing to reach or to lose. */
+fun trainingWeek(activities: List<Activity>, today: LocalDate): TrainingWeek {
+    val monday = Volumes.weekStart(today)
+    val days = List(7) { monday.plusDays(it.toLong()) }
+    val done = activities.filter { it.performed && it.localDate in days }
+    return TrainingWeek(days, done.map { it.localDate }.toSet(), done.size, done.sumOf { it.elapsedMs ?: it.activeMs ?: 0L })
+}

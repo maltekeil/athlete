@@ -24,7 +24,11 @@ import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.RoutineRow
 import malteish.athlete.data.TrainingLog
 import malteish.athlete.data.TrainingSpan
+import malteish.athlete.plan.Activity
 import malteish.athlete.plan.Routine
+import malteish.athlete.plan.awaitSet
+import malteish.athlete.strength.asRoutine
+import malteish.athlete.strength.asStep
 import malteish.athlete.plan.RoutineExchange
 import malteish.athlete.recording.RecordingEngine
 import malteish.athlete.recording.RecordingService
@@ -71,28 +75,9 @@ class UnifiedViewModel @Inject constructor(
 
     private fun id() = Uuid7.generate(engine.clock.nowUtcMs())
 
-    /** Only explicit actions create boundaries. Merely viewing or entering a past set changes no span. */
-    private fun change(
-        owner: String, pause: Boolean? = null, pulseChoice: Boolean? = null,
-        transform: (List<TrainingSpan>, List<TrainingSpan>) -> List<TrainingSpan>,
-    ) = runAction {
-        db.withWriteTransaction {
-            check(db.strengthDao().activeWorkout()?.id == owner)
-            val history = timeline.history(owner)
-            val before = history.filter { it.endMs == null }
-            val after = transform(before, history).distinctBy { it.entryId }
-            val now = engine.clock.nowUtcMs()
-            if (before != after) {
-                timeline.close(owner, now)
-                timeline.addSpans(after.map { it.copy(id = id(), workoutId = owner, startMs = now, endMs = null) })
-            }
-        }
-        if (pulseChoice != null) engine.strengthPulse.value = StrengthPulseChoice(owner, pulseChoice)
-        if (pause != null) engine.trainingPause(owner, pause)
-        reconcile(owner)
-    }
-
+    /** Starts or stops the strap recording between sets so that it matches the pulse choice of this training. */
     private suspend fun reconcile(owner: String) {
+        strengthPulse.value.forWorkout(owner)?.let { timeline.setOpenPulse(owner, it) }
         val active = live.value
         if (active.sessionId == null && wantsStrengthPulse(owner, timeline.open(owner), strengthPulse.value)) {
             engine.clearStartError()
@@ -100,49 +85,78 @@ class UnifiedViewModel @Inject constructor(
         } else if (active.part?.workoutId == owner) engine.refreshPulse(owner)
     }
 
-    fun select(owner: String, entries: List<String>, pulse: Map<String, Boolean> = emptyMap()) = change(owner) { _, history ->
-        entries.map { entry ->
-            val last = history.lastOrNull { it.entryId == entry }
-            TrainingSpan("", owner, entry, 0, pulse = strengthPulse.value.forWorkout(owner) ?: last?.pulse ?: pulse[entry] ?: false)
+    fun setStrengthPulse(owner: String, enabled: Boolean) = runAction {
+        engine.strengthPulse.value = StrengthPulseChoice(owner, enabled)
+        reconcile(owner)
+    }
+
+    fun pause(owner: String) = runAction {
+        db.withWriteTransaction {
+            check(db.strengthDao().activeWorkout()?.id == owner)
+            if (timeline.open(owner).any { it.entryId == null }) return@withWriteTransaction
+            val now = engine.clock.nowUtcMs()
+            timeline.close(owner, now)
+            timeline.saveSpans(listOf(TrainingSpan(id(), owner, null, now)))
         }
+        engine.trainingPause(owner, true)
+        reconcile(owner)
     }
 
-    fun end(owner: String, entry: String) = change(owner) { before, _ -> before.filterNot { it.entryId == entry } }
-    fun setStrengthPulse(owner: String, enabled: Boolean) = change(owner, pulseChoice = enabled) { before, _ ->
-        before.map { if (it.entryId != null) it.copy(pulse = enabled) else it }
-    }
-
-    fun focus(owner: String, entry: String?) = change(owner) { before, _ -> before.map { it.copy(focus = it.entryId == entry) } }
-
-    fun pause(owner: String) = change(owner, true) { _, _ -> listOf(TrainingSpan("", owner, null, 0)) }
-    fun resume(owner: String) = change(owner, false) { before, history ->
-        val at = before.singleOrNull { it.entryId == null }?.startMs
-        if (at == null) before else history.filter { it.endMs == at && it.entryId != null }
+    fun resume(owner: String) = runAction {
+        db.withWriteTransaction {
+            check(db.strengthDao().activeWorkout()?.id == owner)
+            val now = engine.clock.nowUtcMs()
+            timeline.endPauses(owner, now)
+            db.awaitSet(owner, now)
+        }
+        engine.trainingPause(owner, false)
+        reconcile(owner)
     }
 
     fun movementPulse(owner: String, enabled: Boolean) = runAction { engine.refreshPulse(owner, enabled) }
 
     fun stop(owner: String, finish: Boolean, done: () -> Unit) = runAction {
+        if (finish) timeline.partsOf(owner).filter { it.sessionId != live.value.sessionId }.forEach { engine.finishInterrupted(it.sessionId) }
         val recording = live.value.part?.workoutId == owner
         if (recording) check(engine.stop(finishOwner = finish) != null)
-        if (finish && !recording) {
-            if (timeline.pending(owner)) {
-                Toast.makeText(context, R.string.unified_busy, Toast.LENGTH_LONG).show()
-                return@runAction
-            }
-            strength.finish(owner)
-        } else if (!finish) reconcile(owner)
+        if (finish && !recording) strength.finish(owner) else if (!finish) reconcile(owner)
         if (finish) engine.strengthPulse.value = null
         done()
     }
 
+    /** Back from the summary into the same training. */
+    fun continueTraining(owner: String, done: () -> Unit) = runAction {
+        if (strength.resume(owner)) {
+            reconcile(owner)
+            done()
+        } else Toast.makeText(context, R.string.training_resume_blocked, Toast.LENGTH_LONG).show()
+    }
+
+    /** Closing the summary: planned exercises that were not done are dropped. */
+    fun closeSummary(owner: String) = runAction { strength.removeEmptyEntries(owner) }
+
     fun start(routine: Routine, done: (String) -> Unit) = runAction {
         routine.checkCatalogue(Catalogue(strength.snapshot().exercises))
-        val started = strength.start(null, routine = routine)
-        if (started == null) Toast.makeText(context, R.string.restore_pending_blocks_recording, Toast.LENGTH_LONG).show()
+        started(strength.start(null, routine = routine), done)
+    }
+
+    /** The same exercises again with last time's values, and the same movements between them. */
+    fun repeat(activity: Activity, name: String, done: (String) -> Unit) = runAction {
+        val source = activity.workout
+        val routine = when {
+            source == null -> Routine(name, listOf(activity.asStep()))
+            activity.movements.isEmpty() -> null
+            else -> activity.asRoutine(name, log.value)
+        }
+        routine?.validate()
+        started(strength.start(null, repeat = source, routine = routine), done)
+    }
+
+    private suspend fun started(id: String?, done: (String) -> Unit) {
+        if (id == null) Toast.makeText(context, R.string.restore_pending_blocks_recording, Toast.LENGTH_LONG).show()
         else {
-            reconcile(started)
-            done(started)
+            reconcile(id)
+            done(id)
         }
     }
 

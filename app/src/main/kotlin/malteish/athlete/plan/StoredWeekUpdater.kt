@@ -13,7 +13,9 @@ import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
 import malteish.athlete.data.StrengthRows
 import malteish.athlete.data.StrengthWorkoutEntity
+import malteish.athlete.data.TrainingSpan
 import malteish.athlete.recording.SessionState
+import malteish.athlete.recording.Uuid7
 import malteish.athlete.strength.WorkoutState
 
 /**
@@ -54,10 +56,12 @@ class StoredWeekUpdater @Inject constructor(private val database: AppDatabase) {
 
     /** A recording is finished (also after an interruption). */
     suspend fun finishSession(id: String, endUtcMs: Long, finishOwner: Boolean = false) = change {
-        val owner = database.unifiedDao().part(id)?.workoutId
+        val part = database.unifiedDao().part(id)
+        val owner = part?.workoutId
         database.sessionDao().setState(id, SessionState.FINISHED.name, endUtcMs)
         if (owner == null) activity(ACTIVITY_ENDURANCE, id)
         else if (finishOwner) closeTraining(owner, endUtcMs)
+        else if (part?.pulseOnly == false && database.strengthDao().activeWorkout()?.id == owner) database.awaitSet(owner, endUtcMs)
     }
 
     /** An endurance session entered by hand. */
@@ -88,6 +92,24 @@ class StoredWeekUpdater @Inject constructor(private val database: AppDatabase) {
         database.unifiedDao().close(id, endUtcMs)
         database.strengthDao().setWorkoutState(id, WorkoutState.FINISHED.id, endUtcMs)
         activity(ACTIVITY_STRENGTH, id)
+    }
+
+    /**
+     * Continues a finished training. The time since its end counts as a break; a stored plan week no longer counts it
+     * until it is finished again. False if another training is active or this one was entered by hand.
+     */
+    suspend fun resumeWorkout(id: String, nowUtcMs: Long): Boolean = change {
+        val workout = database.strengthDao().workout(id)
+        val end = workout?.endUtcMs
+        if (end == null || workout.manual || workout.state != WorkoutState.FINISHED.id || database.strengthDao().activeWorkout() != null) {
+            return@change false
+        }
+        val now = maxOf(end, nowUtcMs)
+        database.strengthDao().setWorkoutState(id, WorkoutState.ACTIVE.id, null)
+        database.unifiedDao().saveSpans(listOf(TrainingSpan(Uuid7.generate(now), id, null, end, now)))
+        database.awaitSet(id, now)
+        activity(ACTIVITY_STRENGTH, id)
+        true
     }
 
     /** A strength workout is deleted with its plan links; its count leaves the stored week, nothing else moves. */

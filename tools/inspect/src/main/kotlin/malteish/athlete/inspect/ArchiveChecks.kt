@@ -99,6 +99,8 @@ object ArchiveChecks {
             val owners = b.table("strength_entry").associate { it.str("id") to it.str("workout_id") }
             for (row in b.table("training_span")) {
                 val entry = row.str("entry_id") ?: continue
+                // The open span of a running training has no exercise until the next set is confirmed.
+                if (entry.isEmpty() && row.str("end_ms") == null) continue
                 if (owners[entry] != row.str("workout_id")) f.add(
                     Severity.ERROR, Area.ARCHIVE, "REFERENCE_BROKEN", row.str("workout_id"), null,
                     "Training interval points to an unknown entry or another training.", emptyList(),

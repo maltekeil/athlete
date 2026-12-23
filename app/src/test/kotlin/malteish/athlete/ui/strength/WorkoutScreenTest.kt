@@ -1,15 +1,14 @@
 package malteish.athlete.ui.strength
 
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.EffectiveEntry
 import malteish.athlete.strength.WorkoutEntry
 import org.junit.Test
 
 class WorkoutScreenTest {
-    private val entries = listOf("pull", "dip", "muscle").map { id ->
-        EffectiveEntry(WorkoutEntry(id, id), id, false, emptyList())
-    }
-
     @Test
     fun enoughRoomForTheNextButtonWhenAPendingRowDisappearsAtTheEnd() {
         assertEquals(0, extraScrollSpace(120, contentEnd = 920, viewportEnd = 800))
@@ -19,23 +18,39 @@ class WorkoutScreenTest {
     }
 
     @Test
-    fun previewDoesNotReplaceTheRunningPairOrReverseItsButtons() {
-        val active = listOf("dip", "pull")
-        val pair = listOf(entries[1], entries[0])
-        assertEquals(pair, openExercises(entries, null, active))
-        assertEquals(listOf(entries[2]), openExercises(entries, "muscle", active))
-        assertEquals(pair, openExercises(entries, "pull", active))
-        assertEquals(pair, openExercises(entries, "dip", active))
-        assertEquals(listOf("pull", "dip", "muscle"), entries.map { it.entry.id })
+    fun weightAndRepsStackBeforeTheyGetTooNarrow() {
+        // The card leaves 60 dp of a phone's width to margins.
+        assertTrue(setFieldsSideBySide(448f - 60, 1f))
+        assertTrue(setFieldsSideBySide(411f - 60, 1f))
+        assertTrue(setFieldsSideBySide(411f - 60, 1.15f))
+        assertFalse(setFieldsSideBySide(411f - 60, 1.3f))
+        assertFalse(setFieldsSideBySide(340f - 60, 1f))
     }
 
     @Test
-    fun viewingAnotherExerciseDoesNotRequireSwitchingTheTimer() {
-        val active = listOf("dip")
-        assertEquals(listOf(entries[0]), openExercises(entries, "pull", active))
-        assertEquals(listOf(entries[1]), openExercises(entries, null, active))
-        assertEquals(listOf(entries[1]), openExercises(entries, "removed", active))
-        assertEquals(listOf(entries[2]), openExercises(entries, "muscle", emptyList()))
-        assertEquals(emptyList(), openExercises(emptyList(), "dip", emptyList()))
+    fun draggingPutsAnExerciseInThePlaceOfAnother() {
+        val ids = listOf("a", "b", "c", "d")
+        assertEquals(listOf("b", "c", "a", "d"), moved(ids, "a", "c"))
+        assertEquals(listOf("d", "a", "b", "c"), moved(ids, "d", "a"))
+        assertEquals(ids, moved(ids, "b", "b"))
+    }
+
+    @Test
+    fun onlyTheFirstExerciseIsOpenInANewTraining() {
+        val entries = listOf("pull", "dip").map { EffectiveEntry(WorkoutEntry(it, it), it, false, emptyList()) }
+        assertEquals(listOf("pull"), initiallyOpen(entries))
+        assertEquals(emptyList(), initiallyOpen(emptyList()))
+    }
+
+    @Test
+    fun movementsAreFoundTogetherWithExercises() {
+        val catalogue = Catalogue(emptyList())
+        val movements = listOf(Choice("RUNNING", "Laufen"), Choice("ROWING", "Rudergerät"))
+        fun find(query: String) = choices(catalogue.search(query, "de"), movements, query, "de").map { it.key }
+        assertTrue("RUNNING" in find("lauf"))
+        assertFalse("ROWING" in find("lauf"))
+        val all = find("")
+        assertTrue(all.containsAll(listOf("RUNNING", "ROWING", "athlete:bench-press")))
+        assertTrue("ROWING" in find("ruder"))
     }
 }

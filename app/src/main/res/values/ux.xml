@@ -63,7 +63,6 @@
     <string name="ux_remaining">Remaining</string>
     <string name="ux_of_duration">of %1$s min</string>
     <string name="ux_endurance_start">Start %1$s</string>
-    <string name="ux_template_choice">Template</string>
     <string name="ux_other_options">More options</string>
     <string name="ux_show_units">View sessions</string>
     <string name="ux_latest_training">Latest session</string>
@@ -87,27 +86,17 @@
     <string name="ux_live_in_zone">On target</string>
     <string name="ux_live_above">%1$d bpm above target</string>
     <string name="ux_live_no_hr">No current heart rate</string>
-    <string name="ux_live_controls">Recording details</string>
     <string name="ux_sensor_help">Strap help</string>
     <string name="ux_attempt_start">Start</string>
-    <string name="ux_sport">Sport</string>
     <string name="ux_choose_exercise">Choose</string>
     <string name="ux_choose_unit">Choose session</string>
     <string name="ux_session_details">Session details</string>
     <string name="ux_quota_details">About this quota</string>
     <string name="ux_save_and_done">Save and finish</string>
-    <string name="ux_copy_sets">Copy sets from %1$s</string>
-    <string name="ux_copy_remaining">Copy remaining sets from %1$s</string>
     <string name="ux_pending_sets">Unconfirmed sets</string>
     <string name="ux_clear_sets">Discard drafts</string>
     <string name="ux_edit_draft">Edit</string>
     <string name="ux_weight_record">New personal best! %1$s kg</string>
     <string name="ux_weight_record_side">New personal best! %1$s kg per side</string>
     <string name="ux_set_saved">✓ Set %1$d saved</string>
-    <string name="ux_add_parallel">Add in parallel</string>
-    <string name="ux_active_set">Active · %1$s</string>
-    <string name="ux_continue_alone">Continue alone</string>
-    <string name="ux_log_set">Log set %1$d</string>
-    <string name="ux_logged_set">✓ Set %1$d</string>
-    <string name="ux_strength_pulse">Strength heart rate</string>
 </resources>

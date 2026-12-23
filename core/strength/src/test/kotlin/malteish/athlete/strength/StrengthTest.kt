@@ -15,18 +15,30 @@ class StrengthTest {
     private val catalogue = Catalogue(listOf(Fixtures.pullUp))
 
     @Test
-    fun parallelEntriesKeepIndependentDraftsAndRestClocks() {
+    fun entriesKeepIndependentDraftsAndRestClocks() {
         val entries = workout1.effectiveEntries()
-        val pair = liveEntries(entries, "e2", "e1")
-        assertEquals(listOf("e2", "e1"), pair.map { it.entry.id })
+        val pair = listOf(entries[1], entries[0])
         assertEquals(260_000L, pair[0].restMs(T0 + 800_000))
         assertEquals(100_000L, pair[1].restMs(T0 + 800_000))
         assertEquals(41_250L, prefill(2, null, null, pair[0].sets)?.loadMilli)
         assertEquals(32_500L, prefill(4, null, null, pair[1].sets)?.loadMilli)
-        assertEquals(listOf(entries[0]), liveEntries(entries, null, "e1"))
-        assertEquals(listOf(entries[1]), liveEntries(entries, "e2", "removed"))
-        assertEquals(emptyList(), liveEntries(emptyList(), null, null))
         assertNull(entries.first().copy(sets = emptyList()).restMs(T0))
+    }
+
+    @Test
+    fun prescriptionsFollowTheirExerciseWhenItIsMovedOrANeighbourIsRemoved() {
+        val template = Template("t", "T", createdUtcMs = 0, items = listOf(
+            TemplateItem("a:bench", sets = 3), TemplateItem("a:row", sets = 3), TemplateItem("a:bench", sets = 1),
+        ))
+        var n = 0
+        val started = workout1.copy(entries = entriesFrom(template) { "n${n++}" })
+        val refs = template.items.map { it.exerciseRef }
+        assertEquals(mapOf("n0" to 0, "n1" to 1, "n2" to 2), started.prescriptions(refs))
+        val moved = started.copy(entries = started.entries.reversed() + WorkoutEntry("own", "a:bench"))
+        assertEquals(mapOf("n0" to 0, "n1" to 1, "n2" to 2), moved.prescriptions(refs))
+        assertEquals(mapOf("n2" to 2), started.copy(entries = started.entries.drop(2)).prescriptions(refs))
+        val unmarked = started.copy(entries = listOf(WorkoutEntry("x", "a:row"), WorkoutEntry("y", "a:bench"), WorkoutEntry("z", "a:new")))
+        assertEquals(mapOf("x" to 1, "y" to 0), unmarked.prescriptions(refs))
     }
 
     @Test

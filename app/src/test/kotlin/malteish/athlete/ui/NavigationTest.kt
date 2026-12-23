@@ -36,9 +36,10 @@ class NavigationTest {
 
     @Test
     fun eachEntryScreenHasItsOwnRoute() {
-        for (route in listOf(Route.Routines, Route.GuidedMovement("gym", 2), Route.EnduranceStart, Route.StrengthStart, Route.Sessions(), Route.Sessions(enduranceOnly = true))) {
+        for (route in listOf(Route.Routines, Route.GuidedMovement("gym", 2), Route.Movement("ROWING"), Route.NewTraining, Route.Summary("gym"), Route.StrengthStart, Route.Sessions(), Route.Sessions(enduranceOnly = true))) {
             assertEquals(route, Route.decode(route.encode()))
         }
+        assertEquals(Route.Movement("RUNNING"), Route.decode("endurance-start"))
         assertEquals(listOf(Tab.START, Tab.PLAN, Tab.INSIGHTS), Tab.entries.toList())
     }
 
@@ -48,6 +49,23 @@ class NavigationTest {
         val navigator = Navigator(mutableStateListOf(Route.Main(Tab.START), owner, Route.GuidedMovement(owner.id, 2), Route.Live))
         navigator.training(owner.id)
         assertEquals(listOf(Route.Main(Tab.START), owner), navigator.stack.toList())
+    }
+
+    @Test
+    fun theSummaryReplacesTheTrainingListAndLeadsBackIntoIt() {
+        val owner = Route.Workout("gym")
+        val navigator = Navigator(mutableStateListOf(Route.Main(Tab.START), owner))
+        navigator.summary(owner.id)
+        assertEquals(listOf(Route.Main(Tab.START), Route.Summary(owner.id)), navigator.stack.toList())
+        navigator.training(owner.id)
+        assertEquals(listOf(Route.Main(Tab.START), owner), navigator.stack.toList())
+    }
+
+    @Test
+    fun theFirstExerciseLeavesThePickerBehind() {
+        val navigator = Navigator(mutableStateListOf<Route>(Route.Main(Tab.START), Route.NewTraining))
+        navigator.training("gym")
+        assertEquals(listOf(Route.Main(Tab.START), Route.Workout("gym")), navigator.stack.toList())
     }
 
     @Test

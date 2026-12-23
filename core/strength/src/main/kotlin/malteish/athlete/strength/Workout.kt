@@ -262,7 +262,27 @@ fun Workout.canonical(): Workout = copy(corrections = corrections.sortedBy { it.
 
 /** A workout started from [template]: its entries, without sets; values come from "last time" or the template. */
 fun entriesFrom(template: Template, newId: () -> String): List<WorkoutEntry> =
-    template.items.map { WorkoutEntry(id = newId(), exerciseRef = it.exerciseRef, supersetGroup = it.supersetGroup, note = null) }
+    template.items.mapIndexed { index, it ->
+        WorkoutEntry(id = newId(), exerciseRef = it.exerciseRef, supersetGroup = it.supersetGroup, sourceEntryId = templateMarker(index))
+    }
+
+private const val TEMPLATE_MARKER = "item."
+
+/** Kept with an entry as its source, so it finds its prescription again after exercises were moved or removed. */
+fun templateMarker(index: Int): String = TEMPLATE_MARKER + index
+
+/**
+ * The prescription each entry was started from, as entry id to index in [refs]. Entries without a marker (repeated
+ * trainings, and trainings started before markers existed) take the first free prescription of the same exercise.
+ */
+fun Workout.prescriptions(refs: List<String>): Map<String, Int> {
+    val marked = entries.mapNotNull { e ->
+        e.sourceEntryId?.removePrefix(TEMPLATE_MARKER)?.takeIf { it != e.sourceEntryId }?.toIntOrNull()?.takeIf { it in refs.indices }?.let { e.id to it }
+    }
+    if (marked.isNotEmpty()) return marked.toMap()
+    val free = refs.indices.toMutableList()
+    return entries.mapNotNull { e -> free.firstOrNull { refs[it] == e.exerciseRef }?.let { free.remove(it); e.id to it } }.toMap()
+}
 
 /** A template that repeats [workout]: its exercises in order with the number of counted sets and the last values. */
 fun templateFrom(workout: Workout, id: String, name: String, nowUtcMs: Long): Template {

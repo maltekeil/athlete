@@ -1,14 +1,6 @@
 package malteish.athlete.strength
 
-/** Newest first, regardless of when a past workout was entered or imported. */
-fun repeatableWorkouts(workouts: List<Workout>): List<Workout> =
-    workouts.filter { w ->
-        if (w.state != WorkoutState.FINISHED) return@filter false
-        val corrections = StrengthCorrections(w.corrections)
-        w.entries.any { e -> e.sets.any { corrections.active(it.id, StrengthField.WITHDRAWN)?.value != "true" } }
-    }.sortedWith(compareByDescending<Workout> { it.startUtcMs }.thenByDescending { it.id })
-
-/** Preview and start use the same corrected exercise order. Skipped exercises cannot leave lone supersets. */
+/** The exercises done, in order and corrected. Skipped exercises cannot leave lone supersets. */
 fun Workout.repeatEntries(): List<EffectiveEntry> {
     if (state != WorkoutState.FINISHED) return emptyList()
     val performed = effectiveEntries().mapNotNull { e ->

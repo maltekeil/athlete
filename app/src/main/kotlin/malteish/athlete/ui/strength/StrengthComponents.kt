@@ -1,10 +1,26 @@
 package malteish.athlete.ui.strength
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,14 +28,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -89,26 +102,45 @@ fun unitLabel(profile: MeasurementProfile, levelText: String): String = when (lo
     else -> levelText
 }
 
-/** The strength log uses one weight unit throughout. Machine levels keep their own label. */
+/** A load as it is read aloud: "60 kg", "+10 kg" on top of the body weight, "Stufe 7" on a machine. */
 @Composable
-fun setText(values: SetValues, profile: MeasurementProfile): String {
-    val loc = locale()
-    val level = stringResource(R.string.strength_unit_level)
-    val parts = mutableListOf<String>()
-    values.loadMilli?.let { l ->
-        val sign = if (profile == MeasurementProfile.BODYWEIGHT_REPS && l > 0) "+" else ""
-        parts += sign + decimal(l, loc) + if (profile == MeasurementProfile.MACHINE_LEVEL) " $level" else ""
-    }
-    val main = buildList {
-        values.reps?.let { add(stringResource(R.string.strength_reps_value, it)) }
-        values.durationS?.let { add(malteish.athlete.ui.Format.duration(it * 1000L)) }
-        values.distanceM?.let { add("$it m") }
-    }
+fun loadText(milli: Long, profile: MeasurementProfile): String {
+    val value = decimal(milli, locale())
     return when {
-        parts.isEmpty() -> main.joinToString(" · ")
-        values.reps != null && main.size == 1 -> parts.single() + " × " + values.reps
-        else -> (main + parts).joinToString(" · ")
+        profile == MeasurementProfile.MACHINE_LEVEL -> stringResource(R.string.strength_unit_level) + " " + value
+        profile == MeasurementProfile.BODYWEIGHT_REPS && milli > 0 -> "+$value kg"
+        else -> "$value kg"
     }
+}
+
+@Composable
+fun setText(values: SetValues, profile: MeasurementProfile): String = setsText(listOf(values), profile)
+
+/** Sets in order with a repeated load named once: "60 kg × 8, 8, 7; 50 kg × 10". */
+@Composable
+fun setsText(sets: List<SetValues>, profile: MeasurementProfile): String {
+    val parts = mutableListOf<Pair<Long?, MutableList<SetValues>>>()
+    for (set in sets) {
+        if (parts.isEmpty() || parts.last().first != set.loadMilli) parts += set.loadMilli to mutableListOf()
+        parts.last().second += set
+    }
+    return parts.map { (loadMilli, group) ->
+        val onlyReps = group.all { it.reps != null && it.durationS == null && it.distanceM == null }
+        val load = loadMilli?.let { loadText(it, profile) }
+        if (onlyReps) {
+            val reps = group.joinToString { it.reps.toString() }
+            if (load != null) "$load × $reps" else stringResource(R.string.strength_reps_list, reps)
+        } else {
+            val measures = group.map { v ->
+                listOfNotNull(
+                    v.reps?.let { stringResource(R.string.strength_reps_value, it) },
+                    v.durationS?.let { malteish.athlete.ui.Format.duration(it * 1000L) },
+                    v.distanceM?.let { "$it m" },
+                ).joinToString(" · ")
+            }.joinToString()
+            listOfNotNull(load, measures.ifEmpty { null }).joinToString(" · ")
+        }
+    }.joinToString("; ")
 }
 
 @Composable
@@ -194,91 +226,121 @@ private fun stepInt(text: String, delta: Int): String = ((text.trim().toIntOrNul
 
 /**
  * The input fields of one set as the exercise's profile asks for them (spec 3.2), each with − and + buttons and a
- * number keyboard; decimal comma, an external keyboard and a screen reader work alike (spec 6). One field per line,
- * so large text does not squeeze them.
+ * number keyboard; decimal comma, an external keyboard and a screen reader work alike (spec 6). Two fields share a
+ * line, unless a narrow window or large text would squeeze them. [kind]: warm-up, drop and failure below the fields.
  */
 @Composable
-fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, compact: Boolean = false, onChange: (SetDraft) -> Unit) {
+fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, kind: Boolean = true, onChange: (SetDraft) -> Unit) {
     val loc = locale()
-    val allowed = allowedFields(exercise.profile)
-    val loadStep = if (loadUnit(exercise.profile) == "kg") (if (exercise.loadConvention == LoadConvention.PER_SIDE) 1_000L else 2_500L) else 1_000L
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if ("load" in allowed) {
-            val label = when {
-                exercise.profile == MeasurementProfile.MACHINE_LEVEL -> stringResource(R.string.strength_unit_level)
-                exercise.loadConvention == LoadConvention.PER_SIDE -> stringResource(R.string.strength_field_load_per_side)
-                else -> stringResource(R.string.strength_field_load)
-            }
-            StepField(label, draft.load, KeyboardType.Decimal, compact,
-                emptyLoad = exercise.profile == MeasurementProfile.BODYWEIGHT_REPS,
-                onMinus = { onChange(draft.copy(load = step(draft.load, -loadStep, exercise.profile == MeasurementProfile.BODYWEIGHT_REPS, loc))) },
+    val profile = exercise.profile
+    val allowed = allowedFields(profile)
+    val loadStep = if (loadUnit(profile) == "kg") (if (exercise.loadConvention == LoadConvention.PER_SIDE) 1_000L else 2_500L) else 1_000L
+    val fields = buildList<@Composable (Modifier) -> Unit> {
+        if ("load" in allowed) add { modifier ->
+            val label = stringResource(when {
+                profile == MeasurementProfile.MACHINE_LEVEL -> R.string.strength_unit_level
+                profile == MeasurementProfile.BODYWEIGHT_REPS -> R.string.strength_kg_extra
+                exercise.loadConvention == LoadConvention.PER_SIDE -> R.string.strength_kg_side
+                else -> R.string.strength_kg
+            })
+            StepField(label, draft.load, KeyboardType.Decimal, modifier,
+                emptyLoad = profile == MeasurementProfile.BODYWEIGHT_REPS,
+                onMinus = { onChange(draft.copy(load = step(draft.load, -loadStep, profile == MeasurementProfile.BODYWEIGHT_REPS, loc))) },
                 onPlus = { onChange(draft.copy(load = step(draft.load, loadStep, true, loc))) },
                 onValue = { onChange(draft.copy(load = it)) })
         }
-        if ("reps" in allowed) {
-            StepField(stringResource(R.string.strength_field_reps), draft.reps, KeyboardType.Number, compact,
+        if ("reps" in allowed) add { modifier ->
+            StepField(stringResource(R.string.strength_field_reps), draft.reps, KeyboardType.Number, modifier,
                 onMinus = { onChange(draft.copy(reps = stepInt(draft.reps, -1))) },
                 onPlus = { onChange(draft.copy(reps = stepInt(draft.reps, 1))) },
                 onValue = { onChange(draft.copy(reps = it)) })
         }
-        if ("durationSeconds" in allowed) {
-            StepField(stringResource(R.string.strength_field_duration), draft.duration, KeyboardType.Number, compact,
+        if ("durationSeconds" in allowed) add { modifier ->
+            StepField(stringResource(R.string.strength_field_duration), draft.duration, KeyboardType.Number, modifier,
                 onMinus = { onChange(draft.copy(duration = stepInt(draft.duration, -5))) },
                 onPlus = { onChange(draft.copy(duration = stepInt(draft.duration, 5))) },
                 onValue = { onChange(draft.copy(duration = it)) })
         }
-        if ("distanceMeters" in allowed) {
-            StepField(stringResource(R.string.strength_field_distance), draft.distance, KeyboardType.Number, compact,
+        if ("distanceMeters" in allowed) add { modifier ->
+            StepField(stringResource(R.string.strength_field_distance), draft.distance, KeyboardType.Number, modifier,
                 onMinus = { onChange(draft.copy(distance = stepInt(draft.distance, -5))) },
                 onPlus = { onChange(draft.copy(distance = stepInt(draft.distance, 5))) },
                 onValue = { onChange(draft.copy(distance = it)) })
         }
-        if (showRir) {
-            StepField(stringResource(R.string.strength_field_rir), draft.rir, KeyboardType.Decimal, compact,
+        if (showRir) add { modifier ->
+            StepField(stringResource(R.string.strength_field_rir), draft.rir, KeyboardType.Decimal, modifier,
                 onMinus = { onChange(draft.copy(rir = draft.rirValue()?.let { formatRir((it - 1).coerceAtLeast(0.0)) } ?: "")) },
                 onPlus = { onChange(draft.copy(rir = formatRir(((draft.rirValue() ?: -1.0) + 1).coerceAtMost(10.0)))) },
                 onValue = { onChange(draft.copy(rir = it)) })
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceChip(draft.flags.warmup, { onChange(draft.copy(flags = draft.flags.copy(warmup = !draft.flags.warmup))) }, { Text(stringResource(R.string.strength_flag_warmup)) })
-            ChoiceChip(draft.flags.drop, { onChange(draft.copy(flags = draft.flags.copy(drop = !draft.flags.drop))) }, { Text(stringResource(R.string.strength_flag_drop)) })
-            ChoiceChip(draft.flags.failure, { onChange(draft.copy(flags = draft.flags.copy(failure = !draft.flags.failure))) }, { Text(stringResource(R.string.strength_flag_failure)) })
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (setFieldsSideBySide(maxWidth.value, LocalDensity.current.fontScale)) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (line in fields.chunked(columns)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                    for (field in line) field(Modifier.weight(1f))
+                }
+            }
+            if (kind) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((label, on, flags) in setKinds(draft.flags)) {
+                    ChoiceChip(on, { onChange(draft.copy(flags = flags)) }, { Text(stringResource(label)) })
+                }
+            }
         }
     }
 }
 
+/** Two steppers need room for "142,5" between their buttons, and that grows with the text size. */
+internal fun setFieldsSideBySide(widthDp: Float, fontScale: Float): Boolean = widthDp / fontScale >= 300f
+
+/** Label, state and the flags after a tap for each kind of set. */
+internal fun setKinds(flags: SetFlags): List<Triple<Int, Boolean, SetFlags>> = listOf(
+    Triple(R.string.strength_flag_warmup, flags.warmup, flags.copy(warmup = !flags.warmup)),
+    Triple(R.string.strength_flag_drop, flags.drop, flags.copy(drop = !flags.drop)),
+    Triple(R.string.strength_flag_failure, flags.failure, flags.copy(failure = !flags.failure)),
+)
+
 @Composable
 private fun StepField(
-    label: String, value: String, keyboard: KeyboardType, compact: Boolean, emptyLoad: Boolean = false,
+    label: String, value: String, keyboard: KeyboardType, modifier: Modifier, emptyLoad: Boolean = false,
     onMinus: () -> Unit, onPlus: () -> Unit, onValue: (String) -> Unit,
 ) {
     val less = stringResource(R.string.strength_step_less, label)
     val more = stringResource(R.string.strength_step_more, label)
-    @Composable fun field(modifier: Modifier) {
-        var focused by remember { mutableStateOf(false) }
-        // For bodyweight movements a blank field means no added weight. Keep the saved value
-        // empty and let the athlete type a signed amount without first having to delete a zero.
-        OutlinedTextField(
-            value = if (emptyLoad && value.isBlank() && !focused) "0" else value,
-            onValueChange = onValue,
-            label = { Text(label) },
-            placeholder = if (emptyLoad) ({ Text("0") }) else null,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleLarge.tabular(),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Done),
-            modifier = modifier.onFocusChanged { focused = it.isFocused }.then(rememberKeepAboveKeyboard(below = 64.dp)),
-        )
-    }
-    if (compact) field(Modifier.fillMaxWidth())
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        val step = if (compact) Modifier.weight(1f).heightIn(min = 48.dp) else Modifier.heightIn(min = 56.dp)
-        val padding = if (compact) PaddingValues(8.dp) else ButtonDefaults.ContentPadding
-        OutlinedButton(onClick = onMinus, contentPadding = padding, modifier = step.semantics { contentDescription = less }) {
-            Text("−", style = MaterialTheme.typography.titleLarge)
-        }
-        if (!compact) field(Modifier.weight(1f))
-        OutlinedButton(onClick = onPlus, contentPadding = padding, modifier = step.semantics { contentDescription = more }) {
-            Text("+", style = MaterialTheme.typography.titleLarge)
+    val colors = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
+    var focused by remember { mutableStateOf(false) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerHigh)
+                .border(1.dp, if (focused) colors.primary else colors.outline, MaterialTheme.shapes.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            @Composable fun button(sign: String, description: String, onClick: () -> Unit) {
+                Box(
+                    Modifier.width(48.dp).fillMaxHeight().heightIn(min = 56.dp)
+                        .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+                    contentAlignment = Alignment.Center,
+                ) { Text(sign, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleLarge, color = colors.primary) }
+            }
+            button("−", less, onMinus)
+            // For bodyweight movements a blank field means no added weight. Keep the saved value
+            // empty and let the athlete type a signed amount without first having to delete a zero.
+            BasicTextField(
+                value = if (emptyLoad && value.isBlank() && !focused) "0" else value,
+                onValueChange = onValue,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleLarge.tabular().copy(color = colors.onSurface, textAlign = TextAlign.Center),
+                cursorBrush = SolidColor(colors.primary),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }
+                    .then(rememberKeepAboveKeyboard(below = 64.dp)).semantics { contentDescription = label },
+                decorationBox = { field -> Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) { field() } },
+            )
+            button("+", more, onPlus)
         }
     }
 }
@@ -302,64 +364,6 @@ fun EditSetDialog(
         confirmButton = { TextButton(onClick = { onSave(draft) }, enabled = draft.valid(exercise.profile, requireComplete)) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
-}
-
-/**
- * Full-screen exercise picker with search. [profile] limits the list (changing the exercise of logged sets keeps
- * the profile). Own exercises can be created here.
- */
-@Composable
-fun ExercisePicker(
-    catalogue: Catalogue,
-    onDismiss: () -> Unit,
-    onPick: (Exercise) -> Unit,
-    onCreate: ((Exercise) -> Unit)?,
-    createdUtcMs: () -> Long,
-    profile: MeasurementProfile? = null,
-) {
-    val lang = catalogueLanguage()
-    var query by rememberSaveable { mutableStateOf("") }
-    var creating by rememberSaveable { mutableStateOf(false) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.strength_pick_title), style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.strength_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (onCreate != null) OutlinedButton(onClick = { creating = true }) { Text(stringResource(R.string.strength_create_exercise)) }
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-                }
-                val list = catalogue.search(query, lang).filter { profile == null || it.profile == profile }
-                LazyColumn(Modifier.weight(1f)) {
-                    items(list, key = { it.ref }) { e ->
-                        Column(
-                            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onPick(e) }.padding(vertical = 8.dp),
-                        ) {
-                            Text(e.name(lang), style = MaterialTheme.typography.titleMedium)
-                            Muted(profileName(e.profile) + if (e.custom) " · " + stringResource(R.string.strength_own_exercise) else "")
-                        }
-                        HorizontalDivider()
-                    }
-                    if (list.isEmpty()) item { Muted(stringResource(R.string.strength_no_match)) }
-                }
-            }
-        }
-    }
-    if (creating && onCreate != null) {
-        ExerciseEditDialog(
-            existing = null,
-            catalogue = catalogue,
-            initialName = query,
-            fixedProfile = profile,
-            createdUtcMs = createdUtcMs,
-            onDismiss = { creating = false },
-            onSave = { e ->
-                creating = false
-                onCreate(e)
-                onPick(e)
-            },
-        )
-    }
 }
 
 /**

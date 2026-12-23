@@ -63,7 +63,6 @@
     <string name="ux_remaining">Verbleibend</string>
     <string name="ux_of_duration">von %1$s min</string>
     <string name="ux_endurance_start">%1$s starten</string>
-    <string name="ux_template_choice">Vorlage</string>
     <string name="ux_other_options">Weitere Optionen</string>
     <string name="ux_show_units">Einheiten ansehen</string>
     <string name="ux_latest_training">Letzte Einheit</string>
@@ -87,27 +86,17 @@
     <string name="ux_live_in_zone">Im Zielbereich</string>
     <string name="ux_live_above">%1$d S/min darüber</string>
     <string name="ux_live_no_hr">Kein aktueller Puls</string>
-    <string name="ux_live_controls">Aufzeichnungsdetails</string>
     <string name="ux_sensor_help">Hilfe zum Gurt</string>
     <string name="ux_attempt_start">Start</string>
-    <string name="ux_sport">Sportart</string>
     <string name="ux_choose_exercise">Wechseln</string>
     <string name="ux_choose_unit">Einheit wählen</string>
     <string name="ux_session_details">Einheitsdetails</string>
     <string name="ux_quota_details">Über diese Wochenvorgabe</string>
     <string name="ux_save_and_done">Speichern und fertig</string>
-    <string name="ux_copy_sets">Sätze vom %1$s übernehmen</string>
-    <string name="ux_copy_remaining">Übrige Sätze vom %1$s übernehmen</string>
     <string name="ux_pending_sets">Offene Sätze</string>
     <string name="ux_clear_sets">Entwürfe verwerfen</string>
     <string name="ux_edit_draft">Ändern</string>
     <string name="ux_weight_record">Neuer Rekord! %1$s kg</string>
     <string name="ux_weight_record_side">Neuer Rekord! %1$s kg je Seite</string>
     <string name="ux_set_saved">✓ Satz %1$d gespeichert</string>
-    <string name="ux_add_parallel">Parallel hinzufügen</string>
-    <string name="ux_active_set">Aktiv · %1$s</string>
-    <string name="ux_continue_alone">Allein weiter</string>
-    <string name="ux_log_set">Satz %1$d bestätigen</string>
-    <string name="ux_logged_set">✓ Satz %1$d</string>
-    <string name="ux_strength_pulse">Puls im Krafttraining</string>
 </resources>

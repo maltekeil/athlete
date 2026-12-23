@@ -1,5 +1,6 @@
 package malteish.athlete.plan
 
+import malteish.athlete.data.PENDING_SET
 import malteish.athlete.data.TrainingSpan
 import malteish.athlete.recording.Interval
 
@@ -17,7 +18,7 @@ data class TrainingTime(val sections: Long, val strength: Long, val paused: Long
                 }
                 return total
             }
-            val sets = spans.filter { it.entryId != null }.map { Interval(it.startMs, it.endMs ?: end) }
+            val sets = spans.filter { it.entryId != null && it.entryId != PENDING_SET }.map { Interval(it.startMs, it.endMs ?: end) }
             val breaks = spans.filter { it.entryId == null }.map { Interval(it.startMs, it.endMs ?: end) }
             val sections = union(sets + movement)
             val occupied = union(sets + movement + recorded + breaks)
