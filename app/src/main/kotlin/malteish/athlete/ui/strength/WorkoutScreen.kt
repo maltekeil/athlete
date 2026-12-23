@@ -385,7 +385,8 @@ fun NoteField(stored: String, label: String, onSave: (String) -> Unit) {
     LaunchedEffect(typed) {
         typed?.let {
             delay(700)
-            onSave(it)
+            // The callback of now, not of the last keystroke: it may store more than the note.
+            latest.value.third(it)
         }
     }
     DisposableEffect(Unit) {
