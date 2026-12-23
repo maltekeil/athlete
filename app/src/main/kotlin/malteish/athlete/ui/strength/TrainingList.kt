@@ -70,6 +70,7 @@ import kotlinx.coroutines.withContext
 import malteish.athlete.R
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.KIND_STRENGTH
+import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.plan.Move
 import malteish.athlete.plan.ROWING
 import malteish.athlete.plan.RoutineExercise
@@ -88,7 +89,6 @@ import malteish.athlete.strength.EffectiveEntry
 import malteish.athlete.strength.EffectiveSet
 import malteish.athlete.strength.Exercise
 import malteish.athlete.strength.LastTime
-import malteish.athlete.strength.MeasurementProfile
 import malteish.athlete.strength.StrengthCorrections
 import malteish.athlete.strength.StrengthData
 import malteish.athlete.strength.Workout
