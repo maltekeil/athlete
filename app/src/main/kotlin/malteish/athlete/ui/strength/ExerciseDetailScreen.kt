@@ -159,7 +159,7 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
 private fun loadUnitIsMass(p: MeasurementProfile) = malteish.athlete.strength.loadUnit(p) == "kg"
 
 @Composable
-private fun metricLabel(m: ProgressMetric): String = stringResource(
+internal fun metricLabel(m: ProgressMetric): String = stringResource(
     when (m) {
         ProgressMetric.TOP_LOAD -> R.string.strength_metric_top_load
         ProgressMetric.TOTAL_REPS -> R.string.strength_metric_total_reps

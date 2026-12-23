@@ -125,10 +125,9 @@
     <string name="sensor_log">Letzte Verbindungsereignisse</string>
 
     <!-- Insights and detail -->
-    <string name="insights_timeline">Alle Einheiten</string>
-    <string name="insights_empty">Noch keine Einheiten.</string>
-    <string name="insights_more">Weitere Ansichten</string>
-    <string name="insights_more_not_yet">Benchmarks und Körpermaße folgen in späteren Etappen.</string>
+    <string name="insights_timeline">Alle Trainings</string>
+    <string name="insights_empty">Noch keine Trainings.</string>
+    <string name="insights_more">Weitere Auswertungen</string>
     <string name="detail_missing">Diese Einheit gibt es nicht mehr.</string>
     <string name="detail_live">Diese Einheit wird noch aufgezeichnet; die Zahlen sind vorläufig.</string>
     <string name="detail_figures">Kennzahlen</string>

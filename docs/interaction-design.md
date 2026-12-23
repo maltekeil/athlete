@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Start | Open the morning measurement. One training card continues the running training, starts today's appointment or repeats the last training, and names where it comes from. "New training" opens the exercise picker, "Templates" everything else. | A plain week row, weighing, interrupted recordings and backup problems. |
 | Plan | Select a day in the plan's current week. Open a dated appointment or a flexible weekly quota. | Weekly volume, goals, phases, calendar, plan changes and export. |
-| Insights | Open the timeline, latest completed training, morning trend and comparison with notes. | Strength progress, endurance history, tests, benchmarks, training load and day records. |
+| Insights | See the week, strength and movement at a glance. Open a training day, an exercise, the movement history or one of the last trainings. | One plain list: tests, benchmarks, training load, day records, body, nutrition and the morning trend. |
 | Profile | Check the chest strap, heart rate zones and backup status. | Morning protocol, permissions, storage, strength data and help. |
 
 Profile opens from the top right of each tab. On Start, the palette beside Profile opens a menu with Dark, Light and Pink. The selection applies immediately and stays on this device. Dark is the default. Pink uses the same pink background on regular pages, during endurance recording and during the morning measurement.
@@ -39,7 +39,18 @@ The next set keeps the most recently confirmed weight and repetitions for that e
 
 The training's heart rate switch keeps the user's choice across exercises in the current workout. A training pause suspends recording. The app bar shows a recent pulse or a signal status while scrolling. A movement has its own switch.
 
+## Insights
+
+Three cards answer how the week went, whether the lifts went up and how running is going. They describe and never judge: no targets, streaks or advice. The small charts have no gestures. Values and dates are in the text beside them, and tapping opens the existing detailed view.
+
+The week card has a bar for each day with its minutes above it. The whole column is the touch target. If a day has more than one training, a menu asks which one to open. Arrows step through earlier weeks, back to the first training. The strength card has a line for each of the three exercises done last. The movement card shows weekly minutes; one week alone is written as text without a chart.
+
+A card without data is left out, and its detailed view then appears in the list below. Rows for trainings name the exercises and movements, in the history as well.
+
 ## Accessibility
+
+Each chart has a spoken summary: one per training day in the week card, first and latest value for an exercise, and every week with movement in the movement card.
+
 
 Exercise cards and other grouped controls share a continuous outline. The outline must reach a contrast of at least 3:1 against both the page and the card. The contrast tests use the tile style from the app's Material color scheme in all three themes.
 

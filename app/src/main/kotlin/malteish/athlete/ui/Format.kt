@@ -20,12 +20,14 @@ object Format {
 
     /** The weekday within the last week, otherwise day and month. */
     fun day(date: LocalDate, today: LocalDate, locale: Locale): String {
+        if (date < today && date >= today.minusDays(DAYS_NAMED)) return DateTimeFormatter.ofPattern("EEEE", locale).format(date)
+        return shortDate(date, today, locale)
+    }
+
+    /** Day and month, with the year once it differs. */
+    fun shortDate(date: LocalDate, today: LocalDate, locale: Locale): String {
         val german = locale.language == "de"
-        val pattern = when {
-            date < today && date >= today.minusDays(DAYS_NAMED) -> "EEEE"
-            date.year == today.year -> if (german) "d.M." else "d MMM"
-            else -> if (german) "d.M.yyyy" else "d MMM yyyy"
-        }
+        val pattern = if (date.year == today.year) (if (german) "d.M." else "d MMM") else if (german) "d.M.yyyy" else "d MMM yyyy"
         return DateTimeFormatter.ofPattern(pattern, locale).format(date)
     }
 
@@ -92,6 +94,13 @@ fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String = when
 
 @Composable
 fun dayLabel(date: String): String = runCatching { LocalDate.parse(date) }.getOrNull()?.let { dayLabel(it) } ?: date
+
+/** "48 Min." or "1 Std. 18 Min.": how long, without looking like a time of day. */
+@Composable
+fun minutesText(ms: Long): String {
+    val minutes = ms / 60_000
+    return if (minutes < 60) stringResource(R.string.minutes_short, minutes) else stringResource(R.string.hours_short, minutes / 60, minutes % 60)
+}
 
 /** "Wie am Montag": where the exercises of a repeated training come from. */
 @Composable

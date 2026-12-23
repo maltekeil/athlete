@@ -30,7 +30,6 @@
     <string name="ux_add_note">Notiz hinzufügen</string>
     <string name="ux_clear">Zurücksetzen</string>
     <string name="ux_details">Messdetails</string>
-    <string name="ux_comparisons">Vergleiche und Belastung</string>
     <string name="ux_sensor_details">Gerätedetails</string>
     <string name="ux_chart_help">Diagramm verstehen</string>
     <string name="ux_protocol_help">Hinweise zum Protokoll</string>
@@ -64,17 +63,9 @@
     <string name="ux_of_duration">von %1$s min</string>
     <string name="ux_endurance_start">%1$s starten</string>
     <string name="ux_other_options">Weitere Optionen</string>
-    <string name="ux_show_units">Einheiten ansehen</string>
-    <string name="ux_latest_training">Letzte Einheit</string>
-    <string name="ux_recorded_week">Letzte 7 Tage</string>
-    <plurals name="ux_week_summary">
-        <item quantity="one">%1$d Einheit · %2$s</item>
-        <item quantity="other">%1$d Einheiten · %2$s</item>
-    </plurals>
     <string name="ux_profile_devices">Geräte</string>
     <string name="ux_profile_training">Dein Training</string>
     <string name="ux_profile_admin">Verwaltung</string>
-    <string name="ux_morning_compare">Mit Notizen vergleichen</string>
     <string name="ux_next_set">Satz %1$d bestätigen</string>
     <string name="ux_live_zone">Zone %1$s · %2$s</string>
     <string name="ux_live_average">Durchschnittspuls</string>

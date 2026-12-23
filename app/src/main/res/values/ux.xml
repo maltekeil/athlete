@@ -30,7 +30,6 @@
     <string name="ux_add_note">Add note</string>
     <string name="ux_clear">Clear</string>
     <string name="ux_details">Measurement details</string>
-    <string name="ux_comparisons">Comparisons and load</string>
     <string name="ux_sensor_details">Device details</string>
     <string name="ux_chart_help">Reading the chart</string>
     <string name="ux_protocol_help">About the protocol</string>
@@ -64,17 +63,9 @@
     <string name="ux_of_duration">of %1$s min</string>
     <string name="ux_endurance_start">Start %1$s</string>
     <string name="ux_other_options">More options</string>
-    <string name="ux_show_units">View sessions</string>
-    <string name="ux_latest_training">Latest session</string>
-    <string name="ux_recorded_week">Last 7 days</string>
-    <plurals name="ux_week_summary">
-        <item quantity="one">%1$d session · %2$s</item>
-        <item quantity="other">%1$d sessions · %2$s</item>
-    </plurals>
     <string name="ux_profile_devices">Devices</string>
     <string name="ux_profile_training">Your training</string>
     <string name="ux_profile_admin">Management</string>
-    <string name="ux_morning_compare">Compare with notes</string>
     <string name="ux_next_set">Confirm set %1$d</string>
     <string name="ux_live_zone">Zone %1$s · %2$s</string>
     <string name="ux_live_average">Average HR</string>

@@ -3,11 +3,9 @@
     <string name="hc_privacy">Athlete liest nur die freigegebenen Bereiche, solange die Auswertung geöffnet ist. Körpermessungen werden einzeln mit Zeitpunkt, Einheit und Quelle gespeichert. Für Ernährung fragt Athlete ausschließlich Tagessummen der gewählten App ab. Ältere Daten erfordern eine gesonderte Freigabe.\n\nDie Werte bleiben in der lokalen Datenbank und in deinen Vollsicherungen. Ein Auswertungsbericht enthält Körper oder Ernährung nur nach deiner Auswahl. Athlete schreibt nichts nach Health Connect und hat keinen Internetzugriff.\n\nUnter Profil → Health Connect kannst du Quellen trennen und lokale Kopien löschen. Bereits erstellte Sicherungen bleiben erhalten. Die Leserechte verwaltest du in den Android-Einstellungen.</string>
     <string name="hc_done">Fertig</string>
     <string name="hc_body">Körper</string>
-    <string name="hc_body_summary">Gewicht, Körperzusammensetzung und gleitender 7-Tage-Schnitt</string>
     <string name="hc_sources">Health Connect</string>
     <string name="hc_sources_hint">Quellen, Leserechte und lokale Kopien</string>
     <string name="hc_day">Tag ansehen</string>
-    <string name="hc_day_hint">Training, Körper und Ernährung vergleichen</string>
     <string name="hc_nutrition">Ernährung</string>
     <string name="hc_nutrition_hint">Tagesmengen und Nährstoffverlauf</string>
     <string name="hc_weight">Gewicht</string>

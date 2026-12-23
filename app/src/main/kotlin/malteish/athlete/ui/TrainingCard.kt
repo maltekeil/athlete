@@ -154,8 +154,9 @@ private fun Routine.names(catalogue: Catalogue, lang: String): String = exercise
     step.exercise?.let { catalogue[it]?.name(lang) ?: it } ?: stringResource(movementName(step.sport.orEmpty()))
 }.joinToString(" · ")
 
+/** What was done, by name and in order. Empty if nothing was recorded. */
 @Composable
-private fun Activity.names(catalogue: Catalogue, lang: String): String {
+internal fun Activity.names(catalogue: Catalogue, lang: String): String {
     val done = workout?.effectiveEntries().orEmpty().filter { e -> e.sets.any { it.counts } }.associateBy { it.entry.id }
     val moves = recordings.associateBy { it.id }
     return rows().mapNotNull { row ->

@@ -50,6 +50,7 @@ private fun TaskRow(
     summary: String?,
     @DrawableRes icon: Int?,
     expanded: Boolean?,
+    titleLines: Int = Int.MAX_VALUE,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -65,7 +66,7 @@ private fun TaskRow(
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
             if (summary != null) Text(
                 summary, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
@@ -85,13 +86,14 @@ fun NavigationRow(
     summary: String? = null,
     @DrawableRes icon: Int? = null,
     emphasized: Boolean = false,
+    titleLines: Int = Int.MAX_VALUE,
     onClick: () -> Unit,
 ) {
     if (emphasized) TileSurface {
-        TaskRow(title, summary, icon, null, onClick = onClick)
+        TaskRow(title, summary, icon, null, titleLines, onClick)
     } else {
         Column {
-            TaskRow(title, summary, icon, null, onClick = onClick)
+            TaskRow(title, summary, icon, null, titleLines, onClick)
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
         }
     }

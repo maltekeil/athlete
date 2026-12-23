@@ -507,7 +507,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                 when (route) {
                     is Route.Main -> when (route.tab) {
                         Tab.START -> StartScreen(app, navigator)
-                        Tab.INSIGHTS -> HistoryScreen(app, navigator)
+                        Tab.INSIGHTS -> InsightsScreen(app, navigator)
                         Tab.PLAN -> PlanHomeScreen(viewModel(), navigator)
                     }
                     Route.Routines -> malteish.athlete.ui.strength.RoutineScreen(navigator)

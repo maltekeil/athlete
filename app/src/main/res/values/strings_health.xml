@@ -3,11 +3,9 @@
     <string name="hc_privacy">Athlete reads only the types you allow while analysis is open. It stores individual body measurements with their time, unit and source. For nutrition it queries only daily totals from the selected app. Older history requires separate permission.\n\nYour data stays in the local database and in your full backups. Evaluation reports include body or nutrition data only if selected. Athlete does not write to Health Connect and has no internet access.\n\nDisconnect sources and delete local copies under Profile → Health Connect. Existing backups are kept. Manage read permissions in Android settings.</string>
     <string name="hc_done">Done</string>
     <string name="hc_body">Body</string>
-    <string name="hc_body_summary">Weight, body composition and rolling 7-day average</string>
     <string name="hc_sources">Health Connect</string>
     <string name="hc_sources_hint">Sources, read permissions and local copies</string>
     <string name="hc_day">View day</string>
-    <string name="hc_day_hint">Compare training, body and nutrition</string>
     <string name="hc_nutrition">Nutrition</string>
     <string name="hc_nutrition_hint">Daily intake and nutrient trends</string>
     <string name="hc_weight">Weight</string>
