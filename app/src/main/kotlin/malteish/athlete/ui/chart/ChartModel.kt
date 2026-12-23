@@ -311,6 +311,20 @@ fun nearestMarkerX(
     return best
 }
 
+/**
+ * Heights from 0 (bottom) to 1 for a line without an axis. The range covers at least a tenth of the largest absolute
+ * value, so a small change looks small.
+ */
+fun sparkHeights(values: List<Double>): List<Float> {
+    val low = values.min()
+    val high = values.max()
+    val span = maxOf(high - low, maxOf(abs(low), abs(high)) * 0.1)
+    return values.map { if (span == 0.0) 0.5f else (0.5 + (it - (low + high) / 2) / span).toFloat() }
+}
+
+/** Labels to skip to: 1 shows every label, 2 every other one, and so on. */
+fun labelStep(widest: Float, slot: Float): Int = ceil(widest / slot).toInt().coerceAtLeast(1)
+
 /** A rounded y range with ticks at a 1-2-5 step. */
 data class YScale(val min: Double, val max: Double, val step: Double) {
     val ticks: List<Double>

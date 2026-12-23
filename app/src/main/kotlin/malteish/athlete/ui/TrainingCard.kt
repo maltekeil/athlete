@@ -154,8 +154,9 @@ private fun Routine.names(catalogue: Catalogue, lang: String): String = exercise
     step.exercise?.let { catalogue[it]?.name(lang) ?: it } ?: stringResource(movementName(step.sport.orEmpty()))
 }.joinToString(" · ")
 
+/** What was done, by name and in order. Empty if nothing was recorded. */
 @Composable
-private fun Activity.names(catalogue: Catalogue, lang: String): String {
+internal fun Activity.names(catalogue: Catalogue, lang: String): String {
     val done = workout?.effectiveEntries().orEmpty().filter { e -> e.sets.any { it.counts } }.associateBy { it.entry.id }
     val moves = recordings.associateBy { it.id }
     return rows().mapNotNull { row ->
@@ -200,14 +201,13 @@ private fun WeekRow(activities: List<Activity>, today: LocalDate, onOpen: () -> 
     val week = remember(activities, today) { trainingWeek(activities, today) }
     val locale = LocalConfiguration.current.locales[0]
     val colors = MaterialTheme.colorScheme
-    val minutes = week.totalMs / 60_000
     Column(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).semantics(mergeDescendants = true) { }.padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             stringResource(R.string.training_week) + " · " + pluralStringResource(R.plurals.training_count, week.count, week.count) +
-                if (week.count > 0) " · " + stringResource(R.string.training_hours, minutes / 60, minutes % 60) else "",
+                if (week.count > 0) " · " + stringResource(R.string.training_time, minutesText(week.totalMs)) else "",
             style = MaterialTheme.typography.bodyMedium.tabular(), color = colors.onSurfaceVariant,
         )
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {

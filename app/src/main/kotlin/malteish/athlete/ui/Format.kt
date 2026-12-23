@@ -20,12 +20,14 @@ object Format {
 
     /** The weekday within the last week, otherwise day and month. */
     fun day(date: LocalDate, today: LocalDate, locale: Locale): String {
+        if (date < today && date >= today.minusDays(DAYS_NAMED)) return DateTimeFormatter.ofPattern("EEEE", locale).format(date)
+        return shortDate(date, today, locale)
+    }
+
+    /** Day and month, with the year once it differs. */
+    fun shortDate(date: LocalDate, today: LocalDate, locale: Locale): String {
         val german = locale.language == "de"
-        val pattern = when {
-            date < today && date >= today.minusDays(DAYS_NAMED) -> "EEEE"
-            date.year == today.year -> if (german) "d.M." else "d MMM"
-            else -> if (german) "d.M.yyyy" else "d MMM yyyy"
-        }
+        val pattern = if (date.year == today.year) (if (german) "d.M." else "d MMM") else if (german) "d.M.yyyy" else "d MMM yyyy"
         return DateTimeFormatter.ofPattern(pattern, locale).format(date)
     }
 
@@ -44,6 +46,9 @@ object Format {
         val s = total % 60
         return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s) else String.format(Locale.ROOT, "%d:%02d", m, s)
     }
+
+    /** Full hours and the full minutes left over. */
+    fun hoursMinutes(ms: Long): Pair<Long, Long> = (ms.coerceAtLeast(0) / 60_000).let { it / 60 to it % 60 }
 
     fun distanceKm(meters: Double, locale: Locale): String = String.format(locale, "%.2f", meters / 1000.0)
 
@@ -92,6 +97,13 @@ fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String = when
 
 @Composable
 fun dayLabel(date: String): String = runCatching { LocalDate.parse(date) }.getOrNull()?.let { dayLabel(it) } ?: date
+
+/** "48 Min." or "1 Std. 18 Min.": how long, without looking like a time of day. */
+@Composable
+fun minutesText(ms: Long): String {
+    val (hours, minutes) = Format.hoursMinutes(ms)
+    return if (hours == 0L) stringResource(R.string.minutes_short, minutes) else stringResource(R.string.hours_short, hours, minutes)
+}
 
 /** "Wie am Montag": where the exercises of a repeated training come from. */
 @Composable

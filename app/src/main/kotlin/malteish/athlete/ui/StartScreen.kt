@@ -221,7 +221,7 @@ private fun QuickStart(onStart: () -> Unit, modifier: Modifier) {
 }
 
 @Composable
-internal fun InterruptedCard(session: SessionEntity, app: AppViewModel, navigator: Navigator, canContinue: Boolean) {
+internal fun InterruptedCard(session: SessionEntity, app: AppViewModel, navigator: Navigator, canContinue: Boolean, note: String? = null) {
     val live by app.live.collectAsStateWithLifecycle()
     var confirmFinish by rememberSaveable(session.id) { mutableStateOf(false) }
     SectionCard(stringResource(R.string.interrupted_title)) {
@@ -243,6 +243,7 @@ internal fun InterruptedCard(session: SessionEntity, app: AppViewModel, navigato
             OutlinedButton(onClick = { confirmFinish = true }) { Text(stringResource(R.string.action_finish)) }
         }
         Muted(stringResource(R.string.interrupted_hint))
+        note?.let { Muted(it) }
     }
     if (confirmFinish) AlertDialog(
         onDismissRequest = { confirmFinish = false },

@@ -80,12 +80,19 @@ fun previousMovement(activities: List<Activity>, movement: Activity): Activity? 
     activities.flatMap { it.recordings }.filter { it.finished && it.movement == movement.movement && it.startUtcMs < movement.startUtcMs }
         .maxByOrNull { it.startUtcMs }
 
-data class TrainingWeek(val days: List<LocalDate>, val trained: Set<LocalDate>, val count: Int, val totalMs: Long)
+/** Exercise time as every list counts it; from start to end for a training without single times. */
+val Activity.exerciseMs: Long get() = loadDurationMs ?: elapsedMs ?: 0L
+
+data class TrainingWeek(val days: List<LocalDate>, val trainings: List<Activity>) {
+    val trained: Set<LocalDate> get() = trainings.map { it.localDate }.toSet()
+    val count: Int get() = trainings.size
+    val totalMs: Long get() = trainings.sumOf { it.exerciseMs }
+    fun on(day: LocalDate): List<Activity> = trainings.filter { it.localDate == day }
+}
 
 /** Monday to Sunday around [today], with nothing to reach or to lose. */
 fun trainingWeek(activities: List<Activity>, today: LocalDate): TrainingWeek {
     val monday = Volumes.weekStart(today)
     val days = List(7) { monday.plusDays(it.toLong()) }
-    val done = activities.filter { it.performed && it.localDate in days }
-    return TrainingWeek(days, done.map { it.localDate }.toSet(), done.size, done.sumOf { it.loadDurationMs ?: it.elapsedMs ?: 0L })
+    return TrainingWeek(days, activities.filter { it.localDate in days && it.performed })
 }

@@ -190,7 +190,12 @@ Die App macht Belastung sichtbar. Sie sagt kein Verletzungsrisiko vorher und zei
 
 ### 3.8 Auswertung
 
-- **[MVP]** Gemeinsame Zeitleiste aller Einheiten.
+- **[MVP]** Gemeinsame Zeitleiste aller Einheiten. Jede Zeile nennt Übungen und Bewegungen, Tag und Dauer.
+- **[MVP]** **Übersicht** (Beschluss vom 23.12.2026). Der Reiter beantwortet drei Fragen ohne weiteren Tipp und bleibt beschreibend, ohne Ziel, Serie, Ampel oder Rat:
+  - *Woche:* Anzahl der Trainings und Übungszeit wie auf Start, dazu Balken von Montag bis Sonntag. Ein Tipp auf einen Trainingstag öffnet das Training, bei mehreren am selben Tag erscheint eine Auswahl. Pfeile führen zu früheren Wochen bis zum ersten Training.
+  - *Kraft:* die drei zuletzt ausgeführten Übungen der letzten 8 Wochen mit der höchsten Last je Training, erstem und letztem Wert. Aufwärmsätze und Versuche mit null Wiederholungen zählen nicht. Hat ein Training der Übung keine Last, zeigt die Linie Wiederholungen, Zeit oder Distanz. Bei nur einem Training steht der Wert ohne Diagramm.
+  - *Bewegung:* Laufminuten je Woche über 8 Wochen, gezählt wie die Wochenumfänge (3.7) und einschließlich der Bewegungen in gemischten Trainings. Ohne Laufen erscheint die Bewegung mit der meisten Zeit.
+  - Darunter die letzten drei Trainings und alle weiteren Ansichten als einfache Liste. Bereiche ohne Daten entfallen, ihre Ansicht bleibt über die Liste erreichbar.
 - **[MVP]** Jede Ansicht beginnt mit *einer* Messreihe. Weitere Reihen werden gezielt zugeschaltet; Achsen sind beschriftet, Reihen teilen sich die Zeitachse, Lücken bleiben sichtbar.
 - **[MVP]** Antippen eines Punkts zeigt Wert, Zeit, Runde oder Satz, Quelle und Qualität.
 - **[MVP]** Jede Detailansicht öffnet die **Tabellenansicht** auch direkt, mit derselben Auswahl: Rohwerte und gefilterte Werte umschaltbar, Formel und Parameter dabei. Sie braucht keinen Diagrammpunkt und funktioniert damit auch bei Lücken, Einzelwerten und mit Bildschirmleser. Ein Einzelwert bekommt kein Diagramm.
@@ -350,7 +355,7 @@ Leitlinie: Der häufigste Schritt ist ein Tipp, die Tiefe liegt höchstens zwei 
 |---|---|
 | **Start** | Morgenmessung, darunter eine Trainingskarte: das laufende Training, sonst der heutige Termin aus Plan oder Vorlage, sonst das letzte Training zum Wiederholen. Die Karte nennt die Herkunft. Daneben „Neues Training“ und „Vorlagen“, darunter eine Wochenzeile mit Trainingstagen, Anzahl und Übungszeit ohne Ziel und Bewertung. Bei bereitem Gurt ist die erste Morgenmessung direkt startbar. Das heutige Ergebnis ist danach an derselben Stelle erreichbar. Unterbrochene Aufzeichnungen und Handlungsbedarf bei der Sicherung bleiben zugänglich. |
 | **Plan** | Wochenansicht mit Terminen und flexiblen Wochenvorgaben, Wochenumfänge, Phasen, Ziele und Meilensteine, Import |
-| **Auswertung** | Letzte Einheit, Zeitleiste, Morgenmessungsverlauf, Kraft, Ausdauer, Tests, Benchmarks und Belastung |
+| **Auswertung** | Diese Woche, Kraft und Bewegung als kleine Diagramme, die letzten Trainings, darunter alle weiteren Auswertungen als Liste (siehe 3.8) |
 | *Profil* | Gurt, Pulszonen, Morgenprotokoll, Daten und Sicherung, Einstellungen und Hilfe |
 
 Laufende Aufzeichnungen, Krafttrainings und Morgenmessungen bleiben in allen drei Reitern erreichbar, auf Start über die Trainingskarte. Das Morgenmessergebnis endet mit „Fertig“ auf Start oder führt mit „Zum Verlauf“ dorthin zurück, wenn es aus dem Verlauf geöffnet wurde.

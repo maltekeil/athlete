@@ -19,6 +19,26 @@ class ChartModelTest {
         assertEquals("12", YScale(10.0, 20.0, 2.0).label(11.999999999, Locale.US))
     }
 
+    @Test
+    fun aSmallChangeLooksSmallInALineWithoutAnAxis() {
+        fun rise(vararg v: Double) = sparkHeights(v.toList()).let { it.last() - it.first() }
+        assertEquals(0.025f, rise(100.0, 100.25), 0.001f)
+        assertEquals(1f, rise(50.0, 60.0), 0.001f)
+        // Less assistance is a rise too, and zero in between is no special case.
+        assertEquals(1f, rise(-20.0, -10.0), 0.001f)
+        assertEquals(0.05f, rise(-20.0, -19.9), 0.001f)
+        assertEquals(1f, rise(-5.0, 0.0, 5.0), 0.001f)
+        assertEquals(listOf(0.5f, 0.5f), sparkHeights(listOf(0.0, 0.0)))
+        assertTrue(sparkHeights(listOf(-20.0, -19.0, 100.0)).all { it in 0f..1f })
+    }
+
+    @Test
+    fun labelsAreThinnedOutBeforeTheyCollide() {
+        assertEquals(1, labelStep(40f, 43f))
+        assertEquals(2, labelStep(50f, 43f))
+        assertEquals(3, labelStep(90f, 43f))
+    }
+
     private fun pts(vararg xy: Pair<Long, Double>) = xy.map { ChartPoint(it.first, it.second) }
 
     @Test

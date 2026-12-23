@@ -127,10 +127,9 @@
     <string name="sensor_log">Recent connection events</string>
 
     <!-- Insights and detail -->
-    <string name="insights_timeline">All sessions</string>
-    <string name="insights_empty">No sessions yet.</string>
-    <string name="insights_more">More views</string>
-    <string name="insights_more_not_yet">Benchmarks and body measures follow in later stages.</string>
+    <string name="insights_timeline">All trainings</string>
+    <string name="insights_empty">No trainings yet.</string>
+    <string name="insights_more">More insights</string>
     <string name="detail_missing">This session no longer exists.</string>
     <string name="detail_live">This session is still recording; figures are preliminary.</string>
     <string name="detail_figures">Figures</string>

@@ -124,6 +124,8 @@ class PaletteContrastTest(private val theme: AppTheme) {
             assertContrast("start icon", accent, tile, 3.0)
             assertTileBorder(TileStyle(colors, tile))
         }
+        // Overview charts on cards.
+        for (accent in listOf(palette.primary, palette.enduranceAccent, palette.strengthAccent, palette.border)) assertContrast("chart ${hex(accent)} on card", accent, palette.card, 3.0)
         assertContrast("feeling selection", palette.enduranceAccent, palette.ratingSelection, 4.5)
         assertContrast("visible hidden-eye control", palette.enduranceAccent, palette.background, 4.5)
     }

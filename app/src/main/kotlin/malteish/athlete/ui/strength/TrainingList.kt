@@ -303,7 +303,10 @@ internal fun TrainingList(
                     is TrainingRow.Moved -> {
                         val done = movements.firstOrNull { it.id == row.session }
                         val broken = interrupted.firstOrNull { it.id == row.session }
-                        if (broken != null) InterruptedCard(broken, app, navigator, canContinue = capture.sessionId == null && morning.measurementId == null)
+                        if (broken != null) InterruptedCard(
+                            broken, app, navigator, canContinue = capture.sessionId == null && morning.measurementId == null,
+                            note = stringResource(R.string.interrupted_untimed),
+                        )
                         else if (done != null) DoneMovement(done) { navigator.push(Route.Detail(done.id)) }
                         else RunningMovement(
                             stringResource(movementName(movementKey(capture.sport, running?.rowing == true))),
