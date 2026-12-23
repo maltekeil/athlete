@@ -38,6 +38,7 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import malteish.athlete.R
 import malteish.athlete.plan.Activity
+import malteish.athlete.plan.PlanInfo
 import malteish.athlete.plan.Routine
 import malteish.athlete.plan.Session
 import malteish.athlete.plan.SessionKind
@@ -49,7 +50,6 @@ import malteish.athlete.plan.trainingWeek
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.ui.plan.AppointmentRow
-import malteish.athlete.ui.plan.PlanInfo
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.plan.todayAppointments
 import malteish.athlete.ui.strength.StrengthViewModel
