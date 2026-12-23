@@ -37,11 +37,12 @@ class NavigationTest {
 
     @Test
     fun eachEntryScreenHasItsOwnRoute() {
-        for (route in listOf(Route.Routines, Route.GuidedMovement("gym", 2), Route.Movement("ROWING"), Route.NewTraining, Route.Summary("gym"), Route.StrengthStart, Route.ExerciseDetail("athlete:squat"),
+        for (route in listOf(Route.RoutineEdit("id"), Route.RoutineEdit("", "2027-01-05"), Route.WholePlan, Route.GuidedMovement("gym", 2), Route.Movement("ROWING"), Route.NewTraining, Route.Summary("gym"), Route.StrengthStart, Route.ExerciseDetail("athlete:squat"),
             Route.ExerciseDetail("athlete:push-up", ProgressMetric.TOTAL_REPS), Route.Sessions(), Route.Sessions(enduranceOnly = true))) {
             assertEquals(route, Route.decode(route.encode()))
         }
         assertEquals(Route.Movement("RUNNING"), Route.decode("endurance-start"))
+        for (old in listOf("routines", "templates")) assertEquals(Route.StrengthStart, Route.decode(old))
         assertEquals(listOf(Tab.START, Tab.PLAN, Tab.INSIGHTS), Tab.entries.toList())
     }
 

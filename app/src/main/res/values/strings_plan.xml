@@ -14,7 +14,7 @@
     <string name="plan_vs_actual_hint">A finished session is compared with the plan version that was in force when it started. Open sessions show the current plan.</string>
     <string name="plan_name">Name</string>
     <string name="plan_gone">This plan no longer exists.</string>
-    <string name="plan_header">Time zone %1$s · version %2$s</string>
+    <string name="plan_header">Version %1$s</string>
     <string name="plan_serves">Goals: %s</string>
     <string name="plan_week_of">Week of %s</string>
     <string name="plan_week_prev">Previous week</string>
@@ -46,7 +46,6 @@
     <string name="plan_copy_name">Copy of %s</string>
     <string name="plan_delete_text">Delete \"%s\" with all its versions and finished weeks? Everything it counted is lost: its weekly quota counts, its finished weeks and which workouts were done for its planned sessions. Your logged workouts stay. They are free again and can count for another plan, or for this plan if you import it again.</string>
     <string name="plan_delete_confirm">Delete</string>
-    <string name="plan_zone">Time zone (IANA, e.g. Europe/Berlin)</string>
 
     <string name="week_load">Load week</string>
     <string name="week_recovery">Recovery week</string>
@@ -163,7 +162,6 @@
     <string name="plan_week_start">Starts on</string>
     <string name="plan_no_phase">No phase</string>
     <string name="plan_week_targets">Weekly targets</string>
-    <string name="plan_week_targets_hint">One per line as name=value, e.g. run_minutes=90.</string>
 
     <string name="plan_import_hint">Choose a plan file (JSON). Nothing changes before you have seen and confirmed every difference.</string>
     <string name="plan_import_pick">Choose file</string>
@@ -324,7 +322,6 @@
     <string name="quota_sport">Sport</string>
     <string name="quota_template_none">No template: any strength workout</string>
     <string name="quota_template_missing">Template missing (deleted). Choose another one or none.</string>
-    <string name="quota_no_templates">No strength templates yet. Create one in the strength area first, or save without one.</string>
     <string name="quota_sport_any">Any sport: any endurance workout</string>
     <string name="quota_valid_from">Applies from (optional)</string>
     <string name="quota_valid_until">Applies until (optional)</string>

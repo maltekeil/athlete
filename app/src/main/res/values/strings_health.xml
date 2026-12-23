@@ -40,9 +40,7 @@
     <string name="hc_switch_notice">From %1$s only %2$s will be used. This replaces any source choices for that date and later days. Gaps stay empty. Saved values are kept.</string>
     <string name="hc_all_time">Start</string>
     <string name="hc_on_date">From %1$s</string>
-    <string name="hc_zone">Time zone</string>
-    <string name="hc_zone_hint">Day boundary time zone, e.g. Europe/Berlin</string>
-    <string name="hc_more">Dates and time zone</string>
+    <string name="hc_more">Dates</string>
     <string name="hc_disconnect">Disconnect</string>
     <string name="hc_remove">Delete local copies of this source</string>
     <string name="hc_disconnect_body">Athlete will stop reading %1$s. The previous source stays assigned up to yesterday. Data in Health Connect and existing backups is kept.</string>

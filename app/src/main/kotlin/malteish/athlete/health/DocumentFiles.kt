@@ -78,9 +78,14 @@ internal fun ContentResolver.openHealth(uri: Uri): InputStream {
     return checkNotNull(openInputStream(uri))
 }
 
+/** The day zone for a file of [origin]: the one its stored data was imported with, otherwise the device's. */
+internal suspend fun HealthDao.importZone(origin: String, device: ZoneId = ZoneId.systemDefault()): ZoneId =
+    (primaryDocumentId(origin)?.substringAfter('/') ?: lastReadZone(origin))?.let(ZoneId::of) ?: device
+
 internal suspend fun HealthDao.reviewFile(
-    cache: File, resolver: ContentResolver, uri: Uri, kind: TransferKind, zone: ZoneId,
+    cache: File, resolver: ContentResolver, uri: Uri, kind: TransferKind,
 ): FileReview {
+    val zone = importZone(kind.origin)
     val expected = fileVersion(kind.origin)
     return resolver.openHealth(uri).use { input ->
         if (kind == TransferKind.SCALE) {

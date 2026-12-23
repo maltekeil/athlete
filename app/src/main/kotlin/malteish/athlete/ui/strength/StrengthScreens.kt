@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -53,75 +52,16 @@ import malteish.athlete.strength.Workout
 import malteish.athlete.strength.WorkoutState
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.weeklyWorkingSets
-import malteish.athlete.ui.AppViewModel
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
-import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
-import malteish.athlete.ui.SectionHeading
 import malteish.athlete.ui.rememberKeepAboveKeyboard
 
-/** "Vorlagen": start from a template, and everything else around trainings that is not needed every day. */
 @Composable
-fun StrengthStartScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigator, unified: UnifiedViewModel = viewModel()) {
-    val data by vm.data.collectAsStateWithLifecycle()
-    val morning by app.morningLive.collectAsStateWithLifecycle()
-    val live by app.live.collectAsStateWithLifecycle()
-    val saved by unified.routines.collectAsStateWithLifecycle()
-    var manual by rememberSaveable { mutableStateOf(false) }
-    val active = vm.active(data)
-    val moving = live.sessionId != null && live.part?.pulseOnly != true
-    val free = data != null && active == null && live.sessionId == null && morning.measurementId == null
-    val templates = data?.templates.orEmpty().filterNot { it.archived }.sortedBy { it.name.lowercase() }
-    val routines = saved.filter { it.owner == null }
-    val catalogue = vm.catalogue(data)
-    val lang = catalogueLanguage()
-
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        when {
-            morning.measurementId != null -> NavigationRow(
-                stringResource(R.string.morning_running), stringResource(R.string.strength_blocked_by_recording), R.drawable.ic_sunrise,
-            ) { navigator.push(Route.Morning) }
-            active != null || moving -> BigButton(stringResource(R.string.unified_continue), onClick = {
-                navigator.push(if (moving || active == null) Route.Live else Route.Workout(active.id))
-            })
-        }
-        for (row in routines) TemplateCard(
-            row.routine.name, row.routine.exercises.map { it.title(catalogue) }, free, onEdit = { navigator.push(Route.Routines) },
-        ) { unified.start(row.routine) { navigator.training(it) } }
-        for (template in templates) TemplateCard(
-            template.name, template.items.map { (catalogue[it.exerciseRef]?.name(lang) ?: it.exerciseRef) + " × " + it.sets }, free,
-            onEdit = { navigator.push(Route.TemplateEdit(template.id)) },
-        ) { if (app.morningLive.value.measurementId == null) vm.start(template) { navigator.training(it) } }
-        if (routines.isEmpty() && templates.isEmpty()) Muted(stringResource(R.string.templates_none))
-        SectionHeading(stringResource(R.string.templates_manage))
-        NavigationRow(stringResource(R.string.strength_templates), icon = R.drawable.ic_dumbbell) { navigator.push(Route.Templates) }
-        NavigationRow(stringResource(R.string.unified_routines), icon = R.drawable.ic_plan) { navigator.push(Route.Routines) }
-        SectionHeading(stringResource(R.string.ux_other_options))
-        NavigationRow(stringResource(R.string.strength_repeat), stringResource(R.string.strength_repeat_hint), R.drawable.ic_clock) { navigator.push(Route.Sessions()) }
-        NavigationRow(stringResource(R.string.strength_catalogue), icon = R.drawable.ic_book) { navigator.push(Route.Catalogue) }
-        NavigationRow(stringResource(R.string.strength_add_past), icon = R.drawable.ic_note) { manual = true }
-    }
-    if (manual) ManualWorkoutDialog(onDismiss = { manual = false }) { date, time, minutes ->
-        manual = false
-        vm.createManual(date, time, minutes) { navigator.push(Route.Workout(it)) }
-    }
-}
-
-@Composable
-private fun TemplateCard(name: String, content: List<String>, enabled: Boolean, onEdit: () -> Unit, onStart: () -> Unit) = SectionCard(name) {
-    Muted(content.joinToString(" · "))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onStart, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ux_attempt_start)) }
-        TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.unified_edit)) }
-    }
-}
-
-@Composable
-private fun ManualWorkoutDialog(onDismiss: () -> Unit, onCreate: (LocalDate, LocalTime, Int) -> Unit) {
+internal fun ManualWorkoutDialog(onDismiss: () -> Unit, onCreate: (LocalDate, LocalTime, Int) -> Unit) {
     val zone = ZoneId.systemDefault()
     var date by rememberSaveable { mutableStateOf(LocalDate.now(zone).toString()) }
     var time by rememberSaveable { mutableStateOf("18:00") }
@@ -195,44 +135,6 @@ fun CatalogueScreen(vm: StrengthViewModel, navigator: Navigator) {
             vm.saveExercise(it)
             navigator.push(Route.ExerciseDetail(it.ref))
         })
-    }
-}
-
-@Composable
-fun TemplatesScreen(vm: StrengthViewModel, navigator: Navigator) {
-    val data by vm.data.collectAsStateWithLifecycle()
-    val lang = catalogueLanguage()
-    val catalogue = vm.catalogue(data)
-    var naming by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Muted(stringResource(R.string.strength_templates_intro)) }
-        item { OutlinedButton(onClick = { naming = true }) { Text(stringResource(R.string.strength_new_template)) } }
-        val templates = data?.templates.orEmpty().sortedBy { it.name.lowercase() }
-        if (templates.isEmpty()) item { Muted(stringResource(R.string.strength_no_templates)) }
-        items(templates, key = { it.id }) { t ->
-            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.TemplateEdit(t.id)) }.heightIn(min = 56.dp).padding(vertical = 8.dp)) {
-                Text(t.name + if (t.archived) " · " + stringResource(R.string.strength_archived) else "", style = MaterialTheme.typography.titleMedium)
-                Muted(t.items.joinToString { (catalogue[it.exerciseRef]?.name(lang) ?: it.exerciseRef) + " ×" + it.sets })
-            }
-            HorizontalDivider()
-        }
-    }
-    if (naming) {
-        var name by rememberSaveable { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { naming = false },
-            title = { Text(stringResource(R.string.strength_new_template)) },
-            text = { OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.strength_template_name)) }, singleLine = true) },
-            confirmButton = {
-                TextButton(enabled = name.isNotBlank(), onClick = {
-                    naming = false
-                    val t = vm.newTemplate(name.trim())
-                    vm.saveTemplate(t)
-                    navigator.push(Route.TemplateEdit(t.id))
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = { TextButton(onClick = { naming = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
     }
 }
 

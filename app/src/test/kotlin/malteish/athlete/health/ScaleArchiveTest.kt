@@ -1,5 +1,6 @@
 package malteish.athlete.health
 
+import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import java.io.ByteArrayOutputStream
@@ -10,6 +11,10 @@ import java.time.ZoneId
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import malteish.athlete.data.AppDatabase
+import malteish.athlete.data.HealthReadEntity
 import org.junit.After
 import org.junit.Test
 
@@ -78,6 +83,22 @@ class ScaleArchiveTest {
         assertEquals(41.0 * 0.45359237, rows.single { it.area == Area.WATER }.value, 1e-8)
         assertTrue(single.values.single { it.id == 4L }.inherited)
         assertFalse(single.correct(4, 83.0).values.single { it.id == 4L }.inherited)
+    }
+
+    @Test fun aFileKeepsTheZoneItWasFirstImportedWith() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder<AppDatabase>().setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
+        try {
+            val dao = db.healthDao()
+            val device = ZoneId.of("Asia/Tokyo")
+            assertEquals(device, dao.importZone(Origins.OPEN_SCALE, device))
+            dao.storeDocument(HealthDocument.Scale(archive.select(1), zone), null, false)
+            assertEquals(zone, dao.importZone(Origins.OPEN_SCALE, device))
+            assertEquals(dao.fileStatus(Origins.OPEN_SCALE).zones, dao.importZone(Origins.OPEN_SCALE, device).id)
+            // Day totals keep no document, only the zone of their days.
+            assertEquals(device, dao.importZone(Origins.WAISTLINE, device))
+            dao.updateDays(Origins.WAISTLINE, null, emptyList(), listOf(HealthReadEntity(Area.NUTRITION.name, Origins.WAISTLINE, "2026-03-29", zone.id, 1)), null)
+            assertEquals(zone, dao.importZone(Origins.WAISTLINE, device))
+        } finally { db.close() }
     }
 
     @Test fun archiveAndDocumentCannotLosePartsOrSwitchFilesAfterPreview() {

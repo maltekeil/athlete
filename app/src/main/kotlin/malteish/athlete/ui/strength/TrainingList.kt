@@ -578,7 +578,7 @@ private fun ExerciseCard(
 }
 
 @Composable
-private fun DragHandle(name: String, handle: Modifier, up: (() -> Unit)?, down: (() -> Unit)?) {
+internal fun DragHandle(name: String, handle: Modifier, up: (() -> Unit)?, down: (() -> Unit)?) {
     val label = stringResource(R.string.training_move, name)
     val upLabel = stringResource(R.string.strength_move_up)
     val downLabel = stringResource(R.string.training_move_down)
@@ -676,7 +676,7 @@ private fun TrainingOptions(
             }
             NoteField(workout.note.orEmpty(), stringResource(R.string.strength_workout_note)) { vm.setWorkoutNote(workout.id, it) }
             BodyWeightField(workout) { vm.setBodyWeight(workout.id, it) }
-            TrainingAssignment(workout, log, planVm, navigator)
+            TrainingAssignment(workout, planVm, navigator)
             val history = StrengthCorrections(workout.corrections).history
             if (history.isNotEmpty()) {
                 val zone = runCatching { ZoneId.of(workout.timeZone) }.getOrDefault(ZoneId.systemDefault())

@@ -63,37 +63,28 @@ fun <T> rememberOffMain(vararg keys: Any?, compute: () -> T): T? =
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { compute() }
     }.value
 
-/** The Plan area (spec 6): plans, import, goals and the views that compare plan and log. */
+/** "Ganzer Plan": plans, import, goals, phases, calendar and the views that compare plan and log (spec 6). */
 @Composable
-fun PlanHomeScreen(vm: PlanViewModel, navigator: Navigator) {
+fun WholePlanScreen(vm: PlanViewModel, navigator: Navigator) {
     val data by vm.data.collectAsStateWithLifecycle()
     var creating by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val d = data
-        if (d == null) Muted(stringResource(R.string.plan_loading))
-        if (d?.plans?.isEmpty() == true) {
-            Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text(stringResource(R.string.plan_create)) }
-            NavigationRow(stringResource(R.string.plan_import), icon = R.drawable.ic_note) { navigator.push(Route.PlanImport) }
+        val plans = data?.plans.orEmpty()
+        if (data == null) Muted(stringResource(R.string.plan_loading))
+        plans.forEach { p -> NavigationRow(p.plan.name, icon = R.drawable.ic_plan, emphasized = true) { navigator.push(Route.PlanDetail(p.planId)) } }
+        if (data != null && plans.isEmpty()) Muted(stringResource(R.string.plan_none))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { creating = true }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.plan_create)) }
+            OutlinedButton(onClick = { navigator.push(Route.PlanImport) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.plan_import))
+            }
         }
-        if (d != null) PlanOverview(vm, d, navigator)
         NavigationRow(stringResource(R.string.plan_calendar), icon = R.drawable.ic_plan) { navigator.push(Route.PlanCalendar) }
+        NavigationRow(stringResource(R.string.volumes_title), icon = R.drawable.ic_insights) { navigator.push(Route.WeeklyVolumes) }
         Disclosure(stringResource(R.string.ux_goals_phases), icon = R.drawable.ic_flag) {
             GoalsCard(vm, navigator)
-            if (d != null) {
-                d.plans.forEach { plan ->
-                    NavigationRow(plan.plan.name) { navigator.push(Route.PlanStructure(plan.planId)) }
-                }
-            }
+            plans.forEach { plan -> NavigationRow(plan.plan.name) { navigator.push(Route.PlanStructure(plan.planId)) } }
             Destinations(navigator, R.string.abilities_title to Route.Abilities)
-        }
-        if (!d?.plans.isNullOrEmpty()) {
-            Disclosure(stringResource(R.string.plan_edit), icon = R.drawable.ic_sliders) {
-                d.plans.forEach { p ->
-                    NavigationRow(p.plan.name, icon = R.drawable.ic_plan) { navigator.push(Route.PlanDetail(p.planId)) }
-                }
-                OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plan_create)) }
-                OutlinedButton(onClick = { navigator.push(Route.PlanImport) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plan_import)) }
-            }
         }
         Disclosure(stringResource(R.string.plan_views), icon = R.drawable.ic_trend) {
             Destinations(navigator, R.string.plan_vs_actual to Route.PlanVsActual, R.string.eval_title to Route.EvaluationExport)
@@ -163,7 +154,7 @@ fun PlanDetailScreen(planId: String, vm: PlanViewModel, navigator: Navigator) {
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(info.plan.name) {
-            Muted(stringResource(R.string.plan_header, info.plan.timeZone, info.head.id))
+            Muted(stringResource(R.string.plan_header, info.head.id))
             info.plan.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             if (info.plan.goals.isNotEmpty()) Muted(stringResource(R.string.plan_serves, info.plan.goals.joinToString { d.goalTitle(it) }))
         }
@@ -177,7 +168,7 @@ fun PlanDetailScreen(planId: String, vm: PlanViewModel, navigator: Navigator) {
             }
             week?.let { w ->
                 Muted(stringResource(R.string.plan_week_type, weekTypeText(w.type.name), w.phase?.let { p -> info.plan.phases.firstOrNull { it.key == p }?.name } ?: "–"))
-                if (w.targets.isNotEmpty()) Muted(w.targets.entries.joinToString { "${it.key}: ${malteish.athlete.plan.TableCsv.number(it.value)}" })
+                if (w.targets.isNotEmpty()) Muted(targetsText(w.targets))
             }
             if (d.unreadable(planId, span)) Muted(stringResource(R.string.plan_week_unreadable))
             if (balance == null) Muted(stringResource(R.string.plan_loading))

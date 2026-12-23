@@ -48,10 +48,6 @@
     <string name="ux_strength_workout">Krafttraining</string>
     <string name="ux_strength_subtitle">Vorlagen und freies Training</string>
     <string name="ux_today_appointments">Heute geplant</string>
-    <string name="ux_appointments">Tagesplan</string>
-    <string name="ux_no_appointment">Kein Termin an diesem Tag</string>
-    <string name="ux_flexible_week">Flexibel in dieser Woche</string>
-    <string name="ux_session_sets">%1$d Übungen · %2$d Sätze</string>
     <string name="ux_goals_phases">Ziele und Phasen</string>
     <string name="ux_more_options">Weitere Optionen</string>
     <string name="ux_optional">Freiwillig</string>

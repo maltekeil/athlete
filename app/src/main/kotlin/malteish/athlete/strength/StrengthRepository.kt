@@ -125,10 +125,11 @@ class StrengthRepository @Inject constructor(
 
     /**
      * Starts a workout from a planned session and writes its plan link ([link] builds it for the new id) in the same
-     * transaction. Nothing is started when a workout is active already or another workout holds the dated session
+     * transaction. Nothing is started when a workout, a recording or a measurement is active already or another workout holds the dated session
      * ([LinkedStart]).
      */
     suspend fun startFromPlan(template: Template, link: (String) -> PlanLinkEntity, zone: ZoneId = ZoneId.systemDefault()): LinkedStart {
+        if (morning.running || engine.get().live.value.sessionId != null) return LinkedStart.Active
         val start = now()
         val w = Workout(
             id = id(), state = WorkoutState.ACTIVE, startUtcMs = start, endUtcMs = null, timeZone = zone.id,
@@ -275,14 +276,6 @@ class StrengthRepository @Inject constructor(
     }
 
     suspend fun deleteTemplate(id: String) = plans.get().afterClosingWeeks { dao.deleteTemplate(id) }
-
-    suspend fun templateFromWorkout(workout: Workout, name: String): String {
-        val t = templateFrom(workout, id(), name, now())
-        saveTemplate(t)
-        return t.id
-    }
-
-    fun newTemplate(name: String): Template = Template(id = id(), name = name, createdUtcMs = now())
 
     /** Creates or updates one of the user's own exercises. */
     suspend fun saveExercise(exercise: Exercise) = plans.get().afterClosingWeeks { dao.saveExercise(exercise.toEntity()) }

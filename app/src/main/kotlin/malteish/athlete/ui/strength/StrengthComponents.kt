@@ -345,7 +345,10 @@ private fun StepField(
     }
 }
 
-/** Dialog to change a confirmed set; the change becomes correction rows (spec 3.3). */
+/**
+ * Dialog to change a confirmed set; the change becomes correction rows (spec 3.3). The starting values of a template
+ * ([requireComplete] false) have no kind of set.
+ */
 @Composable
 fun EditSetDialog(
     title: String,
@@ -360,7 +363,7 @@ fun EditSetDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { SetFields(draft, exercise, showRir) { draft = it } } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { SetFields(draft, exercise, showRir, kind = requireComplete) { draft = it } } },
         confirmButton = { TextButton(onClick = { onSave(draft) }, enabled = draft.valid(exercise.profile, requireComplete)) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )

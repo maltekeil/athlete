@@ -481,7 +481,6 @@
     <string name="manual_what">What</string>
     <string name="manual_when">When</string>
     <string name="manual_duration_min">Duration (min)</string>
-    <string name="manual_zone">Time zone: %1$s</string>
     <string name="manual_problem_duration">Enter a duration between 1 minute and 24 hours.</string>
     <string name="manual_problem_future">The session would end in the future.</string>
     <string name="manual_optional">Optional</string>
@@ -719,12 +718,10 @@
     <string name="strength_more_sets">+ Set</string>
     <string name="strength_move_up">Move up</string>
     <string name="strength_muscles_line">Mainly: %1$s · also: %2$s</string>
-    <string name="strength_new_template">New template</string>
     <string name="strength_next_set">Set %1$d</string>
     <string name="strength_no_match">No exercise found. Create your own.</string>
     <string name="strength_no_sets_yet">No sets yet.</string>
     <string name="strength_note_line">Note: %1$s</string>
-    <string name="strength_no_templates">No templates yet. Save a finished workout as a template or create one here.</string>
     <string name="strength_own_exercise">own</string>
     <string name="strength_pick_title">Choose exercise</string>
     <string name="strength_primary_muscles">Mainly trains</string>
@@ -761,7 +758,6 @@
     <string name="strength_template_note">Note on the template</string>
     <string name="strength_templates">Templates</string>
     <string name="strength_template_sets">%1$d sets</string>
-    <string name="strength_templates_intro">A template lists exercises with their number of sets. In a workout every set row is pre-filled with last time\'s values; the template\'s values are used only when there is no last time.</string>
     <string name="strength_template_title">Template</string>
     <string name="strength_template_values">Starting values</string>
     <string name="strength_time_label">Start (HH:MM)</string>

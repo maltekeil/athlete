@@ -18,6 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import malteish.athlete.plan.performed
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -71,6 +75,11 @@ fun SummaryScreen(
         Muted(stringResource(R.string.ux_loading), Modifier.padding(16.dp))
         return
     }
+    val log by unified.log.collectAsStateWithLifecycle()
+    val routines by unified.routines.collectAsStateWithLifecycle()
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var template by rememberSaveable { mutableStateOf(false) }
+    if (naming) SaveAsTemplateDialog(activity, sourceName(workout, d, routines).orEmpty(), log, unified, { naming = false }) { template = true }
     val catalogue = remember(d.exercises) { vm.catalogue(d) }
     val lang = catalogueLanguage()
     val entries = workout.effectiveEntries().associateBy { it.entry.id }
@@ -119,6 +128,10 @@ fun SummaryScreen(
             NoteField(workout.note.orEmpty(), stringResource(R.string.strength_workout_note)) { vm.setWorkoutNote(id, it) }
             TextButton(onClick = { navigator.push(Route.Workout(id)) }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.summary_correct))
+            }
+            if (activity.performed) {
+                if (template) Muted(stringResource(R.string.summary_template_saved))
+                else TextButton(onClick = { naming = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.strength_save_as_template)) }
             }
         }
         Surface(color = MaterialTheme.colorScheme.background) {

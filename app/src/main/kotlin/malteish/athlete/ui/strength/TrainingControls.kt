@@ -61,15 +61,9 @@ fun RoutineExercise.title(catalogue: Catalogue): String {
     else stringResource(movementName(requireNotNull(sport)))
 }
 
-/**
- * The plan assignment of a training. One with recorded movements cannot be assigned yet, but an assignment it already
- * has stays removable.
- */
+/** The plan assignment of a training. One with recorded movements never counts by itself, but can be assigned here. */
 @Composable
-internal fun TrainingAssignment(workout: Workout, log: TrainingLog, planVm: PlanViewModel, navigator: Navigator) {
-    val data by planVm.data.collectAsStateWithLifecycle()
-    val assigned = data?.let { it.link(KIND_STRENGTH, workout.id) != null || it.quotaLink(KIND_STRENGTH, workout.id) != null } == true
-    if (!assigned && log.parts.any { it.workoutId == workout.id && !it.pulseOnly }) return
+internal fun TrainingAssignment(workout: Workout, planVm: PlanViewModel, navigator: Navigator) {
     val date = runCatching { LocalDate.parse(workout.localDate) }.getOrNull() ?: return
     PlanLinkCard(workout.id, KIND_STRENGTH, date, planVm, navigator)
 }

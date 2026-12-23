@@ -20,7 +20,7 @@ import malteish.athlete.recording.Movement
 import malteish.athlete.ui.*
 
 @Composable
-internal fun PlannedSteps(steps: List<Step>, sessionKey: String, reserved: Set<String>, set: (List<Step>) -> Unit) {
+internal fun PlannedSteps(steps: List<Step>, sessionKey: String, reserved: Set<String>, movement: Movement = Movement.RUN, set: (List<Step>) -> Unit) {
     var edit by rememberSaveable { mutableStateOf(false) }
     val program = remember(steps) { steps.program() }
     if (program != null) ProgramSummary(program)
@@ -41,7 +41,7 @@ internal fun PlannedSteps(steps: List<Step>, sessionKey: String, reserved: Set<S
         if (preview != null) ProgramSummary(preview)
         else if (items.isEmpty()) Muted(stringResource(R.string.iv_empty))
         else Text(stringResource(R.string.iv_too_long), color = MaterialTheme.colorScheme.error)
-        StepsGroup(items, 0, sessionKey, taken) { draft = encodeSteps(it) }
+        StepsGroup(items, 0, sessionKey, taken, movement) { draft = encodeSteps(it) }
         TextButton(onClick = { expert = true }) { Text(stringResource(R.string.iv_expert)) }
         if (expert) ExpertSteps(items, sessionKey, taken, { expert = false }) {
             draft = encodeSteps(it)
@@ -52,7 +52,7 @@ internal fun PlannedSteps(steps: List<Step>, sessionKey: String, reserved: Set<S
 
 @Composable
 private fun StepsGroup(
-    items: List<Step>, level: Int, sessionKey: String, reserved: Set<String>, assign: (List<Step>) -> Unit,
+    items: List<Step>, level: Int, sessionKey: String, reserved: Set<String>, movement: Movement, assign: (List<Step>) -> Unit,
 ) {
     items.forEachIndexed { index, item ->
         key(item.key) {
@@ -89,7 +89,7 @@ private fun StepsGroup(
             if (group) SectionCard(null) {
                 val duration = remember(item.steps) { item.steps.program()?.totalMs }
                 RoundsEditor(item.count!!, duration) { replace(item.copy(count = it)) }
-                StepsGroup(item.steps, level + 1, sessionKey, reserved) { replace(item.copy(steps = it)) }
+                StepsGroup(item.steps, level + 1, sessionKey, reserved, movement) { replace(item.copy(steps = it)) }
             }
             if (adjust) EditTimedPart(label, Movement.ofCode(item.movement!!)!!, item.durationSeconds!!,
                 planned = true, dismiss = { adjust = false }) { motion, time ->
@@ -108,10 +108,10 @@ private fun StepsGroup(
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { assign(items + newStep(sessionKey, reserved.toMutableSet(), false)) }) {
+        OutlinedButton(onClick = { assign(items + newStep(sessionKey, reserved.toMutableSet(), false, movement)) }) {
             Text(stringResource(R.string.iv_add))
         }
-        if (level < MAX_REPEAT_DEPTH) TextButton(onClick = { assign(items + newStep(sessionKey, reserved.toMutableSet(), true)) }) {
+        if (level < MAX_REPEAT_DEPTH) TextButton(onClick = { assign(items + newStep(sessionKey, reserved.toMutableSet(), true, movement)) }) {
             Text(stringResource(R.string.iv_group))
         }
     }

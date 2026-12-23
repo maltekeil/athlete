@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -177,7 +176,7 @@ fun QuotaScreen(planId: String, key: String, weekText: String, vm: PlanViewModel
                 "bike" -> Sport.CYCLING
                 else -> Sport.OTHER
             }
-            app.start(StartRequest(sport, withGps, null, target))
+            app.start(StartRequest(sport, withGps, null, target, unified = true))
             navigator.push(Route.Live)
         }
     }
@@ -201,8 +200,10 @@ fun QuotaScreen(planId: String, key: String, weekText: String, vm: PlanViewModel
             if (balance != null) Text(stringResource(R.string.quota_count, balance.count, balance.times), style = MaterialTheme.typography.titleMedium)
             Muted(quotaContent(shown, d, balance))
         }
-        if (current != null && current.appliesOn(today)) SectionCard(null) {
-            when (current.kind) {
+        val showStart = today.toString() !in paused
+        val recording = live.sessionId != null && current?.kind != QuotaKind.STRENGTH
+        if (current != null && current.appliesOn(today) && (showStart || measuring || recording)) SectionCard(null) {
+            if (showStart) when (current.kind) {
                 QuotaKind.STRENGTH -> {
                     if (current.strengthTemplateId != null && d.templateName(current.strengthTemplateId) == null) Muted(stringResource(R.string.quota_template_missing))
                     if (current.strengthTemplateId == null) Muted(stringResource(R.string.quota_template_none))
@@ -230,10 +231,10 @@ fun QuotaScreen(planId: String, key: String, weekText: String, vm: PlanViewModel
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) { Text(stringResource(R.string.quota_start_recording)) }
-                    if (live.sessionId != null) Muted(stringResource(R.string.training_already_running))
                     if (current.kind == QuotaKind.OTHER || current.sport == null) Muted(stringResource(R.string.quota_start_other_hint))
                 }
             }
+            if (recording) Muted(stringResource(R.string.training_already_running))
             if (measuring) TextButton(onClick = { navigator.push(Route.Morning) }) { Text(stringResource(R.string.morning_running)) }
         }
         if (shown != null) Disclosure(stringResource(R.string.ux_quota_details), icon = R.drawable.ic_book) {
@@ -366,9 +367,9 @@ fun QuotaEditScreen(planId: String, key: String, vm: PlanViewModel, navigator: N
             }
         }
         when (kind) {
-            QuotaKind.STRENGTH -> SectionCard(stringResource(R.string.quota_template)) {
+            // Only the older strength templates can be tied to a quota; without any there is nothing to choose.
+            QuotaKind.STRENGTH -> if (d.catalog.strengthTemplates.isNotEmpty() || !templateOk) SectionCard(stringResource(R.string.quota_template)) {
                 if (!templateOk) Muted(stringResource(R.string.quota_template_missing))
-                if (d.catalog.strengthTemplates.isEmpty()) Muted(stringResource(R.string.quota_no_templates))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoiceChip(selected = template.isEmpty(), onClick = { template = "" }, label = { Text(stringResource(R.string.quota_template_none)) })
                     d.catalog.strengthTemplates.forEach { t -> ChoiceChip(selected = template == t.id, onClick = { template = t.id }, label = { Text(t.name) }) }

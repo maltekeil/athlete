@@ -479,7 +479,6 @@
     <string name="manual_what">Was</string>
     <string name="manual_when">Wann</string>
     <string name="manual_duration_min">Dauer (min)</string>
-    <string name="manual_zone">Zeitzone: %1$s</string>
     <string name="manual_problem_duration">Bitte eine Dauer zwischen 1 Minute und 24 Stunden eingeben.</string>
     <string name="manual_problem_future">Die Einheit würde in der Zukunft enden.</string>
     <string name="manual_optional">Optional</string>
@@ -717,12 +716,10 @@
     <string name="strength_more_sets">+ Satz</string>
     <string name="strength_move_up">Nach oben</string>
     <string name="strength_muscles_line">Vor allem: %1$s · beteiligt: %2$s</string>
-    <string name="strength_new_template">Neue Vorlage</string>
     <string name="strength_next_set">Satz %1$d</string>
     <string name="strength_no_match">Keine Übung gefunden. Lege eine eigene an.</string>
     <string name="strength_no_sets_yet">Noch keine Sätze.</string>
     <string name="strength_note_line">Notiz: %1$s</string>
-    <string name="strength_no_templates">Noch keine Vorlagen. Speichere ein beendetes Training als Vorlage oder lege hier eine an.</string>
     <string name="strength_own_exercise">eigene</string>
     <string name="strength_pick_title">Übung wählen</string>
     <string name="strength_primary_muscles">Trainiert vor allem</string>
@@ -759,7 +756,6 @@
     <string name="strength_template_note">Notiz zur Vorlage</string>
     <string name="strength_templates">Vorlagen</string>
     <string name="strength_template_sets">%1$d Sätze</string>
-    <string name="strength_templates_intro">Eine Vorlage nennt Übungen mit ihrer Satzzahl. Im Training ist jede Satzzeile mit den Werten vom letzten Mal vorbelegt; die Werte der Vorlage gelten nur, wenn es kein letztes Mal gibt.</string>
     <string name="strength_template_title">Vorlage</string>
     <string name="strength_template_values">Startwerte</string>
     <string name="strength_time_label">Beginn (HH:MM)</string>

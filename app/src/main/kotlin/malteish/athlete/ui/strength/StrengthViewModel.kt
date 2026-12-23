@@ -125,12 +125,8 @@ class StrengthViewModel @Inject constructor(
     fun setBodyWeight(workoutId: String, grams: Long?) = launch { repository.setBodyWeight(workoutId, grams) }
     fun setSuperset(workout: Workout, index: Int, linked: Boolean) = launch { repository.setSuperset(workout, index, linked) }
 
-    fun newTemplate(name: String): Template = repository.newTemplate(name)
     fun saveTemplate(template: Template) = launch { repository.saveTemplate(template) }
     fun deleteTemplate(id: String) = launch { repository.deleteTemplate(id) }
-    fun templateFromWorkout(workout: Workout, name: String, onSaved: (String) -> Unit) {
-        viewModelScope.launch { onSaved(repository.templateFromWorkout(workout, name)) }
-    }
 
     fun saveExercise(exercise: Exercise) = launch { repository.saveExercise(exercise) }
     fun createdNow(): Long = repository.newExerciseCreatedUtcMs()

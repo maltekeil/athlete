@@ -37,11 +37,12 @@ internal fun List<Step>.shift(from: Int, by: Int): List<Step> {
     return toMutableList().apply { add(from + by, removeAt(from)) }
 }
 
-internal fun newStep(key: String, taken: MutableSet<String>, group: Boolean): Step {
+internal fun newStep(key: String, taken: MutableSet<String>, group: Boolean, movement: Movement = Movement.RUN): Step {
     fun fresh() = PlanEdits.uniqueKey("$key-step", taken).also { taken += it }
     fun part(movement: Movement, seconds: Int) = Step(fresh(), StepType.INTERVAL, movement.code, seconds)
-    return if (!group) part(Movement.RUN, 60) else Step(fresh(), StepType.REPEAT, count = 2,
-        steps = listOf(part(Movement.RUN, 60), part(Movement.WALK, 90)))
+    return if (!group) part(movement, 60) else Step(fresh(), StepType.REPEAT, count = 2,
+        steps = if (movement in setOf(Movement.RUN, Movement.WALK)) listOf(part(Movement.RUN, 60), part(Movement.WALK, 90))
+        else listOf(part(movement, 60), part(movement, 90)))
 }
 
 private fun ProgramNode.shape(): String = when (this) {

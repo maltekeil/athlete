@@ -14,8 +14,8 @@ data class Routine(
 ) {
     fun validate() {
         require(name.isNotBlank() && name.length <= 200)
-        require(exercises.size in 1..200)
-        require(dates.size <= 730 && dates.distinct().size == dates.size)
+        require(exercises.size in 1..MAX_EXERCISES)
+        require(dates.size <= MAX_DATES && dates.distinct().size == dates.size)
         dates.forEach { require(LocalDate.parse(it).toString() == it) }
         exercises.forEach { it.validate() }
     }
@@ -23,6 +23,9 @@ data class Routine(
     fun encode(): String = RoutineExchange.json.encodeToString(serializer(), this)
 
     companion object {
+        const val MAX_EXERCISES = 200
+        const val MAX_DATES = 730
+
         fun decode(text: String): Routine = RoutineExchange.json.decodeFromString(serializer(), text).also { it.validate() }
     }
 }
