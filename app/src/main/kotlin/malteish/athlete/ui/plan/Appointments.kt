@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import java.time.ZoneId
@@ -31,7 +32,9 @@ internal fun todayAppointments(d: PlanData, pausedDays: Set<String>, now: Long):
 @Composable
 internal fun appointmentDetail(session: Session): String = when (session.kind) {
     SessionKind.STRENGTH -> session.sets.takeIf { it.isNotEmpty() }?.let {
-        stringResource(R.string.ux_session_sets, it.map { set -> set.exercise }.distinct().size, it.sumOf { set -> set.sets })
+        val exercises = it.map { set -> set.exercise }.distinct().size
+        val sets = it.sumOf { set -> set.sets }
+        pluralStringResource(R.plurals.summary_exercises, exercises, exercises) + " · " + pluralStringResource(R.plurals.summary_sets, sets, sets)
     }
     else -> session.toProgram()?.let { stringResource(R.string.ux_duration_minutes, Format.duration(it.totalMs)) }
 } ?: kindText(session.kind)

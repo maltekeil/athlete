@@ -122,7 +122,8 @@ fun PlanWeekScreen(
         if (plan != null && balance != null && balance.quotas.isNotEmpty()) SectionCard(null, inset = 0.dp) { Column {
             balance.quotas.forEachIndexed { i, q ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
-                val startable = planToday in week && q.owed && !q.paused && q.current?.appliesOn(planToday) == true
+                // A training belongs to the day of the device, and that is the day its quota is pinned for.
+                val startable = today in week && today.toString() !in paused && q.owed && q.current?.appliesOn(today) == true
                 QuotaLine(q, d, enabled = free, onOpen = { navigator.push(Route.PlanQuota(plan.planId, q.quotaKey, week.start.toString())) },
                     onStart = if (!startable) null else ({
                         // A movement still needs the choice between indoors and GPS, made on the page of the quota.

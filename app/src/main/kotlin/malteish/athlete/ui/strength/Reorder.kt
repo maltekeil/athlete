@@ -21,6 +21,13 @@ internal fun moved(ids: List<String>, id: String, target: String): List<String> 
     return ids.toMutableList().apply { remove(id); add(index, id) }
 }
 
+/** These named rows with [id] moved to [index]; unchanged if the row is gone meanwhile. */
+internal fun <T> List<Pair<String, T>>.withMoved(id: String, index: Int): List<Pair<String, T>> {
+    val from = indexOfFirst { it.first == id }
+    if (from < 0) return this
+    return toMutableList().apply { val row = removeAt(from); add(index.coerceIn(0, size), row) }
+}
+
 /**
  * Drags the exercises of a training by their handle. Rows of the list that are not exercises stay where they are.
  * The new order is shown at once and stored when the finger lifts ([onDrop]).

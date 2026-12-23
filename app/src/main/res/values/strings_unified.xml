@@ -140,6 +140,11 @@
         <item quantity="one">%1$d training</item>
         <item quantity="other">%1$d trainings</item>
     </plurals>
+    <string name="template_program_kept">This programme is nested too deeply to change here. It is kept as it is.</string>
+    <plurals name="summary_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
     <plurals name="summary_sets">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>

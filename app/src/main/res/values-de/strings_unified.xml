@@ -140,6 +140,11 @@
         <item quantity="one">%1$d Training</item>
         <item quantity="other">%1$d Trainings</item>
     </plurals>
+    <string name="template_program_kept">Dieser Ablauf ist zu tief verschachtelt, um ihn hier zu ändern. Er bleibt unverändert.</string>
+    <plurals name="summary_exercises">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
     <plurals name="summary_sets">
         <item quantity="one">%1$d Satz</item>
         <item quantity="other">%1$d Sätze</item>

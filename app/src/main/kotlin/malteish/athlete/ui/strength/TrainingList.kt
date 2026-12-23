@@ -676,7 +676,7 @@ private fun TrainingOptions(
             }
             NoteField(workout.note.orEmpty(), stringResource(R.string.strength_workout_note)) { vm.setWorkoutNote(workout.id, it) }
             BodyWeightField(workout) { vm.setBodyWeight(workout.id, it) }
-            TrainingAssignment(workout, log, planVm, navigator)
+            TrainingAssignment(workout, planVm, navigator)
             val history = StrengthCorrections(workout.corrections).history
             if (history.isNotEmpty()) {
                 val zone = runCatching { ZoneId.of(workout.timeZone) }.getOrDefault(ZoneId.systemDefault())

@@ -97,6 +97,9 @@ interface HealthDao {
     @Query("SELECT COUNT(*) FROM health_read WHERE origin = :origin AND area = :area AND readAt > :time")
     suspend fun newerReadCount(origin: String, area: String, time: Long): Int
 
+    @Query("SELECT zone FROM health_read WHERE origin = :origin ORDER BY readAt DESC LIMIT 1")
+    suspend fun lastReadZone(origin: String): String?
+
     @Query("SELECT MAX(updated) FROM health_document WHERE origin = :origin")
     suspend fun documentVersion(origin: String): Long?
 

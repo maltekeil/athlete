@@ -186,7 +186,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
             item {
                 Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
                     OutlinedButton(onClick = { askTemplate = true }, enabled = activity?.performed == true, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_save_as_template)) }
-                    TrainingAssignment(workout, log, planVm, navigator)
+                    TrainingAssignment(workout, planVm, navigator)
                     TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.strength_delete_workout), color = MaterialTheme.colorScheme.error) }
                 }
             }

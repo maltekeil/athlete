@@ -132,7 +132,7 @@ private fun RoutineEditor(
     fun add(added: List<RoutineExercise>) {
         set(rows + added.map { "step-${next++}" to it })
     }
-    fun move(id: String, to: Int) = set(rows.toMutableList().apply { val from = indexOfFirst { it.first == id }; add(to, removeAt(from)) })
+    fun move(id: String, to: Int) = set(rows.withMoved(id, to))
 
     var picking by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -142,7 +142,9 @@ private fun RoutineEditor(
     val today = rememberToday()
 
     val list = rememberLazyListState()
-    val reorder = remember { Reorder(list) { id, index -> move(id, index) } }
+    // The drag outlives a recomposition, so it has to drop into the rows of that moment, not into the first ones.
+    val drop = rememberUpdatedState<(String, Int) -> Unit> { id, index -> move(id, index) }
+    val reorder = remember { Reorder(list) { id, index -> drop.value(id, index) } }
     LaunchedEffect(ids, reorder.dragged) { if (reorder.dragged == null && reorder.order.orEmpty() == ids) reorder.order = null }
     val edge = with(LocalDensity.current) { 88.dp.toPx() }
     LaunchedEffect(reorder.dragged) { reorder.scrollAtEdges(edge) }
@@ -240,15 +242,19 @@ private fun StepRow(
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             val exercise = step.exercise?.let { catalogue[it] }
-            val detail = if (step.exercise == null) step.program?.let { stepsDescription(programSteps(it)) } 
+            val detail = if (step.exercise == null) step.program?.let { text -> programSteps(text)?.let { stepsDescription(it) } ?: text }
                 else exercise?.let { e -> step.values().takeIf { it.presentFields().isNotEmpty() }?.let { setText(it, e.profile) } }
             if (!detail.isNullOrEmpty()) Muted(detail)
         }
     }
 }
 
-/** A stored programme as steps of the plan's editor; a bare number is a duration in seconds. */
-internal fun programSteps(program: String?): List<Step> = program?.let { stepsFromText(it, emptyList(), "template", mutableSetOf()) }.orEmpty()
+/**
+ * A stored programme as steps of the plan's editor, empty without one. Null if the editor cannot show it, for example
+ * repeats nested deeper than a plan allows: such a programme is still valid and must be kept as it is.
+ */
+internal fun programSteps(program: String?): List<Step>? =
+    if (program == null) emptyList() else stepsFromText(program, emptyList(), "template", mutableSetOf())
 
 private fun motionOf(sport: String?): Movement =
     if (sport == null || sport == ROWING) Movement.OTHER else Activity.sportMovement(Sport.valueOf(sport))
@@ -274,7 +280,7 @@ private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: 
                         sets, { sets = it }, label = { Text(stringResource(R.string.unified_set_count)) }, singleLine = true, isError = !valid,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
-                    if (exercise != null) SetFields(draft, exercise, false) { draft = it }
+                    if (exercise != null) SetFields(draft, exercise, showRir = false, kind = false) { draft = it }
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (sport in MOVEMENTS) ChoiceChip(
@@ -283,7 +289,10 @@ private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: 
                         )
                     }
                     if (step.sport != ROWING) ToggleRow(stringResource(R.string.env_outdoor_gps), step.outdoor) { change(step.copy(outdoor = it)) }
-                    PlannedSteps(program, "template", emptySet(), motionOf(step.sport)) { change(step.copy(program = it.program()?.encode())) }
+                    if (program == null) {
+                        Text(step.program.orEmpty())
+                        Muted(stringResource(R.string.template_program_kept))
+                    } else PlannedSteps(program, "template", emptySet(), motionOf(step.sport)) { change(step.copy(program = it.program()?.encode())) }
                 }
                 PulseSwitch(step.pulse) { change(step.copy(pulse = it)) }
                 OutlinedTextField(

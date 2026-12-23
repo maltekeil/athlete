@@ -10,6 +10,11 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
@@ -110,5 +115,47 @@ class PlannedTrainingTest {
         store.closeWeeks()
         assertEquals(mapOf("easy-run" to 1, "strength" to 0), counts())
         assertTrue(balance().quotas.all { it.stored })
+    }
+
+    @Test
+    fun canBeAssignedAgainAfterItWasTakenOff() = runBlocking {
+        importPlan()
+        startRun("one", store.pin("weekly", "run-1")!!.toJson())
+        runThenLift("one")
+        assertTrue(store.unlink(KIND_STRENGTH, "one"))
+        assertEquals(BalanceStatus.OPEN, status())
+        assertEquals(mapOf("easy-run" to 0, "strength" to 0), counts(), "nothing counts by itself")
+        assertEquals(LinkResult.LINKED, store.link("one", KIND_STRENGTH, store.pin("weekly", "run-1")!!))
+        assertEquals(BalanceStatus.COMPLETED, status())
+        // The same for a quota, also once the week is over and stored.
+        store.unlink(KIND_STRENGTH, "one")
+        assertTrue(store.linkQuota("one", KIND_STRENGTH, store.pinQuota("weekly", "easy-run", day, CountedBy.ASSIGNED)!!))
+        assertEquals(mapOf("easy-run" to 1, "strength" to 0), counts())
+        clock = ms("2027-02-09T12:00:00Z")
+        store.closeWeeks()
+        store.unlink(KIND_STRENGTH, "one")
+        assertEquals(mapOf("easy-run" to 0, "strength" to 0), counts())
+        assertTrue(store.linkQuota("one", KIND_STRENGTH, store.pinQuota("weekly", "easy-run", day, CountedBy.ASSIGNED)!!))
+        assertEquals(mapOf("easy-run" to 1, "strength" to 0), counts())
+        assertTrue(balance().quotas.all { it.stored })
+    }
+
+    /** docs/formats/evaluation-format.md: a quota names a combined training as `strength`, the activity is a `training`. */
+    @Test
+    fun theEvaluationExportNamesItsQuotaTrainingById() = runBlocking {
+        importPlan()
+        startRun("one", store.pinQuota("weekly", "easy-run", day, CountedBy.STARTED)!!.toJson())
+        runThenLift("one")
+        val b = balance()
+        val training = EvalActivity("one", "training", day, "Europe/Berlin", 0, sections = listOf(EvalActivity("run-one", "endurance", day, "Europe/Berlin", 0)))
+        val week = EvalWeek("weekly", LocalDate.parse(b.weekStart), b.completed, b.planned, emptyList(), quotas = b.quotas, weekEnd = LocalDate.parse(b.weekEnd))
+        val doc = Json.parseToJsonElement(Evaluation.write(EvaluationOptions(day, day), listOf(training), listOf(week), emptyList(), 0)).jsonObject
+        fun JsonElement.text(key: String) = jsonObject.getValue(key).jsonPrimitive.content
+        val item = doc.getValue("activities").jsonArray.single()
+        val reference = doc.getValue("planWeeks").jsonArray.single().jsonObject.getValue("quotas").jsonArray
+            .single { it.text("quotaKey") == "easy-run" }.jsonObject.getValue("activities").jsonArray.single()
+        assertEquals("training", item.text("kind"))
+        assertEquals("strength", reference.text("kind"))
+        assertEquals(item.text("id"), reference.text("id"))
     }
 }

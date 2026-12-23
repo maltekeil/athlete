@@ -125,7 +125,8 @@ When both sections are disabled, the previous document structure and defaults ar
   longer applied in that week (removed or ended during it): the workouts that counted stay counted, nothing is open,
   and it adds only what counted to `planned`.
 - `quotas[].activities` lists only workouts inside the chosen period, with `id`, `kind` (`endurance` or `strength`;
-  an ID is unique only per kind) and `countedBy`. The numbers stay those of the whole week, so a period that cuts a
+  an ID is unique only per kind) and `countedBy`. A combined training is listed here as `strength`, while the same ID
+  has the kind `training` in `activities`: read a `strength` reference as the `strength` or `training` item with that ID. The numbers stay those of the whole week, so a period that cuts a
   week has `counted` larger than the list. The export never names a workout outside the period.
 - `countedBy` is `started` (started from the quota), `assigned` (assigned afterwards) or `automatic` (a finished
   workout that was never linked to anything and matches: a strength workout from the quota's template, or any

@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.*
 import malteish.athlete.R
@@ -45,7 +44,6 @@ class FilesViewModel @Inject constructor(
     var export by mutableStateOf<FileStatus?>(null)
     var includeOwn by mutableStateOf(false)
     var picking by mutableStateOf(TransferKind.DAY_TOTALS)
-    var zone by mutableStateOf(ZoneId.systemDefault().id)
 
     private suspend fun checkIdle() {
         if (engine.live.value.sessionId != null || morning.running || backups.restoreReady() ||
@@ -86,9 +84,8 @@ class FilesViewModel @Inject constructor(
 
     fun inspect(uri: Uri) {
         val kind = picking
-        val selected = zone
         work(R.string.hc_invalid_file, {
-            dao.reviewFile(context.cacheDir, context.contentResolver, uri, kind, ZoneId.of(selected))
+            dao.reviewFile(context.cacheDir, context.contentResolver, uri, kind)
         }) { review = it }
     }
 

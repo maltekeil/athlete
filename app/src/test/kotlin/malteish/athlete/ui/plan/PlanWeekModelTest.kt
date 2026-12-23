@@ -30,6 +30,7 @@ import malteish.athlete.strength.WorkoutState
 import malteish.athlete.strength.asRoutine
 import malteish.athlete.ui.strength.SavedRoutine
 import malteish.athlete.ui.strength.programSteps
+import malteish.athlete.ui.strength.withMoved
 import org.junit.Test
 
 class PlanWeekModelTest {
@@ -136,9 +137,29 @@ class PlanWeekModelTest {
 
     @Test
     fun templateProgrammesSurviveTheStepEditor() {
-        for (text in listOf("run 1200", "walk 300; 3x(run 60; walk 30); walk 300")) assertEquals(text, stepsText(programSteps(text)))
-        assertEquals("walk 300; 3x(run 60; walk 30)", programSteps("walk 300; 3x(run 60; walk 30)").program()?.encode())
-        assertNull(programSteps(null).program())
+        for (text in listOf("run 1200", "walk 300; 3x(run 60; walk 30); walk 300")) assertEquals(text, stepsText(programSteps(text)!!))
+        assertEquals("walk 300; 3x(run 60; walk 30)", programSteps("walk 300; 3x(run 60; walk 30)")?.program()?.encode())
+        assertEquals(emptyList(), programSteps(null))
+    }
+
+    @Test
+    fun aProgrammeTheStepEditorCannotShowIsNotTakenForAnEmptyOne() {
+        val deep = "2x(2x(2x(run 60)))"
+        val routine = Routine("Deep", listOf(RoutineExercise(sport = "RUNNING", program = deep)))
+        routine.validate()
+        assertNull(programSteps(deep))
+        assertEquals(deep, Routine.decode(routine.encode()).exercises.single().program)
+    }
+
+    @Test
+    fun rowsOfATemplateMoveWithTheirContent() {
+        val rows = listOf("a" to 1, "b" to 2, "c" to 3)
+        assertEquals(listOf("b" to 2, "c" to 3, "a" to 1), rows.withMoved("a", 2))
+        assertEquals(listOf("c" to 3, "a" to 1, "b" to 2), rows.withMoved("c", 0))
+        assertEquals(rows, rows.withMoved("b", 1))
+        assertEquals(listOf("a" to 1, "c" to 3, "b" to 2), rows.withMoved("b", 9), "an index past the end is the end")
+        assertEquals(rows, rows.withMoved("gone", 0))
+        assertEquals(emptyList(), emptyList<Pair<String, Int>>().withMoved("a", 0))
     }
 
     @Test
