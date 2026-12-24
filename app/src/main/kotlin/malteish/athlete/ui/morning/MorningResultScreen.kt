@@ -56,7 +56,6 @@ import malteish.athlete.hrv.RrCorrectionParams
 import malteish.athlete.morning.MeasurementState
 import malteish.athlete.morning.MorningDetails
 import malteish.athlete.morning.UnusableReason
-import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.LocalHrvHidden
@@ -86,8 +85,9 @@ fun MorningResultScreen(route: Route.MorningResult, vm: MorningViewModel, naviga
     val hidden = LocalHrvHidden.current
     val check by remember(id) { vm.check(id) }.collectAsStateWithLifecycle(null)
     var details by remember(id) { mutableStateOf<MorningDetails?>(null) }
-    LaunchedEffect(id, check?.usability, hidden) {
-        if (!hidden && check != null) details = vm.details(id)
+    var raw by rememberSaveable(id) { mutableStateOf(false) }
+    LaunchedEffect(id, check?.usability) {
+        if (check != null) details = vm.details(id)
     }
     val observed by remember(id) { vm.observedRow(id) }.collectAsStateWithLifecycle(ObservedRow.Pending)
     val m = (observed as? ObservedRow.Present)?.row
@@ -190,10 +190,11 @@ fun MorningResultScreen(route: Route.MorningResult, vm: MorningViewModel, naviga
                 if (!hidden && d != null) {
                     Disclosure(stringResource(R.string.morning_figures), icon = R.drawable.ic_pulse) { Figures(d, locale) }
                     Quality(d, locale)
-                    Disclosure(stringResource(R.string.hrv_chart_rr), icon = R.drawable.ic_trend) { ResultTachogram(d) }
+                    Disclosure(stringResource(R.string.hrv_chart_rr), icon = R.drawable.ic_trend) { ResultTachogram(d, raw) { raw = it } }
                 }
                 Muted(stringResource(R.string.morning_versions, RrCorrectionParams.VERSION, HrvParams.VERSION, MorningParams.VERSION, BaselineParams.VERSION))
             }
+            if (d != null) MorningValues(d, raw) { raw = it }
         }
         FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -390,7 +391,7 @@ fun validityReason(v: MorningValidity, maxPct: Int, artifactPercent: Double?, mi
 
 fun fmt(locale: Locale, v: Double, decimals: Int): String = String.format(locale, "%.${decimals}f", v)
 
-private fun statusLabel(s: RawStatus): Int = when (s) {
+internal fun statusLabel(s: RawStatus): Int = when (s) {
     RawStatus.KEPT -> R.string.rr_status_kept
     RawStatus.MISSED_SPLIT -> R.string.rr_status_missed
     RawStatus.EXTRA_MERGED -> R.string.rr_status_extra
@@ -404,14 +405,10 @@ private fun statusLabel(s: RawStatus): Int = when (s) {
 
 /** The whole recording: as received (settling shaded) or corrected (window only), corrected beats as rings. */
 @Composable
-private fun ResultTachogram(d: MorningDetails) {
+private fun ResultTachogram(d: MorningDetails, raw: Boolean, onChange: (Boolean) -> Unit) {
     val res = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
-    var raw by rememberSaveable { mutableStateOf(false) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChoiceChip(!raw, onClick = { raw = false }, label = { Text(stringResource(R.string.hrv_show_corrected)) })
-        ChoiceChip(raw, onClick = { raw = true }, label = { Text(stringResource(R.string.hrv_show_raw)) })
-    }
+    RrChoice(raw, onChange)
     val c = d.result.correction
     val label = stringResource(R.string.hrv_chart_rr)
     val markerLabel = stringResource(R.string.hrv_marker)
@@ -439,6 +436,10 @@ private fun ResultTachogram(d: MorningDetails) {
     }
     if (series[0].points.isEmpty()) {
         Muted(stringResource(R.string.hrv_no_segments))
+        return
+    }
+    series[0].points.singleOrNull()?.let { point ->
+        Text(stringResource(R.string.tip_rr_value, fmt(locale, point.y, 0), (60_000 / point.y).roundToInt()))
         return
     }
     val m = d.measurement

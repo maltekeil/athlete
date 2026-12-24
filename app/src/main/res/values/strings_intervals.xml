@@ -7,7 +7,7 @@
     <string name="iv_change">Edit sequence</string>
     <string name="iv_more">Time by movement</string>
     <string name="iv_off">Off</string>
-    <string name="iv_disable">Turn off</string>
+    <string name="iv_disable">Skip this step</string>
     <string name="iv_zero">Set a duration for at least one step.</string>
     <string name="iv_minutes">Minutes</string>
     <string name="iv_seconds">Seconds</string>

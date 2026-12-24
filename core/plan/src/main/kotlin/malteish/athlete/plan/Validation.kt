@@ -487,7 +487,17 @@ private fun checkStep(state: PlanState, id: EntityId, pointer: Pointer, errors: 
     val children = state.children(id)
     when (state.string(id, "type")) {
         "interval" -> {
-            for (name in listOf("movement", "durationSeconds")) {
+            val distance = state[id]?.get("distanceMeters") != null
+            val required = if (distance) listOf("movement") else listOf("movement", "durationSeconds")
+            if (distance && state[id]?.get("durationSeconds") != null) {
+                errors += PlanError(pointer(id, null), ErrorCode.INVALID_COMBINATION,
+                    "An interval step uses either durationSeconds or distanceMeters.", expected = "one length")
+            }
+            if (state[id]?.get("targetZone") != null && state[id]?.get("paceSecondsPerKm") != null) {
+                errors += PlanError(pointer(id, null), ErrorCode.INVALID_COMBINATION,
+                    "Choose either targetZone or paceSecondsPerKm.", expected = "at most one target")
+            }
+            for (name in required) {
                 if (state[id]?.get(name) == null) {
                     errors += PlanError(pointer(id, null), ErrorCode.MISSING_FIELD, "An interval step needs '$name'.", expected = name)
                 }
@@ -507,10 +517,11 @@ private fun checkStep(state: PlanState, id: EntityId, pointer: Pointer, errors: 
             if (children.isEmpty()) {
                 errors += PlanError(pointer(id, null), ErrorCode.MISSING_FIELD, "A repeat step needs at least one nested step.", expected = "steps")
             }
-            if (state[id]?.get("movement") != null || state[id]?.get("durationSeconds") != null) {
+            if (listOf("movement", "durationSeconds", "distanceMeters", "targetZone", "paceSecondsPerKm")
+                    .any { state[id]?.get(it) != null }) {
                 errors += PlanError(
-                    pointer(id, null), ErrorCode.INVALID_COMBINATION, "A repeat step has neither 'movement' nor 'durationSeconds'.",
-                    expected = "put movement and duration on the nested interval steps",
+                    pointer(id, null), ErrorCode.INVALID_COMBINATION, "Movement, length and targets belong to the intervals inside a repeat.",
+                    expected = "put movement, length and targets on the nested intervals",
                 )
             }
             if (depth > MAX_REPEAT_DEPTH) {

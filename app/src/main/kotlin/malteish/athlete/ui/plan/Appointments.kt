@@ -36,7 +36,10 @@ internal fun appointmentDetail(session: Session): String = when (session.kind) {
         val sets = it.sumOf { set -> set.sets }
         pluralStringResource(R.plurals.summary_exercises, exercises, exercises) + " · " + pluralStringResource(R.plurals.summary_sets, sets, sets)
     }
-    else -> session.toProgram()?.let { stringResource(R.string.ux_duration_minutes, Format.duration(it.totalMs)) }
+    else -> session.toProgram()?.let {
+        if (it.hasDistance) malteish.athlete.ui.programExtent(it)
+        else stringResource(R.string.ux_duration_minutes, Format.duration(it.totalMs))
+    }
 } ?: kindText(session.kind)
 
 @Composable

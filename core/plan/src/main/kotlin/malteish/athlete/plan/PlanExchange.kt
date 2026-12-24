@@ -193,16 +193,17 @@ class PlanExchange(
             return ApplyResult.Invalid(listOf(PlanError("/planId", ErrorCode.DUPLICATE_ID, "There is already a plan '$planId'.", JsonPrimitive(planId), expected = "a new plan ID")))
         }
         val plan = source.state[EntityId.PLAN].orEmpty() + ("name" to JsonPrimitive(name))
-        return createFrom(planId, PlanState(source.state.entities + (EntityId.PLAN to plan)))
+        val origin = CopyOrigin(source.planId, source.id, source.state.toPlan().name)
+        return createFrom(planId, PlanState(source.state.entities + (EntityId.PLAN to plan)), origin)
     }
 
-    private fun createFrom(planId: String, state: PlanState): ApplyResult {
+    private fun createFrom(planId: String, state: PlanState, origin: CopyOrigin? = null): ApplyResult {
         if (!KEY_PATTERN.matches(planId)) {
             return ApplyResult.Invalid(listOf(PlanError("/planId", ErrorCode.INVALID_VALUE, "'$planId' is not a valid plan ID.", JsonPrimitive(planId), expected = KEY_EXPECTED)))
         }
         val errors = validateState(state, catalog()) { _, field -> if (field == null) "/plan" else "/plan/$field" }
         if (errors.isNotEmpty()) return ApplyResult.Invalid(errors)
-        return commit(planId, null, state.normalized(), RevisionSource.LOCAL, null)
+        return commit(planId, null, state.normalized(), RevisionSource.LOCAL, null, copyOrigin = origin)
     }
 
     /**
@@ -252,9 +253,10 @@ class PlanExchange(
         source: RevisionSource,
         documentIdentity: String?,
         forgetDocument: String? = null,
+        copyOrigin: CopyOrigin? = null,
     ): ApplyResult {
         val number = (head?.number ?: 0) + 1
-        val revision = Revision(Revision.idFor(number, state), number, planId, head?.id, state, source, documentIdentity, clock())
+        val revision = Revision(Revision.idFor(number, state), number, planId, head?.id, state, source, documentIdentity, clock(), copyOrigin)
         val newKeys = state.entities.keys.filter { repository.internalId(planId, it) == null }.associateWith { newId() }
         return if (repository.commit(revision, head?.id, newKeys, forgetDocument)) ApplyResult.Applied(revision) else ApplyResult.Stale
     }

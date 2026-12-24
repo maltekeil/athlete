@@ -117,6 +117,7 @@ fun PlannedSessionScreen(planId: String, key: String, vm: PlanViewModel, app: Ap
     val internal = d.internalId(planId, key)
     val linked = internal?.let { d.activityFor(planId, it) }
     val link = linked?.let { d.links[it] }
+    val stored = d.storedSession(planId, key)
     val activity = activities?.firstOrNull { linked != null && it.id == linked.id && it.kind == linked.kind }
     val catalogue = Catalogue(strength?.exercises.orEmpty())
     var moving by rememberSaveable { mutableStateOf(false) }
@@ -139,7 +140,7 @@ fun PlannedSessionScreen(planId: String, key: String, vm: PlanViewModel, app: Ap
     }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val shown = current ?: link?.target?.session
+        val shown = current ?: link?.target?.session ?: stored
         if (shown == null) {
             Muted(stringResource(R.string.plan_session_gone))
             return@Column
@@ -156,8 +157,13 @@ fun PlannedSessionScreen(planId: String, key: String, vm: PlanViewModel, app: Ap
             }
             Text(stringResource(status), style = MaterialTheme.typography.titleSmall)
             if (current == null) Muted(stringResource(R.string.plan_done_archived))
+            if (stored != null && stored != current) {
+                Muted(stringResource(R.string.plan_stored_appointment, dateText(stored.localDate), stored.title))
+                if (shown != stored) Text(sessionContent(stored, d), style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
+        if (link == null && current != null) PlannedRunContext(d, planId, current)
         if (link != null) {
             val target = link.target
             if (activity != null) {
@@ -175,7 +181,7 @@ fun PlannedSessionScreen(planId: String, key: String, vm: PlanViewModel, app: Ap
                 ) { Text(stringResource(R.string.plan_open_workout)) }
             }
             Disclosure(stringResource(R.string.plan_vs_actual), icon = R.drawable.ic_trend) {
-                Muted(stringResource(R.string.plan_scored_against, target.planRevision, dateText(target.localDate)))
+                Muted(stringResource(R.string.plan_scored_against, target.planRevision.ifBlank { "–" }, dateText(target.localDate)))
                 ComparisonTable(comparisonOf(target.session, activity, catalogue), d)
                 if (current != null && current != target.session) {
                     Text(stringResource(R.string.plan_target_changed), style = MaterialTheme.typography.bodyMedium)
@@ -197,6 +203,7 @@ fun PlannedSessionScreen(planId: String, key: String, vm: PlanViewModel, app: Ap
                             val voice by app.voice.collectAsStateWithLifecycle()
                             LaunchedEffect(Unit) { app.checkVoice() }
                             malteish.athlete.ui.ProgramSummary(program)
+                            if (program.hasDistance) Muted(stringResource(if (outdoor) R.string.iv2_gps_hint else R.string.iv2_machine_hint))
                             if (voice != malteish.athlete.recording.VoiceStatus.READY) Muted(malteish.athlete.ui.voiceSummary(voice))
                         }
                         ChoicePair(stringResource(R.string.env_outdoor_gps), stringResource(R.string.env_indoor_no_gps), outdoor) { outdoor = it }
@@ -235,7 +242,7 @@ fun PlannedSessionScreen(planId: String, key: String, vm: PlanViewModel, app: Ap
                 shown.window?.let { Muted(stringResource(R.string.plan_window, dateText(it.earliest), dateText(it.latest))) }
                 if (shown.abilities.isNotEmpty()) Muted(stringResource(R.string.plan_abilities, shown.abilities.joinToString { d.abilityName(it) }))
                 shown.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                if (link == null && shown.kind != SessionKind.EVENT) Muted(stringResource(R.string.plan_start_pin_hint))
+                if (current != null && link == null && shown.kind != SessionKind.EVENT) Muted(stringResource(R.string.plan_start_pin_hint))
             }
         }
 

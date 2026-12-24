@@ -41,6 +41,8 @@ import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.rpe
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.Muted
+import malteish.athlete.ui.TimeEditViewModel
+import malteish.athlete.ui.TrainingTimeEditor
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
@@ -76,6 +78,8 @@ fun SummaryScreen(
         return
     }
     val log by unified.log.collectAsStateWithLifecycle()
+    val timeVm: TimeEditViewModel = viewModel()
+    val locked by remember(id) { timeVm.locked(id) }.collectAsStateWithLifecycle(initialValue = false)
     val routines by unified.routines.collectAsStateWithLifecycle()
     var naming by rememberSaveable { mutableStateOf(false) }
     var template by rememberSaveable { mutableStateOf(false) }
@@ -96,6 +100,8 @@ fun SummaryScreen(
                 ),
                 style = MaterialTheme.typography.headlineSmall.tabular(),
             )
+            TrainingTimeEditor(id, strength = true, vm = timeVm)
+            if (locked) Muted(stringResource(R.string.time_edit_continue))
             if (rows.isEmpty()) Muted(stringResource(R.string.summary_empty))
             else SectionCard(null) {
                 rows.forEachIndexed { index, row ->
@@ -139,6 +145,7 @@ fun SummaryScreen(
                 BigButton(stringResource(R.string.summary_done), onClick = ::close)
                 OutlinedButton(
                     onClick = { unified.continueTraining(id) { navigator.training(id) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    enabled = !locked,
                 ) { Text(stringResource(R.string.summary_continue)) }
             }
         }

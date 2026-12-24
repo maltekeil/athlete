@@ -132,7 +132,8 @@ interface PlanDao {
     suspend fun enduranceSnapshot(): EnduranceSnapshot = EnduranceSnapshot(endurance(), sessionCorrections(), TrainingLog(parts(), spans(), partEvents()))
 
     /** First location fix of a session, for the evaluation export's optional start point. */
-    @Query("SELECT * FROM location_fix WHERE session_id = :id ORDER BY seq LIMIT 1")
+    @Query("""SELECT f.* FROM location_fix f JOIN session s ON s.id=f.session_id
+        WHERE s.id=:id AND (s.end_utc_ms IS NULL OR f.utc_ms <= s.end_utc_ms) ORDER BY f.seq LIMIT 1""")
     suspend fun firstFix(id: String): LocationFixEntity?
 
     @Query("SELECT * FROM plan_revision ORDER BY plan_id, number")

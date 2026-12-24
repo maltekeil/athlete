@@ -1,0 +1,17 @@
+<resources>
+    <string name="plan_copy_origin">Kopiert aus „%1$s“ · %2$s · Fassung %3$s</string>
+    <string name="plan_changed_at_close">Soll wich bei Wochenabschluss ab</string>
+    <string name="plan_comparison_unavailable">Vergleich zum Wochenabschluss fehlt</string>
+    <string name="plan_stored_appointment">Gespeicherter Termin · %1$s · %2$s</string>
+    <string name="plan_assignment_changed">Der Termin hat sich geändert. Bitte wähle ihn erneut aus.</string>
+    <string name="plan_link_confirm_stored">Für den Vergleich gilt der gespeicherte Termin dieser Woche.</string>
+    <string name="plan_link_confirm_extra">Das Training wird mit dem aktuellen Termin verglichen. Dieser Termin zählt nicht zur gespeicherten Wochenbilanz.</string>
+    <string name="plan_vs_actual_hint">Es zählt das Soll beim Start oder bei der Zuordnung. Die Bilanz hält den Stand bei Wochenabschluss fest. Spätere Planänderungen ändern sie nicht.</string>
+    <string name="quota_auto_hint">Ein beendetes Training ohne bisherige Zuordnung zählt automatisch, wenn genau ein Plan passt. Entscheidend sind Kraftvorlage oder Sportart. Ohne diese Angabe zählt jedes Kraft- bzw. Ausdauertraining. Freie Plätze gehen vor, dann genauere Vorgaben. Im Training kannst du die Zählung lösen.</string>
+    <string name="plan_table_hint">„Soll geändert“ vergleicht das gespeicherte Soll mit dem Plan bei Wochenabschluss oder dem laufenden Plan. Ein Strich bedeutet, dass kein Vergleich vorliegt.</string>
+    <string name="plan_table_week">Wochenbeginn</string>
+    <string name="plan_table_key">Schlüssel</string>
+    <string name="plan_table_status">Stand</string>
+    <string name="plan_table_changed">Soll geändert</string>
+    <string name="plan_table_count">%1$d von %2$d</string>
+</resources>

@@ -37,6 +37,28 @@ class IntervalSetupTest {
     }
 
     @Test
+    fun mixedQuickProgramRetainsBothTargetsAndCanSwitchBackToTime() {
+        val withDistance = IntervalPart.FIRST.apply(IntervalSetup(), 0, Movement.RUN, StepOptions(400, targetZone = 2))
+        val mixed = IntervalPart.SECOND.apply(withDistance, 90, Movement.WALK, StepOptions(paceSecondsPerKm = 450))
+        assertEquals(mixed, IntervalSetup.decode(mixed.encode()))
+        assertEquals("walk 300; 8x(run 400m@z2; walk 90@p450); walk 300", mixed.program()?.encode())
+        val changed = IntervalPart.FIRST.apply(mixed, 60, Movement.RUN)
+        assertEquals("walk 300; 8x(run 60; walk 90@p450); walk 300", changed.program()?.encode())
+        assertEquals("22:00 + 3200 m", programExtent(requireNotNull(mixed.program())))
+    }
+
+    @Test
+    fun indoorAndGpsReadingsGoStaleAndRejectedFixesDoNotRefreshTheDistance() {
+        val indoor = malteish.athlete.recording.LiveState(distanceSampleUtcMs = 100L)
+        assertEquals(true, indoor.freshDistance(1_000))
+        assertEquals(false, indoor.freshDistance(5_101))
+        val gps = indoor.copy(outdoor = true, lastFixUtcMs = 6_000, gps = malteish.athlete.recording.GpsState.OK)
+        assertEquals(false, gps.freshDistance(6_001))
+        assertEquals(true, gps.copy(distanceSampleUtcMs = 6_000).freshDistance(6_001))
+        assertEquals(false, gps.copy(gps = malteish.athlete.recording.GpsState.DISABLED).freshDistance(1_000))
+    }
+
+    @Test
     fun settingsRoundTripAndUnknownValuesFallBack() {
         val s = IntervalSetup(warmUpMin = "0", repeats = "4", first = Movement.BIKE, firstSec = "120", second = Movement.REST, secondSec = "30", coolDownMin = "")
         assertEquals(s, IntervalSetup.decode(s.encode()))

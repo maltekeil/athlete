@@ -1,6 +1,12 @@
 package malteish.athlete.plan
 
+import kotlinx.serialization.Serializable
+
 enum class RevisionSource { LOCAL, IMPORT, REVERT }
+
+/** The direct source at copy time, independent of later edits, deletion or reuse of its plan ID. */
+@Serializable
+data class CopyOrigin(val planId: String, val revision: String, val name: String)
 
 /**
  * One stored state of a plan. The [id] contains a checksum of the content, so the same state
@@ -16,6 +22,8 @@ data class Revision(
     /** Identity of the imported document, for revisions created by an import. */
     val documentIdentity: String?,
     val createdAtUtcMs: Long,
+    /** Only the first local revision of a copied plan carries its origin. */
+    val copyOrigin: CopyOrigin? = null,
 ) {
     companion object {
         fun idFor(number: Int, state: PlanState): String = "r$number-${state.contentHash().take(12)}"

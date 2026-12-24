@@ -7,7 +7,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -20,6 +24,7 @@ import malteish.athlete.morning.Usability
 import malteish.athlete.ui.HIDDEN
 import malteish.athlete.ui.LocalHrvHidden
 import malteish.athlete.ui.Muted
+import malteish.athlete.ui.ValueChoices
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.plan.TableCard
 
@@ -43,22 +48,34 @@ fun MorningNotesScreen(vm: MorningViewModel, plan: PlanViewModel) {
             return@Column
         }
         val zone = remember { ZoneId.systemDefault() }
-        val table = remember(rows) { NotesComparison.table(rows, LocalDate.now(zone), zone) }
+        val all = remember(rows) { NotesComparison.table(rows, LocalDate.now(zone), zone) }
         val ordered = remember(rows) { rows.sortedBy { it.startUtcMs } } // the table's row order
+        var counted by rememberSaveable { mutableStateOf(false) }
+        ValueChoices(counted, false to R.string.values_all_attempts, true to R.string.compare_col_counted) { counted = it }
+        // Always compute the baseline over the full history, then limit the rows.
+        val indices = remember(all, counted) {
+            val flag = all.columns.indexOfFirst { it.name == "counted_for_baseline" }
+            all.rows.indices.filter { !counted || all.rows[it][flag] == "true" }
+        }
+        val table = remember(all, indices, counted) {
+            if (counted) all.copy(rows = indices.map(all.rows::get), filter = "only attempts counted for the baseline, oldest first") else all
+        }
         val res = LocalResources.current
         val headers = NotesComparison.columns.map { stringResource(columnLabel(it.name)) }
-        TableCard(
-            stringResource(R.string.compare_table), table, "morning-notes.csv", plan,
-            headers = headers,
-            cell = { r, c, v ->
-                val name = NotesComparison.columns[c].name
-                when {
-                    v == null -> "–"
-                    hidden && name in NotesComparison.valueColumns -> HIDDEN
-                    else -> displayValue(res, name, v, ordered.getOrNull(r)?.noContactCount)
-                }
-            },
-        )
+        key(hidden) {
+            TableCard(
+                stringResource(R.string.compare_table), table, "morning-notes.csv", plan,
+                headers = headers,
+                cell = { r, c, v ->
+                    val name = NotesComparison.columns[c].name
+                    when {
+                        v == null -> "–"
+                        hidden && name in NotesComparison.valueColumns -> HIDDEN
+                        else -> displayValue(res, name, v, ordered[indices[r]].noContactCount)
+                    }
+                },
+            )
+        }
         Muted(stringResource(R.string.compare_legend))
     }
 }

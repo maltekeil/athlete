@@ -138,6 +138,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                 )
                 if (workout.manual) Muted(stringResource(R.string.strength_manual_workout))
                 workout.endUtcMs?.let { MetricRow(stringResource(R.string.strength_duration), Format.duration(it - workout.startUtcMs)) }
+                malteish.athlete.ui.TrainingTimeEditor(workout.id, strength = true)
             }
             if (activity != null && activity.performed) item {
                 OutlinedButton(
@@ -183,10 +184,13 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                 }
             }
             item { RatingCard(workout, activity?.loadDurationMs, zone, loc) { vm.setRating(workout.id, it) } }
+            item { malteish.athlete.ui.TrainingContext(workout.id, strength = true) }
+            if (activity != null && activity.hasStrength) item { malteish.athlete.ui.WorkoutValues(activity) }
             item {
                 Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
                     OutlinedButton(onClick = { askTemplate = true }, enabled = activity?.performed == true, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_save_as_template)) }
                     TrainingAssignment(workout, planVm, navigator)
+                    malteish.athlete.ui.TrainingStructureEditor(workout.id, strength = true) { navigator.back() }
                     TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.strength_delete_workout), color = MaterialTheme.colorScheme.error) }
                 }
             }

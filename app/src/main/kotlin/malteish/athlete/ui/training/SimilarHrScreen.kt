@@ -2,6 +2,7 @@ package malteish.athlete.ui.training
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -24,10 +25,7 @@ import java.time.ZoneId
 import java.util.Locale
 import malteish.athlete.R
 import malteish.athlete.plan.Activity
-import malteish.athlete.plan.DataTable
 import malteish.athlete.plan.KIND_ENDURANCE
-import malteish.athlete.plan.TableColumn
-import malteish.athlete.plan.TableCsv
 import malteish.athlete.recording.Sport
 import malteish.athlete.training.BlockOutcome
 import malteish.athlete.training.HrBand
@@ -36,6 +34,9 @@ import malteish.athlete.training.SimilarHrProblem
 import malteish.athlete.training.SimilarHrResult
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.MetricHelp
+import malteish.athlete.ui.metricHelp
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.chart.CalendarAxis
@@ -46,7 +47,6 @@ import malteish.athlete.ui.chart.TimeSeriesChart
 import malteish.athlete.ui.chart.rememberChartViewport
 import malteish.athlete.ui.plan.PlanTextField
 import malteish.athlete.ui.plan.PlanViewModel
-import malteish.athlete.ui.plan.TableCard
 import malteish.athlete.ui.plan.dateText
 
 private const val DAY_MS = 86_400_000L
@@ -76,9 +76,8 @@ fun SimilarHrScreen(vm: TrainingViewModel, plan: PlanViewModel) {
     val typed = centreText.trim().toIntOrNull()
     val centre = typed?.takeIf { it in SimilarHrParams.CENTRE_RANGE } ?: defaultCentre
     val band = HrBand.around(centre)
-    var results by remember { mutableStateOf<List<Pair<Activity, SimilarHrResult>>?>(null) }
+    var results by remember(acts, sport, band) { mutableStateOf<List<Pair<Activity, SimilarHrResult>>?>(null) }
     LaunchedEffect(acts, sport, band) {
-        results = null
         val a = acts ?: return@LaunchedEffect
         results = if (sport == null) emptyList() else vm.computeSimilarHr(a, sport, band)
     }
@@ -87,6 +86,7 @@ fun SimilarHrScreen(vm: TrainingViewModel, plan: PlanViewModel) {
         Muted(stringResource(R.string.similar_intro))
         if (acts != null && sports.isEmpty()) {
             Muted(stringResource(R.string.similar_no_sessions))
+            MetricHelp(GlossaryMetric.SIMILAR_HR)
             return@Column
         }
         SectionCard(stringResource(R.string.similar_choice)) {
@@ -102,12 +102,13 @@ fun SimilarHrScreen(vm: TrainingViewModel, plan: PlanViewModel) {
             return@Column
         }
         val ok = list.mapNotNull { (a, r) -> (r as? SimilarHrResult.Ok)?.let { a to it } }
-        if (ok.isNotEmpty()) SimilarChart(ok, band)
+        if (ok.size >= 2) SimilarChart(ok, band)
+        SimilarValues(list, band, plan)
         SectionCard(stringResource(R.string.similar_sessions)) {
             if (list.isEmpty()) Muted(stringResource(R.string.similar_no_sessions))
             list.reversed().forEach { (a, r) ->
-                Column(Modifier.padding(vertical = 4.dp)) {
-                    Text(dateText(a.localDate), style = MaterialTheme.typography.titleSmall)
+                Column(Modifier.fillMaxWidth().metricHelp(GlossaryMetric.SIMILAR_HR).padding(vertical = 4.dp)) {
+                    Text(dateText(a.localDate) + " ⓘ", style = MaterialTheme.typography.titleSmall)
                     when (r) {
                         is SimilarHrResult.Ok -> Text(
                             stringResource(
@@ -127,25 +128,7 @@ fun SimilarHrScreen(vm: TrainingViewModel, plan: PlanViewModel) {
             }
         }
         SectionCard(stringResource(R.string.similar_limits_title)) { Muted(stringResource(R.string.similar_limits)) }
-        val table = DataTable(
-            "speed-at-similar-hr",
-            listOf(
-                TableColumn("date"), TableColumn("sport"), TableColumn("band_low", "bpm"), TableColumn("band_high", "bpm"),
-                TableColumn("time_in_band", "min"), TableColumn("distance", "m"), TableColumn("speed", "m/min"), TableColumn("pace", "min/km"), TableColumn("mean_hr", "bpm"),
-            ),
-            list.map { (a, r) ->
-                val o = r as? SimilarHrResult.Ok
-                listOf(
-                    a.localDate.toString(), a.sport?.name?.lowercase(), band.lowBpm.toString(), band.highBpm.toString(),
-                    TableCsv.number(((o?.timeMs ?: (r as SimilarHrResult.NotAvailable).timeInBandMs) / 60_000.0), 0),
-                    o?.let { TableCsv.number(it.distanceM, 0) }, o?.let { TableCsv.number(it.speedMPerMin, 1) }, o?.let { Format.pace(it.paceSPerKm) }, o?.let { TableCsv.number(it.meanHr, 1) },
-                )
-            },
-            timeBase = "local training date of each session",
-            filter = "finished outdoor sessions of one sport; one-minute blocks after 10 min warm-up, heart-rate coverage ≥ 90 %, mean in band, GPS covers the block without gaps over 15 s, mean speed ≥ 0.5 m/s with quarter-minute speed CV ≤ 10 %; method version ${SimilarHrParams.VERSION}",
-            gaps = "a session with less than ${SimilarHrParams.MIN_TIME_MS / 60_000} min in the band has empty speed cells",
-        )
-        TableCard(stringResource(R.string.plan_table), table, "speed-at-similar-hr.csv", plan)
+
     }
 }
 

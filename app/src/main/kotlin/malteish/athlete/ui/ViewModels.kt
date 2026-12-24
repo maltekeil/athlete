@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -107,7 +109,9 @@ class AppViewModel @Inject constructor(
     }
 
     fun pause() = engine.pause()
+    fun nextDistanceStep(id: String, index: Int) = engine.nextDistanceStep(id, index)
     fun resume() = engine.resume()
+    fun markLap(sessionId: String) = engine.markLap(sessionId)
     fun markLoadEnd(posture: malteish.athlete.training.RecoveryPosture, mode: malteish.athlete.training.RecoveryMode) = engine.markLoadEnd(posture, mode)
     suspend fun stop(): String? = engine.stop()
 
@@ -159,6 +163,7 @@ class SessionDetailViewModel @Inject constructor(
 ) : ViewModel() {
     private val _details = MutableStateFlow<SessionDetails?>(null)
     private val sessionId = MutableStateFlow<String?>(null)
+    private val editRevision = MutableStateFlow(0L)
 
     /** Kept for the life of the ViewModel, so it remembers across screen visits whether its last load was final. */
     private val refreshers = mutableMapOf<String, DetailRefresher>()
@@ -171,8 +176,14 @@ class SessionDetailViewModel @Inject constructor(
     val details: StateFlow<SessionDetails?> = channelFlow {
         launch {
             sessionId.filterNotNull().collectLatest { id ->
-                val refresher = refreshers.getOrPut(id) { DetailRefresher(LIVE_REFRESH_MS) { loadNow(id) } }
-                refresher.run(id, engine.live.map { it.sessionId })
+                // A duration edit can also come from the parent training while this detail is off-screen.
+                combine(dao.observeSession(id).map { it?.endUtcMs }.distinctUntilChanged(), editRevision) { end, _ -> end }
+                    .collectLatest { end ->
+                        val cached = _details.value?.session
+                        if (cached?.id != id || cached.endUtcMs != end) refreshers.remove(id)
+                        val refresher = refreshers.getOrPut(id) { DetailRefresher(LIVE_REFRESH_MS) { loadNow(id) } }
+                        refresher.run(id, engine.live.map { it.sessionId })
+                    }
             }
         }
         _details.collect { send(it) }
@@ -182,6 +193,11 @@ class SessionDetailViewModel @Inject constructor(
 
     fun load(id: String) {
         sessionId.value = id
+    }
+
+    fun refreshAfterEdit(id: String) {
+        refreshers.remove(id)
+        if (sessionId.value == id) editRevision.update { it + 1 }
     }
 
     private suspend fun loadNow(id: String) = withContext(Dispatchers.IO) {

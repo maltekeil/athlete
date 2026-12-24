@@ -1,4 +1,18 @@
-# Athlete · Umsetzungsstand am 16. Dezember 2026
+# Athlete · Stand der Umsetzung
+
+## Trainingsfunktionen vom 24. Dezember 2026
+
+Der [Umsetzungsplan](training-umsetzungsplan.md) enthält die Abnahmekriterien für die Ergänzungen seit v0.20.0. Das manuelle Schlafprotokoll ist gestrichen.
+
+- **Training korrigieren** unter Auswertung → Alle Trainings. [Dauer und Ende](methods/training-time-edits.md) lassen sich zurücksetzen. Beim [Teilen und Verbinden](methods/training-structure.md) gelten eigene Grenzen.
+- **Aufzeichnen** mit [Runden, Live-Seiten und gefilterter Höhe](methods/run-review.md) sowie [Intervallen nach Zeit oder Strecke](methods/distance-intervals.md).
+- **Tests** mit geführter Rampe und [DFA-α1](methods/dfa.md). Die Schätzungen ändern keine Zonen. Sie setzen eine passende Aufzeichnung mit RR-Daten voraus.
+- **Planen** mit [Laufgrenzen und Laufvergleich](methods/training-limits.md) sowie [Herkunft von Plankopien und Wochenabschluss](methods/plan-history.md).
+- **Auswerten** mit Notizsuche, Zeitraumvergleich, [Detailtabellen](formats/training-tables.md) und [Messreihen, CSV und Rohdateien](methods/signal-tables.md). Das deutsch-englische Glossar im Profil und die Hilfe direkt an der Kennzahl greifen auf die gleichen Erklärungen zu.
+
+Die Prüfprotokolle für Feldtests mit Brustgurt, GPS, Barometer und längeren Aufzeichnungen bleiben relevant. Automatisierte Tests können diese Proben nur vorbereiten.
+
+## Rückblick auf den 16. Dezember 2026
 
 Abgleich von [Spezifikation, Abschnitt 11](SPEC.md#11-etappen), Android-App, Kernmodulen und offenen GitHub-Tickets. „Vorhanden“ beschreibt den Code. Die Abnahme mit Telefon und Brustgurt ist gesondert aufgeführt.
 
@@ -12,7 +26,7 @@ Abgleich von [Spezifikation, Abschnitt 11](SPEC.md#11-etappen), Android-App, Ker
 | 3 | Planbearbeitung, Import und Export, Phasen, Kalender, Ziele, Meilensteine, Soll-Ist, Wochenvorgaben, gespeicherte Wochen und Auswertungs-Export |
 | 4 | Pulsbereiche, Feldtests, subjektive Last auch für Kraft, TRIMP, Lastmittel, Drift, Erholungspuls, Tempo bei ähnlichem Puls, Benchmarks mit Verläufen, Ausweichziele, Tagesnotizen, Pausen und Verschiebevorschau. Neu sind automatische Phasenbedingungen je Benchmark-Version, Friel-Zonen und der H10-Speicher |
 
-**Etappe 4 ist im Code umgesetzt.** Die [Abnahme auf dem Zielgerät](acceptance-stage-4.md) steht aus. Insbesondere das Aufzeichnen außer Reichweite, die Wiederverbindung und die Übernahme aus dem H10-Speicher erfordern den echten Gurt. Der Stand von [#24](https://github.com/maltekeil/athlete/issues/24) ist damit im Code abgedeckt.
+Diese Tabelle erfasst die damals geprüften Funktionen. Sie ist keine vollständige Abnahme des Pflichtenhefts. Die [Abnahme auf dem Zielgerät](acceptance-stage-4.md) steht aus. Insbesondere das Aufzeichnen außer Reichweite, die Wiederverbindung und die Übernahme aus dem H10-Speicher erfordern den echten Gurt. Der Stand von [#24](https://github.com/maltekeil/athlete/issues/24) ist damit im Code abgedeckt.
 
 ## Empfohlene Reihenfolge
 

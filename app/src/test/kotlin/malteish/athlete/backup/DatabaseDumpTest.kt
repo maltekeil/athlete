@@ -335,6 +335,9 @@ class DatabaseDumpTest {
                 fill(source, withV4 = true, withMorning = false, withStrength = true, withPlans = false)
                 source.execSQL("UPDATE strength_workout SET start_utc_ms=1765000000000")
                 source.execSQL("INSERT INTO training_part VALUES ('$sid','$wid',0,1,'warmup',0,0)")
+                val editedMovement = malteish.athlete.data.timeEditKey(sid, strength = false)
+                val window = malteish.athlete.data.TimeWindow(1765000000000, 1765003600000, 1765007200000)
+                source.execSQL("INSERT INTO setting VALUES ('$editedMovement','${window.encode()}')")
                 source.execSQL("INSERT INTO training_span VALUES ('sp','$wid','e1',1765100000000,1765100300000,1,0)")
                 source.execSQL("INSERT INTO training_routine VALUES ('template',NULL,'$routine'),('copy','$wid','$routine')")
                 val folder = File(tmp, "combined-$i")
@@ -345,6 +348,14 @@ class DatabaseDumpTest {
                     val raw = setOf("raw/$sid/ecg.athraw")
                     assertNull(DatabaseDump.restoreProblem(target, raw))
                     assertEquals(setOf(sid), DatabaseDump.sessionIds(target))
+                    target.prepare(malteish.athlete.data.HAS_TIME_EDIT_SQL).use {
+                        it.bindText(1, wid)
+                        check(it.step() && it.getLong(0) == 1L)
+                    }
+                    target.prepare("SELECT value FROM setting WHERE `key`='$editedMovement'").use {
+                        check(it.step())
+                        assertEquals(window, malteish.athlete.data.TimeWindow.read(window.start, window.end, it.getText(0)))
+                    }
                     check(DatabaseDump.restoreProblem(target, emptySet()) != null)
                     target.execSQL("UPDATE training_span SET entry_id='missing'")
                     check(DatabaseDump.referenceProblem(target)?.contains("training_span") == true)

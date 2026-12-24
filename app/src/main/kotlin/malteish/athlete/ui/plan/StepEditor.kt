@@ -16,7 +16,7 @@ internal fun encodeSteps(steps: List<Step>): String = Json.encodeToString(stepLi
 internal fun decodeSteps(text: String): List<Step> = Json.decodeFromString(stepList, text)
 fun stepsText(steps: List<Step>): String = steps.joinToString("; ") { step ->
     when (step.type) {
-        StepType.INTERVAL -> "${step.movement} ${step.durationSeconds}"
+        StepType.INTERVAL -> step.intervalNode().encode()
         StepType.REPEAT -> "${step.count}x(${stepsText(step.steps)})"
     }
 }
@@ -25,8 +25,12 @@ internal fun List<Step>.program(): IntervalProgram? = if (isEmpty()) null else r
     IntervalProgram(map(Step::node))
 }.getOrNull()
 
+private fun Step.intervalNode() = ProgramNode.Step(
+    requireNotNull(Movement.ofCode(requireNotNull(movement))), durationSeconds ?: 0, distanceMeters, targetZone, paceSecondsPerKm,
+)
+
 private fun Step.node(): ProgramNode = when (type) {
-    StepType.INTERVAL -> ProgramNode.Step(requireNotNull(Movement.ofCode(requireNotNull(movement))), requireNotNull(durationSeconds))
+    StepType.INTERVAL -> intervalNode()
     StepType.REPEAT -> ProgramNode.Repeat(requireNotNull(count), steps.map(Step::node))
 }
 
@@ -81,7 +85,8 @@ fun stepsFromText(text: String, old: List<Step>, sessionKey: String, taken: Muta
             if (prior != null && prior.node() == node) return@mapIndexed prior
             when (node) {
                 is ProgramNode.Step -> Step(prior?.key ?: fresh(), StepType.INTERVAL, node.movement.code,
-                    node.durationSeconds, note = prior?.note)
+                    node.durationSeconds.takeIf { node.distanceMeters == null }, note = prior?.note,
+                    distanceMeters = node.distanceMeters, targetZone = node.targetZone, paceSecondsPerKm = node.paceSecondsPerKm)
                 is ProgramNode.Repeat -> Step(prior?.key ?: fresh(), StepType.REPEAT, count = node.count,
                     note = prior?.note, steps = convert(node.steps, prior?.steps.orEmpty()))
             }

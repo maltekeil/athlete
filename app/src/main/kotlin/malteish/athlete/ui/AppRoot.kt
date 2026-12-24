@@ -142,6 +142,8 @@ sealed interface Route {
     data class ZoneSetup(val sport: Sport, val day: String) : Route
     data object Load : Route
     data object Tests : Route
+    data object Glossary : Route
+    data object PeriodComparison : Route
     data class TestEntry(val kind: String) : Route
     data object Days : Route
     data object Benchmarks : Route
@@ -206,6 +208,8 @@ sealed interface Route {
         is ZoneSetup -> "zone-setup:" + join(sport.name, day)
         Load -> "load"
         Tests -> "tests"
+        Glossary -> "glossary"
+        PeriodComparison -> "period-comparison"
         is TestEntry -> "test-entry:$kind"
         Days -> "days"
         Benchmarks -> "benchmarks"
@@ -276,6 +280,8 @@ sealed interface Route {
             s.startsWith("zone-edit:") -> s.removePrefix("zone-edit:").split('|', limit = 2).let { ZoneEdit(it[0], it.getOrElse(1) { "" }) }
             s == "load" -> Load
             s == "tests" -> Tests
+            s == "glossary" -> Glossary
+            s == "period-comparison" -> PeriodComparison
             s.startsWith("test-entry:") -> TestEntry(s.removePrefix("test-entry:"))
             s == "days" -> Days
             s == "benchmarks" -> Benchmarks
@@ -580,6 +586,8 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     )
                     Route.Load -> malteish.athlete.ui.training.LoadScreen(viewModel())
                     Route.Tests -> malteish.athlete.ui.training.TestsScreen(viewModel(), navigator)
+                    Route.Glossary -> GlossaryScreen()
+                    Route.PeriodComparison -> PeriodComparisonScreen(navigator)
                     is Route.TestEntry -> malteish.athlete.ui.training.TestEntryScreen(route.kind, viewModel(), navigator)
                     Route.Days -> malteish.athlete.ui.training.DaysScreen(viewModel(), viewModel())
                     Route.Benchmarks -> malteish.athlete.ui.training.BenchmarksScreen(viewModel(), navigator)
@@ -663,6 +671,8 @@ private fun titleOf(route: Route): Int = when (route) {
     is Route.ZoneEdit, is Route.ZoneSetup -> R.string.zone_edit_title
     Route.Load -> R.string.load_title
     Route.Tests -> R.string.tests_title
+    Route.Glossary -> R.string.glossary_title
+    Route.PeriodComparison -> R.string.period_comparison_title
     is Route.TestEntry -> R.string.tests_title
     Route.Days -> R.string.days_title
     Route.Benchmarks -> R.string.benchmarks_title

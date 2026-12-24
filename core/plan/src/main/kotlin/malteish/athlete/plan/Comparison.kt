@@ -11,6 +11,9 @@ data class ActualEndurance(
     val activeSeconds: Long,
     val movementSeconds: Map<String, Long>,
     val distanceMeters: Double?,
+    /** Only the completed distance intervals, without distance from unrelated warm-up or recovery. */
+    val intervalMeters: Map<String, Double> = emptyMap(),
+    val timedMovementSeconds: Map<String, Long> = emptyMap(),
 )
 
 /** One counted set of a strength workout (withdrawn sets and warm-ups are left out by the caller). */
@@ -43,13 +46,18 @@ object Compare {
     private const val KG_PER_LB = 0.45359237
 
     /** Planned seconds per movement of [steps], repeat groups multiplied out. */
-    fun plannedMovementSeconds(steps: List<Step>): Map<String, Long> {
+    fun plannedMovementSeconds(steps: List<Step>): Map<String, Long> = plannedAmounts(steps, Step::durationSeconds)
+
+    fun plannedMovementMeters(steps: List<Step>): Map<String, Long> = plannedAmounts(steps, Step::distanceMeters)
+
+    private fun plannedAmounts(steps: List<Step>, amount: (Step) -> Int?): Map<String, Long> {
         val result = linkedMapOf<String, Long>()
         fun walk(list: List<Step>, factor: Int) {
             for (step in list) when (step.type) {
                 StepType.INTERVAL -> {
                     val movement = step.movement ?: "other"
-                    result[movement] = (result[movement] ?: 0) + factor.toLong() * (step.durationSeconds ?: 0)
+                    val value = amount(step) ?: continue
+                    result[movement] = (result[movement] ?: 0) + factor.toLong() * value
                 }
                 StepType.REPEAT -> walk(step.steps, factor * (step.count ?: 1))
             }
@@ -60,13 +68,23 @@ object Compare {
 
     fun endurance(target: Session, actual: ActualEndurance?): SessionComparison {
         val planned = plannedMovementSeconds(target.steps)
+        val distances = plannedMovementMeters(target.steps)
         val movements = (planned.keys + actual?.movementSeconds?.keys.orEmpty()).distinct()
         val lines = movements.map { m ->
-            ComparisonLine(m, "seconds", "s", planned[m]?.toDouble(), actual?.let { (it.movementSeconds[m] ?: 0).toDouble() })
+            // The activity reports the entire movement, including time spent covering a distance.
+            val measured = if (m in distances && m in planned) actual?.timedMovementSeconds?.get(m)?.toDouble()
+                else actual?.let { (it.movementSeconds[m] ?: 0).toDouble() }
+            ComparisonLine(m, "seconds", "s", planned[m]?.toDouble(), measured)
         }.toMutableList()
-        val plannedTotal = planned.values.sum().takeIf { planned.isNotEmpty() }
+        for ((movement, meters) in distances) {
+            lines += ComparisonLine(movement, "distanceMeters", "m", meters.toDouble(), actual?.intervalMeters?.get(movement))
+        }
+        val plannedTotal = planned.values.sum().takeIf { planned.isNotEmpty() && distances.isEmpty() }
         lines += ComparisonLine("total", "seconds", "s", plannedTotal?.toDouble(), actual?.activeSeconds?.toDouble())
-        if (actual?.distanceMeters != null) lines += ComparisonLine("total", "distanceMeters", "m", null, actual.distanceMeters)
+        val totalMeters = distances.values.sum().takeIf { distances.isNotEmpty() && planned.isEmpty() }
+        if (actual?.distanceMeters != null || totalMeters != null) {
+            lines += ComparisonLine("total", "distanceMeters", "m", totalMeters?.toDouble(), actual?.distanceMeters)
+        }
         return SessionComparison(lines, emptyList())
     }
 

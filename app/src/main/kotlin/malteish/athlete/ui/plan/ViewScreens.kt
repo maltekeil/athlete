@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -44,6 +45,7 @@ import kotlinx.coroutines.withContext
 import malteish.athlete.R
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.plan.Activity
+import malteish.athlete.plan.PlanBalanceTable
 import malteish.athlete.plan.BalanceStatus
 import malteish.athlete.plan.DataTable
 import malteish.athlete.plan.EvaluationOptions
@@ -193,11 +195,15 @@ fun PlanVsActualScreen(vm: PlanViewModel, navigator: Navigator) {
             d.plans.forEach { p -> ChoiceChip(selected = p.planId == info.planId, onClick = { planId = p.planId }, label = { Text(p.plan.name) }) }
         }
         // Every weekly balance of the plan, worked out on a background thread, not while drawing (PlanData.planVsActual).
-        val today = vm.today()
+        val today = d.today(info)
         val computed by produceState<Pair<String, List<WeeklyBalance>>?>(null, d, info.planId, paused, today) {
             value = info.planId to withContext(Dispatchers.Default) { d.planVsActual(info.planId, paused, today) }
         }
-        val balances = computed?.takeIf { it.first == info.planId }?.second ?: emptyList()
+        val balances = computed?.takeIf { it.first == info.planId }?.second
+        if (balances == null) {
+            Muted(stringResource(R.string.plan_loading))
+            return@Column
+        }
         SectionCard(info.plan.name) {
             Muted(stringResource(R.string.plan_vs_actual_hint))
             if (balances.isEmpty()) Muted(stringResource(R.string.plan_week_empty))
@@ -207,10 +213,10 @@ fun PlanVsActualScreen(vm: PlanViewModel, navigator: Navigator) {
                 if (d.unreadable(info.planId, span)) Muted(stringResource(R.string.plan_week_unreadable))
                 b.entries.forEach { e ->
                     val status = statusText(e.status)
-                    val changed = if (e.currentTargetDiffers) " · " + stringResource(R.string.plan_done_changed) else if (e.current == null) " · " + stringResource(R.string.plan_done_archived) else ""
+                    val changed = targetChangeText(e)?.let { " · $it" }.orEmpty()
                     Text(
                         "${dateText(e.localDate)} · ${e.target.title} · $status$changed",
-                        Modifier.fillMaxWidth().clickable(role = Role.Button, enabled = e.current != null) { navigator.push(Route.PlannedSession(info.planId, e.sessionKey)) }.padding(vertical = 4.dp),
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.PlannedSession(info.planId, e.sessionKey)) }.padding(vertical = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -225,25 +231,39 @@ fun PlanVsActualScreen(vm: PlanViewModel, navigator: Navigator) {
                 }
             }
         }
-        val table = DataTable(
-            "plan-vs-actual-${info.planId}",
-            listOf(TableColumn("week_start"), TableColumn("planned_date"), TableColumn("session_key"), TableColumn("title"), TableColumn("status"), TableColumn("plan_changed_since")),
+        val table = remember(info.planId, balances) { PlanBalanceTable.of(info.planId, balances) }
+        val res = LocalResources.current
+        val statuses = remember(res, balances) {
             balances.flatMap { b ->
                 b.entries.map { e ->
-                    listOf(
-                        b.weekStart, e.localDate, e.sessionKey, e.target.title, e.status.name.lowercase(),
-                        if (e.status == BalanceStatus.COMPLETED) (e.currentTargetDiffers || e.current == null).toString() else null,
-                    )
+                    res.getString(when (e.status) {
+                        BalanceStatus.OPEN -> R.string.plan_status_open
+                        BalanceStatus.PAUSED -> R.string.plan_status_paused
+                        BalanceStatus.COMPLETED -> R.string.plan_status_done
+                    })
                 } + b.quotas.map { q ->
-                    // A weekly quota has no planned date; its status is the count, e.g. "3 of 2".
-                    listOf(b.weekStart, null, "quota:${q.quotaKey}", q.quota.title, "${q.count} of ${q.times}" + (if (!q.owed) ", removed" else "") + (if (q.paused) ", paused" else ""), null)
+                    res.getString(R.string.plan_table_count, q.count, q.times) +
+                        (if (q.owed) "" else " · " + res.getString(R.string.quota_removed)) +
+                        (if (q.paused) " · " + res.getString(R.string.quota_paused) else "")
+                }
+            }
+        }
+        TableCard(
+            stringResource(R.string.plan_table), table, "plan-vs-actual-${info.planId}.csv", vm,
+            headers = listOf(
+                stringResource(R.string.plan_table_week), stringResource(R.string.plan_session_date), stringResource(R.string.plan_table_key),
+                stringResource(R.string.plan_name), stringResource(R.string.plan_table_status), stringResource(R.string.plan_table_changed),
+            ),
+            refreshExport = { selection -> vm.planVsActualTable(info.planId, selection) },
+            description = stringResource(R.string.plan_table_hint),
+            cell = { row, column, value ->
+                when {
+                    column == 4 -> statuses[row]
+                    column == 5 && value != null -> res.getString(if (value == "true") R.string.compare_yes else R.string.compare_no)
+                    else -> value ?: "–"
                 }
             },
-            timeBase = "plan week (a plan week, else Monday to Sunday, shorter next to a plan week), by the planned local date",
-            filter = "plan ${info.planId}, every week with planned sessions or weekly quotas",
-            gaps = "plan_changed_since is empty for open sessions and weekly quotas; a completed session is scored against the version pinned at its start; a quota row has no planned_date and its status is counted of asked (removed: no longer in the plan that week, nothing open)",
         )
-        TableCard(stringResource(R.string.plan_table), table, "plan-vs-actual-${info.planId}.csv", vm)
     }
 }
 

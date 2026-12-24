@@ -49,6 +49,8 @@ import malteish.athlete.training.ZoneOffer
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
@@ -189,7 +191,7 @@ private fun criticalSpeedSummary(trials: List<Trial>, r: CriticalSpeedResult, lo
     return (listOf(result, fit) + residuals).joinToString("\n")
 }
 
-private fun rockportInput(i: Map<String, String>): RockportInput? = runCatching {
+internal fun rockportInput(i: Map<String, String>): RockportInput? = runCatching {
     RockportInput(i.getValue("time_s").toDouble(), i.getValue("end_hr").toInt(), i.getValue("age").toInt(), i.getValue("weight_kg").toDouble(), RockportSex.valueOf(i.getValue("sex")))
 }.getOrNull()
 
@@ -214,6 +216,7 @@ fun TestsScreen(vm: TrainingViewModel, navigator: Navigator) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Muted(stringResource(R.string.tests_intro))
+        DfaTestEntry(navigator)
         TestKind.entries.filter { it !in hidden }.forEach { kind ->
             androidx.compose.runtime.key(kind) {
                 Disclosure(testName(kind)) {
@@ -221,8 +224,9 @@ fun TestsScreen(vm: TrainingViewModel, navigator: Navigator) {
                         Button(onClick = { navigator.push(Route.TestEntry(kind.name)) }) { Text(stringResource(R.string.tests_enter)) }
                         TextButton(onClick = { vm.setHidden(kind, true) }) { Text(stringResource(R.string.tests_hide)) }
                     }
+                    if (tests != null) TestValues(kind, tests.orEmpty())
                     tests.orEmpty().filter { it.kind == kind }.sortedByDescending { it.date }.forEach { t ->
-                        Text(dateText(t.date) + " · " + testSummary(t, locale), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                        MetricRow(dateText(t.date), testSummary(t, locale), metric = GlossaryMetric.forTest(t.kind))
                         t.note?.let { Muted(it) }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             val source = stringResource(R.string.test_zone_source, testName(t.kind), t.date.toString())
@@ -427,7 +431,7 @@ fun TestEntryScreen(kindName: String, vm: TrainingViewModel, navigator: Navigato
         }
         PlanTextField(stringResource(R.string.tests_note), note, { note = it.take(2000) }, singleLine = false)
         SectionCard(stringResource(R.string.tests_result)) {
-            Text(result ?: stringResource(R.string.tests_result_missing))
+            MetricRow(testName(kind), result ?: stringResource(R.string.tests_result_missing), metric = GlossaryMetric.forTest(kind))
             kind.zoneOffer?.let { Muted(stringResource(R.string.tests_zone_offer_hint)) }
         }
         Button(

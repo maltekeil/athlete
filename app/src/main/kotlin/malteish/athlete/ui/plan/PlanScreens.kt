@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.time.ZoneId
 import malteish.athlete.R
+import malteish.athlete.plan.BalanceEntry
 import malteish.athlete.plan.BalanceStatus
 import malteish.athlete.plan.PlanData
 import malteish.athlete.plan.PlanEdits
@@ -142,7 +143,7 @@ fun PlanDetailScreen(planId: String, vm: PlanViewModel, navigator: Navigator) {
     }
     var weekText by rememberSaveable(planId) { mutableStateOf<String?>(null) }
     val firstDate = info.sessions.firstOrNull()?.localDate?.let(LocalDate::parse)
-    val today = vm.today()
+    val today = d.today(info)
     val anchor = weekText?.let(LocalDate::parse) ?: if (firstDate != null && firstDate.isAfter(today)) firstDate else today
     val (span, week) = weekOf(d, info, anchor)
     val weekStart = span.start
@@ -155,11 +156,14 @@ fun PlanDetailScreen(planId: String, vm: PlanViewModel, navigator: Navigator) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(info.plan.name) {
             Muted(stringResource(R.string.plan_header, info.head.id))
+            info.copyOrigin?.let { Muted(stringResource(R.string.plan_copy_origin, it.name, it.planId, it.revision)) }
             info.plan.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             if (info.plan.goals.isNotEmpty()) Muted(stringResource(R.string.plan_serves, info.plan.goals.joinToString { d.goalTitle(it) }))
         }
         // Worked out on a background thread, not while drawing; a stored week is read from its record.
-        val balance = rememberOffMain(d, planId, span, paused) { d.tracker.weeklyBalance(planId, span, paused, d.quotas) }
+        val balance = androidx.compose.runtime.key(planId, span) {
+            rememberOffMain(d, planId, span, paused) { d.tracker.weeklyBalance(planId, span, paused, d.quotas) }
+        }
         SectionCard(weekTitle(span)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 // The day before and after this week: weeks can be shorter than seven days next to a plan week.
@@ -175,17 +179,12 @@ fun PlanDetailScreen(planId: String, vm: PlanViewModel, navigator: Navigator) {
             else Text(balanceText(balance), style = MaterialTheme.typography.titleSmall)
             if (balance?.isEmpty == true) Muted(stringResource(R.string.plan_week_empty))
             balance?.entries.orEmpty().forEach { e ->
-                val current = e.current
                 SessionRow(
-                    title = (current ?: e.target).title,
-                    date = if (e.status == BalanceStatus.COMPLETED) e.localDate else (current?.localDate ?: e.localDate),
+                    title = e.target.title,
+                    date = e.localDate,
                     status = statusText(e.status),
-                    detail = when {
-                        e.status == BalanceStatus.COMPLETED && current == null -> stringResource(R.string.plan_done_archived)
-                        e.currentTargetDiffers -> stringResource(R.string.plan_done_changed)
-                        else -> null
-                    },
-                    priority = (current ?: e.target).priority,
+                    detail = targetChangeText(e),
+                    priority = e.target.priority,
                 ) { navigator.push(Route.PlannedSession(planId, e.sessionKey)) }
             }
             OutlinedButton(onClick = { navigator.push(Route.PlanSessionEdit(planId, "", weekStart.toString())) }, modifier = Modifier.fillMaxWidth()) {
@@ -194,7 +193,7 @@ fun PlanDetailScreen(planId: String, vm: PlanViewModel, navigator: Navigator) {
         }
         SectionCard(stringResource(R.string.quota_section)) {
             // Quotas of the week shown above: what they asked for then, and what counted (Quotas.kt).
-            val thisWeek = today in span
+            val thisWeek = vm.today() in span
             balance?.quotas.orEmpty().forEach { q -> QuotaRow(planId, q, d, vm, navigator, week = span, showStart = thisWeek) }
             if (info.quotas.isEmpty()) Muted(stringResource(R.string.quota_explain))
             OutlinedButton(onClick = { navigator.push(Route.PlanQuotaEdit(planId, "")) }, modifier = Modifier.fillMaxWidth()) {
@@ -292,6 +291,7 @@ fun PlanHistoryScreen(planId: String, vm: PlanViewModel) {
             info.revisions.reversed().forEach { r ->
                 Column(Modifier.padding(vertical = 4.dp)) {
                     Text("${r.id} · ${sourceText(r.source)}", style = MaterialTheme.typography.titleSmall)
+                    r.copyOrigin?.let { Muted(stringResource(R.string.plan_copy_origin, it.name, it.planId, it.revision)) }
                     Muted(malteish.athlete.ui.Format.dateTime(r.createdAtUtcMs))
                 }
             }
@@ -320,11 +320,23 @@ fun sourceText(source: RevisionSource): String = stringResource(
     },
 )
 
-/** Planned sessions near [date] from every plan, open ones first, for linking a workout afterwards. */
-fun candidates(d: PlanData, date: LocalDate, days: Long = 7): List<Pair<PlanInfo, Session>> =
-    d.plans.flatMap { p -> p.sessions.map { p to it } }
-        .filter { (_, s) -> LocalDate.parse(s.localDate).let { !it.isBefore(date.minusDays(days)) && !it.isAfter(date.plusDays(days)) } }
+@Composable
+internal fun targetChangeText(entry: BalanceEntry): String? = when {
+    entry.status != BalanceStatus.COMPLETED -> null
+    entry.current == null -> stringResource(R.string.plan_done_archived)
+    !entry.comparisonKnown -> stringResource(R.string.plan_comparison_unavailable)
+    entry.currentTargetDiffers && entry.stored -> stringResource(R.string.plan_changed_at_close)
+    entry.currentTargetDiffers -> stringResource(R.string.plan_done_changed)
+    else -> null
+}
+
+/** Appointments near [date], including the dated rows retained in closed weeks. */
+fun candidates(d: PlanData, date: LocalDate, days: Long = 7): List<Pair<PlanInfo, Session>> {
+    val from = date.minusDays(days).toString()
+    val to = date.plusDays(days).toString()
+    return d.plans.flatMap { p -> d.assignmentSessions(p, from, to).map { p to it } }
         .sortedBy { (_, s) -> Math.abs(LocalDate.parse(s.localDate).toEpochDay() - date.toEpochDay()) }
+}
 
 /**
  * What deleting a workout takes away from the plans, for the delete confirmation: its link to a dated session or the
@@ -363,8 +375,8 @@ fun PlanLinkCard(activityId: String, kind: String, localDate: LocalDate, vm: Pla
             link != null -> {
                 val t = link.target
                 Text(t.session.title, style = MaterialTheme.typography.titleSmall)
-                Muted(stringResource(R.string.plan_link_target, dateText(t.localDate), t.planRevision))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Muted(stringResource(R.string.plan_link_target, dateText(t.localDate), t.planRevision.ifBlank { "–" }))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { navigator.push(Route.PlannedSession(t.planId, t.sessionKey)) }) { Text(stringResource(R.string.plan_link_open)) }
                     OutlinedButton(onClick = { vm.unlink(kind, activityId) }) { Text(stringResource(R.string.plan_link_remove)) }
                 }
@@ -435,7 +447,7 @@ fun PlanLinkCard(activityId: String, kind: String, localDate: LocalDate, vm: Pla
                         val taken = status != malteish.athlete.plan.SessionStatus.OPEN
                         Column(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .clickable(enabled = !taken, role = Role.Button) { confirmKey = "${p.planId}|${s.key}"; choosing = false }
+                                .clickable(enabled = !taken, role = Role.Button) { confirmKey = "${p.planId}|${s.key}|${s.localDate}"; choosing = false }
                                 .padding(vertical = 6.dp),
                         ) {
                             Text("${s.title} · ${dateText(s.localDate)}")
@@ -454,21 +466,35 @@ fun PlanLinkCard(activityId: String, kind: String, localDate: LocalDate, vm: Pla
         )
     }
     confirmKey?.let { pk ->
-        val (planId, key) = pk.split('|', limit = 2).let { it[0] to it[1] }
-        val session = d.plan(planId)?.sessions?.firstOrNull { it.key == key }
+        val parts = pk.split('|', limit = 3)
+        val (planId, key) = parts
+        val date = parts.getOrNull(2).orEmpty()
+        val session = d.plan(planId)?.let { d.assignmentSessions(it, date, date) }?.firstOrNull { it.key == key }
+        val internalId = d.internalId(planId, key)
+        val stored = d.quotas.closedWeeks(planId).firstOrNull { date in it.start..it.end }
         AlertDialog(
             onDismissRequest = { confirmKey = null },
             title = { Text(stringResource(R.string.plan_link_confirm_title)) },
             text = {
                 Column {
-                    Text(stringResource(R.string.plan_link_confirm_text))
+                    Text(stringResource(when {
+                        session == null || internalId == null -> R.string.plan_assignment_changed
+                        stored == null -> R.string.plan_link_confirm_text
+                        stored.sessions.any { it.key == key } -> R.string.plan_link_confirm_stored
+                        else -> R.string.plan_link_confirm_extra
+                    }))
                     session?.let {
                         Text(it.title, style = MaterialTheme.typography.titleSmall)
                         Text(dateText(it.localDate) + " · " + sessionContent(it, d))
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { confirmKey = null; vm.link(activityId, kind, planId, key) }) { Text(stringResource(R.string.plan_link_assign)) } },
+            confirmButton = {
+                TextButton(enabled = session != null && internalId != null, onClick = {
+                    confirmKey = null
+                    if (session != null && internalId != null) vm.link(activityId, kind, planId, session, internalId)
+                }) { Text(stringResource(R.string.plan_link_assign)) }
+            },
             dismissButton = { TextButton(onClick = { confirmKey = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }

@@ -144,7 +144,11 @@ fun TrainingDayScreen(
             }
             if (window.period.dates.any { it in sessions }) SectionCard(null) {
                 MetricPicker(TrainingMinutes.entries, duration, { resources.getString(it.label) }) { duration = it }
-                MetricRow(day.label(locale), amount(activityPoints.first { it.date == day }.daily, "min", false, locale))
+                MetricRow(day.label(locale), amount(activityPoints.first { it.date == day }.daily, "min", false, locale),
+                    metric = when (duration) {
+                        TrainingMinutes.ALL, TrainingMinutes.STRENGTH -> GlossaryMetric.EXERCISE_TIME
+                        else -> GlossaryMetric.VOLUME
+                    })
                 DailyChart(activityPoints, stringResource(duration.label), "min", false, window, today, viewport,
                     showRolling = false)
                 Muted(stringResource(R.string.hc_duration_method))
@@ -155,7 +159,8 @@ fun TrainingDayScreen(
                 SectionCard(null) {
                     MetricPicker(active, area, { resources.getString(it.label) }) { choice = it }
                     val series = trend(rows.filter { it.area == area }, window.period, today)
-                    MetricRow(day.label(locale), amount(series.first { it.date == day }.daily, area.unit, kcal, locale))
+                    MetricRow(day.label(locale), amount(series.first { it.date == day }.daily, area.unit, kcal, locale),
+                        metric = GlossaryMetric.forArea(area))
                     DailyChart(series, stringResource(area.label), area.unit, kcal, window, today, viewport,
                         switches = sources.filter { it.area == area && it.since in window.period }.map { it.since })
                 }
@@ -168,7 +173,8 @@ fun TrainingDayScreen(
                     val nutrientRows = food.filter { it.metric == key && it.unit == unit }
                     val series = trend(nutrientRows, window.period, today)
                     val point = series.first { it.date == day }
-                    MetricRow(day.label(locale), amount(point.daily, unit, kcal, locale))
+                    MetricRow(day.label(locale), amount(point.daily, unit, kcal, locale),
+                        metric = GlossaryMetric.forArea(Area.NUTRITION, key))
                     if (point.partial) Muted(stringResource(R.string.hc_partial))
                     MetricRow(stringResource(R.string.hc_rolling), amount(point.rolling, unit, kcal, locale),
                         stringResource(R.string.hc_coverage, point.coverage))

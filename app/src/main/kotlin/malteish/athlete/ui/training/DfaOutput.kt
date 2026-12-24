@@ -1,0 +1,177 @@
+package malteish.athlete.ui.training
+
+import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlin.math.roundToInt
+import malteish.athlete.R
+import malteish.athlete.hrv.Dfa
+import malteish.athlete.hrv.DfaEstimate
+import malteish.athlete.hrv.DfaProblem
+import malteish.athlete.hrv.DfaQuality
+import malteish.athlete.hrv.DfaResult
+import malteish.athlete.hrv.DfaWindow
+import malteish.athlete.plan.DataTable
+import malteish.athlete.plan.TableColumn
+import malteish.athlete.plan.TableCsv
+import malteish.athlete.ui.Disclosure
+import malteish.athlete.ui.Format
+import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.MetricRow
+import malteish.athlete.ui.Muted
+import malteish.athlete.ui.SectionHeading
+import malteish.athlete.ui.chart.ChartPoint
+import malteish.athlete.ui.chart.ChartSeries
+import malteish.athlete.ui.chart.ElapsedTimeAxis
+import malteish.athlete.ui.chart.SeriesEmphasis
+import malteish.athlete.ui.chart.SeriesStyle
+import malteish.athlete.ui.chart.TimeSeriesChart
+import malteish.athlete.ui.chart.rememberChartViewport
+import malteish.athlete.ui.plan.TableCard
+
+@StringRes
+private fun DfaQuality.label() = when (this) {
+    DfaQuality.GOOD -> R.string.dfa_good
+    DfaQuality.CAUTION -> R.string.dfa_caution
+    DfaQuality.NOISY -> R.string.dfa_noisy
+    DfaQuality.GAP -> R.string.dfa_gap
+    DfaQuality.SHORT -> R.string.dfa_short
+    DfaQuality.FLAT -> R.string.dfa_flat
+}
+
+@Composable
+internal fun DfaOutput(result: DfaResult, origin: Long, from: Long, to: Long, ramp: Boolean) {
+    val windows = result.windows
+    val usable = windows.count { it.quality == DfaQuality.GOOD }
+    val caution = windows.count { it.quality == DfaQuality.CAUTION }
+    if (usable + caution > 0) {
+        SectionHeading(stringResource(R.string.dfa_chart))
+        DfaChart(windows, origin, from, to)
+        Muted(stringResource(R.string.dfa_chart_hint))
+    }
+    SectionHeading(stringResource(R.string.dfa_quality))
+    Text(stringResource(R.string.dfa_count, usable, windows.size), style = MaterialTheme.typography.titleSmall)
+    for (q in DfaQuality.entries) {
+        val count = windows.count { it.quality == q }
+        if (q != DfaQuality.GOOD && count > 0) {
+            MetricRow(stringResource(q.label()), count.toString(), metric = GlossaryMetric.DFA)
+        }
+    }
+    if (usable + caution == 0) Muted(stringResource(R.string.dfa_unusable))
+    if (ramp) {
+        SectionHeading(stringResource(R.string.dfa_estimates))
+        Muted(stringResource(R.string.dfa_uncertainty))
+        Estimate(stringResource(R.string.dfa_hrvt1), result.first)
+        Disclosure(stringResource(R.string.dfa_hrvt2)) {
+            Estimate(stringResource(R.string.dfa_secondary), result.second)
+        }
+    } else if (usable > 0) {
+        Muted(stringResource(R.string.dfa_curve_only))
+    }
+    Disclosure(stringResource(R.string.dfa_windows)) {
+        Muted(stringResource(R.string.dfa_method))
+        val table = remember(windows, origin, from, to) { dfaTable(windows, origin, from, to) }
+        val labels = DfaQuality.entries.map { stringResource(it.label()) }
+        val locale = LocalConfiguration.current.locales[0]
+        TableCard(
+            stringResource(R.string.dfa_chart), table, "dfa-alpha1.csv", viewModel(),
+            headers = listOf(
+                stringResource(R.string.dfa_midpoint), "α1", stringResource(R.string.unit_bpm),
+                "NN", stringResource(R.string.dfa_artifacts), stringResource(R.string.dfa_quality),
+            ),
+            cell = { i, c, v ->
+                val w = windows[i]
+                when (c) {
+                    0 -> Format.duration(w.midMs - origin)
+                    1 -> w.alpha?.let { String.format(locale, "%.3f", it) }
+                    2 -> w.meanBpm?.let { String.format(locale, "%.1f", it) }
+                    4 -> w.artifactPercent?.let { Format.share(it, locale) }
+                    5 -> labels[w.quality.ordinal]
+                    else -> v
+                } ?: "–"
+            },
+        )
+    }
+}
+
+@Composable
+private fun Estimate(title: String, e: DfaEstimate) {
+    val bpm = e.bpm
+    MetricRow(
+        title,
+        if (bpm != null) stringResource(R.string.dfa_bpm, bpm.roundToInt()) else "–",
+        metric = GlossaryMetric.DFA_THRESHOLD,
+    )
+    val problem = e.problem
+    if (problem == null) {
+        Muted(stringResource(R.string.dfa_fit, e.windowCount, e.rSquared!!))
+    } else {
+        Muted(stringResource(when (problem) {
+            DfaProblem.QUALITY -> R.string.dfa_insufficient
+            DfaProblem.NOT_REACHED -> R.string.dfa_missed
+            DfaProblem.AMBIGUOUS -> R.string.dfa_ambiguous
+            DfaProblem.TREND -> R.string.dfa_trend
+        }))
+    }
+}
+
+@Composable
+private fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Long) {
+    val locale = LocalConfiguration.current.locales[0]
+    val labels = DfaQuality.entries.map { stringResource(it.label()) }
+    val bpm = stringResource(R.string.unit_bpm)
+    val points = remember(windows) { windows.filter { it.alpha != null } }
+    val series = remember(points, origin, from, to, locale) {
+        fun guide(cut: Double) = ChartSeries(
+            String.format(locale, "%.2f", cut),
+            listOf(ChartPoint(origin + from, cut), ChartPoint(origin + to, cut)),
+            to - from, emphasis = SeriesEmphasis.SECONDARY, selectable = false, dashed = true,
+        )
+        listOf(
+            ChartSeries("α1", points.map { ChartPoint(it.midMs, it.alpha!!) }, Dfa.STEP_MS),
+            guide(Dfa.FIRST), guide(Dfa.SECOND),
+            ChartSeries(
+                labels[DfaQuality.CAUTION.ordinal],
+                points.filter { it.quality == DfaQuality.CAUTION }.map { ChartPoint(it.midMs, it.alpha!!) },
+                Dfa.STEP_MS, style = SeriesStyle.POINTS, emphasis = SeriesEmphasis.MARKER, selectable = false,
+            ),
+        )
+    }
+    TimeSeriesChart(
+        series = series,
+        viewport = rememberChartViewport(origin + from, origin + to, 30_000L),
+        xAxis = ElapsedTimeAxis(origin),
+        yUnit = "α1",
+        description = stringResource(R.string.dfa_chart),
+        tooltip = { selection ->
+            val w = selection.hit(0)?.let { points.getOrNull(it.pointIndex) }
+            if (w == null) emptyList() else listOf(
+                Format.duration(w.midMs - origin),
+                String.format(locale, "α1 %.3f · %.1f %s", w.alpha, w.meanBpm, bpm),
+                labels[w.quality.ordinal],
+            )
+        },
+    )
+}
+
+internal fun dfaTable(windows: List<DfaWindow>, origin: Long, from: Long, to: Long) = DataTable(
+    view = "dfa-alpha1-v${Dfa.VERSION}",
+    columns = listOf(
+        TableColumn("midpoint", "ms"), TableColumn("alpha1"), TableColumn("heart_rate", "bpm"),
+        TableColumn("nn_count"), TableColumn("artifacts", "%"), TableColumn("quality"),
+    ),
+    rows = windows.map { w ->
+        listOf(
+            (w.midMs - origin).toString(), TableCsv.number(w.alpha, 5), TableCsv.number(w.meanBpm),
+            w.beatCount.toString(), TableCsv.number(w.artifactPercent), w.quality.name,
+        )
+    },
+    timeBase = "Elapsed milliseconds from recording start, including pauses. Times mark window centres.",
+    filter = "Range [$from, $to) ms. Window 120 s, step 5 s. Only GOOD windows eligible for fitting.",
+    gaps = "Blank alpha1 if unavailable. CAUTION marks 3–5% changed intervals. See quality per window.",
+)

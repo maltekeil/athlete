@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="glossary_title">Glossar</string>
+    <string name="glossary_search">Begriff suchen · Deutsch oder Englisch</string>
+    <string name="glossary_clear">Leeren</string>
+    <string name="glossary_empty">Kein Treffer. Probiere einen anderen Begriff oder eine Abkürzung.</string>
+    <string name="glossary_all">Alle</string>
+    <string name="glossary_limits">Aussagekraft und Grenzen</string>
+    <string name="glossary_unknown">Dein individueller Fehler ist unbekannt.</string>
+    <string name="glossary_personal">Grundlage sind deine eigenen Angaben und Aufzeichnungen.</string>
+    <string name="glossary_edition">Glossar v%1$d</string>
+    <string name="glossary_method">Methode v%1$d</string>
+    <string name="glossary_details">Weitere Angaben zu diesem Wert</string>
+    <string name="glossary_help">%1$s erklären</string>
+    <string name="glossary_close">Schließen</string>
+    <string name="gl_food_g_method">Tagesmenge in Gramm (g) aus der gewählten Quelle. Addiert werden die vorhandenen Mengen dieses Nährstoffs am lokalen Tag.</string>
+    <string name="gl_food_mg_method">Tagesmenge in Milligramm (mg) aus der gewählten Quelle. Addiert werden die vorhandenen Mengen dieses Stoffs am lokalen Tag. 1 000 mg entsprechen 1 g.</string>
+    <string name="gl_food_ug_method">Tagesmenge in Mikrogramm (µg) aus der gewählten Quelle. Addiert werden die vorhandenen Mengen dieses Nährstoffs am lokalen Tag. 1 000 µg entsprechen 1 mg.</string>
+    <string name="gl_food_limit">Portionsangaben und fehlende Felder beeinflussen die Summe. Eine Teilsumme lässt die vollständige Zufuhr offen. Eine fehlende Angabe bedeutet nicht null.</string>
+    <string name="gl_food_fat_limit">Einzelne Fettarten können bereits im Gesamtfett enthalten sein. Addiere sie nicht noch einmal zum Gesamtfett. Bei fehlenden Feldern bleibt die Zufuhr unvollständig.</string>
+    <string name="gl_food_sugar_limit">Zucker kann bereits in den Kohlenhydraten enthalten sein. Beide Werte können sich daher überschneiden. Fehlende Angaben lassen die Zufuhr offen.</string>
+    <string name="gl_food_salt_limit">Salz und Natrium werden in getrennten Feldern und unterschiedlichen Einheiten übernommen. Eine fehlende Angabe wird nicht aus der anderen berechnet.</string>
+    <string name="glossary_language">Deutsch</string>
+
+    <string name="glossary_topic_time">Training und Zeit</string>
+    <string name="gl_duration">Gesamtdauer · verstrichene Zeit</string>
+    <string name="gl_duration_method">Berechnet aus den Zeitstempeln. Wirksames Ende minus Start ergibt die verstrichene Zeit in Stunden, Minuten und Sekunden. Eine Korrektur des Endes ändert auch die Dauer.</string>
+    <string name="gl_duration_limits">Pausen und Unterbrechungen zählen mit. Bei einem vergessenen Stopp kann die Dauer länger als das Training sein.</string>
+    <string name="gl_active">Bewegungszeit · aktive Zeit</string>
+    <string name="gl_active_method">Berechnet aus der Aufzeichnung. Addiert die Zeit von Start oder Fortsetzen bis zur nächsten Pause oder zum Ende, in Stunden, Minuten und Sekunden.</string>
+    <string name="gl_active_limits">Eine Unterbrechung zählt nicht mit. Stehenbleiben ohne Pause zählt weiter, auch ohne GPS oder Puls.</string>
+    <string name="gl_exercise_time">Übungszeit und Kraftzeit</string>
+    <string name="gl_exercise_time_method">Berechnet aus den Übungsabschnitten in Stunden, Minuten und Sekunden. Die Übungszeit umfasst Kraftzeit und aktive Bewegung. Bei neuen Sätzen gehört die Zeit seit der letzten Grenze zur bestätigten Übung.</string>
+    <string name="gl_exercise_time_limits">Eine Grenze ist etwa ein Satz, ein Bewegungsende oder die Rückkehr aus einer Pause. Bei gesammelt bestätigten Sätzen können die Einzelzeiten stark abweichen. Fehlen Einzelzeiten, kann die Gesamtdauer als Ersatz dienen.</string>
+    <string name="gl_breaks">Übungswechsel und Pausen</string>
+    <string name="gl_breaks_method">Berechnet aus der Zeitachse. Pausen und Unterbrechungen werden addiert. Die Zeit für Wechsel ist der Rest der Gesamtdauer nach Abzug von Pausen und Übungszeit, in Stunden, Minuten und Sekunden.</string>
+    <string name="gl_breaks_limits">Auch Zeit nach dem letzten Satz kann zum Rest gehören. Die tatsächliche Erholung zwischen zwei Sätzen lässt sich daraus nicht ablesen.</string>
+    <string name="gl_interval">Intervall · Schrittzeit und Strecke</string>
+    <string name="gl_interval_method">Aus dem Programm und der Aufzeichnung. Ein Zeitschritt läuft nach aktiven Sekunden. Bei einem Streckenschritt zählen die seit Schrittbeginn gemessenen Meter. Rest = Vorgabe minus bisheriger Fortschritt.</string>
+    <string name="gl_interval_limits">Pulszone und Tempo sind Ziele. Sie lösen keinen Wechsel aus. Fehlen Messwerte, bleibt die Reststrecke stehen. GPS-Luftlinien über Empfangslücken zählen nicht. Ein manueller Wechsel ist möglich.</string>
+    <string name="gl_lap">Runde · Rundenzeit</string>
+    <string name="gl_lap_method">Berechnet aus deinen Rundenmarken. Die Differenz der Zähler seit dem Start oder der letzten Marke ergibt aktive Zeit und gemessene Meter. Tempo = aktive Minuten je Kilometer. Puls = Mittel gültiger Werte in bpm.</string>
+    <string name="gl_lap_limits">Die letzte Teilstrecke kann kürzer sein. Geschätzte Luftlinien über GPS-Lücken zählen nicht zur Runde. Für das Tempo sind mindestens 0,3 m/s nötig.</string>
+    <string name="gl_volume">Laufzeit, Gehzeit und Ausdauerumfang</string>
+    <string name="gl_volume_method">Berechnet aus aktiven Minuten. Im Programm entscheidet die Bewegung des Schritts, sonst die Sportart. Gehen enthält Wandern. Die Ausdauersumme enthält Laufen, Gehen und weitere Ausdauerarten, ohne Ruheschritte.</string>
+    <string name="gl_volume_limits">Die Summen überlappen sich. Wochenumfang ab Montag folgt dem lokalen Trainingstag. Ein fehlender Eintrag belegt keinen Ruhetag.</string>
+    <string name="gl_trainings">Anzahl der Trainings</string>
+    <string name="gl_trainings_method">Gezählt werden abgeschlossene Trainings im Zeitraum nach ihrem lokalen Datum. Ein gemeinsames Training mit Kraft und Ausdauer zählt als eine Einheit.</string>
+    <string name="gl_trainings_limits">Einzelne Bewegungen können in mehreren Aufschlüsselungen vorkommen. Eine fehlende Aufzeichnung sagt nichts über die Aktivität an diesem Tag aus.</string>
+
+    <string name="glossary_topic_route">Strecke und Höhe</string>
+    <string name="gl_distance">Distanz · zurückgelegte Strecke</string>
+    <string name="gl_distance_method">Je nach Herkunft in km eingetragen, am Gerät erfasst oder aus GPS-Positionen berechnet. Eine gültige Korrektur hat Vorrang. Fehlt die Strecke, können eingetragene km/h × aktive Stunden die Distanz liefern.</string>
+    <string name="gl_distance_limits">Für GPS summiert der Streckenfilter Bewegungen ab 5 m. Seit Filter v2 können plausible Luftlinien über Empfangslücken mitzählen. Die tatsächlich gewählte Route bleibt dort unbekannt.</string>
+    <string name="gl_gps">GPS-Strecke · Distanzfilter</string>
+    <string name="gl_gps_method">Berechnet aus angenommenen Positionen. Ab 5 m Abstand zum zuletzt gezählten Punkt wird die Luftlinie auf der Erdkugel zu den Metern addiert. Pausen trennen die Strecke.</string>
+    <string name="gl_gps_limits">Bei Lücken über 15 s zählte v1 keine Strecke. V2 kann bei plausibler Geschwindigkeit die direkte Verbindung ab 5 m schätzen. Kurven und Umwege fehlen dort.</string>
+    <string name="gl_fixes">GPS-Fixes · gespeicherte und verwendete Punkte</string>
+    <string name="gl_fixes_method">Gezählt werden gespeicherte Standortmeldungen und die davon für die Strecke angenommenen Punkte. Meldungen außerhalb aktiver Zeit werden getrennt gezählt.</string>
+    <string name="gl_fixes_limits">Nicht jeder angenommene Punkt verlängert die Strecke. Auch doppelte oder verspätete Meldungen können entfallen. Die Anzahl ist kein Genauigkeitsmaß.</string>
+    <string name="gl_accuracy">GPS-Genauigkeit · verworfene Punkte</string>
+    <string name="gl_accuracy_method">Das Telefon meldet die geschätzte horizontale Genauigkeit in Metern. Der Filter zählt und verwirft aktive Punkte mit fehlender Angabe oder einem Wert über 25 m.</string>
+    <string name="gl_accuracy_limits">Der Grenzwert bestimmt die Auswahl. Auch ein angenommener Punkt kann von deiner Position abweichen.</string>
+    <string name="gl_jump_filter">GPS-Sprünge · Geschwindigkeitstest</string>
+    <string name="gl_jump_filter_method">Gezählt werden verworfene Sprünge. Luftlinie seit dem letzten angenommenen Punkt geteilt durch Sekunden darf beim Gehen 6, beim Laufen 12, sonst 30 m/s betragen.</string>
+    <string name="gl_jump_filter_limits">Nach wiederholten Sprüngen kann ein neuer Abschnitt beginnen. Die Filtergrenzen sind technische Annahmen und keine persönlichen Geschwindigkeitsgrenzen.</string>
+    <string name="gl_segments">GPS-Abschnitte · Segmente</string>
+    <string name="gl_segments_method">Gezählt werden getrennte Folgen angenommener Punkte. Pausen, Unterbrechungen und Abstände über 15 s unterbrechen die Linie.</string>
+    <string name="gl_segments_limits">Im GPX bleiben die Teile getrennt, auch wenn der Distanzfilter Meter über eine Empfangslücke geschätzt hat.</string>
+    <string name="gl_pace">Tempo · Pace und Durchschnittstempo</string>
+    <string name="gl_pace_method">Durchschnitt = aktive Minuten ÷ Kilometer. Für die GPS-Kurve nutzt Athlete die Geschwindigkeit aus bis zu 10 s mit mindestens zwei Positionen. 1 000 geteilt durch m/s ergibt Sekunden je km. Kleinere Zeiten bedeuten höheres Tempo.</string>
+    <string name="gl_pace_limits">Die GPS-Kurve lässt Werte unter 0,3 m/s aus. Pausen und Lücken über 5 s starten das Fenster neu. Kurze Abschnitte und Stopps ohne Pause verzerren den Vergleich.</string>
+    <string name="gl_speed">Geschwindigkeit · km/h</string>
+    <string name="gl_speed_method">Aus dem Gerät, der GPS-Aufzeichnung oder deiner Eingabe. Durchschnitt = Strecke in km geteilt durch die zugehörigen aktiven Stunden. Für km/h wird ein Wert in m/s mit 3,6 multipliziert.</string>
+    <string name="gl_speed_limits">Ein Momentanwert oder die höchste gemeldete Geschwindigkeit kann stark vom Mittel abweichen. Ein einzelner Ausreißer kann die Spitze bestimmen.</string>
+    <string name="gl_pressure">Luftdruck · Barometer</string>
+    <string name="gl_pressure_method">Der Drucksensor im Telefon misst den Luftdruck in Hektopascal (hPa). Die App zeichnet den Messzeitpunkt auf. Für das Höhenprofil zählen aktive Messungen zwischen 250 und 1 100 hPa.</string>
+    <string name="gl_pressure_limits">Ein fehlender Sensor, eine Lücke oder ein ungültiger Druckwert liefert keine Höhe. Wetteränderungen können das Höhenprofil verschieben.</string>
+    <string name="gl_elevation">Höhe · Höhenprofil</string>
+    <string name="gl_elevation_method">Das Barometer hat Vorrang. Mit dem Median aus je drei Druckwerten gilt für die relative Höhe in m die Näherung 44 330 × (1 − (Druck ÷ Startdruck)^(1 ÷ 5,255)). Nach einer Lücke beginnt der Bezug neu. Ersatzweise dient die länger abgedeckte GPS-Höhenreihe.</string>
+    <string name="gl_elevation_limits">Relative Höhe, Höhe über dem Meer und Höhe über dem GPS-Referenzellipsoid haben verschiedene Nullpunkte. Nur gleich bezogene Werte vergleichen.</string>
+    <string name="gl_ascent">Anstieg · Höhengewinn</string>
+    <string name="gl_ascent_method">Geschätzt aus dem mit einem Dreiermedian geglätteten Höhenprofil. Eine neue Richtung zählt ab 3 m bei Druckmessung oder 10 m bei GPS. Aufwärts gerichtete Änderungen werden in Metern addiert, Abstiege bleiben getrennt.</string>
+    <string name="gl_ascent_limits">Pausen und Lücken trennen Abschnitte. Messrauschen kann zusätzliche Meter ergeben, Glättung kann kurze Anstiege verbergen.</string>
+
+    <string name="glossary_topic_devices">Geräte und Rohdaten</string>
+    <string name="gl_machine_distance">Gerätestrecke · Laufband und Rad</string>
+    <string name="gl_machine_distance_method">Vom Gerät gemeldet. Die Vorschau zeigt den Zähler, das Training addiert plausible Zuwächse in Metern. Fehlt der Zähler, kann die mittlere Geschwindigkeit zweier Meldungen mal Zeit die Strecke liefern.</string>
+    <string name="gl_machine_distance_limits">Pausen, Verbindungswechsel und Lücken ab 5 s unterbrechen die Berechnung. Die Kalibrierung des Geräts beeinflusst die Kilometer.</string>
+    <string name="gl_power">Leistung · Watt</string>
+    <string name="gl_power_method">Die Leistung in Watt (W) kommt vom Gerät oder als eingetragener Mittelwert von dir. Die Höchstleistung ist das Maximum der vorhandenen Leistungswerte.</string>
+    <string name="gl_power_limits">Ein einzelner Messpunkt kann die Spitze bestimmen. Geräte können Leistung unterschiedlich bestimmen.</string>
+    <string name="gl_cadence">Schritt- und Trittfrequenz</string>
+    <string name="gl_cadence_method">Vom Sensor gemeldete Schritte oder Kurbelumdrehungen je Minute. Die Art des Geräts bestimmt, was gezählt wird.</string>
+    <string name="gl_cadence_limits">Die Meldung allein beschreibt weder Schrittlänge noch Widerstand. Vergleiche dieselbe Bewegungsart und Quelle.</string>
+    <string name="gl_grade">Steigung am Laufband</string>
+    <string name="gl_grade_method">Vom Gerät gemeldete Steigung in Prozent. Ein Prozent entspricht einem Meter Höhenunterschied je 100 m waagerechter Strecke.</string>
+    <string name="gl_grade_limits">Eine Einstellung am Laufband belegt keine tatsächlich gemessenen Höhenmeter im Freien.</string>
+    <string name="gl_machine_energy">Energie laut Gerät</string>
+    <string name="gl_machine_energy_method">Das Gerät liefert seinen Energiezähler. Die Aufzeichnung addiert positive Änderungen in Kilojoule (kJ) innerhalb verbundener aktiver Abschnitte.</string>
+    <string name="gl_machine_energy_limits">Die Schätzformel des Geräts kann unbekannt sein. Daraus lässt sich deine Energiebilanz nicht bestimmen.</string>
+    <string name="gl_machine_samples">Gerätemesswerte</string>
+    <string name="gl_machine_samples_method">Anzahl der in der Aufzeichnung vorliegenden Meldungen vom Trainingsgerät. Eine Meldung kann mehrere Felder enthalten.</string>
+    <string name="gl_machine_samples_limits">Nicht jedes Feld ist in jeder Meldung belegt. Die Anzahl entspricht daher keiner Dauer in Sekunden.</string>
+    <string name="gl_ecg">EKG · Elektrokardiogramm</string>
+    <string name="gl_ecg_method">Der Gurt liefert elektrische Spannungswerte in Mikrovolt (µV) und Sensorzeitstempel. Die Rohdatei speichert die Messpunkte eines Kanals. Die Übersicht zählt die Punkte.</string>
+    <string name="gl_ecg_limits">Kontakt und Bewegung können das Signal stören. Athlete wertet die Kurve nicht medizinisch aus.</string>
+    <string name="gl_acceleration">Beschleunigung · ACC</string>
+    <string name="gl_acceleration_method">Gemessen am Gurt in Tausendsteln der Erdbeschleunigung (mG). Ein Messpunkt enthält die drei Achsen x, y und z zu einem Sensorzeitpunkt.</string>
+    <string name="gl_acceleration_limits">Lage des Gurts und Schwerkraft wirken auf das Signal. Ein Messpunkt entspricht keinem Schritt.</string>
+    <string name="gl_raw_size">Größe der Rohdateien</string>
+    <string name="gl_raw_size_method">Berechnet aus der Summe der Dateigrößen in Byte. Die Anzeige kann die Summe gerundet in größeren Speichereinheiten darstellen.</string>
+    <string name="gl_raw_size_limits">Die Dateigröße hängt von Signal, Dauer und Komprimierung ab. Puls und RR liegen getrennt von EKG- und Beschleunigungsdateien.</string>
+
+    <string name="glossary_topic_strength">Kraft</string>
+    <string name="gl_strength_load">Last und Gewicht im Krafttraining</string>
+    <string name="gl_strength_load_method">Eingetragen je Satz in der Einheit der Übung, etwa kg. Je nach Variante gilt die Last insgesamt oder je Seite. Bei Körpergewichtsübungen kann das Zusatzgewicht getrennt stehen.</string>
+    <string name="gl_strength_load_limits">Nur dieselbe Variante mit gleicher Zählweise und gleichem Gerät vergleichen. Eine Stufe am Gerät hat keine allgemeine Umrechnung in kg.</string>
+    <string name="gl_reps">Wiederholungen · Wdh.</string>
+    <string name="gl_reps_method">Eingetragen je Satz. Für den Verlauf werden die Wiederholungen einer Übung je Training addiert. Aufwärmsätze und zurückgenommene Sätze entfallen.</string>
+    <string name="gl_reps_limits">Die Summe kann Wiederholungen mit unterschiedlicher Last enthalten. Sie sagt nichts über die Ausführung aus.</string>
+    <string name="gl_work_sets">Arbeitssätze · direkt und indirekt</string>
+    <string name="gl_work_sets_method">Gezählt werden bestätigte Sätze ohne Aufwärmsätze und zurückgenommene Sätze. Ein Dropsatz mit angehängten Teilen zählt einmal. Der Katalog ordnet Hauptmuskeln direkt und weitere Muskeln indirekt zu.</string>
+    <string name="gl_work_sets_limits">Ab Montag wird je Muskelgruppe gezählt. Derselbe Satz kann mehrere Muskeln betreffen. Die Anzahl sagt nichts über die Anstrengung aus.</string>
+    <string name="gl_rir">RIR · Wiederholungen in Reserve</string>
+    <string name="gl_rir_method">Deine freiwillige Schätzung nach dem Satz, wie viele Wiederholungen noch möglich gewesen wären. Eingabe von 0 bis 10 in halben Schritten.</string>
+    <string name="gl_rir_limits">Die Einschätzung kann schwanken. Für den Vergleich der Bestleistungen ist sie nicht erforderlich.</string>
+    <string name="gl_best_load">Höchste Last und Bestleistung je Wiederholungszahl</string>
+    <string name="gl_best_load_method">Größte eingetragene Last der Variante in ihrer Einheit. Bei vorgegebener Wiederholungszahl zählen nur Sätze mit genau dieser Zahl. Versuche mit null Wiederholungen entfallen.</string>
+    <string name="gl_best_load_limits">Aufwärmsätze und zurückgenommene Sätze entfallen. Es gibt keine Hochrechnung auf eine mögliche Einzelwiederholung (1RM).</string>
+    <string name="gl_best_reps">Meiste Wiederholungen · Bestleistung je Last</string>
+    <string name="gl_best_reps_method">Größte eingetragene Wiederholungszahl in einem Satz derselben Übung. Für den Vergleich je Last zählen nur Sätze mit genau dieser Last und mindestens einer Wiederholung.</string>
+    <string name="gl_best_reps_limits">Aufwärmsätze und zurückgenommene Sätze entfallen. Es zählt der einzelne Satz, unabhängig von der Summe aller Sätze.</string>
+    <string name="gl_best_duration">Längste Satzdauer</string>
+    <string name="gl_best_duration_method">Größte für einen Satz der Übung eingetragene Dauer in Sekunden. Aufwärmsätze und zurückgenommene Sätze entfallen.</string>
+    <string name="gl_best_duration_limits">Die Zeit zwischen zwei Bestätigungen geht in diesen Rekord nicht ein.</string>
+    <string name="gl_best_distance">Längste Satzdistanz</string>
+    <string name="gl_best_distance_method">Größte für einen Satz derselben Übung eingetragene Strecke in Metern. Aufwärmsätze und zurückgenommene Sätze entfallen.</string>
+    <string name="gl_best_distance_limits">Vergleiche gleichartige Versuche. Die Dauer kann sich von Satz zu Satz unterscheiden.</string>
+    <string name="gl_set_clock">Zeit seit Satzbestätigung</string>
+    <string name="gl_set_clock_method">Berechnet aus Uhrzeit minus letzter berücksichtigter Satzbestätigung, in Minuten und Sekunden. Die Übungsansicht bezieht sich auf die jeweilige Übung.</string>
+    <string name="gl_set_clock_limits">Die Bestätigung hält den Eingabezeitpunkt fest. Gerade bei gesammelten Eingaben bleibt die wirkliche Satzpause unbekannt.</string>
+
+    <string name="glossary_topic_heart">Puls und Zonen</string>
+    <string name="gl_hr">Puls · Herzfrequenz</string>
+    <string name="gl_hr_method">Der Sensor meldet Herzschläge pro Minute (bpm). Gespeicherte Herzfrequenzwerte zählen die empfangenen Meldungen. Für die Statistik entfallen Nullwerte und Meldungen mit fehlendem Hautkontakt.</string>
+    <string name="gl_hr_limits">Kontaktprobleme und Bewegungen können Ausreißer erzeugen. Eine Meldung kann mehrere Schlagabstände enthalten.</string>
+    <string name="gl_mean_hr">Durchschnittspuls · mittlere Herzfrequenz</string>
+    <string name="gl_mean_hr_method">Für die Einheit berechnet als Summe der gültigen Pulswerte in aktiver Zeit geteilt durch ihre Anzahl, in bpm. Jede Meldung zählt gleich viel.</string>
+    <string name="gl_mean_hr_limits">Unregelmäßiger Empfang kann das Mittel verschieben. Andere Verfahren wie der 30-Minuten-Test gewichten nach der abgedeckten Zeit.</string>
+    <string name="gl_max_hr">Höchste Herzfrequenz der Einheit</string>
+    <string name="gl_max_hr_method">Größter gültiger Einzelwert des Sensors in aktiver Zeit, in Schlägen pro Minute (bpm).</string>
+    <string name="gl_max_hr_limits">Ein Ausreißer genügt. Die beobachtete Spitze im Feldtest mittelt über mehrere Werte. Dein physiologischer Maximalpuls bleibt offen.</string>
+    <string name="gl_min_hr">Niedrigste Herzfrequenz der Einheit</string>
+    <string name="gl_min_hr_method">Kleinster gültiger Einzelwert des Sensors in aktiver Zeit, in Schlägen pro Minute (bpm).</string>
+    <string name="gl_min_hr_limits">Ein Ausreißer genügt. Das Minimum einer Einheit ersetzt keine Ruhepulsmessung.</string>
+    <string name="gl_hr_coverage">Zeit mit Puls und ohne Puls</string>
+    <string name="gl_hr_coverage_method" formatted="false">Berechnet aus gültigen Pulspaaren im selben aktiven Abschnitt. Bei höchstens 5 s Abstand wird die Zeit dazwischen addiert. Rest = aktive Zeit minus abgedeckte Zeit. Anteil = jeweilige Dauer ÷ aktive Zeit × 100 %.</string>
+    <string name="gl_hr_coverage_limits">Der letzte Wert allein deckt keine weitere Zeit ab. Fehlende Sekunden bleiben offen. Gute Abdeckung garantiert keine korrekte Messung.</string>
+    <string name="gl_hr_gaps">Herzfrequenz-Lücken</string>
+    <string name="gl_hr_gaps_method">Gezählt werden Abstände über 5 s zwischen aufeinanderfolgenden gültigen Pulsmeldungen innerhalb desselben aktiven Abschnitts.</string>
+    <string name="gl_hr_gaps_limits">Eine Pause trennt Abschnitte. Ohne Wertepaar kann die Zahl null sein, obwohl Zeit ohne Puls vorliegt.</string>
+    <string name="gl_zones">Pulszonen · Herzfrequenzbereiche</string>
+    <string name="gl_zones_method">Die gültigen Grenzen in bpm stammen aus deiner jüngsten passenden Einstellung für Sportart und Trainingstag. Eine oder zwei Schwellen teilen den Puls in zwei oder drei Bereiche. Bei Untergrenzen gehört Gleichheit nach oben, bei Obergrenzen nach unten.</string>
+    <string name="gl_zones_limits">Die Zuordnung hängt von Messung und Protokoll ab. Laktatschwellen (LT1, LT2) und Atemschwellen (VT1, VT2) beruhen auf unterschiedlichen Messungen.</string>
+    <string name="gl_zone_time">Zeit im Pulsbereich · Zonenanteil</string>
+    <string name="gl_zone_time_method" formatted="false">Bei zwei gültigen Werten im selben aktiven Abschnitt mit höchstens 5 s Abstand zählt die Zeit dazwischen zur Zone des ersten Werts. Anteil = Zonenzeit ÷ gesamte aktive Zeit × 100 %.</string>
+    <string name="gl_zone_time_limits" formatted="false">Pausen entfallen. Zeit ohne Puls steht separat, daher können die Anteile der Zonen unter 100 % bleiben.</string>
+    <string name="gl_reserve">Pulsreserve · Karvonen</string>
+    <string name="gl_reserve_method" formatted="false">Berechnete Reserve in bpm = Maximalpuls minus Ruhepuls. Zonengrenze = Ruhepuls + Anteil × Reserve. Das ACSM-Schema setzt die Grenzen bei 30, 40, 60 und 90 %.</string>
+    <string name="gl_reserve_limits">Athlete verlangt einen eingegebenen Maximalpuls und mindestens 40 bpm Abstand. Die Prozente eines Schemas sind allgemeine Vorgaben.</string>
+    <string name="gl_percent_max">Prozent des Maximalpulses</string>
+    <string name="gl_percent_max_method" formatted="false">Berechnete Grenze in bpm = Anteil × Maximalpuls. ACSM nutzt 57, 64, 77 und 96 %, Edwards 60, 70, 80 und 90 %. Ein geschätzter Maximalpuls wird gekennzeichnet.</string>
+    <string name="gl_percent_max_limits">Jede Abweichung des Maximalpulses verschiebt die Grenzen. Eigene Prozente können bis zu zwei Grenzen setzen.</string>
+    <string name="gl_tanaka">Maximalpuls schätzen · Tanaka</string>
+    <string name="gl_tanaka_method">Schätzung nach Tanaka et al. (2001) in bpm = 208 − 0,7 × Alter in Jahren, auf ganze Schläge gerundet. In der App für 18 bis 81 Jahre und Prozent vom Maximum.</string>
+    <string name="gl_tanaka_limits">Laborgruppe mit 514 Erwachsenen, Streuung je Altersgruppe 7–11 bpm. Unabhängige Prüfung an 762 Personen (HERITAGE) mit 11,4 bpm Standardschätzfehler. Dein persönlicher Fehler ist unbekannt.</string>
+    <string name="gl_friel">Friel-Zonen · Schwellenpuls LTHR</string>
+    <string name="gl_friel_method" formatted="false">Berechnet aus Schwelle 2 in bpm. Beim Laufen beginnen 2, 3, 4, 5a und 5b bei 85, 90, 95, 100 und 103 % des LTHR. Auf dem Rad sind es 81, 90, 94, 100 und 103 %. 5c beginnt über 106 %.</string>
+    <string name="gl_friel_limits">Zone 1 liegt darunter. Der eingetragene Schwellenpuls muss zur Sportart passen. Ein Testangebot ändert die Einstellung erst nach Bestätigung.</string>
+    <string name="gl_recovery">Erholungspuls nach 60 Sekunden</string>
+    <string name="gl_recovery_method">Berechnet in bpm. Mittlerer Puls der letzten 5 s bis zum markierten Belastungsende minus Mittel der Sekunden 55 bis 60 danach. Je Fenster sind mindestens zwei gültige Werte nötig.</string>
+    <string name="gl_recovery_limits">Nur bei vollständiger Minute. Vergleiche ähnliche Vorbelastung, Körperhaltung und aktive oder passive Erholung. Der Wert allein bewertet deine Erholung nicht.</string>
+
+    <string name="glossary_topic_hrv">HRV und Morgenmessung</string>
+    <string name="gl_rr">RR-Intervalle · Schlagabstände</string>
+    <string name="gl_rr_method">Der Gurt meldet Abstände zwischen aufeinanderfolgenden Herzschlägen in 1/1 024 s. Umrechnung in Millisekunden = Rohwert × 1 000 ÷ 1 024. Die Anzahl zählt die einzelnen Abstände.</string>
+    <string name="gl_rr_limits">Aus dem Puls allein lässt sich diese Folge nicht rekonstruieren. Beim Import aus dem internen H10-Pulsspeicher fehlt sie.</string>
+    <string name="gl_artifacts">RR-Artefakte · Korrekturanteil</string>
+    <string name="gl_artifacts_method" formatted="false">Berechnet aus den RR-Rohdaten. Anteil in % = 100 × (geänderte, verworfene oder wegen zu kurzer Abschnitte ausgeschlossene Abstände) ÷ alle berücksichtigten Abstände. Pausen und Kontaktverlust entfallen.</string>
+    <string name="gl_artifacts_limits">Sprünge und lokale Muster können zu Teilung, Zusammenfassung oder Ersatz führen. Die Erkennung kann irren. Die Rohwerte bleiben erhalten. Für DFA gilt ein eigener Filter.</string>
+    <string name="gl_rr_time">Auswertbare RR-Zeit</string>
+    <string name="gl_rr_time_method">Summe der korrigierten Schlagabstände in allen auswertbaren Abschnitten, angezeigt als Dauer. Abschnitte mit weniger als 20 Abständen entfallen.</string>
+    <string name="gl_rr_time_limits">Die Summe kann mehrere getrennte Abschnitte enthalten. Sie ist daher kein Nachweis für eine lückenlose Messung.</string>
+    <string name="gl_rr_longest">Längster durchgehender RR-Abschnitt</string>
+    <string name="gl_rr_longest_method">Für jeden auswertbaren Abschnitt werden die korrigierten Schlagabstände addiert. Angezeigt wird die längste dieser Zeiten in Minuten und Sekunden.</string>
+    <string name="gl_rr_longest_limits">Pausen, Empfangslücken, Kontaktverlust und verworfene Werte trennen Abschnitte. Bei der Morgenmessung zählt nur das Messfenster.</string>
+    <string name="gl_rmssd">RMSSD · Herzfrequenzvariabilität (HRV)</string>
+    <string name="gl_rmssd_method">Zeigt, wie stark sich aufeinanderfolgende Schlagabstände unterscheiden. In ms berechnet als Wurzel aus dem Mittel der quadrierten Differenzen benachbarter korrigierter RR-Werte. Über Lücken hinweg entsteht kein Paar.</string>
+    <string name="gl_rmssd_limits" formatted="false">Im Training mindestens 60 s auswertbar, höchstens 5 % Artefakte. Morgens gelten zusätzliche Regeln zum Messfenster. Vergleiche gleiche Bedingungen, da Bewegung und Atmung den Wert verändern.</string>
+    <string name="gl_ln_rmssd">ln RMSSD · logarithmische HRV</string>
+    <string name="gl_ln_rmssd_method">Berechnet als natürlicher Logarithmus des RMSSD-Zahlenwerts in Millisekunden. Die Skala ist einheitenlos. Große Werte liegen nach der Umrechnung näher zusammen.</string>
+    <string name="gl_ln_rmssd_limits">Nur bei positivem, gültigem RMSSD. Ein Mittel der Logarithmen ist etwas anderes als der Logarithmus des Mittels.</string>
+    <string name="gl_sdnn">SDNN · Streuung der Schlagabstände</string>
+    <string name="gl_sdnn_method">Stichproben-Standardabweichung aller korrigierten Schlagabstände in ms. Die quadrierten Abweichungen vom Mittel summieren, durch die Anzahl minus eins teilen und die Wurzel ziehen.</string>
+    <string name="gl_sdnn_limits">Bei ungültiger HRV entfällt der Wert. Länge der Einheit und Belastungswechsel wirken stark auf die Streuung.</string>
+    <string name="gl_resting_hr">Ruhepuls · Morgenmessung</string>
+    <string name="gl_resting_hr_method">Berechnet in bpm = 60 000 ÷ mittlerer korrigierter RR-Abstand in ms. Nur das Messfenster nach dem Einschwingen zählt. Die Messung muss bis zum Ende laufen.</string>
+    <string name="gl_resting_hr_limits" formatted="false">Erforderlich sind 60 s am Stück, bei einem 60-s-Fenster genügen 55 s. Über 5 % Artefakte können RMSSD ausschließen, während der Ruhepuls noch angezeigt wird.</string>
+    <string name="gl_baseline">Normalbereich · Basislinie und robuste Streuung</string>
+    <string name="gl_baseline_method">Je Tag zählt die erste gültige Messung desselben Protokolls. Verglichen wird das Mittel aus mindestens 4 der letzten 7 Tage mit mindestens 21 Werten der 60 Tage davor. Streuung = 1,4826 × Median der absoluten Abweichungen vom Median.</string>
+    <string name="gl_baseline_limits">Bereich für ln RMSSD = Median ± eine Streuung, für den Ruhepuls ± 1,5 Streuungen in bpm. Diese App-Regeln beschreiben deinen eigenen Verlauf. Ein Protokollwechsel startet den Vergleich neu.</string>
+    <string name="gl_hr_trend">Ruhepuls im Langzeitvergleich</string>
+    <string name="gl_hr_trend_method">Berechnet aus Ruhepuls-Tageswerten desselben Protokolls. Das 28-Tage-Mittel in bpm wird mit gleich langen Zeiträumen verglichen, die 28 und 84 Tage früher endeten. Je Zeitraum sind 12 Werte nötig.</string>
+    <string name="gl_hr_trend_limits">Als klar gilt ein Unterschied über zwei geschätzten Standardfehlern. Dafür teilt die App jede Varianz durch die zugehörige Anzahl, addiert beide Ergebnisse, multipliziert mit 1,5 und zieht die Wurzel. Die Ursache bleibt offen.</string>
+
+    <string name="glossary_topic_load">Belastung und Ausdauer</string>
+    <string name="gl_rpe">Anstrengung · Belastungsempfinden (RPE)</string>
+    <string name="gl_rpe_method">Deine Einstufung für das ganze Training von 0 bis 10. Der Wert wird direkt übernommen. 0 bedeutet keine Anstrengung, 10 die größtmögliche.</string>
+    <string name="gl_rpe_limits">Der Zeitpunkt der Einschätzung kann das Ergebnis beeinflussen. Eine fehlende Angabe bleibt offen.</string>
+    <string name="gl_subjective_load">Subjektive Last · Session-RPE</string>
+    <string name="gl_subjective_load_method">Berechnet als Anstrengung von 0 bis 10 × Minuten des Trainings, in willkürlichen Einheiten (AU). Für Bewegung zählt die aktive Zeit. Bei gemeinsamen Trainings zählen Übungsminuten ohne doppelte Überlappungen.</string>
+    <string name="gl_subjective_load_limits">Fehlen bei Kraft die Einzelzeiten, kann die Gesamtdauer eingehen. Ohne Bewertung fehlt die Last. TRIMP wird separat geführt.</string>
+    <string name="gl_trimp">Kumulativer TRIMP · Trainingsimpuls</string>
+    <string name="gl_trimp_method">Pulsbasierte Last in TRIMP-Einheiten. Je gültigem Pulspaar bis 5 s Abstand wird Minuten × r × a × exp(b × r) addiert. r = (Puls − Ruhepuls) ÷ (Maximum − Ruhepuls), begrenzt auf 0 bis 1. Banister-Gewichte a und b sind 0,64 und 1,92 oder 0,86 und 1,67.</string>
+    <string name="gl_trimp_limits" formatted="false">Erfordert mindestens 90 % Pulsabdeckung, Ruhepuls und eingegebenes Maximum. Die Gewichte stammen aus einer kleinen Gruppe. Eine persönliche Laktatkurve liegt nicht zugrunde.</string>
+    <string name="gl_load_mean">Kurzes und langes Lastmittel · EWMA</string>
+    <string name="gl_load_mean_method">Exponentiell geglättete Tageslast in AU oder TRIMP. Neues Mittel = altes Mittel + (Tageslast − altes Mittel) × (1 − exp(−1/N)). N ist die gewählte Tageszahl, anfangs 7 und 42. Startwert ist null.</string>
+    <string name="gl_load_mean_limits">Nur bekannte Beiträge gehen ein. Abdeckung = vollständig bekannte Trainings- oder bestätigte Ruhetage ÷ N in Prozent. Lücken können das Mittel senken, ohne einen Ruhetag zu belegen.</string>
+    <string name="gl_load_difference">Lastdifferenz · kurz minus lang</string>
+    <string name="gl_load_difference_method">Berechnet als kurzes minus langes exponentielles Mittel derselben Reihe in AU oder TRIMP. Ein positiver Wert bedeutet, dass das kurze Mittel höher liegt.</string>
+    <string name="gl_load_difference_limits">Die Aussage hängt von Zeitraum und Datenabdeckung ab. Daraus folgt keine Vorhersage von Leistung, Ermüdung oder Verletzungen.</string>
+    <string name="gl_efficiency">Meter je Herzschlag · Geschwindigkeit im Verhältnis zum Puls</string>
+    <string name="gl_efficiency_method">Berechnet als GPS-Geschwindigkeit in m/min ÷ zeitgewichteter Puls in bpm. Für beide Hälften wird der Quotient getrennt berechnet. Vom längsten aktiven Abschnitt entfallen die ersten 10 min.</string>
+    <string name="gl_efficiency_limits" formatted="false">Es müssen mindestens 20 gleichmäßige Minuten bleiben. Je Hälfte sind mindestens 90 % Pulsabdeckung nötig. Steigung, Wind und Hitze können den Wert ändern.</string>
+    <string name="gl_drift">Drift · Veränderung der Meter je Herzschlag</string>
+    <string name="gl_drift_method" formatted="false">Berechnet aus beiden Hälften desselben gleichmäßigen Abschnitts. Drift in % = 100 × (Meter je Schlag in Hälfte 2 ÷ Meter je Schlag in Hälfte 1 − 1).</string>
+    <string name="gl_drift_limits">Negativ bedeutet weniger Strecke je Schlag in der zweiten Hälfte. Temperatur, Dauer und Gelände erschweren die Deutung. Es gibt keine persönliche Bewertungsgrenze.</string>
+    <string name="gl_similar_hr">Tempo bei ähnlichem Puls</string>
+    <string name="gl_similar_hr_method">Nach 10 aktiven Minuten zählt Athlete gleichmäßige GPS-Minuten im gewählten Pulsband (Mitte ± 5 bpm). Geschwindigkeit = deren Strecke ÷ Zeit in m/min. Daraus ergibt sich das Tempo in min/km.</string>
+    <string name="gl_similar_hr_limits" formatted="false">Mindestens 5 passende Minuten derselben Einheit mit je mindestens 90 % Pulsabdeckung. Vergleiche dieselbe Sportart bei ähnlichem Gelände und Wetter.</string>
+
+    <string name="glossary_topic_tests">Tests und Schwellen</string>
+    <string name="gl_peak">Beobachtete Pulsspitze im Feldtest</string>
+    <string name="gl_peak_method">Aus der aufgezeichneten Herzfrequenz. Höchster Mittelwert über jeweils die letzten 5 s mit mindestens drei gültigen Werten im selben aktiven Abschnitt, gerundet in bpm.</string>
+    <string name="gl_peak_limits">Eine persönliche Messung dieser Einheit. Der Test kann unter dem physiologischen Maximum bleiben. Ein einzelner Spitzenwert genügt nicht.</string>
+    <string name="gl_time_trial">30-Minuten-Zeitfahren · Schwelle 2</string>
+    <string name="gl_time_trial_method" formatted="false">Schätzwert nach Friel. In 30 Minuten ohne Pause wird über die letzten 20 Minuten der zeitgewichtete mittlere Puls in bpm berechnet. Mindestens 90 % dieser Zeit müssen abgedeckt sein.</string>
+    <string name="gl_time_trial_limits">Für diese Regel fehlt eine direkte Validierungsgruppe. Sportart und Belastungseinteilung beeinflussen die Schätzung der zweiten Schwelle (LT2).</string>
+    <string name="gl_talk">Sprechtest · erste Schwelle (VT1)</string>
+    <string name="gl_talk_method">Aus eingetragenem Puls und Sprechgefühl je Stufe. Der Puls in bpm der letzten bequemen Stufe vor der ersten unsicheren oder unbequemen Stufe dient als Anhaltspunkt für VT1.</string>
+    <string name="gl_talk_limits">Beide Seiten des Übergangs sind nötig. In Studien lag die unsichere Stufe der Atemschwelle am nächsten. Der App-Text ist dafür nicht individuell validiert. Laktat wird nicht gemessen.</string>
+    <string name="gl_rockport">Rockport-Gehtest · VO₂max</string>
+    <string name="gl_rockport_method">Gemessen wird die Gehzeit T in Minuten über eine Meile. Schätzung nach Kline et al. (1987) mit Gewicht W in lb (kg × 2,20462), Alter A in Jahren, Endpuls H in bpm und Gleichungsfaktor S (Männer 1, Frauen 0).\n\nml/kg/min = 132,853 − 0,0769 W − 0,3877 A + 6,315 S − 3,2649 T − 0,1565 H.\n\nL/min = 6,9652 + 0,0091 W − 0,0257 A + 0,5955 S − 0,2240 T − 0,0115 H.</string>
+    <string name="gl_rockport_limits">343 Erwachsene von 30 bis 69 Jahren. Die absolute Gleichung hatte einen Standardschätzfehler von 0,325 L/min bei der Entwicklung und 0,355 L/min in der Kreuzvalidierung. Dein persönlicher Fehler ist unbekannt. Außerhalb dieser Altersgruppe bleibt die Zeit.</string>
+    <string name="gl_cooper">Cooper-Test · 12-Minuten-Lauf</string>
+    <string name="gl_cooper_method">Direkt eingetragene Strecke in Metern, die du in zwölf Minuten zurückgelegt hast. Der gespeicherte Messwert ist das Ergebnis.</string>
+    <string name="gl_cooper_limits">Die Genauigkeit hängt von der Streckenmessung ab. Der Test liefert hier keine VO₂max-Schätzung.</string>
+    <string name="gl_run_2400">2,4-km-Lauf</string>
+    <string name="gl_run_2400_method">Direkt eingetragene Laufzeit für 2 400 m, in Sekunden gespeichert und als Minuten und Sekunden angezeigt.</string>
+    <string name="gl_run_2400_limits">Niedrigere Zeiten bedeuten schnellere Läufe. Für den Vergleich sind dieselbe Strecke und ähnliche Bedingungen wichtig.</string>
+    <string name="gl_critical_speed">Kritische Geschwindigkeit (CS) und D′</string>
+    <string name="gl_critical_speed_method">Schätzung aus mindestens drei Läufen über je 120–1 200 s mit mindestens 60 s Zeitunterschied. Die Gerade Strecke in m = CS × Sekunden + D′ minimiert die Summe der quadrierten Abweichungen. CS ist die Steigung in m/s und D′ der Achsenabschnitt in m.</string>
+    <string name="gl_critical_speed_limits">Residuum = gemessene minus berechnete Meter. R² beschreibt den erklärten Anteil der Streuung. Der Standardfehler der Steigung in m/s bezieht sich auf diese Versuche. Er gibt keinen Vorhersagefehler für einen künftigen Lauf an.</string>
+    <string name="gl_dfa">DFA-α1 · Muster der Schlagabstände</string>
+    <string name="gl_dfa_method">Experimentelle Berechnung aus live aufgezeichneten RR-Abständen. Alle 5 s werden 120 s mit mindestens 200 korrigierten Abständen (NN) betrachtet. Nach Trendabzug wird gemessen, wie die Schwankung in Gruppen von 4 bis 16 Schlägen wächst. Die Steigung auf logarithmischen Achsen ist α1, ohne Einheit.</string>
+    <string name="gl_dfa_limits" formatted="false">Lücken, gleichförmige Daten oder über 5 % Artefakte können ein Fenster ausschließen. Bei 3–5 % erscheint es nur in der Kurve. Der H10-Pulsspeicher allein liefert keine RR-Reihe.</string>
+    <string name="gl_dfa_threshold">DFA-Rampentest · experimentelle Schnittpunkte</string>
+    <string name="gl_dfa_threshold_method">Aus guten Fenstern der Rampe wird eine fallende Gerade α1 = a + b × Puls angepasst. Für 0,75 (HRVT1) und 0,50 (HRVT2) ergibt sich der geschätzte Puls in bpm als (Niveau − a) ÷ b. R² beschreibt die Anpassung.</string>
+    <string name="gl_dfa_threshold_limits">Nur bei eindeutigem Übergang, mindestens sechs guten Fenstern und R² ab 0,60. Überlappende Fenster sind voneinander abhängig. Eine Radstudie mit 21 trainierten Männern und vierminütigen Stufen bestätigt dieses Zwei-Minuten-Protokoll nicht. Keine direkte Laktat- oder Atemmessung. Zonen bleiben unverändert.</string>
+    <string name="gl_benchmark">Benchmark · eigener Leistungstest</string>
+    <string name="gl_benchmark_method">Eintrag mit Datum, Wert und selbst gewählter Einheit. Der Bestwert ist je nach Messrichtung der größte oder kleinste Versuch derselben Protokollfassung.</string>
+    <string name="gl_benchmark_limits">Aufbau, Seite, Hilfsmittel und Abbruchregel beeinflussen die Vergleichbarkeit. Andere Fassungen bilden getrennte Reihen.</string>
+
+    <string name="glossary_topic_plan">Planung und Vergleiche</string>
+    <string name="gl_target">Soll und Ist · Wochenvorgaben</string>
+    <string name="gl_target_method">Gezählt werden beendete, zugeordnete Trainings für Termine oder Wochenvorgaben. Ein Training zählt höchstens einmal. Die Einzelanzeige kann mehr Einheiten als gefordert enthalten, in der Gesamtsumme zählt höchstens das Soll.</string>
+    <string name="gl_target_limits">Ein laufendes Training zählt noch nicht. Pausen und die für die Woche gespeicherten Zuordnungen beeinflussen die Bilanz.</string>
+    <string name="gl_limit">Belastungsgrenze · Lauftage, Minuten oder km</string>
+    <string name="gl_limit_method">Dein Höchstwert gilt im gewählten Zeitraum je Montag bis Sonntag. Gezählt werden unterschiedliche lokale Lauftage, Laufminuten oder Laufkilometer. Die Vorschau berücksichtigt zusätzlich offene Planläufe.</string>
+    <string name="gl_limit_limits">Bei fehlenden Angaben kann die Summe zu niedrig sein. Die Grenze ist deine Eingabe und blockiert kein Training.</string>
+    <string name="gl_run_comparison">Längster Lauf · Vergleich über 30 Tage</string>
+    <string name="gl_run_comparison_method">Verglichen wird die Laufdistanz mit dem längsten Lauf der 30 Tage davor. Unterschied = aktuelle oder ausdrücklich geplante Laufstrecke minus Bezugsstrecke in km. Prozent = 100 × Unterschied ÷ Bezugsstrecke.</string>
+    <string name="gl_run_comparison_limits" formatted="false">Keine Gehstrecken. Untrennbare Abschnitte, fehlende Distanzen oder unbestätigte Vollständigkeit verhindern den Prozentvergleich. Bei über 10 % Zunahme gibt es einen Hinweis zur Studie von Frandsen et al. (2025) mit 5 205 Laufenden. Daraus folgt keine persönliche Verletzungsprognose.</string>
+    <string name="gl_jumps">Sprungkontakte</string>
+    <string name="gl_jumps_method">Von dir eingetragene Anzahl der Kontakte bei Sprüngen im Training. Es erfolgt keine automatische Erkennung aus der Beschleunigung.</string>
+    <string name="gl_jumps_limits">Vergleiche gleich gezählte Kontakte. Die Anzahl enthält weder Sprunghöhe noch Aufprallkraft. Ein fehlender Eintrag bleibt offen.</string>
+    <string name="gl_descent">Abstieg · Bergabmeter</string>
+    <string name="gl_descent_method">Je nach Herkunft deine Angabe in Metern oder die Summe der erkannten Höhenverluste im geglätteten Profil. Für einen Richtungswechsel sind 3 m bei Druckmessung oder 10 m bei GPS nötig.</string>
+    <string name="gl_descent_limits">Pausen und Lücken trennen das Profil. Kurze Gefälle können entfallen. Ein manueller Wert kann einen anderen Streckenabschnitt beschreiben.</string>
+    <string name="gl_surface">Untergrund</string>
+    <string name="gl_surface_method">Deine Beschreibung des Bodens der Strecke, etwa Asphalt oder Waldweg. Die Angabe ist Text ohne Einheit und wird unverändert als Merkmal verwendet.</string>
+    <string name="gl_surface_limits">Eine Beschreibung kann verschiedene Abschnitte zusammenfassen. Die App rechnet sie nicht in eine Belastung um.</string>
+    <string name="gl_comparison">Zeiträume vergleichen · A minus B</string>
+    <string name="gl_comparison_method">Für beide Zeiträume zählen die lokalen Trainingstage einschließlich Anfang und Ende. Unterschied = A − B in der angezeigten Einheit. Pro Woche = Summe × 7 ÷ Kalendertage. Jede gemischte Einheit zählt insgesamt einmal.</string>
+    <string name="gl_comparison_limits">Fehlende Angaben lassen betroffene Summen offen. Gibt es in einem Zeitraum kein protokolliertes Training, entfällt die Differenz. Ein Tag ohne Eintrag belegt keine Pause.</string>
+
+    <string name="glossary_topic_body">Körper und Verlauf</string>
+    <string name="gl_weight">Gewicht · Körpermasse</string>
+    <string name="gl_weight_method">Eine Wiegung in kg kommt von deiner gewählten Quelle oder aus einer Eingabe. Das Tagesmittel ist die Summe der gültigen Werte geteilt durch ihre Anzahl.</string>
+    <string name="gl_weight_limits">Verschiedene Tageszeiten und Waagen erschweren Vergleiche. Eine Gewichtsänderung allein zeigt nicht, welche Körperbestandteile sich verändert haben.</string>
+    <string name="gl_body_fat">Körperfettanteil</string>
+    <string name="gl_body_fat_method">Von der gewählten Quelle übernommener Anteil der Fettmasse am Körpergewicht in Prozent. Athlete mittelt die Tageswerte derselben Quelle.</string>
+    <string name="gl_body_fat_limits">Das Verfahren hängt von der Quelle ab. Bei einem Vergleich von Prozentwerten zeigt die Differenz Prozentpunkte.</string>
+    <string name="gl_water">Körperwasser</string>
+    <string name="gl_water_method">Von der gewählten Quelle übernommene Wassermasse in kg. Der Tageswert ist der Mittelwert der zugehörigen Angaben.</string>
+    <string name="gl_water_limits">Die Quelle kann die Masse schätzen. Ein prozentualer Wasseranteil hat eine andere Einheit und ist nicht direkt vergleichbar.</string>
+    <string name="gl_lean">Fettfreie Masse</string>
+    <string name="gl_lean_method">Von der Quelle gelieferter Wert in kg für die Masse ohne Fett. Der Tageswert ist das arithmetische Mittel dieser Angaben.</string>
+    <string name="gl_lean_limits">Die fettfreie Masse umfasst auch Wasser und Knochen. Aus ihr allein lässt sich keine Muskelveränderung bestimmen.</string>
+    <string name="gl_bone">Knochenmasse</string>
+    <string name="gl_bone_method">Die gewählte Quelle liefert die Knochenmasse in kg. Athlete berechnet daraus das arithmetische Mittel pro Tag.</string>
+    <string name="gl_bone_limits">Das Schätzverfahren liegt bei der Quelle. Die Angabe in kg beschreibt keine Knochendichte.</string>
+    <string name="gl_bmr">Grundumsatz · BMR</string>
+    <string name="gl_bmr_method">Von der Quelle übernommene Energie pro Tag in kJ/Tag oder kcal/Tag. Tagesmittel aus den vorhandenen Angaben. Umrechnung von kJ in kcal durch Division durch 4,184.</string>
+    <string name="gl_bmr_limits">Die Quelle bestimmt die Schätzformel. Der Grundumsatz enthält keine zusätzliche Trainingsenergie.</string>
+    <string name="gl_trials">Messversuche · Median und Einzelauswahl</string>
+    <string name="gl_trials_method">Von dir eingetragene Messungen in der Einheit der Messstelle. Verwendet wird der ausgewählte Versuch oder der Median der einbezogenen Werte. Bei gerader Anzahl ist es das Mittel der beiden mittleren Werte.</string>
+    <string name="gl_trials_limits">Vergleiche dieselbe Messstelle, Seite und Methode. Ausgeschlossene Versuche entfallen beim Median. Im Tagesverlauf zählt das Mittel der Ergebnisse.</string>
+    <string name="gl_rolling">7-Tage-Schnitt und Wochenänderung</string>
+    <string name="gl_rolling_method">Berechnet aus mindestens drei belegten Tagen der letzten sieben. Körperwerte verwenden Tagesmittel, Nährwerte Tagessummen. Jeder belegte Tag zählt gleich. Änderung = Schnitt heute minus Schnitt vor sieben Tagen.</string>
+    <string name="gl_rolling_limits">Die Einheit bleibt erhalten, bei Prozentwerten ist die Änderung in Prozentpunkten. Fehlende Tage bleiben offen. Teilsummen und Quellenwechsel können den Vergleich verschieben.</string>
+
+    <string name="glossary_topic_food">Ernährung</string>
+    <string name="gl_energy">Energiezufuhr · kJ und kcal</string>
+    <string name="gl_energy_method">Tagessumme der erfassten Nahrungsenergie aus der gewählten Quelle in kJ. In kcal wird die Summe durch 4,184 geteilt. Ein gemeldeter Verbrauch steht separat.</string>
+    <string name="gl_energy_limits">Unvollständige Einträge können die Summe verringern. Fehlende Angaben belegen keine Zufuhr von null.</string>
+    <string name="gl_expenditure">Verbrauch aus Waistline</string>
+    <string name="gl_expenditure_method">Beim Dateiimport werden die Beträge negativer Energieeinträge von Waistline je Tag addiert. Anzeige in kJ oder nach Division durch 4,184 in kcal.</string>
+    <string name="gl_expenditure_limits">Die Herkunft und Schätzung liegen im Tagebuch. Die App zieht diesen Wert nicht von deiner Zufuhr ab.</string>
+    <string name="gl_nutrient">Weitere Nährwerte · Tagessumme</string>
+    <string name="gl_nutrient_method">Aus der gewählten Quelle. Addiert werden die vorhandenen Mengen desselben Felds und derselben Einheit am lokalen Tag. Beim Dateiimport bestimmen die eingetragenen Portionen die Mengen.</string>
+    <string name="gl_nutrient_limits">Frei benannte Felder haben keine feste Einheit. Prüfe die Quelle. Fehlende Angaben und Teilsummen erlauben keine Aussage über die vollständige Zufuhr.</string>
+</resources>

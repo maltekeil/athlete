@@ -11,7 +11,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import malteish.athlete.R
@@ -38,6 +41,9 @@ import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
+import malteish.athlete.ui.SessionDetailViewModel
+import malteish.athlete.ui.SignalPanel
+import malteish.athlete.ui.SignalSections
 import malteish.athlete.ui.movementName
 import malteish.athlete.ui.plan.PlanLinkCard
 import malteish.athlete.ui.plan.PlanViewModel
@@ -73,7 +79,8 @@ fun TrainingSummary(
     activity: Activity, vm: UnifiedViewModel, log: TrainingLog, catalogue: Catalogue, navigator: Navigator,
 ) {
     val zone = runCatching { ZoneId.of(activity.timeZone) }.getOrDefault(ZoneId.systemDefault())
-    val timeline = log.spans.filter { it.workoutId == activity.id }
+    val end = activity.workout?.endUtcMs ?: Long.MAX_VALUE
+    val timeline = log.spans.filter { it.workoutId == activity.id && it.startMs < end }
     val loc = locale()
     activity.timing?.let { times ->
         SectionCard(stringResource(R.string.unified_summary)) {
@@ -102,14 +109,18 @@ fun TrainingSummary(
         val entries = activity.workout?.effectiveEntries().orEmpty().associateBy { it.entry.id }
         for (span in timeline.sortedBy { it.startMs }) {
             val entry = entries[span.entryId]
-            val name = if (entry == null) stringResource(R.string.live_paused) else catalogue[entry.exerciseRef]?.name(catalogueLanguage()) ?: entry.exerciseRef
+            val name = when {
+                span.id.startsWith("strength-block.v1/") -> stringResource(R.string.kind_strength)
+                entry == null -> stringResource(R.string.live_paused)
+                else -> catalogue[entry.exerciseRef]?.name(catalogueLanguage()) ?: entry.exerciseRef
+            }
             val label = listOfNotNull(name, stringResource(R.string.unified_pulse).takeIf { span.pulse }).joinToString(" · ")
-            Text(Format.shortTime(span.startMs, zone) + "–" + Format.shortTime(span.endMs ?: span.startMs, zone) + "  " + label)
+            Text(Format.shortTime(span.startMs, zone) + "–" + Format.shortTime(minOf(span.endMs ?: span.startMs, end), zone) + "  " + label)
         }
     }
     if (log.parts.none { it.workoutId == activity.id }) return
     val samples by remember(activity.id) { vm.samples(activity.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val valid = remember(samples) { samples.filter { it.bpm > 0 && it.contact != false } }
+    val valid = remember(samples, end) { samples.filter { it.bpm > 0 && it.contact != false && it.utcMs <= end } }
     SectionCard(stringResource(R.string.unified_pulse_total)) {
         if (valid.isEmpty()) Muted(stringResource(R.string.unified_missing))
         else {
@@ -134,6 +145,33 @@ fun TrainingSummary(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(Format.shortTime(activity.startUtcMs, zone))
                 Text(Format.shortTime(activity.startUtcMs + (activity.elapsedMs ?: 0), zone))
+            }
+            if (valid.first().utcMs - activity.startUtcMs > 60_000 || end - valid.last().utcMs > 60_000) {
+                Muted(stringResource(
+                    R.string.signals_pulse_span,
+                    Format.shortTime(valid.first().utcMs, zone), Format.shortTime(valid.last().utcMs, zone),
+                ))
+            }
+        }
+    }
+    // A strength-only pulse stream is deliberately absent from the movement list.
+    // Load its raw details on demand, and keep each document picker tied to its source.
+    val channels = log.parts.filter { it.workoutId == activity.id && it.pulseOnly }
+    if (activity.finished && channels.isNotEmpty()) {
+        SignalSections(strength = true) { files ->
+            for (channel in channels) key(channel.sessionId) {
+                val id = channel.sessionId
+                val detail: SessionDetailViewModel = viewModel(key = "detail-$id")
+                val data by detail.details.collectAsStateWithLifecycle()
+                val missing by detail.missing.collectAsStateWithLifecycle()
+                LaunchedEffect(id) { detail.load(id) }
+                val recording = data
+                if (recording == null) {
+                    Muted(stringResource(if (missing) R.string.detail_missing else R.string.ux_loading))
+                } else {
+                    if (channels.size > 1) Text(Format.dateTime(recording.session.startUtcMs, zone))
+                    SignalPanel(recording, files) { detail.refreshAfterEdit(id) }
+                }
             }
         }
     }

@@ -65,13 +65,13 @@ class SessionSummaries @Inject constructor(
         val session = dao.session(id) ?: return null
         val events = dao.events(id)
         val (end, active, spans) = timeline(session, events, nowUtcMs)
-        val hrRows = dao.hrSamples(id)
+        val hrRows = dao.hrThrough(id, session.endUtcMs ?: Long.MAX_VALUE)
         val hr = hrRows.map { it.toPoint() }
-        val fixes = dao.locationFixes(id)
+        val fixes = dao.fixesThrough(id, session.endUtcMs ?: Long.MAX_VALUE)
         val track = trackOf(session, fixes, spans)
         return SessionDetails(
             session = session,
-            events = events,
+            events = events.throughEnd(session) { it.utcMs },
             active = active,
             activeMs = active.totalMs(),
             elapsedMs = (end - session.startUtcMs).coerceAtLeast(0),
@@ -96,8 +96,9 @@ class SessionSummaries @Inject constructor(
     suspend fun light(id: String, withTrack: Boolean = false, nowUtcMs: Long = System.currentTimeMillis()): LightDetails? {
         val session = dao.session(id) ?: return null
         val (_, active, spans) = timeline(session, dao.events(id), nowUtcMs)
-        val hr = dao.hrSamples(id).map { it.toPoint() }
-        val track = if (withTrack && session.outdoor) trackOf(session, dao.locationFixes(id), spans) else null
+        val end = session.endUtcMs ?: Long.MAX_VALUE
+        val hr = dao.hrThrough(id, end).map { it.toPoint() }
+        val track = if (withTrack && session.outdoor) trackOf(session, dao.fixesThrough(id, end), spans) else null
         return LightDetails(session, active, hr, track)
     }
 
@@ -157,7 +158,7 @@ class SessionSummaries @Inject constructor(
         ): SessionSummaryEntity {
             val (end, active, spans) = timeline(session, events, computedUtcMs)
             val track = trackOf(session, fixes, spans)
-            val hr = hrStats(hrRows.map { it.toPoint() }, active)
+            val hr = hrStats(hrRows.throughEnd(session) { it.utcMs }.map { it.toPoint() }, active)
             val layer = CorrectionLayer(corrections.mapNotNull { it.toCorrection() })
             return SessionSummaryEntity(
                 sessionId = session.id,
@@ -165,7 +166,9 @@ class SessionSummaries @Inject constructor(
                 computedUtcMs = computedUtcMs,
                 elapsedMs = (end - session.startUtcMs).coerceAtLeast(0),
                 activeMs = active.totalMs(),
-                distanceM = layer.movementDistanceM(track?.distanceM ?: events.lastMachineSample()?.distanceM, active.totalMs()),
+                distanceM = layer.movementDistanceM(
+                    track?.distanceM ?: events.throughEnd(session) { it.utcMs }.lastMachineSample()?.distanceM, active.totalMs(),
+                ),
                 avgHr = hr.averageBpm,
                 maxHr = hr.maxBpm,
                 hrValidMs = hr.validMs,
@@ -177,7 +180,8 @@ class SessionSummaries @Inject constructor(
             val timed = events.mapNotNull { it.toTimed() }
             val live = SessionStateMachine.isLive(SessionState.valueOf(session.state))
             val end = session.endUtcMs ?: if (live) nowUtcMs else (session.lastPersistedUtcMs ?: session.startUtcMs)
-            val spans = activeSpans(timed, openEndMs = if (live) end else null)
+            val spans = if (live) activeSpans(timed, openEndMs = end)
+                else completedSpans(timed, session.startUtcMs, session.endUtcMs, session.manual)
             return Timeline(end, spans.map { it.interval }, spans)
         }
 
@@ -192,17 +196,36 @@ class SessionSummaries @Inject constructor(
 
 internal data class Timeline(val endUtcMs: Long, val active: List<Interval>, val spans: List<ActiveSpan>)
 
+/** Leave recorded events untouched. In particular a STOP remains available for undo even after shortening. */
+internal fun completedSpans(events: List<TimedEvent>, start: Long, end: Long?, manual: Boolean): List<ActiveSpan> {
+    if (end == null) return activeSpans(events)
+    if (manual) return if (end > start) listOf(ActiveSpan(Interval(start, end))) else emptyList()
+    return activeSpans(events).mapNotNull { span ->
+        when {
+            span.interval.startMs >= end -> null
+            span.interval.endMs <= end -> span
+            else -> span.copy(interval = span.interval.copy(endMs = end))
+        }
+    }
+}
+
+private inline fun <T> List<T>.throughEnd(session: SessionEntity, time: (T) -> Long): List<T> {
+    val end = session.endUtcMs ?: return this
+    return filter { time(it) <= end }
+}
+
 private fun SessionEventEntity.machineSample() =
     if (type == EventType.MACHINE_SAMPLE.name) MachineSample.decode(detail) else null
 
 internal fun List<SessionEventEntity>.lastMachineSample(): MachineSample? = asReversed().firstNotNullOfOrNull { it.machineSample() }
 
 fun SessionEventEntity.toTimed(): TimedEvent? =
-    if (type == EventType.MACHINE_SAMPLE.name) null else runCatching { TimedEvent(EventType.valueOf(type), utcMs, seq) }.getOrNull()
+    if (type == EventType.MACHINE_SAMPLE.name || type == EventType.PRESSURE_SAMPLE.name) null
+    else runCatching { TimedEvent(EventType.valueOf(type), utcMs, seq) }.getOrNull()
 
 fun HrSampleEntity.toPoint() = HrPoint(utcMs, bpm, valid = bpm > 0 && contact != false, contact = contact)
 
-fun LocationFixEntity.toFix() = Fix(utcMs, latitude, longitude, horizontalAccuracyM, speedMps, mslAltitudeM, seq)
+fun LocationFixEntity.toFix() = Fix(utcMs, latitude, longitude, horizontalAccuracyM, speedMps, mslAltitudeM, seq, altitudeM)
 
 /** RR intervals in 1/1024 s as unsigned 16-bit little-endian values. */
 fun encodeRr(values: IntArray): ByteArray? {

@@ -1,0 +1,91 @@
+<resources>
+    <string name="values_open">Table and CSV</string>
+    <string name="values_training_date">Local training date</string>
+    <string name="values_test_date">Date entered for the test</string>
+    <string name="values_missing">Empty cells mean no value is available.</string>
+    <string name="values_session_id">Session ID</string>
+    <string name="values_workout_id">Workout ID</string>
+    <string name="values_start">Start (UTC)</string>
+    <string name="values_unit">Unit</string>
+    <string name="values_coverage">Heart rate coverage</string>
+    <string name="values_rpe">Effort</string>
+    <string name="values_load_duration">Time used for load</string>
+    <string name="values_all_attempts">All attempts</string>
+
+    <string name="values_set">Set</string>
+    <string name="values_set_id">Set ID</string>
+    <string name="values_ref">Exercise ID</string>
+    <string name="values_convention">Weight entered</string>
+    <string name="values_added_weight">Added weight (+) or assistance (−)</string>
+    <string name="values_confirmed">Entered (UTC)</string>
+    <string name="values_withdrawn">Withdrawn</string>
+    <string name="values_current">Current sets</string>
+    <string name="values_original">As entered</string>
+    <string name="values_set_date">Local training date. The time shows when you confirmed or added the set.</string>
+    <string name="values_original_rule">Original exercise and values, including withdrawn sets. The status shows later changes.</string>
+    <string name="values_sets_rule">Corrections apply. Withdrawn sets are omitted. Working sets also exclude warm-ups and drop parts.</string>
+    <string name="values_workout_rule">Effort × minutes in exercises gives subjective load. Without separate timings the full workout counts. The CSV includes the workout note.</string>
+    <string name="values_progress_rule">One value per workout after corrections. Warm-ups are excluded. Zero reps do not count for top load. Drop parts are part of the preceding working set.</string>
+    <string name="values_no_sets">No sets in this selection. Check the original entries or confirm a set in training.</string>
+    <string name="values_metric_empty">No value for this metric yet. Choose another metric or view the sets.</string>
+
+    <string name="values_rr_open">Beat intervals · Table and CSV</string>
+    <string name="values_nn">Corrected intervals (NN)</string>
+    <string name="values_rr_correction">Correction</string>
+    <string name="values_segment">Segment</string>
+    <string name="values_beat_time">Beat (UTC)</string>
+    <string name="values_rr_time">Time since the start of the measurement. Beat times are derived from packet arrival and intervals.</string>
+    <string name="values_rr_gaps">Each segment starts after a break. Beats outside the analysis have no segment number.</string>
+    <string name="values_rr_hidden">Values are hidden on screen. The CSV includes all values in the selection.</string>
+
+    <string name="values_records">Records only</string>
+    <string name="values_records_rule">The first attempt and each improvement count. Only attempts with the selected protocol version are compared.</string>
+    <string name="values_attempt_id">Attempt ID</string>
+    <string name="values_test_id">Test ID</string>
+    <string name="values_no_tests">Save a test to see its values here.</string>
+    <string name="values_inputs">Individual entries</string>
+    <string name="values_stage">Stage</string>
+    <string name="values_speech">Speaking</string>
+    <string name="values_offset">Start after</string>
+    <string name="values_estimate">Estimated VO₂max</string>
+    <string name="values_end_hr">Heart rate at finish</string>
+    <string name="values_weight">Body weight</string>
+    <string name="values_age">Age</string>
+    <string name="values_years">years</string>
+    <string name="values_coefficient">Equation group</string>
+    <string name="values_rockport_rule">The estimate also needs age, weight, final heart rate and equation group. The CSV includes the entries you provided.</string>
+    <string name="values_attempt">Trial</string>
+    <string name="values_residual">Measured minus fitted distance</string>
+    <string name="values_d_prime">D′</string>
+    <string name="values_r_squared">R²</string>
+    <string name="values_error">Standard error of CS</string>
+
+    <string name="values_whole">Whole session</string>
+    <string name="values_in_band">In range</string>
+    <string name="values_outside">Outside range</string>
+    <string name="values_hr_gaps">Too little heart rate data</string>
+    <string name="values_gps_gaps">GPS gaps</string>
+    <string name="values_standing">Standing still</string>
+    <string name="values_unsteady">Uneven speed</string>
+    <string name="values_short">Too little time in range</string>
+    <string name="values_band_low">Lower bound</string>
+    <string name="values_band_high">Upper bound</string>
+    <string name="values_speed">Speed</string>
+    <string name="values_whole_rule">Current session distance divided by active time, including warm-up. No heart rate filter. Pace is in decimal minutes per kilometre.</string>
+    <string name="values_band_rule" formatted="false">Distance divided by matching minutes. GPS gaps over 15 s, speeds below 0.5 m/s and speed variation above 10 % across four 15 s intervals exclude a minute. Pace uses decimal minutes.</string>
+    <string name="values_band_gaps">Without a track or five matching minutes, speed and pace stay empty.</string>
+
+    <string name="values_short_average">Short average</string>
+    <string name="values_long_average">Long average</string>
+    <string name="values_short_coverage">Short coverage</string>
+    <string name="values_long_coverage">Long coverage</string>
+    <string name="values_day_gaps">Only known loads enter the totals. Without any values the cell stays empty and the average uses zero. Rest days count as known zeros.</string>
+    <string name="values_rated">Rated (UTC)</string>
+    <string name="values_hr_max">Maximum heart rate</string>
+    <string name="values_no_duration">Duration missing</string>
+    <string name="values_combined">Combined workout</string>
+    <string name="values_average_rule">Each day the average changes by (load − previous average) × (1 − exp(−1/N)). N is %1$d or %2$d days. Only complete days count towards coverage.</string>
+    <string name="values_subjective_rule">Current effort rating × minutes. Combined workouts count once. Missing ratings leave a gap.</string>
+    <string name="values_trimp_rule">TRIMP sums minutes × heart rate reserve fraction × %1$s × exp(%2$s × fraction). Uses the zones in effect on the training date and needs 90 %% heart rate coverage.</string>
+    <string name="values_load_empty">No entries in this series in the past %d days.</string>
+</resources>

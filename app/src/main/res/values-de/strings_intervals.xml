@@ -7,7 +7,7 @@
     <string name="iv_change">Ablauf bearbeiten</string>
     <string name="iv_more">Aufteilung nach Bewegung</string>
     <string name="iv_off">Aus</string>
-    <string name="iv_disable">Ausschalten</string>
+    <string name="iv_disable">Schritt weglassen</string>
     <string name="iv_zero">Gib für mindestens einen Schritt eine Dauer ein.</string>
     <string name="iv_minutes">Minuten</string>
     <string name="iv_seconds">Sekunden</string>

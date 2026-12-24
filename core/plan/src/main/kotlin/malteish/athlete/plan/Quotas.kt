@@ -153,11 +153,20 @@ data class StoredSession(
     val completed: Boolean = false,
     val doneKind: String? = null,
     val doneId: String? = null,
+    /** Revision of the pinned session, if already completed at close. Otherwise the week revision applies. */
+    val targetRevision: String? = null,
+    /** Comparison with the plan at week end. Open rows match the plan at close. Null on older records. */
+    val changedAtClose: Boolean? = null,
+    /** A workout started with a different target and finished after close. Undo restores [session]. */
+    val lateTarget: Session? = null,
 ) {
     val done: ActivityRef? get() = if (doneKind != null && doneId != null) ActivityRef(doneKind, doneId) else null
 
     /** Completed by [activity], or open again for null. */
-    fun doneBy(activity: ActivityRef?): StoredSession = copy(completed = activity != null, doneKind = activity?.kind, doneId = activity?.id)
+    fun doneBy(activity: ActivityRef?, target: Session? = null): StoredSession = copy(
+        completed = activity != null, doneKind = activity?.kind, doneId = activity?.id,
+        lateTarget = target?.takeIf { activity != null && it != session },
+    )
 }
 
 /**
@@ -375,21 +384,23 @@ class QuotaBook(
 
         /**
          * The dated sessions due in [week], as a stored week keeps them: completed ones as pinned (a session counts in
-         * the week of the date it was pinned with), open ones as the plan has them now. The same as the running week
-         * shows them ([PlanTracker.weeklyBalance]).
+         * the week of the date it was pinned with), open ones as the plan had them at week end.
          */
-        fun sessionsIn(week: PlanWeek): List<StoredSession> {
+        fun sessionsIn(week: PlanWeek, atClose: PlanState): List<StoredSession> {
             val days = week.start.toString()..week.end.toString()
             val completions = repository.completions(planId)
             val done = completions.filter { it.target.localDate in days }.map { c ->
-                StoredSession(c.target.sessionKey, c.sessionInternalId, c.target.localDate, c.target.session, true, c.activity?.kind, c.activity?.id)
+                StoredSession(
+                    c.target.sessionKey, c.sessionInternalId, c.target.localDate, c.target.session, true, c.activity?.kind, c.activity?.id,
+                    targetRevision = c.target.planRevision, changedAtClose = atClose.differsFrom(c.target.session),
+                )
             }
             val completedIds = completions.map { it.sessionInternalId }.toSet()
-            val open = state.entities.keys.filter { it.kind == EntityKind.SESSION }.mapNotNull { id ->
+            val open = atClose.entities.keys.filter { it.kind == EntityKind.SESSION }.mapNotNull { id ->
                 val internalId = repository.internalId(planId, id) ?: return@mapNotNull null
                 if (internalId in completedIds) return@mapNotNull null
-                val session = state.toSession(id)
-                if (session.localDate !in days) null else StoredSession(id.key, internalId, session.localDate, session)
+                val session = atClose.toSession(id)
+                if (session.localDate !in days) null else StoredSession(id.key, internalId, session.localDate, session, changedAtClose = false)
             }
             return (done + open).sortedWith(compareBy({ it.localDate }, { it.key }))
         }
@@ -585,7 +596,7 @@ class QuotaBook(
                     counts = inWeek.map { StoredCount(it.count.activity.kind, it.count.activityId, it.count.localDate.toString(), it.quota.internalId, it.count.countedBy.id) }
                         .sortedWith(compareBy({ it.localDate }, { it.kind }, { it.id })),
                     notOwed = inWeek.map { it.quota }.filter { it.internalId !in owed }.distinctBy { it.internalId },
-                    sessions = p.sessionsIn(week),
+                    sessions = p.sessionsIn(week, p.revisions.lastOrNull { it.id == set.planRevision }?.state ?: p.state),
                 )
                 cursor = week.end.plusDays(1)
             }
@@ -633,7 +644,9 @@ class QuotaBook(
                     // row keeps its claim.
                     val rows = w.sessions.withIndex().filter { it.value.internalId == completion.sessionInternalId }
                     val row = rows.firstOrNull { !it.value.completed } ?: rows.firstOrNull { it.value.done == null } ?: continue
-                    work[k] = w.copy(sessions = w.sessions.mapIndexed { i, s -> if (i == row.index) s.doneBy(ref) else s })
+                    work[k] = w.copy(sessions = w.sessions.mapIndexed { i, s ->
+                        if (i == row.index) s.doneBy(ref, completion.target.session) else s
+                    })
                 }
                 free -> {
                     val p = plans[fittingPlans(a).singleOrNull() ?: continue] ?: continue

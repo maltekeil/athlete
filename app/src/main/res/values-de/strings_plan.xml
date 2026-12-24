@@ -10,7 +10,6 @@
     <string name="plan_views">Ansichten</string>
     <string name="plan_calendar">Kalender</string>
     <string name="plan_vs_actual">Geplant und gemacht</string>
-    <string name="plan_vs_actual_hint">Eine erledigte Einheit wird mit der Planfassung verglichen, die beim Start galt. Offene Einheiten zeigen den aktuellen Plan.</string>
     <string name="plan_name">Name</string>
     <string name="plan_gone">Diesen Plan gibt es nicht mehr.</string>
     <string name="plan_header">Fassung %1$s</string>
@@ -343,7 +342,6 @@
     <string name="quota_remove_text">Diese Wochenvorgabe aus dem Plan entfernen? Trainings, die diese Woche schon gezählt haben, bleiben gezählt; was noch offen ist, wird nicht mehr verlangt. Vergangene Wochen bleiben, wie sie endeten.</string>
     <string name="quota_gone">Diese Wochenvorgabe ist nicht mehr im Plan.</string>
     <string name="quota_now">Jetzt im Plan: %1$s</string>
-    <string name="quota_auto_hint">Beendete Trainings zählen automatisch, wenn sie eindeutig passen: Krafttraining aus der Vorlage (ohne Vorlage: jedes Krafttraining), Ausdauer in der Sportart (ohne Sportart: jedes Ausdauertraining). Passen mehrere Vorgaben, geht eine mit freien Plätzen vor, und unter diesen eine mit Vorlage oder Sportart; sind alle voll, zählt das zusätzliche Training für die mit Vorlage oder Sportart. Eine automatische Zählung kannst du auf der Seite des Trainings zurücknehmen.</string>
     <string name="quota_history_hint">Eine Änderung gilt für diese und spätere Wochen; Trainings, die diese Woche schon zählen, bleiben, wo sie sind. Eine vergangene Woche bleibt, wie sie endete.</string>
     <string name="quota_week_stored">Diese Woche ist vorbei: Sie zeigt, was sie verlangt hat und was gezählt hat, als sie endete. Nur ein Training dieser Woche (hinzufügen, löschen, zuordnen) oder eine Pause an einem ihrer Tage ändert sie.</string>
     <string name="quota_start_gone">Diese Wochenvorgabe gilt heute nicht mehr, deshalb wurde nichts gestartet. Du kannst das Training trotzdem aufzeichnen oder eintragen und zuordnen.</string>

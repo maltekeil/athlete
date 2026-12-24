@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +33,7 @@ import malteish.athlete.plan.BalanceStatus
 import malteish.athlete.plan.EvalActivity
 import malteish.athlete.plan.EvalExercise
 import malteish.athlete.plan.CountedBy
+import malteish.athlete.plan.DataTable
 import malteish.athlete.plan.EvalPlanned
 import malteish.athlete.plan.EvalQuotaCount
 import malteish.athlete.plan.EvalSet
@@ -84,14 +84,9 @@ class PlanViewModel @Inject constructor(
     private val days: malteish.athlete.training.DayRepository,
     private val database: malteish.athlete.data.AppDatabase,
 ) : ViewModel() {
-    /**
-     * The plan data while a screen shows it. When a week has ended since it was last stored, it is stored now (the
-     * "first evaluation after the week ended", core:plan Quotas.kt); the data then comes again without pending facts.
-     */
+    /** The store closes ended weeks before emission. A resumed screen waits for its first fresh snapshot. */
     val data: StateFlow<PlanData?> = store.data
-        // PlanData works out its pending weeks while it is built, on a background thread (PlanStore.data).
-        .onEach { d -> if (d.pendingWeeks.isNotEmpty()) viewModelScope.launch { store.closeWeeks() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), null)
 
     /** Days marked as a pause (spec 3.4, 3.11), as ISO dates: open sessions on them count as paused. */
     val benchmarks = days.observeBenchmarks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -285,13 +280,13 @@ class PlanViewModel @Inject constructor(
         if (!done) Toast.makeText(context, R.string.plan_link_workout_gone, Toast.LENGTH_LONG).show()
     }
 
-    fun link(activityId: String, kind: String, planId: String, sessionKey: String) {
+    fun link(activityId: String, kind: String, planId: String, session: malteish.athlete.plan.Session, internalId: String) {
         viewModelScope.launch {
-            val target = store.pin(planId, sessionKey) ?: return@launch
-            when (store.link(activityId, kind, target)) {
+            when (store.assign(activityId, kind, planId, session, internalId)) {
                 LinkResult.LINKED -> Unit
                 LinkResult.WORKOUT_GONE -> workoutGone(false)
                 LinkResult.SESSION_TAKEN -> Toast.makeText(context, R.string.plan_session_taken, Toast.LENGTH_LONG).show()
+                LinkResult.SESSION_CHANGED -> Toast.makeText(context, R.string.plan_assignment_changed, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -416,6 +411,8 @@ class PlanViewModel @Inject constructor(
     fun newId(): String = store.newId()
 
     // ------------------------------------------------------------ evaluation export
+
+    suspend fun planVsActualTable(planId: String, selection: DataTable?): DataTable = store.planVsActualTable(planId, selection)
 
     /** The evaluation export for [o] (spec 3.5; docs/formats/evaluation-format.md). Built off the main thread. */
     suspend fun evaluation(o: EvaluationOptions): String = withContext(Dispatchers.Default) {

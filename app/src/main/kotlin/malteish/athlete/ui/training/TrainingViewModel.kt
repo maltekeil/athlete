@@ -125,7 +125,7 @@ class TrainingViewModel @Inject constructor(
                 val key = TrimpKey(a.id, sequence, a.activeMs, a.elapsedMs, set!!.restBpm!!, set.maxBpm!!, coefficients)
                 val r = trimpCache.getOrCompute(key) {
                     val d = summaries.light(a.id) ?: return@getOrCompute null
-                    if (d.session.lastSeq != sequence) return@getOrCompute null
+                    if (d.session.lastSeq != sequence || d.session.endUtcMs?.minus(d.session.startUtcMs) != a.elapsedMs) return@getOrCompute null
                     Trimp.banister(d.hr, d.active, set.restBpm, set.maxBpm, false, coefficients)
                 } ?: return@mapNotNull null
                 a.id to r
@@ -144,7 +144,7 @@ class TrainingViewModel @Inject constructor(
                 val sequence = a.lastRecordedSequence ?: return@mapNotNull null
                 val r = similarHrCache.getOrCompute(SimilarHrKey(a.id, sequence, a.activeMs, a.elapsedMs, band)) {
                     val d = summaries.light(a.id, withTrack = true) ?: return@getOrCompute null
-                    if (d.session.lastSeq != sequence) return@getOrCompute null
+                    if (d.session.lastSeq != sequence || d.session.endUtcMs?.minus(d.session.startUtcMs) != a.elapsedMs) return@getOrCompute null
                     SimilarHr.session(d.hr, d.active, d.track?.segments.orEmpty(), band)
                 } ?: return@mapNotNull null
                 a to r

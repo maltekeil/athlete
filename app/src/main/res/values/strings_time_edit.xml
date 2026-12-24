@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="time_edit">Correct time</string>
+    <string name="time_edit_again">Change or reset corrected time</string>
+    <string name="time_edit_start">Started on %1$s</string>
+    <string name="time_edit_before">Current end %1$s · %2$s</string>
+    <string name="time_edit_after">New end %1$s · %2$s</string>
+    <string name="time_edit_duration">Duration</string>
+    <string name="time_edit_end">End time</string>
+    <string name="time_edit_date">End date</string>
+    <string name="time_edit_hours">Hours</string>
+    <string name="time_edit_minutes">Minutes</string>
+    <string name="time_edit_hints">Use a suggested end time</string>
+    <string name="time_edit_last_set">Last set at %1$s</string>
+    <string name="time_edit_last_movement">Last movement ended at %1$s</string>
+    <string name="time_edit_last_pulse">Last heart rate at %1$s</string>
+    <string name="time_edit_restore">Restore original duration (%1$s)</string>
+    <string name="time_edit_saving">Saving…</string>
+    <string name="time_edit_keep">Duration includes pauses. The app keeps readings after the new end time and excludes them from analysis.</string>
+    <string name="time_edit_sets">Sets logged after the new end time still count.</string>
+    <string name="time_edit_trim_parts">Movements that run past the new end time will also be shortened.</string>
+    <string name="time_edit_part">You are editing only this movement. The whole training ends at the same time as before.</string>
+    <string name="time_edit_parent">This movement must fit inside the training. To extend it, change the end of the whole training first.</string>
+    <string name="time_edit_continue">Reset time corrections for the training and any individual movements before continuing.</string>
+    <string name="time_edit_split">A movement starts at or after the new end time. Choose a later time or split the training first.</string>
+    <string name="time_edit_positive">The end must be after the start.</string>
+    <string name="time_edit_recorded">You can only extend a recording up to its original duration.</string>
+    <string name="time_edit_future">The end cannot be in the future.</string>
+    <string name="time_edit_max">A manual entry can last up to 24 hours.</string>
+    <string name="time_edit_invalid">Enter hours and 0 to 59 minutes.</string>
+    <string name="time_edit_clock_invalid">Check the date and time. For a daylight saving time change, you can enter the duration instead.</string>
+    <string name="time_edit_unavailable">You can edit the time once the whole training has finished. Reopen it then.</string>
+    <string name="time_edit_stale">Could not save the new time. Reopen the editor to check the latest values.</string>
+    <string name="time_edit_overlap">The new duration overlaps another training starting at %1$s. Check the end before saving.</string>
+</resources>

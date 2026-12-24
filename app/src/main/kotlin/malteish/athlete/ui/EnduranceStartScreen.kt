@@ -100,7 +100,7 @@ fun EnduranceStartScreen(
             Text(
                 listOfNotNull(
                     if (rowing) null else stringResource(if (outdoor) R.string.movement_outdoor else R.string.movement_indoor),
-                    (program ?: planned.takeIf { !choice.intervals })?.let { stringResource(R.string.training_mode_intervals) + " " + Format.duration(it.totalMs) }
+                    (program ?: planned.takeIf { !choice.intervals })?.let { stringResource(R.string.training_mode_intervals) + " " + programExtent(it) }
                         ?: stringResource(R.string.training_mode_free),
                     if (choice.pulse) stringResource(R.string.movement_with_pulse) else null,
                 ).joinToString(" · "),
@@ -134,6 +134,13 @@ fun EnduranceStartScreen(
             if (setupText == null) Muted(stringResource(R.string.ux_loading))
             else QuickIntervals(setup, program, voice) { setupText = it.encode() }
             if (setupText != null && program == null) Text(stringResource(R.string.interval_invalid), color = MaterialTheme.colorScheme.error)
+        }
+        val selected = if (choice.intervals) program else planned
+        if (selected?.hasDistance == true) {
+            Muted(stringResource(if (outdoor) R.string.iv2_gps_hint else R.string.iv2_machine_hint))
+        }
+        if (!choice.pulse && selected?.steps?.any { it.targetZone != null } == true) {
+            Muted(stringResource(R.string.iv2_hr_hint))
         }
         SectionHeading(stringResource(R.string.movement_devices))
         ToggleRow(stringResource(R.string.movement_strap), choice.pulse) { choose(choice.copy(pulse = it)) }

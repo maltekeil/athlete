@@ -1,0 +1,17 @@
+<resources>
+    <string name="plan_copy_origin">Copied from “%1$s” · %2$s · revision %3$s</string>
+    <string name="plan_changed_at_close">target had changed by week end</string>
+    <string name="plan_comparison_unavailable">week-end comparison unavailable</string>
+    <string name="plan_stored_appointment">Saved session · %1$s · %2$s</string>
+    <string name="plan_assignment_changed">The session has changed. Please select it again.</string>
+    <string name="plan_link_confirm_stored">The comparison uses the session saved for that week.</string>
+    <string name="plan_link_confirm_extra">The comparison uses the current target. This session is outside the saved weekly balance.</string>
+    <string name="plan_vs_actual_hint">The target comes from the start or assignment of the workout. Closed weeks show the plan at the end of the week. Later plan edits leave the totals unchanged.</string>
+    <string name="quota_auto_hint">A finished workout with no previous link counts automatically if exactly one plan matches. The strength template or sport determines the match. Without one, any strength or endurance workout of that kind fits. Quotas with room come first, then more specific quotas. You can undo the count on the workout page.</string>
+    <string name="plan_table_hint">“Target changed” compares the saved target with the plan at week end or with the current plan in a running week. A dash means no comparison is available.</string>
+    <string name="plan_table_week">Week start</string>
+    <string name="plan_table_key">Key</string>
+    <string name="plan_table_status">Status</string>
+    <string name="plan_table_changed">Target changed</string>
+    <string name="plan_table_count">%1$d of %2$d</string>
+</resources>

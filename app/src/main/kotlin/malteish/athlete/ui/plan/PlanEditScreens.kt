@@ -201,6 +201,9 @@ fun PlanSessionEditScreen(planId: String, key: String, weekStart: String, vm: Pl
             }
             PlanTextField(stringResource(R.string.plan_notes), notes, { notes = it.take(4000) }, singleLine = false)
         }
+        if (parsedDate != null && kind != SessionKind.STRENGTH) {
+            PlannedRunContext(d, planId, Session(sessionKey, title, kind, sport, parsedDate.toString(), steps = steps))
+        }
         Button(
             enabled = valid,
             onClick = {

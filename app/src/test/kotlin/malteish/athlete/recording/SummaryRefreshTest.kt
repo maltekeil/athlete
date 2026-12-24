@@ -90,6 +90,27 @@ class SummaryRefreshTest {
     }
 
     @Test
+    fun lateRefreshCannotOverwriteAnEndEditAndGpsRebuildUsesTheNewWindow() = withDb { db, store ->
+        recorded(db, "trim", summaryVersion = 1, summaryDistance = v1Gps)
+        store.beforeWrite = {
+            store.beforeWrite = {}
+            db.execSQL("UPDATE session SET end_utc_ms = ${start + 10_000} WHERE id='trim'")
+            db.execSQL("UPDATE session_summary SET elapsed_ms=10000, active_ms=10000 WHERE session_id='trim'")
+        }
+        val writer = SummaryWriter(store, { start + 60_000 })
+        writer.refreshStale()
+        assertEquals(10_000L, summary(db, "trim")?.elapsedMs)
+        assertEquals(1, summary(db, "trim")?.algorithmVersion)
+        writer.refreshStale()
+        assertEquals(10_000L, summary(db, "trim")?.activeMs)
+        assertEquals(30.0, summary(db, "trim")!!.distanceM!!, 0.1)
+        // The second section was outside the edited window. Restoring needs no new GPS data.
+        db.execSQL("UPDATE session SET end_utc_ms = ${start + 51_000} WHERE id='trim'")
+        writer.store("trim")
+        assertSummary(db, "trim", SessionSummaries.ALGORITHM_VERSION, v2Gps)
+    }
+
+    @Test
     fun revocationBetweenReadAndWriteIsNotOverwritten() = withDb { db, store ->
         recorded(db, "s", summaryVersion = 1, summaryDistance = 1000.0)
         correction(db, "s", "c", "1000")

@@ -457,7 +457,7 @@
                     "$ref": "#/$defs/key"
                 },
                 "type": {
-                    "description": "interval is one timed step; repeat is a group of steps done count times.",
+                    "description": "interval is one time or distance step. A repeat is a group of steps done count times.",
                     "enum": [
                         "interval",
                         "repeat"
@@ -476,10 +476,28 @@
                     ]
                 },
                 "durationSeconds": {
-                    "description": "Length of an interval in seconds. Required for interval, not allowed for repeat.",
+                    "description": "Active time in seconds. Choose either durationSeconds or distanceMeters on an interval.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 86400
+                },
+                "distanceMeters": {
+                    "description": "Measured distance in metres. Choose either durationSeconds or distanceMeters on an interval.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                },
+                "targetZone": {
+                    "description": "Optional heart rate zone, counted from 1. Mutually exclusive with paceSecondsPerKm.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                },
+                "paceSecondsPerKm": {
+                    "description": "Optional pace in seconds per kilometre. Mutually exclusive with targetZone.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600
                 },
                 "count": {
                     "description": "How often a repeat group is done. Required for repeat, not allowed for interval.",

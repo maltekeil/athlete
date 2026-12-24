@@ -87,14 +87,17 @@ internal fun liveZoneReading(zones: Zones, target: Int, bpm: Int?): LiveZoneRead
 
 @Composable
 internal fun LiveZone(
-    sessionId: String, sport: Sport, date: LocalDate, sets: List<ZoneSet>, bpm: Int?, onSetup: () -> Unit,
+    sessionId: String, sport: Sport, date: LocalDate, sets: List<ZoneSet>, bpm: Int?, plannedZone: Int? = null, onSetup: () -> Unit,
 ) {
     val set = remember(sets, sport, date) { HrZones.validOn(sets, sport, date) }
     val result = remember(set) { set?.let(HrZones::zones) as? ZoneResult.Ok }
-    var target by rememberSaveable(sessionId, set?.id) { mutableIntStateOf(DEFAULT_TARGET_ZONE) }
+    var manualTarget by rememberSaveable(sessionId, set?.id) { mutableIntStateOf(DEFAULT_TARGET_ZONE) }
+    val target = plannedZone?.minus(1) ?: manualTarget
     if (result == null || !result.zones.canTarget(target)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (result != null) Text(stringResource(R.string.zone_empty_range), textAlign = TextAlign.Center)
+            if (result != null) Text(stringResource(
+                if (target !in 0 until result.zones.count) R.string.iv2_zone_missing else R.string.zone_empty_range,
+            ), textAlign = TextAlign.Center)
             TextButton(onClick = onSetup, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_pulse), null, Modifier.size(22.dp))
                 Text(
@@ -122,7 +125,9 @@ internal fun LiveZone(
     var choosing by rememberSaveable(sessionId) { mutableStateOf(false) }
     val choose = stringResource(R.string.ux_live_choose_zone)
     Column(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = choose) { choosing = true }.padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().then(
+            if (plannedZone == null) Modifier.clickable(role = Role.Button, onClickLabel = choose) { choosing = true } else Modifier
+        ).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(status, style = MaterialTheme.typography.titleLarge.tabular(), color = accent, textAlign = TextAlign.Center)
@@ -148,12 +153,12 @@ internal fun LiveZone(
                 stringResource(R.string.ux_live_target, zones.label(target), zoneRangeText(zones, target)),
                 Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium.tabular(), textAlign = TextAlign.Center,
             )
-            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp).rotate(90f))
+            if (plannedZone == null) Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp).rotate(90f))
         }
         if (result.onlyOneThreshold && zones.count == 2) Muted(stringResource(R.string.zone_only_one_threshold))
         if (result.estimated) Muted(stringResource(R.string.zone_estimated))
     }
-    if (choosing) {
+    if (choosing && plannedZone == null) {
         AlertDialog(
             onDismissRequest = { choosing = false },
             title = { Text(choose) },
@@ -164,7 +169,7 @@ internal fun LiveZone(
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .selectable(i == target, enabled = enabled, role = Role.RadioButton) {
-                                    target = i
+                                    manualTarget = i
                                     choosing = false
                                 },
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

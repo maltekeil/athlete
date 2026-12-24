@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -18,11 +17,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -109,7 +106,10 @@ fun LiveScreen(
     var options by rememberSaveable { mutableStateOf(false) }
     var keepOnFor by rememberSaveable { mutableStateOf<String?>(null) }
 
-    BackHandler(onBack = ::close)
+    var lockedFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val locked = live.sessionId != null && lockedFor == live.sessionId
+
+    BackHandler { if (!locked) close() }
     LaunchedEffect(live.sessionId) {
         waitedMs = 0
         while (live.sessionId == null) {
@@ -143,29 +143,35 @@ fun LiveScreen(
         // A reading can arrive between ticks. Check its age against the recording clock at display time.
         val hr = liveHeartRate(live, sensor, app::nowUtcMs)
         val locale = LocalConfiguration.current.locales[0]
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp)) {
-            KeepScreenOn(keepOnFor == sessionId)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = ::close) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back)) }
-                Text(
-                    stringResource(if (live.part?.rowing == true) R.string.unified_row else Format.sportLabel(live.sport)), Modifier.weight(1f).padding(start = 8.dp),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                IconButton(onClick = { options = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.ux_other_options)) }
-            }
+        KeepScreenOn(keepOnFor == sessionId)
+        LiveRunPages(
+            live, now, locked, stopping, hr,
+            onClose = ::close,
+            onOptions = { options = true },
+            onLock = { lockedFor = if (it) sessionId else null },
+            onLap = { app.markLap(sessionId) },
+            onPause = {
+                if (live.trainingPaused) live.part?.let { unified.resume(it.workoutId) }
+                else if (paused) app.resume() else app.pause()
+            },
+            // Ending a movement leads back to the training, so there is nothing to confirm.
+            onStop = { live.part?.let { stopTrainingPart(it.workoutId) } ?: run { confirmStop = true } },
+        ) {
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (paused) SignalLabel(Signal.WAITING, stringResource(R.string.live_paused))
-                if (live.persistLate) PersistenceWarning(live)
                 val program = live.program
+                val currentStep = program?.positionAt(activeMs)?.current
                 if (program != null) {
-                    ProgramBlock(program, activeMs)
+                    ProgramBlock(program, activeMs, live, app.nowUtcMs(), hr) { app.nextDistanceStep(sessionId, it) }
+                    malteish.athlete.ui.training.DfaCue(live, activeMs)
                     ProgramStrip(program, activeMs)
                     MetricPair(
                         Format.duration(activeMs), stringResource(R.string.live_time),
-                        Format.duration((program.totalMs - activeMs).coerceAtLeast(0)), stringResource(R.string.live_total_left),
+                        if (program.hasOpenDistance) programExtent(program) else Format.duration((program.totalMs - activeMs).coerceAtLeast(0)),
+                        stringResource(if (program.hasOpenDistance) R.string.iv2_plan else R.string.live_total_left),
                     )
                 } else LiveMetric(Format.duration(activeMs), stringResource(R.string.live_time), icon = R.drawable.ic_stopwatch, prominent = true)
                 if (live.recoveryStartUtcMs != null) malteish.athlete.ui.training.RecoveryBlock(live, now, app)
@@ -182,16 +188,19 @@ fun LiveScreen(
                     )
                 }
                 // Without a strap there is no zone to be in.
-                if (live.measuring && (hr != null || live.averageBpm != null)) zoneSets?.let { sets ->
+                if (live.measuring && currentStep?.paceSecondsPerKm == null &&
+                    (hr != null || live.averageBpm != null || currentStep?.targetZone != null)) zoneSets?.let { sets ->
                     val date = remember(live.localDate, live.startUtcMs) { liveStartDate(live) }
-                    LiveZone(sessionId, live.sport, date, sets, hr) { onSetupZones(live.sport, date.toString()) }
+                    LiveZone(sessionId, live.sport, date, sets, hr, currentStep?.targetZone) { onSetupZones(live.sport, date.toString()) }
                 }
                 if (!live.outdoor) MachineEntry(app.machine, live)
                 if (live.outdoor) {
                     MetricPair(
-                        Format.distanceKm(live.distanceM, locale), stringResource(R.string.live_distance),
-                        Format.pace(paceSecondsPerKm(live.speedMps)), stringResource(R.string.live_pace),
+                        if (live.distanceM > 0) Format.distanceKm(live.distanceM, locale) else "–", stringResource(R.string.live_distance),
+                        Format.pace(paceSecondsPerKm(live.speedMps.takeIf { live.gps == GpsState.OK && !paused })),
+                        stringResource(R.string.live_pace),
                     )
+                    GpsStatus(live, now)
                     val avg = live.distanceM.takeIf { it > 50 }?.let { activeMs / it }
                     if (avg != null) Text(
                         stringResource(R.string.live_avg_pace, Format.pace(avg)),
@@ -202,26 +211,6 @@ fun LiveScreen(
                 if (paused || now - live.startUtcMs - activeMs >= 1000L) {
                     LiveMetric(Format.duration(now - live.startUtcMs), stringResource(R.string.metric_elapsed), icon = R.drawable.ic_clock)
                 }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = {
-                        if (live.trainingPaused) live.part?.let { unified.resume(it.workoutId) }
-                        else if (paused) app.resume() else app.pause()
-                    },
-                    enabled = !stopping,
-                    modifier = Modifier.weight(1.35f).heightIn(min = 64.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        contentColor = MaterialTheme.colorScheme.background,
-                    ),
-                ) { Text(stringResource(if (live.trainingPaused) R.string.unified_resume else if (paused) R.string.action_resume else R.string.action_pause), style = MaterialTheme.typography.titleMedium) }
-                OutlinedButton(
-                    // Ending a movement leads back to the training, so there is nothing to confirm.
-                    onClick = { live.part?.let { stopTrainingPart(it.workoutId) } ?: run { confirmStop = true } },
-                    enabled = !stopping,
-                    modifier = Modifier.weight(1f).heightIn(min = 64.dp),
-                ) { Text(stringResource(R.string.action_stop), style = MaterialTheme.typography.titleMedium) }
             }
         }
     }
@@ -274,7 +263,9 @@ fun LiveScreen(
  * stands still during a pause. Words carry the meaning, not colour.
  */
 @Composable
-private fun ProgramBlock(program: IntervalProgram, activeMs: Long) {
+private fun ProgramBlock(
+    program: IntervalProgram, activeMs: Long, live: LiveState, now: Long, heartRate: Int?, advance: (Int) -> Unit,
+) {
     val pos = program.positionAt(activeMs)
     val step = pos.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -286,11 +277,55 @@ private fun ProgramBlock(program: IntervalProgram, activeMs: Long) {
                 stringResource(Announcer.movementLabel(step.movement)), style = MaterialTheme.typography.headlineLarge,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, textAlign = TextAlign.Center,
             )
-            LiveMetric(Format.duration(pos.remainingMs + 999), stringResource(R.string.ux_remaining), prominent = true)
+            val distance = step.distanceMeters
+            val recording = live.state == SessionState.RECORDING && !live.trainingPaused
+            val fresh = live.freshDistance(now)
+            if (distance == null) {
+                LiveMetric(Format.duration(pos.remainingMs + 999), stringResource(R.string.ux_remaining), prominent = true)
+                if (program.hasDistance || step.targetZone != null || step.paceSecondsPerKm != null) {
+                    Muted(stringResource(R.string.iv2_elapsed, Format.duration(step.durationMs - pos.remainingMs), Format.duration(step.durationMs)))
+                }
+            } else {
+                LiveMetric(stringResource(R.string.iv2_meters, live.remainingMeters ?: distance),
+                    stringResource(R.string.ux_remaining), prominent = true)
+                Muted(stringResource(R.string.iv2_progress, (distance - (live.remainingMeters ?: distance)).coerceAtLeast(0), distance))
+                if (recording && !fresh) Muted(stringResource(if (live.outdoor) R.string.iv2_gps_missing else R.string.iv2_machine_missing))
+                var confirming by rememberSaveable(live.sessionId, step.index) { mutableStateOf(false) }
+                OutlinedButton(onClick = { confirming = true }, enabled = recording) {
+                    Text(stringResource(R.string.iv2_advance))
+                }
+                if (confirming) AlertDialog(
+                    onDismissRequest = { confirming = false },
+                    title = { Text(stringResource(R.string.iv2_advance_title)) },
+                    text = { Text(stringResource(R.string.iv2_advance_hint)) },
+                    confirmButton = { TextButton(enabled = recording, onClick = {
+                        confirming = false
+                        advance(step.index)
+                    }) { Text(stringResource(R.string.iv2_advance)) } },
+                    dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) } },
+                )
+            }
+            stepTarget(step.targetZone, step.paceSecondsPerKm)?.let { target ->
+                val speed = if (live.outdoor) live.speedMps else live.machineSample?.speedMps
+                val pace = paceSecondsPerKm(speed)?.takeIf { fresh && recording && step.paceSecondsPerKm != null }
+                val measured = when {
+                    step.targetZone != null && heartRate != null -> "$heartRate " + stringResource(R.string.unit_bpm)
+                    step.paceSecondsPerKm != null && recording -> stringResource(R.string.iv2_actual, Format.pace(pace))
+                    else -> null
+                }
+                Text(listOfNotNull(target, measured).joinToString(" · "), style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center)
+                if (step.targetZone != null && !live.measuring) Muted(stringResource(R.string.iv2_hr_hint))
+                if (distance == null && recording && !fresh && step.paceSecondsPerKm != null) {
+                    Muted(stringResource(if (live.outdoor) R.string.iv2_pace_wait else R.string.iv2_machine_missing))
+                }
+            }
             val next = pos.next
             Text(
                 if (next == null) stringResource(R.string.live_step_last)
-                else stringResource(R.string.live_step_next, stringResource(Announcer.movementLabel(next.movement)), Format.duration(next.durationMs)),
+                else stringResource(R.string.live_step_next, stringResource(Announcer.movementLabel(next.movement)),
+                    listOfNotNull(next.distanceMeters?.let { stringResource(R.string.iv2_meters, it) } ?: Format.duration(next.durationMs),
+                        stepTarget(next.targetZone, next.paceSecondsPerKm)).joinToString(" · ")),
                 style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
             )
             Muted(
@@ -300,6 +335,11 @@ private fun ProgramBlock(program: IntervalProgram, activeMs: Long) {
             )
         }
     }
+}
+
+internal fun LiveState.freshDistance(now: Long): Boolean {
+    val received = distanceSampleUtcMs?.takeIf { !outdoor || gps == GpsState.OK }
+    return received != null && now - received in 0L..5_000L
 }
 
 /** Drops stale, disconnected and contact-loss readings instead of displaying the last known pulse. */
@@ -369,7 +409,7 @@ private fun LiveMetric(
 }
 
 @Composable
-private fun PersistenceWarning(live: LiveState) {
+internal fun PersistenceWarning(live: LiveState) {
     Text(
         stringResource(R.string.persist_late, live.lastPersistedUtcMs?.let { Format.time(it) } ?: "–"),
         color = MaterialTheme.colorScheme.error,
@@ -384,26 +424,32 @@ private fun StatusRow(live: LiveState, sensor: SensorStatus, now: Long) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         SensorIndicator(sensor)
         if (live.outdoor) {
-            val gps = when (live.gps) {
-                GpsState.NOT_USED -> null
-                GpsState.NO_PERMISSION -> stringResource(R.string.gps_state_no_permission)
-                GpsState.DISABLED -> stringResource(R.string.gps_state_disabled)
-                GpsState.WAITING -> stringResource(R.string.gps_state_waiting)
-                GpsState.OK -> stringResource(R.string.gps_state_ok, live.gpsAccuracyM?.let { "%.0f".format(it) } ?: "?")
-                GpsState.STALE -> stringResource(R.string.gps_state_stale, ((now - (live.lastFixUtcMs ?: now)) / 1000).toString())
-            }
-            gps?.let {
-                val signal = when (live.gps) {
-                    GpsState.OK -> Signal.READY
-                    GpsState.WAITING, GpsState.NOT_USED -> Signal.WAITING
-                    else -> Signal.ATTENTION
-                }
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = signal.color())
-            }
+            GpsStatus(live, now)
+            PressureStatus(live, now)
         } else {
             Text(stringResource(R.string.env_indoor_no_gps), style = MaterialTheme.typography.bodyMedium)
         }
 
+    }
+}
+
+@Composable
+private fun GpsStatus(live: LiveState, now: Long) {
+    val gps = when (live.gps) {
+        GpsState.NOT_USED -> null
+        GpsState.NO_PERMISSION -> stringResource(R.string.gps_state_no_permission)
+        GpsState.DISABLED -> stringResource(R.string.gps_state_disabled)
+        GpsState.WAITING -> stringResource(R.string.gps_state_waiting)
+        GpsState.OK -> stringResource(R.string.gps_state_ok, live.gpsAccuracyM?.let { "%.0f".format(it) } ?: "?")
+        GpsState.STALE -> stringResource(R.string.gps_state_stale, ((now - (live.lastFixUtcMs ?: now)) / 1000).toString())
+    }
+    gps?.let {
+        val signal = when (live.gps) {
+            GpsState.OK -> Signal.READY
+            GpsState.WAITING, GpsState.NOT_USED -> Signal.WAITING
+            else -> Signal.ATTENTION
+        }
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = signal.color())
     }
 }
 

@@ -169,7 +169,7 @@
     <string name="tests_title">Tests</string>
     <string name="tests_open">Open tests</string>
     <string name="tests_training_hint">Field tests: voluntary, can be cancelled at any time.</string>
-    <string name="tests_intro">Every test is voluntary and can be cancelled; a cancelled test stores nothing. Hide tests that do not suit you. Results are not medical statements.</string>
+    <string name="tests_intro">All tests are optional. A DFA ramp stays in your training history even if you stop early. Other tests are added when you save them. You can hide tests. Results are not a diagnosis.</string>
     <string name="tests_enter">Enter test</string>
     <string name="tests_hide">Hide</string>
     <string name="tests_hidden">Hidden tests</string>

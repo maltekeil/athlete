@@ -1,0 +1,34 @@
+<resources>
+    <string name="iv2_meters">%1$d m</string>
+    <string name="iv2_remaining">Noch %1$d m</string>
+    <string name="iv2_zone_label">Pulszone %1$d</string>
+    <string name="iv2_pace_label">Ziel %1$d:%2$02d min/km</string>
+    <string name="iv2_zone">Pulszone</string>
+    <string name="iv2_pace">Tempo</string>
+    <string name="iv2_none">Keins</string>
+    <string name="iv2_target">Ziel für diesen Schritt</string>
+    <string name="iv2_zone_hint">Wähle die Nummer der Zone in deiner Sportart. Bei sieben Zonen entsprechen 5, 6 und 7 den Zonen 5a, 5b und 5c.</string>
+    <string name="iv2_zone_missing">Das Zonenmodell dieser Sportart enthält die geplante Zone nicht.</string>
+    <string name="iv2_minutes">Minuten je km</string>
+    <string name="iv2_bad_pace">Gib ein Tempo von 0:01 bis 60:00 min/km ein.</string>
+    <string name="iv2_time">Zeit</string>
+    <string name="iv2_distance">Strecke</string>
+    <string name="iv2_meter_input">Strecke in Metern</string>
+    <string name="iv2_bad_distance">Gib eine Strecke von 1 bis 1.000.000 m ein.</string>
+    <string name="iv2_plan">Geplant</string>
+    <string name="iv2_actual">Aktuell %1$s min/km</string>
+    <string name="iv2_advance">Schritt abschließen</string>
+    <string name="iv2_advance_title">Schritt jetzt abschließen?</string>
+    <string name="iv2_advance_hint">Die gemessene Strecke und die aktive Zeit bleiben erhalten. Die Aufzeichnung läuft weiter.</string>
+    <string name="iv2_gps_missing">Warte auf GPS. Die Reststrecke zählt erst mit neuen Messwerten weiter.</string>
+    <string name="iv2_machine_missing">Kein aktueller Messwert. Verbinde ein Gerät, das Strecke oder Geschwindigkeit liefert.</string>
+    <string name="iv2_gps_hint">Streckenschritte nutzen GPS. Ohne Signal kannst du den Schritt selbst abschließen.</string>
+    <string name="iv2_machine_hint">Für Streckenschritte brauchst du ein verbundenes Gerät mit Strecke oder Geschwindigkeit. Du kannst einen Schritt auch selbst abschließen.</string>
+    <string name="iv2_hr_hint">Aktiviere die Pulsmessung und verbinde einen Sensor, um deine Zielzone zu verfolgen.</string>
+    <string name="iv2_syntax">400m steht für 400 Meter. run 400m@z2 bedeutet 400 Meter in Pulszone 2. run 60@p330 bedeutet 60 Sekunden mit 5:30 min/km.</string>
+    <string name="iv2_manual">Manuell abgeschlossen</string>
+    <string name="iv2_progress">%1$d von %2$d m</string>
+    <string name="iv2_more">Weitere Schritte</string>
+    <string name="iv2_elapsed">%1$s von %2$s</string>
+    <string name="iv2_pace_wait">Warte auf GPS für das aktuelle Tempo.</string>
+</resources>

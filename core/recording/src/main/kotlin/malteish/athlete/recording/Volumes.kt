@@ -35,7 +35,7 @@ object Volumes {
         var walk = (totals[Movement.WALK] ?: 0) + (totals[Movement.HIKE] ?: 0)
         val rest = totals[Movement.REST] ?: 0
         var aerobic = totals.values.sum() - rest
-        val beyond = (active - program.totalMs).coerceAtLeast(0)
+        val beyond = program.elapsedAfter(active)
         if (beyond > 0) {
             val extra = bySport(sport, beyond)
             run += extra.runMs

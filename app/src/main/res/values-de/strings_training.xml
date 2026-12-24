@@ -169,7 +169,7 @@
     <string name="tests_title">Tests</string>
     <string name="tests_open">Tests öffnen</string>
     <string name="tests_training_hint">Feldtests: freiwillig, jederzeit abbrechbar.</string>
-    <string name="tests_intro">Jeder Test ist freiwillig und abbrechbar; ein abgebrochener Test speichert nichts. Unpassende Tests kannst du ausblenden. Ergebnisse sind keine medizinischen Aussagen.</string>
+    <string name="tests_intro">Alle Tests sind freiwillig. Eine gestartete DFA-Rampe bleibt auch bei vorzeitigem Ende als Training erhalten. Andere Tests werden erst beim Speichern übernommen. Du kannst Tests ausblenden. Die Ergebnisse sind keine Diagnose.</string>
     <string name="tests_enter">Test eintragen</string>
     <string name="tests_hide">Ausblenden</string>
     <string name="tests_hidden">Ausgeblendete Tests</string>
