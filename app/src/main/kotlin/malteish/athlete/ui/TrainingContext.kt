@@ -141,10 +141,16 @@ internal fun LoggedRunRow(run: RunEntry) {
 }
 
 @Composable
-internal fun RunningComparison(target: RunEntry, log: List<RunEntry>) = key(target.date) {
+internal fun RunningComparison(target: RunEntry, log: List<RunEntry>) {
     val vm: TrainingLimitsViewModel = viewModel()
     val enabled by vm.enabled.collectAsStateWithLifecycle()
-    if (enabled != true) return@key
+    if (enabled == true) {
+        key(target.date) { RunningComparisonContent(target, log, vm) }
+    }
+}
+
+@Composable
+private fun RunningComparisonContent(target: RunEntry, log: List<RunEntry>, vm: TrainingLimitsViewModel) {
     val confirmed by remember(target.date) { vm.coverage(target.date) }.collectAsStateWithLifecycle(initialValue = null)
     val today = rememberToday()
     val locale = LocalConfiguration.current.locales[0]
