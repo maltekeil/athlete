@@ -277,14 +277,14 @@ internal fun EditTimedPart(
                     Text(stringResource(R.string.iv2_target), style = MaterialTheme.typography.titleMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(R.string.iv2_none, R.string.iv2_zone, R.string.iv2_pace).forEachIndexed { index, label ->
-                            FilterChip(selected = target == index, onClick = { target = index }, label = { Text(stringResource(label)) })
+                            ChoiceChip(selected = target == index, onClick = { target = index }, label = { Text(stringResource(label)) })
                         }
                     }
                     if (target == 1) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (number in 1..7) {
                                 val label = stringResource(R.string.iv2_zone_label, number)
-                                FilterChip(selected = zone == number, onClick = { zone = number },
+                                ChoiceChip(selected = zone == number, onClick = { zone = number },
                                     modifier = Modifier.semantics { contentDescription = label },
                                     label = { Text(number.toString()) })
                             }
@@ -310,7 +310,7 @@ internal fun EditTimedPart(
                 }
                 if (!planned) TextButton(onClick = { apply(choice, 0, StepOptions()) }) { Text(stringResource(R.string.iv_disable)) }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = {
                     apply(choice, requireNotNull(total), if (off) StepOptions() else StepOptions(distance, targetZone, pace))
                 }, enabled = valid) { Text(stringResource(R.string.iv_set)) }

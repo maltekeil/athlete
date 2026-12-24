@@ -2,14 +2,19 @@ package malteish.athlete.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,8 +26,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -131,6 +141,8 @@ private fun TimeEditDialog(
     ).filter { (_, time) -> time != null && time > w.start && time < w.end - 60_000L }
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = DialogProperties(decorFitsSystemWindows = false),
+        modifier = Modifier.systemBarsPadding().imePadding(),
         title = { Text(stringResource(R.string.time_edit)) },
         text = {
             Column(
@@ -140,17 +152,17 @@ private fun TimeEditDialog(
                 Text(stringResource(R.string.time_edit_start, format(w.start)))
                 Text(stringResource(R.string.time_edit_before, format(w.end), Format.duration(w.end - w.start)))
                 if (edit.owner != null) Muted(stringResource(R.string.time_edit_part))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoiceChip(!clock, { select(end ?: w.end, false) }, { Text(stringResource(R.string.time_edit_duration)) })
                     ChoiceChip(clock, { select(end ?: w.end, true) }, { Text(stringResource(R.string.time_edit_end)) })
                 }
                 if (clock) DateField(stringResource(R.string.time_edit_date), date, { exact = null; date = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumberField(stringResource(R.string.time_edit_hours), hours, Modifier.weight(1f)) {
+                    TimePartField(stringResource(R.string.time_edit_hours), hours, Modifier.weight(1f)) {
                         exact = null
                         hours = it.take(if (clock) 2 else 4)
                     }
-                    NumberField(stringResource(R.string.time_edit_minutes), minutes, Modifier.weight(1f)) {
+                    TimePartField(stringResource(R.string.time_edit_minutes), minutes, Modifier.weight(1f)) {
                         exact = null
                         minutes = it.take(2)
                     }
@@ -173,7 +185,7 @@ private fun TimeEditDialog(
                     else -> {
                         Text(
                             stringResource(R.string.time_edit_after, format(end), Format.duration(end - w.start)),
-                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                         )
                         if (edit.overlapsExtension(end)) {
                             Text(
@@ -210,5 +222,27 @@ private fun TimeEditDialog(
             ) { Text(stringResource(if (busy) R.string.time_edit_saving else R.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Replacing an existing duration should take one tap and the new digits. */
+@Composable
+private fun TimePartField(label: String, digits: String, modifier: Modifier, change: (String) -> Unit) {
+    var selection by remember { mutableStateOf(TextRange.Zero) }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        if (focused) selection = TextRange(0, digits.length)
+    }
+    OutlinedTextField(
+        value = TextFieldValue(digits, selection),
+        onValueChange = { next ->
+            selection = next.selection
+            // Moving the cursor alone must preserve the exact stored time, including seconds.
+            if (next.text != digits && next.text.all(Char::isDigit)) change(next.text)
+        },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier.onFocusChanged { focused = it.hasFocus }.then(rememberKeepAboveKeyboard(below = 48.dp)),
     )
 }

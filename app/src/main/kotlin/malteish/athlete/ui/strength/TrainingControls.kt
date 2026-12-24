@@ -42,7 +42,8 @@ import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.SessionDetailViewModel
-import malteish.athlete.ui.SignalTables
+import malteish.athlete.ui.SignalPanel
+import malteish.athlete.ui.SignalSections
 import malteish.athlete.ui.movementName
 import malteish.athlete.ui.plan.PlanLinkCard
 import malteish.athlete.ui.plan.PlanViewModel
@@ -145,25 +146,31 @@ fun TrainingSummary(
                 Text(Format.shortTime(activity.startUtcMs, zone))
                 Text(Format.shortTime(activity.startUtcMs + (activity.elapsedMs ?: 0), zone))
             }
+            if (valid.first().utcMs - activity.startUtcMs > 60_000 || end - valid.last().utcMs > 60_000) {
+                Muted(stringResource(
+                    R.string.signals_pulse_span,
+                    Format.shortTime(valid.first().utcMs, zone), Format.shortTime(valid.last().utcMs, zone),
+                ))
+            }
         }
-        // A strength-only pulse stream is deliberately absent from the movement list.
-        // Load its raw details on demand, and keep each document picker tied to its source.
-        val channels = log.parts.filter { it.workoutId == activity.id && it.pulseOnly }
-        if (activity.finished && channels.isNotEmpty()) {
-            Disclosure(stringResource(R.string.signals_strength), summary = stringResource(R.string.signals_strength_hint)) {
-                for (channel in channels) key(channel.sessionId) {
-                    val id = channel.sessionId
-                    val detail: SessionDetailViewModel = viewModel(key = "detail-$id")
-                    val data by detail.details.collectAsStateWithLifecycle()
-                    val missing by detail.missing.collectAsStateWithLifecycle()
-                    LaunchedEffect(id) { detail.load(id) }
-                    val recording = data
-                    if (recording == null) {
-                        Muted(stringResource(if (missing) R.string.detail_missing else R.string.ux_loading))
-                    } else {
-                        Text(Format.dateTime(recording.session.startUtcMs, zone))
-                        SignalTables(recording) { detail.refreshAfterEdit(id) }
-                    }
+    }
+    // A strength-only pulse stream is deliberately absent from the movement list.
+    // Load its raw details on demand, and keep each document picker tied to its source.
+    val channels = log.parts.filter { it.workoutId == activity.id && it.pulseOnly }
+    if (activity.finished && channels.isNotEmpty()) {
+        SignalSections(strength = true) { files ->
+            for (channel in channels) key(channel.sessionId) {
+                val id = channel.sessionId
+                val detail: SessionDetailViewModel = viewModel(key = "detail-$id")
+                val data by detail.details.collectAsStateWithLifecycle()
+                val missing by detail.missing.collectAsStateWithLifecycle()
+                LaunchedEffect(id) { detail.load(id) }
+                val recording = data
+                if (recording == null) {
+                    Muted(stringResource(if (missing) R.string.detail_missing else R.string.ux_loading))
+                } else {
+                    if (channels.size > 1) Text(Format.dateTime(recording.session.startUtcMs, zone))
+                    SignalPanel(recording, files) { detail.refreshAfterEdit(id) }
                 }
             }
         }

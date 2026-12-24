@@ -61,5 +61,6 @@
     <string name="signals_torn">Incomplete CSV. The file is shorter than recorded or contains a damaged packet. Keep the original.</string>
     <string name="signals_retry">Check your selection and start the export again.</string>
     <string name="signals_strength">Heart rate and RR during strength training</string>
-    <string name="signals_strength_hint">View measurements, save CSV or manage raw files</string>
+    <string name="signals_strength_hint">View measurements in a table and save as CSV</string>
+    <string name="signals_pulse_span">First heart rate reading at %1$s, last at %2$s</string>
 </resources>

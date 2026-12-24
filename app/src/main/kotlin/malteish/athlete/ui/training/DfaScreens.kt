@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -21,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -234,7 +238,15 @@ private fun DfaRange(r: DfaRecording, vm: DfaViewModel) = key(r.session.id, r.el
         }
         val continuous = r.active.any { it.startMs <= r.start + from && it.endMs >= r.start + to }
         if (continuous) {
-            ChoiceChip(ramp, { ramp = !ramp }, { Text(stringResource(R.string.dfa_confirm)) })
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .toggleable(value = ramp, role = Role.Checkbox) { ramp = it },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Checkbox(checked = ramp, onCheckedChange = null)
+                Text(stringResource(R.string.dfa_confirm), modifier = Modifier.weight(1f))
+            }
         } else {
             Muted(stringResource(R.string.dfa_pause))
         }

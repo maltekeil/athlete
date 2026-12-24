@@ -61,5 +61,6 @@
     <string name="signals_torn">CSV unvollständig. Die Datei ist kürzer als aufgezeichnet oder enthält ein beschädigtes Paket. Behalte das Original.</string>
     <string name="signals_retry">Prüfe die Auswahl und starte den Export erneut.</string>
     <string name="signals_strength">Puls und RR beim Krafttraining</string>
-    <string name="signals_strength_hint">Messreihen ansehen, CSV speichern oder Rohdateien verwalten</string>
+    <string name="signals_strength_hint">Messreihen als Tabelle ansehen und als CSV speichern</string>
+    <string name="signals_pulse_span">Erster Pulswert um %1$s, letzter um %2$s</string>
 </resources>

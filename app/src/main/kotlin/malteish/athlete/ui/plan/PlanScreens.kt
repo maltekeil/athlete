@@ -376,7 +376,7 @@ fun PlanLinkCard(activityId: String, kind: String, localDate: LocalDate, vm: Pla
                 val t = link.target
                 Text(t.session.title, style = MaterialTheme.typography.titleSmall)
                 Muted(stringResource(R.string.plan_link_target, dateText(t.localDate), t.planRevision.ifBlank { "–" }))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { navigator.push(Route.PlannedSession(t.planId, t.sessionKey)) }) { Text(stringResource(R.string.plan_link_open)) }
                     OutlinedButton(onClick = { vm.unlink(kind, activityId) }) { Text(stringResource(R.string.plan_link_remove)) }
                 }

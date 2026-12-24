@@ -58,6 +58,20 @@ import malteish.athlete.recording.SignalTable
 @Composable
 internal fun SignalTables(d: SessionDetails, onChanged: () -> Unit) {
     if (d.state != SessionState.FINISHED) return
+    SignalSections(strength = false) { files -> SignalPanel(d, files, onChanged) }
+}
+
+@Composable
+internal fun SignalSections(strength: Boolean, panel: @Composable (files: Boolean) -> Unit) {
+    val title = if (strength) R.string.signals_strength else R.string.signals_title
+    val hint = if (strength) R.string.signals_strength_hint else R.string.signals_summary
+    Disclosure(stringResource(title), summary = stringResource(hint)) { panel(false) }
+    Disclosure(stringResource(R.string.signals_files), summary = stringResource(R.string.signals_files_summary)) { panel(true) }
+}
+
+@Composable
+internal fun SignalPanel(d: SessionDetails, files: Boolean, onChanged: () -> Unit) {
+    if (d.state != SessionState.FINISHED) return
     val vm: SignalViewModel = viewModel(key = "signals-${d.session.id}")
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { vm.picked(it) }
     val zone = remember(d.session.timeZone) { runCatching { ZoneId.of(d.session.timeZone) }.getOrDefault(ZoneId.of("UTC")) }
@@ -77,10 +91,9 @@ internal fun SignalTables(d: SessionDetails, onChanged: () -> Unit) {
         }
     }
 
-    Disclosure(stringResource(R.string.signals_title), summary = stringResource(R.string.signals_summary)) {
+    if (!files) {
         SignalBrowser(d, zone, vm, ::save)
-    }
-    Disclosure(stringResource(R.string.signals_files), summary = stringResource(R.string.signals_files_summary)) {
+    } else {
         RawCounts(d)
         if (vm.rawMessage != 0) Text(stringResource(vm.rawMessage))
         key(d.session.id, vm.revision) {
@@ -250,7 +263,7 @@ private fun SignalReading(row: SignalRow, clock: DateTimeFormatter) {
             Muted(stringResource(qualityLabel(row.quality)))
         }
         is SignalRow.Beat -> {
-            Text(stringResource(R.string.signals_ms, number(row.ms, 3)))
+            Text(stringResource(R.string.signals_ms, number(row.ms, 1)))
             Muted(stringResource(when (row.correction) {
                 RawStatus.KEPT -> R.string.signals_kept
                 RawStatus.MISSED_SPLIT -> R.string.rr_status_missed

@@ -37,7 +37,7 @@
     <string name="dfa_pause">This range includes a pause. Choose a continuous ramp for an estimate. You can still view the curve.</string>
     <string name="dfa_calculate">Analyse section</string>
     <string name="dfa_chart">DFA α1 over time</string>
-    <string name="dfa_chart_hint">Each point represents two minutes. Dashed lines mark 0.75 and 0.50. Dots flag questionable windows. Tap for values.</string>
+    <string name="dfa_chart_hint">Each value covers two minutes. Dashed lines mark 0.75 and 0.50. Dots flag questionable windows. Tap the curve for details.</string>
     <string name="dfa_quality">Signal quality</string>
     <string name="dfa_good">Usable</string>
     <string name="dfa_caution" formatted="false">3–5 % changed · curve only</string>

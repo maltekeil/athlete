@@ -37,7 +37,7 @@
     <string name="dfa_pause">Dieser Abschnitt enthält eine Pause. Für eine Schätzung wähle eine durchgehende Rampe. Die Kurve ist weiter verfügbar.</string>
     <string name="dfa_calculate">Abschnitt auswerten</string>
     <string name="dfa_chart">DFA α1 im Verlauf</string>
-    <string name="dfa_chart_hint">Jeder Punkt steht für zwei Minuten. Gestrichelte Linien markieren 0,75 und 0,50. Punkte kennzeichnen unsichere Fenster. Tippe für Werte.</string>
+    <string name="dfa_chart_hint">Jeder Wert fasst zwei Minuten zusammen. Gestrichelte Linien markieren 0,75 und 0,50. Punkte zeigen unsichere Bereiche. Tippe auf die Kurve für Details.</string>
     <string name="dfa_quality">Signalqualität</string>
     <string name="dfa_good">Verwertbar</string>
     <string name="dfa_caution" formatted="false">3–5 % korrigiert · nur Kurve</string>
