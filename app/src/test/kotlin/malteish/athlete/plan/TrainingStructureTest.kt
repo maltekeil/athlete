@@ -254,7 +254,7 @@ class TrainingStructureTest {
         weeks.now = { clock }
         val plans = PlanStore(db.planDao(), gym, DayRepository(db.dayDao(), weeks), db, weeks).also { it.now = { clock } }
         val plan = """
-            {"schemaVersion":1,"mode":"snapshot","planId":"weekly","baseRevision":null,"plan":{"name":"Weekly","timeZone":"UTC",
+            {"schemaVersion":1,"mode":"snapshot","planId":"weekly","baseRevision":null,"plan":{"name":"Weekly","timeZone":"Etc/UTC",
             "sessions":[{"key":"run","title":"Run","kind":"endurance","sport":"run","localDate":"2027-02-03"}],
             "quotas":[{"key":"easy","title":"Easy","kind":"endurance","timesPerWeek":2,"sport":"run"}]}}
         """.trimIndent()

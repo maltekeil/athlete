@@ -97,7 +97,7 @@ class TrainingSettingsTest {
     fun planPreviewReplacesOneAppointmentAndRespondsToLateLinksAndPauseDays() = runBlocking {
         val store = PlanStore(db.planDao(), db.strengthDao(), DayRepository(db.dayDao(), weeks), db, weeks).also { it.now = { now } }
         val text = """{"schemaVersion":1,"mode":"snapshot","planId":"weekly","baseRevision":null,
-          "plan":{"name":"Weekly","timeZone":"UTC","sessions":[{"key":"test-run","title":"Run",
+          "plan":{"name":"Weekly","timeZone":"Etc/UTC","sessions":[{"key":"test-run","title":"Run",
           "kind":"endurance","sport":"run","localDate":"$day"}]}}"""
         val preview = (store.preview(text) as PreviewResult.Ready).preview
         assertTrue(store.apply(preview, emptyMap()) is ApplyResult.Applied)

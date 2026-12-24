@@ -103,7 +103,7 @@ fun SessionsScreen(
     val results = remember(terms, list, catalogue, language, movements, days, mornings, includeMorning, templates, routines, ready) {
         mutableStateOf<List<HistoryHit>?>(null)
     }
-    if (searching && ready && catalogue != null) LaunchedEffect(results) {
+    if (searching && ready) LaunchedEffect(results) {
         delay(120)
         results.value = withContext(Dispatchers.Default) {
             searchHistory(terms, list, catalogue, language, movements, days.orEmpty(), mornings.orEmpty(), includeMorning, templates, routines)
@@ -142,7 +142,7 @@ fun SessionsScreen(
             }
         }
         when {
-            !ready || catalogue == null || (searching && matches == null) -> item { Muted(stringResource(R.string.ux_loading)) }
+            !ready || (searching && matches == null) -> item { Muted(stringResource(R.string.ux_loading)) }
             searching && matches != null -> {
                 item("count") {
                     Text(

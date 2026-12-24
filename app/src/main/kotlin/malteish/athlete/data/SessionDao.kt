@@ -207,7 +207,9 @@ interface SessionDao {
     @Query("SELECT * FROM session_summary WHERE session_id = :id")
     suspend fun summary(id: String): SessionSummaryEntity?
 
-    @Upsert
+    // A cached summary is a complete, replaceable row. Resolve existing keys in SQLite
+    // without depending on driver-specific constraint exceptions during a time correction.
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSummary(summary: SessionSummaryEntity)
 
     /** Sessions in [finishedState] whose summary is missing or older than [version]; see [STALE_SUMMARIES_SQL]. */
@@ -421,6 +423,6 @@ interface SettingDao {
     @Query("SELECT value FROM setting WHERE `key` = :key")
     suspend fun get(key: String): String?
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(setting: SettingEntity)
 }
