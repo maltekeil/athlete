@@ -1,6 +1,16 @@
 # Athlete · Stand der Umsetzung
 
-Der [Trainingsplan für die Umsetzung vom 24. Dezember](training-umsetzungsplan.md) führt die offenen Funktionen nach dem Abgleich mit v0.20.0 einzeln auf. Zeitkorrektur und DFA-α1 gehören dazu. Das Schlafprotokoll ist gestrichen.
+## Trainingsfunktionen vom 24. Dezember 2026
+
+Der [Umsetzungsplan](training-umsetzungsplan.md) enthält die Abnahmekriterien für die Ergänzungen seit v0.20.0. Das manuelle Schlafprotokoll ist gestrichen.
+
+- **Training korrigieren** unter Auswertung → Alle Trainings. [Dauer und Ende](methods/training-time-edits.md) lassen sich zurücksetzen. Beim [Teilen und Verbinden](methods/training-structure.md) gelten eigene Grenzen.
+- **Aufzeichnen** mit [Runden, Live-Seiten und gefilterter Höhe](methods/run-review.md) sowie [Intervallen nach Zeit oder Strecke](methods/distance-intervals.md).
+- **Tests** mit geführter Rampe und [DFA-α1](methods/dfa.md). Die Schätzungen ändern keine Zonen. Sie setzen eine passende Aufzeichnung mit RR-Daten voraus.
+- **Planen** mit [Laufgrenzen und Laufvergleich](methods/training-limits.md) sowie [Herkunft von Plankopien und Wochenabschluss](methods/plan-history.md).
+- **Auswerten** mit Notizsuche, Zeitraumvergleich, [Detailtabellen](formats/training-tables.md) und [Messreihen, CSV und Rohdateien](methods/signal-tables.md). Das deutsch-englische Glossar im Profil und die Hilfe direkt an der Kennzahl greifen auf die gleichen Erklärungen zu.
+
+Die Prüfprotokolle für Feldtests mit Brustgurt, GPS, Barometer und längeren Aufzeichnungen bleiben relevant. Automatisierte Tests können diese Proben nur vorbereiten.
 
 ## Rückblick auf den 16. Dezember 2026
 

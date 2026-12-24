@@ -325,6 +325,7 @@ private fun StructureProblem.message() = when (this) {
     StructureProblem.CHANGED -> R.string.structure_changed
     StructureProblem.TIME_EDIT -> R.string.structure_time_edit
     StructureProblem.OVERLAP -> R.string.structure_overlap
+    StructureProblem.OUTSIDE_PARENT -> R.string.structure_outside_parent
     StructureProblem.TWO_PLANS -> R.string.structure_two_plans
     StructureProblem.TWO_TEMPLATES -> R.string.structure_templates
     StructureProblem.WEIGHT -> R.string.structure_weight

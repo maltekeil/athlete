@@ -60,4 +60,6 @@
     <string name="signals_failed">Could not finish saving the CSV. Discard any partial file.</string>
     <string name="signals_torn">Incomplete CSV. The file is shorter than recorded or contains a damaged packet. Keep the original.</string>
     <string name="signals_retry">Check your selection and start the export again.</string>
+    <string name="signals_strength">Heart rate and RR during strength training</string>
+    <string name="signals_strength_hint">View measurements, save CSV or manage raw files</string>
 </resources>

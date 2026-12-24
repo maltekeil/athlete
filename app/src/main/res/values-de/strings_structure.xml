@@ -34,7 +34,7 @@
     <string name="structure_changed">Die Daten haben sich geändert. Öffne die Vorschau erneut.</string>
     <string name="structure_time_edit">Nimm zuerst die Zeitkorrektur am Training oder an der einzelnen Bewegung zurück.</string>
     <string name="structure_overlap">Die Zeiten überschneiden sich. Eine Verbindung würde Zeit doppelt zählen.</string>
-    <string name="structure_two_plans">Zwei Planziele lassen sich nicht mit einem Training verknüpfen. Prüfe beide Zuordnungen im Plan. Beide Soll-Fassungen bleiben erhalten.</string>
+    <string name="structure_two_plans">Ein verbundenes Training zählt nur für ein Ziel. Öffne eines der Trainings und wähle „Nicht zählen“ oder „Verbindung lösen“. Beim Krafttraining findest du die Zuordnung unter „Weitere Optionen“.</string>
     <string name="structure_templates">Die Trainings haben unterschiedliche Vorlagen. Beide Vorgaben bleiben getrennt erhalten.</string>
     <string name="structure_weight">Unterschiedliche Körpergewichte lassen sich nicht als ein Wert übernehmen.</string>
     <string name="structure_invalid">Zeitangaben, Abschnitte oder gespeicherte Wochen sind nicht eindeutig. Die Daten bleiben unverändert.</string>
@@ -44,7 +44,7 @@
     <string name="structure_drop">Der Folgesatz gehört zum vorherigen Satz. Wähle die Grenze nach dem letzten Teil des Dropsatzes.</string>
     <string name="structure_extras">Beide Trainings haben eigene Zusatzwerte. Sie lassen sich nicht eindeutig zusammenfassen.</string>
     <string name="structure_laps">Die folgenden Runden enthalten die bisherige Distanz. Wähle die letzte Runde oder einen späteren Schnitt.</string>
-    <string name="structure_raw">Diese Aufnahme enthält Rohdateien. Sie kann nur als Ganzes verschoben werden.</string>
+    <string name="structure_raw">Eine Aufnahme mit Rohdateien kann nur als Ganzes verschoben werden. Für einen Schnitt in der Aufnahme zuerst eine vollständige Sicherung erstellen. Dann unter „Rohdateien exportieren oder löschen“ EKG und Beschleunigung entfernen.</string>
     <string name="structure_total">Eingegebene Gesamtwerte oder Gerätedaten lassen sich nicht aufteilen. Lass diesen Abschnitt zusammen.</string>
     <string name="structure_program">Ein Intervallprogramm bleibt als ganzer Abschnitt erhalten.</string>
     <string name="structure_test">Diese Aufnahme ist die Quelle eines Tests. Lass den Abschnitt zusammen.</string>
@@ -54,4 +54,5 @@
     <string name="structure_target_first">Plan dem ersten Teil zuordnen</string>
     <string name="structure_target_second">Plan dem zweiten Teil zuordnen</string>
     <string name="structure_block">Nach dem Kraftblock</string>
+    <string name="structure_outside_parent">Eine Teilaufnahme liegt außerhalb der gespeicherten Trainingszeit. Damit alle Messwerte erhalten bleiben, ist Teilen und Verbinden hier gesperrt.</string>
 </resources>

@@ -64,7 +64,10 @@ internal data class TimeEdit(
     val parts: List<PartTime> = emptyList(),
     val lastSet: Long? = null,
     val lastPulse: Long? = null,
+    val otherStart: Long? = null,
 ) {
+    fun overlapsExtension(end: Long) = manual && end > window.end && otherStart != null && otherStart < end
+
     val lastMovement get() = parts.filterNot { it.pulseOnly }.maxOfOrNull { it.window.end }
     fun problem(value: Long, now: Long): TimeProblem? = when {
         value <= window.start -> TimeProblem.EMPTY
@@ -127,6 +130,7 @@ internal class TrainingTimeStore(private val db: AppDatabase) {
                 id, false, window, ZoneId.of(row.timeZone), row.manual,
                 owner = owner, parentEnd = limit,
                 lastPulse = sessions.lastPulse(id, window.end),
+                otherStart = if (row.manual && owner == null) unified.nextTrainingStart(id, false, window.end) else null,
             )
         }
         val row = workout(id)
@@ -138,6 +142,7 @@ internal class TrainingTimeStore(private val db: AppDatabase) {
         return TimeEdit(
             id, true, window, ZoneId.of(row.timeZone), row.manual, parts = parts,
             lastSet = workouts.lastConfirmed(id),
+            otherStart = if (row.manual) unified.nextTrainingStart(id, true, window.end) else null,
             lastPulse = parts.mapNotNull { sessions.lastPulse(it.id, minOf(it.window.end, window.end)) }.maxOrNull(),
         )
     }

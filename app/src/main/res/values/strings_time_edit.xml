@@ -31,4 +31,5 @@
     <string name="time_edit_clock_invalid">Check the date and time. For a daylight saving time change, you can enter the duration instead.</string>
     <string name="time_edit_unavailable">You can edit the time once the whole training has finished. Reopen it then.</string>
     <string name="time_edit_stale">Could not save the new time. Reopen the editor to check the latest values.</string>
+    <string name="time_edit_overlap">The new duration overlaps another training starting at %1$s. Check the end before saving.</string>
 </resources>

@@ -175,6 +175,12 @@ private fun TimeEditDialog(
                             stringResource(R.string.time_edit_after, format(end), Format.duration(end - w.start)),
                             style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                         )
+                        if (edit.overlapsExtension(end)) {
+                            Text(
+                                stringResource(R.string.time_edit_overlap, format(requireNotNull(edit.otherStart))),
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
                         if (edit.lastSet != null && edit.lastSet > end) Muted(stringResource(R.string.time_edit_sets))
                         if (edit.parts.any { !it.pulseOnly && it.window.end > end }) Muted(stringResource(R.string.time_edit_trim_parts))
                     }

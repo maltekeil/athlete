@@ -113,6 +113,19 @@ class TrainingTimeStoreTest {
         assertEquals(12 * hour, activity().loadDurationMs)
     }
 
+    @Test fun manualExtensionWarnsOnlyBeyondTheNextStartButStillAllowsSaving() = runBlocking {
+        training(manual = true)
+        db.sessionDao().insertSession(SessionEntity(
+            "gym", "RUNNING", false, "FINISHED", 13 * hour, 14 * hour, "UTC", "1970-01-01", 0, null, null, null,
+        ))
+        val edit = store.load("gym", true)
+        assertEquals(13 * hour, edit.otherStart)
+        assertFalse(edit.overlapsExtension(13 * hour))
+        assertTrue(edit.overlapsExtension(13 * hour + 1))
+        store.save(edit, 14 * hour)
+        assertEquals(14 * hour, store.load("gym", true).window.end)
+    }
+
     @Test fun deletingATrimmedTrainingCleansBothMarkers() = runBlocking {
         training()
         recording(attached = true)

@@ -11,7 +11,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import malteish.athlete.R
@@ -38,6 +41,8 @@ import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
+import malteish.athlete.ui.SessionDetailViewModel
+import malteish.athlete.ui.SignalTables
 import malteish.athlete.ui.movementName
 import malteish.athlete.ui.plan.PlanLinkCard
 import malteish.athlete.ui.plan.PlanViewModel
@@ -139,6 +144,27 @@ fun TrainingSummary(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(Format.shortTime(activity.startUtcMs, zone))
                 Text(Format.shortTime(activity.startUtcMs + (activity.elapsedMs ?: 0), zone))
+            }
+        }
+        // A strength-only pulse stream is deliberately absent from the movement list.
+        // Load its raw details on demand, and keep each document picker tied to its source.
+        val channels = log.parts.filter { it.workoutId == activity.id && it.pulseOnly }
+        if (activity.finished && channels.isNotEmpty()) {
+            Disclosure(stringResource(R.string.signals_strength), summary = stringResource(R.string.signals_strength_hint)) {
+                for (channel in channels) key(channel.sessionId) {
+                    val id = channel.sessionId
+                    val detail: SessionDetailViewModel = viewModel(key = "detail-$id")
+                    val data by detail.details.collectAsStateWithLifecycle()
+                    val missing by detail.missing.collectAsStateWithLifecycle()
+                    LaunchedEffect(id) { detail.load(id) }
+                    val recording = data
+                    if (recording == null) {
+                        Muted(stringResource(if (missing) R.string.detail_missing else R.string.ux_loading))
+                    } else {
+                        Text(Format.dateTime(recording.session.startUtcMs, zone))
+                        SignalTables(recording) { detail.refreshAfterEdit(id) }
+                    }
+                }
             }
         }
     }

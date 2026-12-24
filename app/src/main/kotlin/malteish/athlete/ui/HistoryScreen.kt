@@ -110,7 +110,7 @@ fun SessionsScreen(
         }
     }
     val matches = results.value
-    var openDay by remember { mutableStateOf<LocalDate?>(null) }
+    var openDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val state = rememberLazyListState()
     val focus = LocalFocusManager.current
     LazyColumn(state = state, contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -206,7 +206,7 @@ private fun HistoryResult(hit: HistoryHit, terms: List<String>, onOpen: () -> Un
 /** Open the matching day itself, including entries older than the recent-days list. Keep its pause marker intact. */
 @Composable
 private fun DayNoteDialog(day: DayEntry, vm: DaysViewModel, dismiss: () -> Unit) {
-    var draft by remember(day) { mutableStateOf(day.note.orEmpty()) }
+    var draft by rememberSaveable(day.date) { mutableStateOf(day.note.orEmpty()) }
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(dateText(day.date)) },

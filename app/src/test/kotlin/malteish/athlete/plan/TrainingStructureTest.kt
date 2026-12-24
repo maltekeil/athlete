@@ -80,6 +80,14 @@ class TrainingStructureTest {
         })
     }
 
+    @Test
+    fun lateSensorStopExplainsWhyAnOlderTrainingCannotBeSplit() = runBlocking {
+        lift("gym", 0, 60_000, 10_000, 35_000)
+        record("pulse", 10_000, 60_034, owner = "gym", pulse = true)
+        assertEquals(StructureProblem.OUTSIDE_PARENT, source(workout("gym")).problem)
+        assertEquals(60_034L, sessions.session("pulse")?.endUtcMs)
+    }
+
     private suspend fun activities(): List<Activity> {
         val rows = db.planDao().enduranceSnapshot()
         return Activity.build(rows.endurance, rows.corrections, gym.all().toData(), rows.log)

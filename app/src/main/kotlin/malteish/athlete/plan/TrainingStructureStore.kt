@@ -75,7 +75,8 @@ internal class TrainingStructureStore(
             edited -> StructureProblem.TIME_EDIT
             end <= start || header.state != WorkoutState.FINISHED.id -> StructureProblem.INVALID
             runCatching { ZoneId.of(header.timeZone) }.isFailure -> StructureProblem.INVALID
-            parts.any { it.row.state != SessionState.FINISHED.name || it.start < start || it.end > end || it.end < it.start } -> StructureProblem.INVALID
+            parts.any { it.row.state != SessionState.FINISHED.name || it.end < it.start } -> StructureProblem.INVALID
+            parts.any { it.start < start || it.end > end } -> StructureProblem.OUTSIDE_PARENT
             moves.zipWithNext().any { (a, b) -> a.end > b.start } -> StructureProblem.OVERLAP
             spans.any { it.endMs == null || it.startMs < start || it.endMs > end || it.endMs < it.startMs } -> StructureProblem.INVALID
             byEntry.keys.any { key -> entries.none { it.id == key } } -> StructureProblem.INVALID

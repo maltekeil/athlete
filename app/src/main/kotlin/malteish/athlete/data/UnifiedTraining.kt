@@ -104,6 +104,19 @@ interface UnifiedDao {
     """)
     suspend fun finishedRefs(): List<FinishedTrainingRef>
 
+    /** Earliest other training in the interval added by extending a manual entry. */
+    @Query("""
+        SELECT MIN(otherStart) FROM (
+            SELECT start_utc_ms AS otherStart FROM strength_workout
+            WHERE end_utc_ms > :end AND (:strength = 0 OR id != :id)
+            UNION ALL
+            SELECT start_utc_ms FROM session
+            WHERE end_utc_ms > :end AND (:strength = 1 OR id != :id)
+                AND id NOT IN (SELECT session_id FROM training_part)
+        )
+    """)
+    suspend fun nextTrainingStart(id: String, strength: Boolean, end: Long): Long?
+
     @Query("SELECT * FROM strength_set WHERE workout_id=:id ORDER BY entry_id,position")
     suspend fun setsOf(id: String): List<StrengthSetEntity>
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="history_short">Open a training or search notes</string>
+    <string name="history_short">Correct time or search notes</string>
     <string name="history_search">Names and notes for trainings, movements, exercises and days</string>
     <string name="history_search_endurance">Names and notes in trainings with endurance</string>
     <string name="history_clear">Clear search</string>

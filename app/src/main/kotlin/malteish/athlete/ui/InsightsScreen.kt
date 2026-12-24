@@ -98,15 +98,18 @@ fun InsightsScreen(
     ) {
         if (done.isEmpty()) Muted(stringResource(R.string.insights_empty)) else WeekCard(done, catalogue, today, navigator)
         NavigationRow(
+            stringResource(R.string.insights_timeline), stringResource(R.string.history_short),
+            R.drawable.ic_clock, emphasized = true,
+        ) { navigator.push(Route.Sessions()) }
+        NavigationRow(
             stringResource(R.string.period_comparison_title), stringResource(R.string.period_comparison_short),
-            R.drawable.ic_insights, emphasized = true,
+            R.drawable.ic_insights,
         ) { navigator.push(Route.PeriodComparison) }
         if (exercises.isNotEmpty()) StrengthCard(exercises, today, navigator)
         movement?.let { MovementCard(it, today) { navigator.push(Route.Sessions(enduranceOnly = true)) } }
         Column {
             if (done.isNotEmpty()) SectionHeading(stringResource(R.string.insights_last_trainings))
             done.take(3).forEach { TrainingLine(it, catalogue, today, navigator) }
-            NavigationRow(stringResource(R.string.insights_timeline), stringResource(R.string.history_short)) { navigator.push(Route.Sessions()) }
         }
         Column {
             SectionHeading(stringResource(R.string.insights_more))

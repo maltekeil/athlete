@@ -1,6 +1,6 @@
 # Measurement tables and original signal CSV, version 1
 
-Open a finished movement in history. **Measurement tables** shows ten rows at a time.
+Open a finished movement in history. For a strength-only pulse recording, open **Heart rate and RR during strength training** below the pulse graph. Separately recorded channels have their own start times and files. **Measurement tables** shows ten rows at a time.
 Previous, Next and the page slider change the displayed page. Marking rows selects them across pages.
 A series or filter change clears the selection. The CSV contains the selected rows in table order or
 all rows of the current filter when none are marked. The file picker uses the selection in effect when

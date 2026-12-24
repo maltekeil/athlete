@@ -31,4 +31,5 @@
     <string name="time_edit_clock_invalid">Prüfe Datum und Uhrzeit. Bei einer Zeitumstellung kannst du stattdessen die Dauer eingeben.</string>
     <string name="time_edit_unavailable">Die Zeit lässt sich erst ändern, wenn das gesamte Training abgeschlossen ist. Öffne das Training dann erneut.</string>
     <string name="time_edit_stale">Die Zeit konnte nicht gespeichert werden. Öffne die Korrektur erneut und prüfe die aktuellen Werte.</string>
+    <string name="time_edit_overlap">Die neue Dauer überschneidet sich mit einem anderen Training ab %1$s. Prüfe das Ende vor dem Speichern.</string>
 </resources>

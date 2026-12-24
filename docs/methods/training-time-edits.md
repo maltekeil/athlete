@@ -9,6 +9,8 @@ Suggested times come from the last recorded set, movement or valid pulse when av
 Nothing changes until **Save**. **Restore original duration** followed by **Save** returns
 to the exact original millisecond.
 
+When extending a manual entry, the preview warns if the extra time overlaps another completed training. The user can still save the edit.
+
 A recording can only be shortened within its original duration. A manual entry may
 also be extended, up to 24 hours and subject to the same clock tolerance as entry creation.
 For ambiguous or missing local times during a daylight saving transition use elapsed
