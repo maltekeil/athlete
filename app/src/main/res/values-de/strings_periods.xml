@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_short">Trainings öffnen oder Notizen suchen</string>
+    <string name="history_search">Namen und Notizen zu Trainings, Bewegungen, Übungen und Tagen</string>
+    <string name="history_search_endurance">Namen und Notizen in Trainings mit Ausdauer</string>
+    <string name="history_clear">Suche löschen</string>
+    <string name="history_morning">Morgennotizen einbeziehen</string>
+    <string name="history_morning_hidden">Morgennotizen sind ausgenommen. Das Auge blendet die Morgenwerte in der ganzen App ein.</string>
+    <string name="history_no_results">Keine Treffer. Versuche ein kürzeres Wort oder lösche die Suche.</string>
+    <string name="history_exercise">Übung</string>
+    <string name="history_movement">Bewegung</string>
+    <string name="history_day">Tagesnotiz</string>
+    <plurals name="history_matches">
+        <item quantity="one">%1$d Treffer</item>
+        <item quantity="other">%1$d Treffer</item>
+    </plurals>
+
+    <string name="period_comparison_title">Zeiträume vergleichen</string>
+    <string name="period_comparison_short">Kraft und Ausdauer · 4 Wochen und die 4 davor oder eigene Zeiträume</string>
+    <string name="period_label">Zeitraum %1$s</string>
+    <plurals name="period_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <string name="period_default">Die letzten 4 Wochen bis heute und die 4 Wochen davor. Tippe auf ein Datum, um es zu ändern.</string>
+    <string name="period_reset">Zurück zu 4 Wochen und den 4 davor</string>
+    <string name="period_overlap">Die Zeiträume überschneiden sich. Gemeinsame Tage zählen in beiden.</string>
+    <string name="period_invalid">Das Ende muss am oder nach dem Anfang liegen.</string>
+    <string name="period_empty">In beiden Zeiträumen fehlen abgeschlossene Trainings. Wähle andere Daten oder sieh im Verlauf nach.</string>
+    <string name="period_no_training">Für %1$s gibt es keine abgeschlossenen Trainings. Die Differenz bleibt offen.</string>
+    <string name="period_no_strength">In beiden Zeiträumen fehlen Einträge zum Krafttraining.</string>
+    <string name="period_no_endurance">In beiden Zeiträumen fehlen Einträge zum Ausdauertraining.</string>
+    <string name="period_total">Gesamt</string>
+    <string name="period_weekly">Pro Woche</string>
+    <string name="period_weekly_hint">Summe geteilt durch alle Kalendertage im Zeitraum, mal sieben. Auch Tage ohne Eintrag fließen ein.</string>
+    <string name="period_different_lengths">Die Zeiträume sind unterschiedlich lang. „Pro Woche“ rechnet beide auf sieben Tage um.</string>
+    <string name="period_legend">A − B zeigt den Unterschied. Ein Strich steht für fehlende oder unvollständige Angaben.</string>
+    <string name="period_delta">A − B  %1$s</string>
+    <string name="period_coverage">– · Werte vorhanden für %1$d von %2$d</string>
+    <string name="period_overview">Überblick</string>
+    <string name="period_training_days">Trainingstage</string>
+    <string name="period_exercise_time">Übungszeit</string>
+    <string name="period_training_hint">Jedes abgeschlossene Training zählt einmal am örtlichen Starttag. Ein Mischtraining erscheint auch unter Kraft und Ausdauer. Ein Tag ohne Eintrag kann ein Ruhetag oder eine Lücke sein.</string>
+    <string name="period_strength_time">Kraftzeit</string>
+    <string name="period_working_sets">Arbeitssätze</string>
+    <string name="period_repetitions">Wiederholungen</string>
+    <string name="period_strength_hint">Aufwärmsätze und zurückgenommene Sätze entfallen. Bei einem Dropsatz zählen die Wiederholungen aller Teile und ein Arbeitssatz. Zeitübungen brauchen keine Wiederholungen.</string>
+    <string name="period_with_endurance">Trainings mit Ausdauer</string>
+    <string name="period_aerobic">Ausdauerzeit</string>
+    <string name="period_walk">Gehen und Wandern</string>
+    <string name="period_other_cardio">Rad, Rudern und weitere</string>
+    <string name="period_distance">Gesamtstrecke</string>
+    <string name="period_endurance_hint">Die Ausdauerzeit umfasst alle Bewegungen ohne Pausen und Ruheintervalle. Die Strecke umfasst alle Bewegungen mit ihren aktuellen Korrekturen. Fehlt eine Angabe, bleibt die jeweilige Summe offen.</string>
+    <string name="period_export">Vergleich als CSV speichern</string>
+</resources>

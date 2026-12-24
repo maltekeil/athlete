@@ -73,7 +73,8 @@ fun TrainingSummary(
     activity: Activity, vm: UnifiedViewModel, log: TrainingLog, catalogue: Catalogue, navigator: Navigator,
 ) {
     val zone = runCatching { ZoneId.of(activity.timeZone) }.getOrDefault(ZoneId.systemDefault())
-    val timeline = log.spans.filter { it.workoutId == activity.id }
+    val end = activity.workout?.endUtcMs ?: Long.MAX_VALUE
+    val timeline = log.spans.filter { it.workoutId == activity.id && it.startMs < end }
     val loc = locale()
     activity.timing?.let { times ->
         SectionCard(stringResource(R.string.unified_summary)) {
@@ -102,14 +103,18 @@ fun TrainingSummary(
         val entries = activity.workout?.effectiveEntries().orEmpty().associateBy { it.entry.id }
         for (span in timeline.sortedBy { it.startMs }) {
             val entry = entries[span.entryId]
-            val name = if (entry == null) stringResource(R.string.live_paused) else catalogue[entry.exerciseRef]?.name(catalogueLanguage()) ?: entry.exerciseRef
+            val name = when {
+                span.id.startsWith("strength-block.v1/") -> stringResource(R.string.kind_strength)
+                entry == null -> stringResource(R.string.live_paused)
+                else -> catalogue[entry.exerciseRef]?.name(catalogueLanguage()) ?: entry.exerciseRef
+            }
             val label = listOfNotNull(name, stringResource(R.string.unified_pulse).takeIf { span.pulse }).joinToString(" · ")
-            Text(Format.shortTime(span.startMs, zone) + "–" + Format.shortTime(span.endMs ?: span.startMs, zone) + "  " + label)
+            Text(Format.shortTime(span.startMs, zone) + "–" + Format.shortTime(minOf(span.endMs ?: span.startMs, end), zone) + "  " + label)
         }
     }
     if (log.parts.none { it.workoutId == activity.id }) return
     val samples by remember(activity.id) { vm.samples(activity.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val valid = remember(samples) { samples.filter { it.bpm > 0 && it.contact != false } }
+    val valid = remember(samples, end) { samples.filter { it.bpm > 0 && it.contact != false && it.utcMs <= end } }
     SectionCard(stringResource(R.string.unified_pulse_total)) {
         if (valid.isEmpty()) Muted(stringResource(R.string.unified_missing))
         else {

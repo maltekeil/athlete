@@ -1,4 +1,8 @@
-# Athlete · Umsetzungsstand am 16. Dezember 2026
+# Athlete · Stand der Umsetzung
+
+Der [Trainingsplan für die Umsetzung vom 24. Dezember](training-umsetzungsplan.md) führt die offenen Funktionen nach dem Abgleich mit v0.20.0 einzeln auf. Zeitkorrektur und DFA-α1 gehören dazu. Das Schlafprotokoll ist gestrichen.
+
+## Rückblick auf den 16. Dezember 2026
 
 Abgleich von [Spezifikation, Abschnitt 11](SPEC.md#11-etappen), Android-App, Kernmodulen und offenen GitHub-Tickets. „Vorhanden“ beschreibt den Code. Die Abnahme mit Telefon und Brustgurt ist gesondert aufgeführt.
 
@@ -12,7 +16,7 @@ Abgleich von [Spezifikation, Abschnitt 11](SPEC.md#11-etappen), Android-App, Ker
 | 3 | Planbearbeitung, Import und Export, Phasen, Kalender, Ziele, Meilensteine, Soll-Ist, Wochenvorgaben, gespeicherte Wochen und Auswertungs-Export |
 | 4 | Pulsbereiche, Feldtests, subjektive Last auch für Kraft, TRIMP, Lastmittel, Drift, Erholungspuls, Tempo bei ähnlichem Puls, Benchmarks mit Verläufen, Ausweichziele, Tagesnotizen, Pausen und Verschiebevorschau. Neu sind automatische Phasenbedingungen je Benchmark-Version, Friel-Zonen und der H10-Speicher |
 
-**Etappe 4 ist im Code umgesetzt.** Die [Abnahme auf dem Zielgerät](acceptance-stage-4.md) steht aus. Insbesondere das Aufzeichnen außer Reichweite, die Wiederverbindung und die Übernahme aus dem H10-Speicher erfordern den echten Gurt. Der Stand von [#24](https://github.com/maltekeil/athlete/issues/24) ist damit im Code abgedeckt.
+Diese Tabelle erfasst die damals geprüften Funktionen. Sie ist keine vollständige Abnahme des Pflichtenhefts. Die [Abnahme auf dem Zielgerät](acceptance-stage-4.md) steht aus. Insbesondere das Aufzeichnen außer Reichweite, die Wiederverbindung und die Übernahme aus dem H10-Speicher erfordern den echten Gurt. Der Stand von [#24](https://github.com/maltekeil/athlete/issues/24) ist damit im Code abgedeckt.
 
 ## Empfohlene Reihenfolge
 

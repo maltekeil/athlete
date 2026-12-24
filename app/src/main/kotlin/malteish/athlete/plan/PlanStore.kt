@@ -3,13 +3,16 @@ package malteish.athlete.plan
 import androidx.room3.withWriteTransaction
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -71,13 +74,39 @@ enum class LinkResult {
 
     /** Another workout holds the dated session already; nothing was written and the workout keeps its link. */
     SESSION_TAKEN,
+
+    /** The selected appointment changed before the link could be written. */
+    SESSION_CHANGED,
 }
 
 /** One plan with its history. */
 data class PlanInfo(val planId: String, val head: Revision, val revisions: List<Revision>) {
+    val copyOrigin: CopyOrigin? get() = revisions.firstOrNull()?.copyOrigin
     val plan: Plan by lazy { head.state.toPlan() }
+    internal val zone: ZoneId by lazy { runCatching { ZoneId.of(plan.timeZone) }.getOrDefault(ZoneId.of("UTC")) }
     val sessions: List<Session> by lazy { head.state.sessions() }
     val quotas: List<Quota> by lazy { head.state.quotas() }
+}
+
+// LOCAL revisions have no import identity. Keep the copy metadata in that unused column, separate
+// from the canonical plan state, the import ledger and the parent chain of the new plan.
+private const val COPY_PREFIX = "copy-v1:"
+
+private fun Revision.toRow(): PlanRevisionEntity {
+    val metadata = copyOrigin?.let { COPY_PREFIX + Json.encodeToString(CopyOrigin.serializer(), it) } ?: documentIdentity
+    return PlanRevisionEntity(planId, id, number, parentId, state.toStoredJson(), source.name, metadata, createdAtUtcMs)
+}
+
+private fun PlanRevisionEntity.toRevision(): Revision {
+    val type = RevisionSource.valueOf(source)
+    val metadata = documentIdentity?.takeIf { type == RevisionSource.LOCAL && number == 1 && it.startsWith(COPY_PREFIX) }
+    val origin = metadata?.let {
+        runCatching { Json.decodeFromString(CopyOrigin.serializer(), it.removePrefix(COPY_PREFIX)) }.getOrNull()
+    }
+    return Revision(
+        id, number, planId, parentId, planStateFromStoredJson(state), type,
+        documentIdentity.takeIf { metadata == null }, createdUtcMs, origin,
+    )
 }
 
 /** Everything the plan screens show, read from the database at [now]. Weeks, quotas and counts are worked out once. */
@@ -85,7 +114,7 @@ class PlanData(
     rows: PlanRows,
     activityRows: List<ActivityRow>,
     val catalog: Catalog,
-    now: Long,
+    private val now: Long,
 ) {
     private fun ref(row: PlanLinkEntity) = ActivityRef(row.activityKind, row.activityId)
 
@@ -133,6 +162,16 @@ class PlanData(
      * something to store: [PlanStore.closeWeeks] stores them with the pause markers it reads itself.
      */
     val pendingWeeks: List<ClosedWeek> = quotas.pendingWeeks()
+
+    fun today(info: PlanInfo): LocalDate = Instant.ofEpochMilli(now).atZone(info.zone).toLocalDate()
+
+    /** Use the instant of this snapshot so we also catch midnight during a slow read. */
+    internal val nextDayUtcMs: Long by lazy {
+        val zones = plans.map { it.zone }.toSet() + ZoneId.systemDefault()
+        zones.minOf { zone ->
+            Instant.ofEpochMilli(now).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        }
+    }
 
     /**
      * Soll-Ist of plan [planId] (spec 3.8): every week with planned sessions or weekly quotas, in the plan's own weeks
@@ -199,6 +238,21 @@ class PlanData(
 
     fun plan(planId: String): PlanInfo? = plans.firstOrNull { it.planId == planId }
 
+    /** Prefer the stored row within its week. Later additions are still plan items outside the stored totals. */
+    fun assignmentSessions(info: PlanInfo, from: String, to: String): List<Session> {
+        val closed = quotas.closedWeeks(info.planId).filter { it.start <= to && it.end >= from }
+        val live = info.sessions.filter { session ->
+            session.localDate in from..to &&
+                closed.none { w -> session.localDate in w.start..w.end && w.sessions.any { it.key == session.key } }
+        }
+        val historical = closed.flatMap { w -> w.sessions.filter { it.localDate in from..to }.map { it.session } }
+        return (historical + live).distinctBy { it.key to it.localDate }
+    }
+
+    /** Keep a historical appointment readable even when its plan entry has since been deleted. */
+    fun storedSession(planId: String, key: String): Session? =
+        quotas.closedWeeks(planId).asReversed().firstNotNullOfOrNull { w -> w.sessions.firstOrNull { it.key == key }?.session }
+
     /** The activity linked to a planned session (by internal ID), if any. */
     fun activityFor(planId: String, sessionInternalId: String): ActivityRef? =
         links.entries.firstOrNull { it.value.target.planId == planId && it.value.target.sessionInternalId == sessionInternalId }?.key
@@ -251,8 +305,9 @@ class PlanStore @Inject constructor(
 
     fun newId(): String = Uuid7.generate(now())
 
-    /** Plan data as it changes; built (with all quota counting) on a background thread, never on the main thread. */
+    /** Wait for the close before publishing any balance. Also wake up across midnight with no Room writes. */
     @Suppress("UNCHECKED_CAST")
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val data: Flow<PlanData> = combine(
         dao.observeRevisions(), dao.observeKeys(), dao.observeDocuments(), dao.observeLinks(), dao.observeAbilities(),
         dao.observeGoals(), dao.observeMilestones(), dao.observeEntries(), dao.observeActivities(), strengthDao.observeExercises(),
@@ -264,6 +319,14 @@ class PlanStore @Inject constructor(
             milestones = a[6] as List<GoalMilestoneEntity>, entries = a[7] as List<GoalEntryEntity>, weeks = a[11] as List<PlanWeekEntity>,
         )
         PlanData(rows, a[8] as List<ActivityRow>, catalog(rows, a[9] as List<StrengthExerciseEntity>, a[10] as List<StrengthTemplateEntity>), now())
+    }.transformLatest { observed ->
+        var ready = if (observed.pendingWeeks.isEmpty() && now() < observed.nextDayUtcMs) observed else closeWeeks()
+        emit(ready)
+        while (ready.plans.isNotEmpty()) {
+            delay(ready.nextDayUtcMs - now())
+            ready = closeWeeks()
+            emit(ready)
+        }
     }.flowOn(Dispatchers.Default)
 
     private fun catalog(rows: PlanRows, exercises: List<StrengthExerciseEntity>, templates: List<StrengthTemplateEntity>): Catalog =
@@ -311,6 +374,19 @@ class PlanStore @Inject constructor(
         database.withWriteTransaction { closeLocked(t) }
     }
 
+    /** A document picker can stay open across midnight. Re-read the plan and markers together at save time. */
+    suspend fun planVsActualTable(planId: String, selection: DataTable? = null): DataTable {
+        val (data, paused) = lock.withLock {
+            val t = now()
+            database.withWriteTransaction { closeLocked(t) to days.pausedDates().map { it.toString() }.toSet() }
+        }
+        return withContext(Dispatchers.Default) {
+            val info = checkNotNull(data.plan(planId))
+            val fresh = PlanBalanceTable.of(planId, data.planVsActual(planId, paused, data.today(info)))
+            if (selection == null) fresh else PlanBalanceTable.selected(fresh, selection)
+        }
+    }
+
     /**
      * Runs [block] (a change to strength templates or exercise names, whose wording stored weeks keep) in one write
      * transaction after storing the weeks that have ended, so a rename never reaches a week that ended before it.
@@ -336,10 +412,7 @@ class PlanStore @Inject constructor(
         val result = block(PlanExchange(repo, { catalog }, { t }, ::newId), PlanTracker(repo, { catalog }, { t }, { data.activities }), repo)
         if (repo.commits.isNotEmpty()) {
             dao.writeCommits(
-                revisions = repo.commits.map { c ->
-                    val r = c.revision
-                    PlanRevisionEntity(r.planId, r.id, r.number, r.parentId, r.state.toStoredJson(), r.source.name, r.documentIdentity, r.createdAtUtcMs)
-                },
+                revisions = repo.commits.map { it.revision.toRow() },
                 keys = repo.commits.flatMap { c -> c.newKeys.map { (e, internal) -> PlanKeyEntity(c.revision.planId, e.kind.id, e.key, internal) } },
                 forget = repo.commits.mapNotNull { c -> c.forgetDocument?.let { PlanDocumentEntity(c.revision.planId, it) } },
                 remember = repo.commits.mapNotNull { c -> c.revision.documentIdentity?.let { PlanDocumentEntity(c.revision.planId, it) } },
@@ -409,15 +482,16 @@ class PlanStore @Inject constructor(
      * longer exists (deleted while a dialog was open) is left alone: nothing is written and the result is false.
      */
     private suspend fun action(kind: String, activityId: String, block: suspend (Long, PlanData) -> Unit): Boolean =
-        guardedAction(kind, activityId) { t, data -> block(t, data); true } == LinkResult.LINKED
+        guardedAction(kind, activityId) { t, data -> block(t, data); LinkResult.LINKED } == LinkResult.LINKED
 
-    /** As [action]; [block] returns false when it wrote nothing (refused), and then nothing is settled either. */
-    private suspend fun guardedAction(kind: String, activityId: String, block: suspend (Long, PlanData) -> Boolean): LinkResult = lock.withLock {
+    /** Refused actions leave the old assignment and all counts intact. */
+    private suspend fun guardedAction(kind: String, activityId: String, block: suspend (Long, PlanData) -> LinkResult): LinkResult = lock.withLock {
         val t = now()
         database.withWriteTransaction {
             val data = closeLocked(t)
             if (dao.activityDate(kind, activityId) == null) return@withWriteTransaction LinkResult.WORKOUT_GONE
-            if (!block(t, data)) return@withWriteTransaction LinkResult.SESSION_TAKEN
+            val result = block(t, data)
+            if (result != LinkResult.LINKED) return@withWriteTransaction result
             updater.settleLocked(t, listOf(ActivityRef(kind, activityId)))
             LinkResult.LINKED
         }
@@ -429,8 +503,26 @@ class PlanStore @Inject constructor(
      * the write transaction, so two assignments prepared while it was free cannot both win), nothing is written and
      * the workout keeps the link it had.
      */
-    suspend fun link(activityId: String, kind: String, target: TargetVersion): LinkResult = guardedAction(kind, activityId) { t, _ ->
-        dao.relinkToSession(PlanLinkEntity(newId(), activityId, kind, target.planId, target.sessionKey, target.sessionInternalId, target.toJson(), t, null))
+    suspend fun link(activityId: String, kind: String, target: TargetVersion): LinkResult =
+        guardedAction(kind, activityId) { t, data ->
+            val saved = data.tracker.pinForAssignment(target.planId, target.sessionKey, target.localDate)
+            if (saved == null || saved.sessionInternalId != target.sessionInternalId) return@guardedAction LinkResult.SESSION_CHANGED
+            writeAssignment(activityId, kind, saved, t)
+        }
+
+    /** Resolve the selected dated row and pin its target atomically, including a week that just ended. */
+    suspend fun assign(activityId: String, kind: String, planId: String, session: Session, internalId: String): LinkResult =
+        guardedAction(kind, activityId) { t, data ->
+            val target = data.tracker.pinForAssignment(planId, session.key, session.localDate)
+            if (target == null || target.sessionInternalId != internalId || target.session != session) {
+                return@guardedAction LinkResult.SESSION_CHANGED
+            }
+            writeAssignment(activityId, kind, target, t)
+        }
+
+    private suspend fun writeAssignment(activityId: String, kind: String, target: TargetVersion, t: Long): LinkResult {
+        val row = PlanLinkEntity(newId(), activityId, kind, target.planId, target.sessionKey, target.sessionInternalId, target.toJson(), t, null)
+        return if (dao.relinkToSession(row)) LinkResult.LINKED else LinkResult.SESSION_TAKEN
     }
 
     /** A new link row for an activity being created now, written together with the activity. */
@@ -578,9 +670,7 @@ class PlanStore @Inject constructor(
             linked: Set<ActivityRef> = emptySet(),
         ): SnapshotPlanRepository {
             val revisions = rows.revisions.mapNotNull { r ->
-                runCatching {
-                    Revision(r.id, r.number, r.planId, r.parentId, planStateFromStoredJson(r.state), RevisionSource.valueOf(r.source), r.documentIdentity, r.createdUtcMs)
-                }.getOrNull()
+                runCatching { r.toRevision() }.getOrNull()
             }
             val keys = rows.keys.mapNotNull { k -> EntityKind.byId(k.kind)?.let { (k.planId to EntityId(it, k.key)) to k.internalId } }.toMap()
             val applied = rows.documents.map { it.planId to it.documentIdentity }.toSet()

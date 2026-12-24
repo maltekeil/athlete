@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dfa_title">DFA α1 · Rampentest</string>
+    <string name="dfa_paths">Rampe aufnehmen oder Training auswerten</string>
+    <string name="dfa_intro">Die Abstände zwischen Herzschlägen können auf einen Belastungsübergang hinweisen. Das Ergebnis ist experimentell. Deine Zonen bleiben unverändert.</string>
+    <string name="dfa_new">Neue Rampe aufnehmen</string>
+    <string name="dfa_schedule">10 min locker, dann 8 Stufen à 2 min</string>
+    <string name="dfa_history">Aufnahme auswerten</string>
+    <string name="dfa_required">Live aufgezeichnete RR-Abstände nötig</string>
+    <string name="dfa_run">Wähle eine ebene Strecke oder ein Laufband. Starte sehr locker. Erhöhe das Tempo pro Stufe um denselben kleinen Schritt und halte es bis zum Wechsel.</string>
+    <string name="dfa_bike">Auf dem Ergometer geht es am einfachsten. Starte sehr locker. Erhöhe die Leistung pro Stufe um denselben kleinen Schritt. Halte die Trittfrequenz konstant.</string>
+    <string name="dfa_safety">Bleib unter deiner Maximalbelastung. Du kannst früher aufhören. Bei Beschwerden sofort abbrechen. Speichere die Aufnahme und öffne hier die Auswertung.</string>
+    <string name="dfa_busy">Beende zuerst die laufende Aufnahme oder Messung.</string>
+    <string name="dfa_wait">Warte auf Schlagabstände</string>
+    <string name="dfa_no_rr">Trage einen verbundenen Brustgurt, der RR-Abstände sendet. Puls allein reicht nicht aus. Das gilt auch für Aufnahmen aus dem internen Speicher des H10.</string>
+    <string name="dfa_connected">Schlagabstände werden empfangen</string>
+    <string name="dfa_start">Rampe starten</string>
+    <string name="dfa_warmup">10 Minuten sehr locker aufwärmen.</string>
+    <string name="dfa_finish">Rampe geschafft. Belastung reduzieren und Aufnahme beenden.</string>
+    <string name="dfa_first_stage">Stufe %1$d von %2$d · Locker beginnen und Belastung halten.</string>
+    <string name="dfa_stage">Stufe %1$d von %2$d · Einen kleinen Schritt steigern, dann halten.</string>
+    <string name="dfa_history_hint">Wähle eine Aufnahme mit Schlagabständen. Für eine Schätzung muss die Belastung gleichmäßig gestiegen sein.</string>
+    <string name="dfa_more">Ältere Aufnahmen anzeigen</string>
+    <string name="dfa_change">Andere Aufnahme wählen</string>
+    <string name="dfa_loading">Schlagabstände werden geladen …</string>
+    <string name="dfa_error">Die Aufnahme konnte nicht gelesen werden.</string>
+    <string name="dfa_retry">Erneut versuchen</string>
+    <string name="dfa_section">Abschnitt der Aufnahme · insgesamt %1$s</string>
+    <string name="dfa_incomplete">Nach dem Aufwärmen wurden weniger als zwei Minuten aufgezeichnet. Das reicht für kein Zeitfenster der Rampe.</string>
+    <string name="dfa_too_short">Ein Zeitfenster braucht mindestens zwei Minuten an Daten.</string>
+    <string name="dfa_preset">Die Rampe ist ausgewählt. Aufwärmen und Auslaufen sind ausgenommen. Prüfe, ob du die Belastung durchgehend gesteigert hast.</string>
+    <string name="dfa_choose">Gib die Zeit seit Beginn in Minuten und Sekunden ein, etwa 10:30. Lass Aufwärmen, Erholung und Abwärmen weg.</string>
+    <string name="dfa_from">Von</string>
+    <string name="dfa_to">Bis</string>
+    <string name="dfa_bad_time">Wähle 2 bis 60 Minuten innerhalb der Aufnahme. Gib die Zeit als m:ss oder h:mm:ss an.</string>
+    <string name="dfa_confirm">Ich habe die Belastung gleichmäßig gesteigert</string>
+    <string name="dfa_pause">Dieser Abschnitt enthält eine Pause. Für eine Schätzung wähle eine durchgehende Rampe. Die Kurve ist weiter verfügbar.</string>
+    <string name="dfa_calculate">Abschnitt auswerten</string>
+    <string name="dfa_chart">DFA α1 im Verlauf</string>
+    <string name="dfa_chart_hint">Jeder Punkt steht für zwei Minuten. Gestrichelte Linien markieren 0,75 und 0,50. Punkte kennzeichnen unsichere Fenster. Tippe für Werte.</string>
+    <string name="dfa_quality">Signalqualität</string>
+    <string name="dfa_good">Verwertbar</string>
+    <string name="dfa_caution" formatted="false">3–5 % korrigiert · nur Kurve</string>
+    <string name="dfa_noisy" formatted="false">Über 5 % korrigiert · verworfen</string>
+    <string name="dfa_gap">Lücke oder Kontaktverlust</string>
+    <string name="dfa_short">Weniger als 200 Schlagabstände</string>
+    <string name="dfa_flat">Keine messbare Schwankung</string>
+    <string name="dfa_count">Verwertbare Fenster · %1$d von %2$d</string>
+    <string name="dfa_unusable">Keine verwertbare Kurve. Prüfe den Sitz des Gurts und wähle einen zusammenhängenden Abschnitt mit genügend Schlägen.</string>
+    <string name="dfa_estimates">Experimentelle Schätzungen</string>
+    <string name="dfa_uncertainty">Diese Pulswerte können individuell deutlich von den Laktatschwellen abweichen. Es wird kein Laktat gemessen. Deine Zonen bleiben unverändert.</string>
+    <string name="dfa_hrvt1">Erste HRV-Schwelle · α1 0,75</string>
+    <string name="dfa_hrvt2">Zweiten Schnittpunkt ansehen · α1 0,50</string>
+    <string name="dfa_secondary">Zweite HRV-Schwelle</string>
+    <string name="dfa_bpm">≈ %1$d S/min</string>
+    <string name="dfa_fit">Gerade aus %1$d überlappenden Fenstern · R² %2$.2f. R² beschreibt die Anpassung der Geraden. Die individuelle Genauigkeit bleibt offen.</string>
+    <string name="dfa_insufficient" formatted="false">Es braucht mindestens sechs verwertbare Fenster, insgesamt 80 % verwertbare Fenster und einen lückenlosen Schnittpunkt.</string>
+    <string name="dfa_missed">Kein Schnittpunkt im Abschnitt. Es wird nicht über den Verlauf hinaus geschätzt.</string>
+    <string name="dfa_ambiguous">Kein eindeutiger Schnitt von oben. Die Kurve kann die Linie mehrmals kreuzen oder zu nah daran enden.</string>
+    <string name="dfa_trend">Pulsanstieg und Abfall von α1 sind nicht eindeutig genug.</string>
+    <string name="dfa_curve_only">Bestätige für die Schätzung, dass du die Belastung ohne Pause gleichmäßig gesteigert hast.</string>
+    <string name="dfa_windows">Fensterwerte und CSV</string>
+    <string name="dfa_method" formatted="false">Version 1 · 120 Sekunden alle 5 Sekunden. Die Zeit markiert die Fenstermitte. NN zählt die Abstände nach Korrektur. Ab 3 % Änderungen bleibt ein Fenster aus der Schätzung ausgeschlossen.</string>
+    <string name="dfa_midpoint">Mitte</string>
+    <string name="dfa_artifacts" formatted="false">Korrekturen (%)</string>
+</resources>

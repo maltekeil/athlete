@@ -45,6 +45,8 @@ import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.LocalHrvHidden
 import malteish.athlete.ui.MetricRow
+import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.metricHelp
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
@@ -99,7 +101,7 @@ fun MorningTrendScreen(vm: MorningViewModel, navigator: Navigator) {
                         }
                     }
                 }
-                item { NavigationRow(stringResource(R.string.compare_open), icon = R.drawable.ic_note) { navigator.push(Route.MorningNotes) } }
+                item { NavigationRow(stringResource(R.string.compare_open) + " · " + stringResource(R.string.values_open), icon = R.drawable.ic_note) { navigator.push(Route.MorningNotes) } }
                 item { NavigationRow(stringResource(R.string.morning_protocol_change), icon = R.drawable.ic_sliders) { navigator.push(Route.MorningProtocol) } }
                 item { Text(stringResource(R.string.morning_table), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
                 items(rows, key = { it.id }) { row ->
@@ -128,8 +130,13 @@ private fun TrendChart(trend: TrendData, metric: TrendMetric, rows: List<Morning
     val res = LocalResources.current
     if (trend.values.isEmpty()) {
         Muted(stringResource(R.string.morning_trend_no_valid))
+        return
     }
     val label = stringResource(metricLabel(metric))
+    trend.values.singleOrNull()?.let { point ->
+        Text("$label · " + formatValue(metric, point.y, locale))
+        return
+    }
     val meanLabel = stringResource(R.string.morning_recent_mean)
     val rangeLabel = stringResource(R.string.morning_normal_range)
     val series = remember(trend) {
@@ -227,7 +234,7 @@ private fun RestingHrTrendCard(t: PeriodTrend, locale: Locale) {
 private fun PeriodLine(label: String, period: PeriodMean, change: PeriodChange?, p: PeriodParams, locale: Locale) {
     Column {
         val value = period.mean?.let { "${fmt(locale, it, 1)} bpm" } ?: stringResource(R.string.morning_hr_trend_missing, period.count, p.minValues)
-        Text("$label: $value", style = MaterialTheme.typography.bodyMedium.tabular())
+        Text("$label: $value", Modifier.metricHelp(GlossaryMetric.HR_TREND), style = MaterialTheme.typography.bodyMedium.tabular())
         change?.let {
             Muted(
                 stringResource(
@@ -267,6 +274,7 @@ private fun BaselineCard(b: BaselineDay?, locale: Locale) {
                 )
                 Text(
                     stringResource(R.string.morning_baseline_value, fmt(locale, b.recentMean!!, 2), b.recentCount, fmt(locale, b.lower!!, 2), fmt(locale, b.upper!!, 2), where),
+                    modifier = Modifier.metricHelp(GlossaryMetric.BASELINE),
                     style = MaterialTheme.typography.bodyMedium.tabular(),
                 )
                 Muted(stringResource(R.string.morning_baseline_reference, b.referenceCount, fmt(locale, b.centre!!, 2), fmt(locale, b.spread!!, 3), b.protocolVersion))
@@ -296,6 +304,11 @@ private fun MetricInfo(metric: TrendMetric) {
             TrendMetric.RESTING_HR -> stringResource(R.string.explain_morning_resting_hr_trend)
             TrendMetric.LN_RMSSD -> stringResource(R.string.explain_morning_ln_rmssd)
             TrendMetric.RMSSD -> stringResource(R.string.explain_morning_rmssd_trend, p.recentDays)
+        },
+        metric = when (metric) {
+            TrendMetric.RESTING_HR -> GlossaryMetric.RESTING_HR
+            TrendMetric.LN_RMSSD -> GlossaryMetric.LN_RMSSD
+            TrendMetric.RMSSD -> GlossaryMetric.RMSSD
         },
     )
 }

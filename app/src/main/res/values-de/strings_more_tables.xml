@@ -1,0 +1,91 @@
+<resources>
+    <string name="values_open">Tabelle und CSV</string>
+    <string name="values_training_date">Lokales Trainingsdatum</string>
+    <string name="values_test_date">Eingetragenes Testdatum</string>
+    <string name="values_missing">Leere Felder stehen für fehlende Werte.</string>
+    <string name="values_session_id">Einheits-ID</string>
+    <string name="values_workout_id">Trainings-ID</string>
+    <string name="values_start">Start (UTC)</string>
+    <string name="values_unit">Einheit</string>
+    <string name="values_coverage">Pulsabdeckung</string>
+    <string name="values_rpe">Anstrengung</string>
+    <string name="values_load_duration">Dauer für die Last</string>
+    <string name="values_all_attempts">Alle Versuche</string>
+
+    <string name="values_set">Satz</string>
+    <string name="values_set_id">Satz-ID</string>
+    <string name="values_ref">Übungs-ID</string>
+    <string name="values_convention">Gewichtsangabe</string>
+    <string name="values_added_weight">Zusatzgewicht (+) oder Unterstützung (−)</string>
+    <string name="values_confirmed">Erfasst (UTC)</string>
+    <string name="values_withdrawn">Zurückgenommen</string>
+    <string name="values_current">Aktuelle Sätze</string>
+    <string name="values_original">Ursprüngliche Eingaben</string>
+    <string name="values_set_date">Lokales Trainingsdatum. Die Uhrzeit zeigt, wann du den Satz bestätigt oder nachgetragen hast.</string>
+    <string name="values_original_rule">Ursprüngliche Übung und Eingaben inklusive zurückgenommener Sätze. Der Status zeigt spätere Änderungen.</string>
+    <string name="values_sets_rule">Korrekturen sind berücksichtigt. Zurückgenommene Sätze entfallen. Bei Arbeitssätzen entfallen auch Aufwärmsätze und Drop-Teile.</string>
+    <string name="values_workout_rule">Anstrengung mal Übungsminuten ergibt die subjektive Last. Ohne einzelne Zeitangaben zählt die Gesamtdauer. Die CSV enthält die Trainingsnotiz.</string>
+    <string name="values_progress_rule">Ein Wert je Training nach Korrekturen. Aufwärmsätze entfallen. Versuche mit null Wiederholungen zählen bei der höchsten Last nicht. Drop-Teile gehören zum vorigen Arbeitssatz.</string>
+    <string name="values_no_sets">Keine Sätze in dieser Auswahl. Prüfe die ursprünglichen Eingaben oder bestätige einen Satz im Training.</string>
+    <string name="values_metric_empty">Noch kein Wert für diese Kennzahl. Wähle eine andere Kennzahl oder öffne die Sätze.</string>
+
+    <string name="values_rr_open">Schlagabstände · Tabelle und CSV</string>
+    <string name="values_nn">Korrigierte Abstände (NN)</string>
+    <string name="values_rr_correction">Korrektur</string>
+    <string name="values_segment">Abschnitt</string>
+    <string name="values_beat_time">Schlag (UTC)</string>
+    <string name="values_rr_time">Zeit seit Messbeginn. Die Schlagzeiten ergeben sich aus Paketempfang und Schlagabständen.</string>
+    <string name="values_rr_gaps">Nach einer Lücke beginnt ein neuer Abschnitt. Schläge außerhalb der Auswertung haben keine Abschnittsnummer.</string>
+    <string name="values_rr_hidden">Die Messwerte sind ausgeblendet. Die CSV enthält alle Werte der Auswahl.</string>
+
+    <string name="values_records">Nur Bestleistungen</string>
+    <string name="values_records_rule">Der erste Versuch und jede Verbesserung zählen. Verglichen werden nur Versuche der gewählten Protokollfassung.</string>
+    <string name="values_attempt_id">Versuchs-ID</string>
+    <string name="values_test_id">Test-ID</string>
+    <string name="values_no_tests">Speichere einen Test, um hier seine Werte zu sehen.</string>
+    <string name="values_inputs">Einzelwerte</string>
+    <string name="values_stage">Stufe</string>
+    <string name="values_speech">Sprechgefühl</string>
+    <string name="values_offset">Start nach</string>
+    <string name="values_estimate">Geschätzte VO₂max</string>
+    <string name="values_end_hr">Zielpuls</string>
+    <string name="values_weight">Körpergewicht</string>
+    <string name="values_age">Alter</string>
+    <string name="values_years">Jahre</string>
+    <string name="values_coefficient">Formelgruppe</string>
+    <string name="values_rockport_rule">Für die Schätzung braucht es auch Alter, Gewicht, Zielpuls und Formelgruppe. Die CSV enthält deine Angaben.</string>
+    <string name="values_attempt">Versuch</string>
+    <string name="values_residual">Gemessene Strecke minus Modellwert</string>
+    <string name="values_d_prime">D′</string>
+    <string name="values_r_squared">R²</string>
+    <string name="values_error">Standardfehler von CS</string>
+
+    <string name="values_whole">Ganze Einheit</string>
+    <string name="values_in_band">Im Pulsband</string>
+    <string name="values_outside">Außerhalb des Bands</string>
+    <string name="values_hr_gaps">Zu wenige Pulswerte</string>
+    <string name="values_gps_gaps">GPS-Lücken</string>
+    <string name="values_standing">Stillstand</string>
+    <string name="values_unsteady">Ungleichmäßiges Tempo</string>
+    <string name="values_short">Zu kurz im Band</string>
+    <string name="values_band_low">Untergrenze</string>
+    <string name="values_band_high">Obergrenze</string>
+    <string name="values_speed">Geschwindigkeit</string>
+    <string name="values_whole_rule">Aktuelle Strecke geteilt durch Bewegungszeit inklusive Aufwärmen. Kein Pulsfilter. Tempo in Dezimalminuten je Kilometer.</string>
+    <string name="values_band_rule" formatted="false">Strecke geteilt durch passende Minuten. GPS-Lücken über 15 s, weniger als 0,5 m/s oder über 10 % Tempostreuung in vier Abschnitten à 15 s schließen eine Minute aus. Tempo in Dezimalminuten.</string>
+    <string name="values_band_gaps">Ohne Strecke oder fünf passende Minuten bleiben Geschwindigkeit und Tempo leer.</string>
+
+    <string name="values_short_average">Kurzes Mittel</string>
+    <string name="values_long_average">Langes Mittel</string>
+    <string name="values_short_coverage">Abdeckung kurz</string>
+    <string name="values_long_coverage">Abdeckung lang</string>
+    <string name="values_day_gaps">Nur bekannte Werte gehen in die Summe ein. Fehlen alle Werte, bleibt das Feld leer und das Mittel rechnet mit null. Ruhetage zählen als bekannte Null.</string>
+    <string name="values_rated">Bewertet (UTC)</string>
+    <string name="values_hr_max">Maximalpuls</string>
+    <string name="values_no_duration">Dauer fehlt</string>
+    <string name="values_combined">Kombiniertes Training</string>
+    <string name="values_average_rule">Täglich ändert sich das Mittel um (Last − Vortagesmittel) × (1 − exp(−1/N)). N beträgt %1$d oder %2$d Tage. Für die Abdeckung zählen nur vollständige Tage.</string>
+    <string name="values_subjective_rule">Aktuelle Anstrengung mal Minuten. Kombinierte Trainings zählen einmal. Fehlt die Bewertung, bleibt eine Lücke.</string>
+    <string name="values_trimp_rule">TRIMP summiert Minuten × Anteil der Pulsreserve × %1$s × exp(%2$s × Anteil). Es gelten die Bereiche am Trainingstag. Nötig sind 90 %% Pulsabdeckung.</string>
+    <string name="values_load_empty">Keine Einträge in dieser Reihe in den letzten %d Tagen.</string>
+</resources>

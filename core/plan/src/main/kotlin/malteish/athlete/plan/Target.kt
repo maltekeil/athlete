@@ -18,11 +18,21 @@ data class BalanceEntry(
     val status: BalanceStatus,
     /** What the session is scored against: the pinned target if completed, the current plan if open. */
     val target: Session,
-    /** The session as the plan has it today; null if it was archived since. */
+    /** Current plan for a running week (null when removed), stored session for a closed week. */
     val current: Session?,
-    /** Completed sessions only: the plan has changed since the target was pinned. */
+    /** Difference to the pinned target now, or at week end for a stored week. */
     val currentTargetDiffers: Boolean,
-)
+    val stored: Boolean = false,
+    /** Older archives may lack both a comparison and the revision needed to reconstruct it. */
+    val comparisonKnown: Boolean = true,
+) {
+    val planChangedSince: Boolean? get() = currentTargetDiffers.takeIf { status == BalanceStatus.COMPLETED && comparisonKnown }
+}
+
+internal fun PlanState.differsFrom(target: Session): Boolean {
+    val id = EntityId(EntityKind.SESSION, target.key)
+    return id !in this || toSession(id) != target
+}
 
 /**
  * Planned against done for one week: dated sessions in [entries], weekly quotas in [quotas]. A quota adds what it asked
@@ -83,19 +93,50 @@ class PlanTracker(
         val id = EntityId(EntityKind.SESSION, sessionKey)
         if (id !in head.state) return null
         val internalId = repository.internalId(planId, id) ?: return null
-        val catalog = catalog()
         val plan = head.state.toPlan()
         val session = head.state.toSession(id)
+        return capture(planId, internalId, head.id, plan.timeZone, session, plan.goals)
+    }
+
+    /**
+     * A retrospective assignment uses the very row offered in the picker. A plan edit after close
+     * cannot rename, move or remove that row. Starting a new workout still uses [pin].
+     */
+    fun pinForAssignment(planId: String, key: String, date: String): TargetVersion? {
+        val week = repository.closedWeeks(planId).firstOrNull { date in it.start..it.end }
+            ?: return pin(planId, key)?.takeIf { it.localDate == date }
+        val row = week.sessions.firstOrNull { it.key == key && it.localDate == date }
+            // A session added for a closed week afterwards remains a plan item outside its totals.
+            ?: return pin(planId, key)?.takeIf { it.localDate == date && week.sessions.none { s -> s.key == key } }
+        val revisions = repository.revisions(planId)
+        val atClose = revisions.lastOrNull { it.id == week.planRevision }
+        // A pre-upgrade row reopened after a completion may carry an older target than the closing revision.
+        val source = when {
+            row.targetRevision != null -> revisions.lastOrNull { it.id == row.targetRevision }
+            row.changedAtClose == false -> atClose
+            else -> revisions.lastOrNull { it.number <= (atClose?.number ?: 0) && !it.state.differsFrom(row.session) }
+        }
+        val plan = source?.state?.toPlan()
+        return capture(
+            planId, row.internalId, row.targetRevision ?: source?.id ?: week.planRevision.takeIf { row.changedAtClose == false }.orEmpty(),
+            plan?.timeZone ?: week.timeZone, row.session, plan?.goals.orEmpty(),
+        )
+    }
+
+    private fun capture(
+        planId: String, internalId: String, revision: String, zone: String, session: Session, planGoals: List<String>,
+    ): TargetVersion {
+        val catalog = catalog()
         return TargetVersion(
             planId = planId,
-            sessionKey = sessionKey,
+            sessionKey = session.key,
             sessionInternalId = internalId,
-            planRevision = head.id,
+            planRevision = revision,
             localDate = session.localDate,
-            timeZone = plan.timeZone,
+            timeZone = zone,
             session = session,
             // A session without goals of its own serves the goals of its plan.
-            goals = session.goals.ifEmpty { plan.goals }.map { ref -> NamedRef(ref, catalog.goals.firstOrNull { it.ref == ref }?.title ?: ref) },
+            goals = session.goals.ifEmpty { planGoals }.map { ref -> NamedRef(ref, catalog.goals.firstOrNull { it.ref == ref }?.title ?: ref) },
             abilities = session.abilities.map { ref -> NamedRef(ref, catalog.abilities.firstOrNull { it.ref == ref }?.name ?: ref) },
             exercises = session.sets.map { it.exercise }.distinct().map { ref -> NamedRef(ref, catalog.exercise(ref)?.name ?: ref) },
             pinnedAtUtcMs = clock(),
@@ -169,15 +210,25 @@ class PlanTracker(
         )
     }
 
-    /** A stored week from its record alone; nothing from the current plan, markers or links. */
+    /** Only the immutable closing revision may supplement an older record. Never compare with today's plan. */
     private fun storedBalance(w: ClosedWeek, book: QuotaBook): WeeklyBalance {
+        val atClose by lazy { repository.revisions(w.planId).lastOrNull { it.id == w.planRevision }?.state }
         val entries = w.sessions.map { s ->
             val status = when {
                 s.completed -> BalanceStatus.COMPLETED
                 s.localDate in w.pausedDays -> BalanceStatus.PAUSED
                 else -> BalanceStatus.OPEN
             }
-            BalanceEntry(s.key, s.localDate, status, s.session, s.session, currentTargetDiffers = false)
+            val target = s.lateTarget ?: s.session
+            val changed = when {
+                !s.completed -> null
+                s.lateTarget != null -> atClose?.differsFrom(target) ?: (target != s.session)
+                else -> s.changedAtClose ?: atClose?.differsFrom(target)
+            }
+            BalanceEntry(
+                s.key, s.localDate, status, target, target, currentTargetDiffers = changed == true,
+                stored = true, comparisonKnown = changed != null,
+            )
         }.sortedWith(compareBy({ it.localDate }, { it.sessionKey }))
         return WeeklyBalance(w.start, entries, book.balance(w.planId, w.week, w.pausedDays.toSet()), w.end)
     }

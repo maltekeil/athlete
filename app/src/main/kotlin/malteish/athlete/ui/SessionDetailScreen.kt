@@ -46,6 +46,8 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import malteish.athlete.R
+import malteish.athlete.recording.recorded
+import malteish.athlete.recording.EventType
 import malteish.athlete.recording.SessionDetails
 import malteish.athlete.recording.SessionState
 import malteish.athlete.recording.TrackFilterParams
@@ -78,6 +80,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
     val log by unified.log.collectAsStateWithLifecycle()
     val child = log.parts.firstOrNull { it.sessionId == sessionId }
     val isLive = live.sessionId == sessionId
+    val finished = !isLive && d.state == SessionState.FINISHED
     val navigator = LocalNavigator.current
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gpx+xml")) { uri ->
         if (uri != null) scope.launch { message = if (vm.saveGpx(d, uri)) R.string.export_saved else R.string.export_failed }
@@ -103,17 +106,20 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 d.state == SessionState.INTERRUPTED -> SignalLabel(Signal.WARNING, stringResource(R.string.state_interrupted))
             }
             MetricRow(stringResource(R.string.metric_active), Format.duration(d.activeMs))
-            val recordedProgram = remember(d.session.program) {
-                d.session.program?.let { runCatching { malteish.athlete.recording.IntervalProgram.decode(it) }.getOrNull() }
+            if (d.elapsedMs != d.activeMs) MetricRow(stringResource(R.string.metric_elapsed), Format.duration(d.elapsedMs))
+            if (finished) TrainingTimeEditor(sessionId, strength = false)
+            val recordedProgram = remember(d) {
+                d.session.program?.let { runCatching { malteish.athlete.recording.IntervalProgram.decode(it).recorded(d.events, d.endUtcMs) }.getOrNull() }
             }
             if (recordedProgram != null) Disclosure(stringResource(R.string.iv_review),
-                summary = stringResource(R.string.interval_summary, Format.duration(recordedProgram.totalMs), recordedProgram.steps.size),
+                summary = stringResource(R.string.interval_summary, programExtent(recordedProgram), recordedProgram.steps.size),
                 icon = R.drawable.ic_clock) {
                 ProgramStrip(recordedProgram, d.activeMs)
                 Muted(stringResource(R.string.iv_covered))
                 for ((movement, duration) in recordedProgram.movementTotals(d.activeMs)) {
                     MetricRow(stringResource(malteish.athlete.recording.Announcer.movementLabel(movement)), Format.duration(duration))
                 }
+                RecordedStepRows(recordedProgram, d.activeMs)
             }
             MachineSummary(d.machineSamples)
             SessionEntriesCard(sessionId, child != null, d.activeMs, d.machineSamples.lastOrNull()?.distanceM)
@@ -177,13 +183,16 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 }
             }
 
-            Disclosure(stringResource(R.string.detail_hr_curve), icon = R.drawable.ic_trend) { HrChart(d, viewport, zone) }
+            if (!d.session.manual || d.hrSampleCount > 0) Disclosure(stringResource(R.string.detail_hr_curve), icon = R.drawable.ic_trend) { HrChart(d, viewport, zone) }
+            if (finished) RunReview(d)
 
-            Disclosure(stringResource(R.string.detail_hrv)) {
+            if (!d.session.manual || d.rrCount > 0) Disclosure(stringResource(R.string.detail_hrv)) {
                 val hrv = d.hrv
                 // HRV of the session is hidden with the eye as well (spec 3.11); heart rate stays.
                 HrvValues { if (hrv == null) Muted(stringResource(R.string.detail_no_rr)) else HrvSection(d, hrv, viewport, zone) }
             }
+
+            if (finished) malteish.athlete.ui.training.DfaSection(d)
 
             d.track?.let { t ->
                 Disclosure(stringResource(R.string.detail_track)) {
@@ -225,27 +234,24 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 }
             }
 
-            Disclosure(stringResource(R.string.detail_raw)) {
-                MetricRow(stringResource(R.string.raw_hr_values), d.hrSampleCount.toString())
-                MetricRow(stringResource(R.string.raw_rr_values), d.rrCount.toString(), null, stringResource(R.string.explain_rr))
-                d.rawStreams.forEach { s ->
-                    MetricRow(
-                        s.channel.uppercase(),
-                        stringResource(R.string.raw_stream_value, s.sampleCount, Format.bytes(s.byteCount, locale)),
-                        s.settings,
-                    )
+            if (finished && child == null) TrainingContext(sessionId, strength = false)
+            if (finished) {
+                if (!d.session.manual || d.hrSampleCount > 0 || d.rawBytes > 0 || d.fixCount > 0) {
+                    SignalTables(d) { vm.refreshAfterEdit(sessionId) }
                 }
-                if (d.rawStreams.isEmpty()) Muted(stringResource(R.string.raw_none))
-                MetricRow(stringResource(R.string.raw_files_total), Format.bytes(d.rawBytes, locale))
-            }
+            } else Disclosure(stringResource(R.string.detail_raw)) { RawCounts(d) }
 
             Disclosure(stringResource(R.string.detail_events)) {
-                d.events.filterNot { it.type == malteish.athlete.recording.EventType.MACHINE_SAMPLE.name }.forEach { e ->
+                d.events.filterNot {
+                    it.type == EventType.MACHINE_SAMPLE.name || it.type == EventType.PRESSURE_SAMPLE.name ||
+                        (it.type == EventType.STEP.name && it.detail?.startsWith(malteish.athlete.recording.DistanceMark.PREFIX) == true)
+                }.forEach { e ->
                     Muted("${Format.time(e.utcMs, zone)}  ${e.type}" + (e.detail?.let { "  ($it)" } ?: ""))
                 }
             }
 
             if (!isLive && child == null) Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
+                if (finished) TrainingStructureEditor(sessionId, strength = false, onDone = onDeleted)
                 TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             }
         }
@@ -324,3 +330,19 @@ private fun TrackLine(d: SessionDetails) {
 
 /** The narrowest time span the session charts zoom to. */
 private const val MIN_VISIBLE_MS = 10_000L
+
+@Composable
+internal fun RawCounts(d: SessionDetails) {
+    val locale = LocalConfiguration.current.locales[0]
+    MetricRow(stringResource(R.string.raw_hr_values), d.hrSampleCount.toString())
+    MetricRow(stringResource(R.string.raw_rr_values), d.rrCount.toString(), null, stringResource(R.string.explain_rr))
+    d.rawStreams.forEach { s ->
+        MetricRow(
+            s.channel.uppercase(),
+            stringResource(R.string.raw_stream_value, s.sampleCount, Format.bytes(s.byteCount, locale)),
+            s.settings,
+        )
+    }
+    if (d.rawStreams.isEmpty()) Muted(stringResource(R.string.raw_none))
+    MetricRow(stringResource(R.string.raw_files_total), Format.bytes(d.rawBytes, locale))
+}

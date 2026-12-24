@@ -4,7 +4,7 @@ import java.time.LocalDate
 import malteish.athlete.data.TrainingLog
 import malteish.athlete.data.TrainingPart
 import malteish.athlete.recording.Interval
-import malteish.athlete.recording.activeIntervals
+import malteish.athlete.recording.completedSpans
 import malteish.athlete.recording.toTimed
 import malteish.athlete.data.EnduranceRow
 import malteish.athlete.data.StoredCorrection
@@ -12,6 +12,7 @@ import malteish.athlete.data.toCorrection
 import malteish.athlete.recording.ActiveTime
 import malteish.athlete.recording.CorrectionLayer
 import malteish.athlete.recording.IntervalProgram
+import malteish.athlete.recording.recorded
 import malteish.athlete.recording.Movement
 import malteish.athlete.recording.SessionState
 import malteish.athlete.recording.Sport
@@ -79,19 +80,25 @@ data class Activity(
         if (movements.isNotEmpty()) {
             val actual = movements.mapNotNull { it.actualEndurance() }
             val split = actual.flatMap { it.movementSeconds.entries }.groupBy { it.key }.mapValues { (_, rows) -> rows.sumOf { it.value } }
-            return ActualEndurance(actual.sumOf { it.activeSeconds }, split, distanceM)
+            val intervals = actual.flatMap { it.intervalMeters.entries }.groupBy { it.key }.mapValues { (_, rows) -> rows.sumOf { it.value } }
+            val timed = actual.flatMap { it.timedMovementSeconds.entries }.groupBy { it.key }.mapValues { (_, rows) -> rows.sumOf { it.value } }
+            return ActualEndurance(actual.sumOf { it.activeSeconds }, split, distanceM, intervals, timed)
         }
         if (kind != KIND_ENDURANCE || sport == null) return null
         val active = activeMs ?: 0
         val seconds = linkedMapOf<String, Long>()
         val withinProgram = program?.movementTotals(active).orEmpty()
         for ((m, ms) in withinProgram) seconds[m.code] = (seconds[m.code] ?: 0) + ms / 1000
-        val beyond = if (program == null) active else (active - program.totalMs).coerceAtLeast(0)
+        val beyond = if (program == null) active else program.elapsedAfter(active)
         if (beyond > 0) {
             val code = sportMovement(sport).code
             seconds[code] = (seconds[code] ?: 0) + beyond / 1000
         }
-        return ActualEndurance(active / 1000, seconds, distanceM)
+        if (program?.hasDistance != true) return ActualEndurance(active / 1000, seconds, distanceM)
+        val intervals = program.steps.filter { it.endMs <= active && it.observation?.measuredM != null }
+            .groupBy { it.movement.code }.mapValues { (_, steps) -> steps.sumOf { it.observation?.measuredM ?: 0.0 } }
+        val timed = program.movementTotals(active, timedOnly = true).map { (m, ms) -> m.code to ms / 1000 }.toMap()
+        return ActualEndurance(active / 1000, seconds, distanceM, intervals, timed)
     }
 
     fun actualStrength(catalogue: Catalogue): ActualStrength? {
@@ -133,7 +140,7 @@ data class Activity(
                     speedKmh = speed, powerW = layer.active(malteish.athlete.recording.CorrectionField.POWER_W)?.value,
                     id = r.id, kind = KIND_ENDURANCE, part = owner, localDate = LocalDate.parse(r.localDate), timeZone = r.timeZone, startUtcMs = r.startUtcMs,
                     finished = r.state == SessionState.FINISHED.name, manual = r.manual, sport = sport, outdoor = r.outdoor,
-                    program = r.program?.let { runCatching { IntervalProgram.decode(it) }.getOrNull() },
+                    program = r.program?.let { runCatching { IntervalProgram.decode(it).recorded(events[r.id].orEmpty(), r.endUtcMs) }.getOrNull() },
                     activeMs = r.activeMs ?: if (r.manual && r.endUtcMs != null) r.endUtcMs - r.startUtcMs else null,
                     elapsedMs = r.elapsedMs, distanceM = distance, avgHr = r.avgHr, maxHr = r.maxHr,
                     lastRecordedSequence = r.lastSeq,
@@ -147,7 +154,10 @@ data class Activity(
                 val windows = spans[w.id].orEmpty()
                 val timing = w.endUtcMs?.takeIf { windows.isNotEmpty() || moves.isNotEmpty() }?.let { end ->
                     val recorded = captured[w.id].orEmpty()
-                    val active = recorded.flatMap { row -> activeIntervals(events[row.id].orEmpty().mapNotNull { it.toTimed() }) }
+                    val active = recorded.flatMap { row ->
+                        completedSpans(events[row.id].orEmpty().mapNotNull { it.toTimed() }, row.startUtcMs, row.endUtcMs, row.manual)
+                            .map { it.interval }
+                    }
                     TrainingTime.calculate(w.startUtcMs, end, windows, active, recorded.mapNotNull { row ->
                         row.endUtcMs?.let { Interval(row.startUtcMs, it) }
                     })
@@ -172,7 +182,8 @@ fun Session.toProgram(): IntervalProgram? {
     fun nodes(steps: List<Step>): List<malteish.athlete.recording.ProgramNode> = steps.mapNotNull { s ->
         when (s.type) {
             StepType.INTERVAL -> malteish.athlete.recording.ProgramNode.Step(
-                Movement.ofCode(s.movement ?: "other") ?: Movement.OTHER, s.durationSeconds ?: return@mapNotNull null,
+                Movement.ofCode(s.movement ?: "other") ?: Movement.OTHER, s.durationSeconds ?: 0,
+                s.distanceMeters, s.targetZone, s.paceSecondsPerKm,
             )
             StepType.REPEAT -> nodes(s.steps).takeIf { it.isNotEmpty() }?.let { malteish.athlete.recording.ProgramNode.Repeat(s.count ?: 1, it) }
         }

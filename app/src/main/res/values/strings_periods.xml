@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_short">Open a training or search notes</string>
+    <string name="history_search">Names and notes for trainings, movements, exercises and days</string>
+    <string name="history_search_endurance">Names and notes in trainings with endurance</string>
+    <string name="history_clear">Clear search</string>
+    <string name="history_morning">Include morning notes</string>
+    <string name="history_morning_hidden">Morning notes are excluded. The eye shows morning values throughout the app.</string>
+    <string name="history_no_results">No matches. Try a shorter word or clear your search.</string>
+    <string name="history_exercise">Exercise</string>
+    <string name="history_movement">Movement</string>
+    <string name="history_day">Day note</string>
+    <plurals name="history_matches">
+        <item quantity="one">%1$d match</item>
+        <item quantity="other">%1$d matches</item>
+    </plurals>
+
+    <string name="period_comparison_title">Compare periods</string>
+    <string name="period_comparison_short">Strength and endurance · Last 4 weeks and the previous 4 or your own dates</string>
+    <string name="period_label">Period %1$s</string>
+    <plurals name="period_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="period_default">The last 4 weeks through today and the 4 weeks before that. Tap a date to change it.</string>
+    <string name="period_reset">Reset to the last 4 weeks and the previous 4</string>
+    <string name="period_overlap">These periods overlap. Shared days count in both.</string>
+    <string name="period_invalid">The end date must be on or after the start date.</string>
+    <string name="period_empty">No completed trainings in either period. Choose other dates or check your training history.</string>
+    <string name="period_no_training">No completed trainings in %1$s. The difference is left blank.</string>
+    <string name="period_no_strength">No strength training logged in either period.</string>
+    <string name="period_no_endurance">No endurance training logged in either period.</string>
+    <string name="period_total">Total</string>
+    <string name="period_weekly">Per week</string>
+    <string name="period_weekly_hint">Total divided by all calendar days in the period, multiplied by seven. This includes days without entries.</string>
+    <string name="period_different_lengths">The periods have different lengths. Choose “Per week” to compare both over seven days.</string>
+    <string name="period_legend">A − B shows the difference. A dash means data is missing or incomplete.</string>
+    <string name="period_delta">A − B  %1$s</string>
+    <string name="period_coverage">– · Values available for %1$d of %2$d</string>
+    <string name="period_overview">Overview</string>
+    <string name="period_training_days">Training days</string>
+    <string name="period_exercise_time">Exercise time</string>
+    <string name="period_training_hint">Each completed training counts once on its local start date. Mixed trainings also appear under strength and endurance. A day without an entry may be a rest day or a gap.</string>
+    <string name="period_strength_time">Strength time</string>
+    <string name="period_working_sets">Working sets</string>
+    <string name="period_repetitions">Repetitions</string>
+    <string name="period_strength_hint">Warm-ups and withdrawn sets are excluded. A drop set counts as one working set with all its repetitions. Timed exercises do not require repetitions.</string>
+    <string name="period_with_endurance">Trainings with endurance</string>
+    <string name="period_aerobic">Endurance time</string>
+    <string name="period_walk">Walking and hiking</string>
+    <string name="period_other_cardio">Cycling, rowing and more</string>
+    <string name="period_distance">Total distance</string>
+    <string name="period_endurance_hint">Endurance time excludes pauses and rest intervals. Distance includes all movements with their current corrections. A missing input leaves the corresponding total blank.</string>
+    <string name="period_export">Save comparison as CSV</string>
+</resources>

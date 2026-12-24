@@ -9,7 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,12 +24,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -129,31 +131,42 @@ fun Muted(text: String, modifier: Modifier = Modifier) {
  * A labelled value. Tapping it shows how it was obtained (spec 1.6: every number leads to source and formula).
  */
 @Composable
-fun MetricRow(label: String, value: String, origin: String? = null, explanation: String? = null) {
-    var open by rememberSaveable(label) { mutableStateOf(false) }
+fun MetricRow(
+    label: String, value: String, origin: String? = null, explanation: String? = null,
+    metric: GlossaryMetric? = null,
+) {
+    val resources = LocalResources.current
+    val sheet = remember(label, metric, LocalConfiguration.current.locales) {
+        metric ?: metricForCaption(label, resources::getString)
+    }
+    val hasHelp = sheet != null || !explanation.isNullOrBlank()
+    var open by rememberSaveable(label, sheet) { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
             .then(
-                if (explanation == null) Modifier else Modifier.heightIn(min = 48.dp).clickable(
+                if (!hasHelp) Modifier else Modifier.heightIn(min = 48.dp).clickable(
                     role = Role.Button,
-                    onClickLabel = stringResource(if (open) R.string.ux_collapse else R.string.ux_expand),
+                    onClickLabel = if (sheet != null) stringResource(R.string.glossary_help, stringResource(sheet.title))
+                        else stringResource(if (open) R.string.ux_collapse else R.string.ux_expand),
                 ) { open = !open },
             )
             .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                label + if (explanation != null) " ⓘ" else "",
+                label + if (hasHelp) " ⓘ" else "",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.padding(end = 8.dp),
             )
-            Text(value, style = MaterialTheme.typography.bodyLarge.tabular(), fontWeight = FontWeight.Medium)
+            if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyLarge.tabular(), fontWeight = FontWeight.Medium)
         }
         if (origin != null) Muted(origin)
-        if (open && explanation != null) {
+        if (open && sheet != null) {
+            MetricDialog(sheet, explanation) { open = false }
+        } else if (open && !explanation.isNullOrBlank()) {
             Text(explanation, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
         }
     }

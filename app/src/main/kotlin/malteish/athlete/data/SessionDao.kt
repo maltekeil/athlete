@@ -41,8 +41,8 @@ const val STALE_SUMMARIES_SQL = """
 """
 
 /**
- * Writes a summary row in one statement, only while the session exists and its distance corrections (the only
- * corrections a summary depends on) are unchanged since they were read: row count and revoked count, since
+ * Writes a summary row in one statement, only while the session exists, its duration is still current and
+ * its distance corrections are unchanged since they were read: row count and revoked count, since
  * corrections are only appended or revoked. A deletion or a correction that
  * commits between reading and writing therefore makes the write a no-op instead of leaving an orphan or stale row.
  */
@@ -50,7 +50,8 @@ const val WRITE_SUMMARY_IF_CURRENT_SQL = """
     INSERT OR REPLACE INTO session_summary
         (session_id, algorithm_version, computed_utc_ms, elapsed_ms, active_ms, distance_m, avg_hr, max_hr, hr_valid_ms)
     SELECT :sessionId, :algorithmVersion, :computedUtcMs, :elapsedMs, :activeMs, :distanceM, :avgHr, :maxHr, :hrValidMs
-    WHERE EXISTS (SELECT 1 FROM session WHERE id = :sessionId)
+    WHERE EXISTS (SELECT 1 FROM session WHERE id = :sessionId
+                  AND (end_utc_ms IS NULL OR MAX(0, end_utc_ms - start_utc_ms) = :elapsedMs))
       AND (SELECT COUNT(*) FROM session_correction WHERE session_id = :sessionId AND field IN ('DISTANCE_M', 'RECORDED_DISTANCE_M')) = :correctionCount
       AND (SELECT COUNT(revoked_utc_ms) FROM session_correction WHERE session_id = :sessionId AND field IN ('DISTANCE_M', 'RECORDED_DISTANCE_M')) = :revokedCount
 """
@@ -81,8 +82,24 @@ const val REVOKE_CORRECTION_SQL =
 /** Correction fields a summary depends on. */
 val DISTANCE_FIELDS = setOf(CorrectionField.DISTANCE_M.name, CorrectionField.RECORDED_DISTANCE_M.name)
 
+internal const val DELETE_RAW_CHANNEL_SQL =
+    "DELETE FROM raw_stream WHERE session_id = :id AND channel = :channel AND file_name = :path AND channel IN ('ecg', 'acc')"
+
 @Dao
 interface SessionDao {
+    /** A cached distance can be a speed × time fallback, even after the speed has been changed or revoked. */
+    @Query("""
+        SELECT s.id, (SELECT e.detail FROM session_event e WHERE e.session_id = s.id
+            AND e.type = 'MACHINE_SAMPLE' AND e.utc_ms <= s.end_utc_ms ORDER BY e.seq DESC LIMIT 1) AS machine
+        FROM session s JOIN (SELECT DISTINCT session_id FROM session_correction WHERE field = 'SPEED_KMH') c
+            ON c.session_id = s.id
+        WHERE s.state = 'FINISHED' AND NOT EXISTS (SELECT 1 FROM session_correction d
+            WHERE d.session_id = s.id AND d.field IN ('DISTANCE_M','RECORDED_DISTANCE_M')
+            AND d.value IS NOT NULL AND d.revoked_utc_ms IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM location_fix f WHERE f.session_id = s.id AND f.utc_ms <= s.end_utc_ms)
+    """)
+    fun speedEntriesWithoutDistance(): Flow<List<SpeedEntry>>
+
     @Insert
     suspend fun insertSession(session: SessionEntity)
 
@@ -127,6 +144,17 @@ interface SessionDao {
     )
     fun observeList(): Flow<List<SessionListRow>>
 
+    @Query("""SELECT s.* FROM session s WHERE s.state = 'FINISHED'
+        AND NOT EXISTS (SELECT 1 FROM training_part p WHERE p.session_id = s.id AND p.pulse_only = 1)
+        AND EXISTS (SELECT 1 FROM hr_sample h WHERE h.session_id = s.id
+                    AND h.utc_ms BETWEEN s.start_utc_ms AND s.end_utc_ms AND length(h.rr_1024) > 0)
+        ORDER BY s.start_utc_ms DESC""")
+    fun observeRrSessions(): Flow<List<SessionEntity>>
+
+    @Query("""SELECT * FROM hr_sample WHERE session_id = :id AND utc_ms >= :start AND utc_ms < :end
+        ORDER BY seq""")
+    suspend fun dfaSamples(id: String, start: Long, end: Long): List<HrSampleEntity>
+
     @Query("UPDATE session SET state = :state, end_utc_ms = :endUtcMs WHERE id = :id")
     suspend fun setState(id: String, state: String, endUtcMs: Long?)
 
@@ -136,11 +164,39 @@ interface SessionDao {
     @Query("SELECT * FROM hr_sample WHERE session_id = :id ORDER BY seq")
     suspend fun hrSamples(id: String): List<HrSampleEntity>
 
+    @Query("SELECT * FROM hr_sample WHERE session_id = :id AND utc_ms <= :end ORDER BY seq")
+    suspend fun hrThrough(id: String, end: Long): List<HrSampleEntity>
+
+    /** Original RR packets, including any beyond an edited end. Continue from the last sequence returned. */
+    @Query("SELECT * FROM hr_sample WHERE session_id = :id AND seq > :after AND length(rr_1024) > 0 ORDER BY seq LIMIT :pageSize")
+    suspend fun rrPackets(id: String, after: Long, pageSize: Int): List<HrSampleEntity>
+
+    @Query("SELECT MAX(utc_ms) FROM hr_sample WHERE session_id = :id AND bpm > 0 AND (contact IS NULL OR contact = 1) AND utc_ms <= :end")
+    suspend fun lastPulse(id: String, end: Long): Long?
+
     @Query("SELECT * FROM location_fix WHERE session_id = :id ORDER BY seq")
     suspend fun locationFixes(id: String): List<LocationFixEntity>
 
+    @Query("SELECT * FROM location_fix WHERE session_id = :id AND utc_ms <= :end ORDER BY seq")
+    suspend fun fixesThrough(id: String, end: Long): List<LocationFixEntity>
+
     @Query("SELECT * FROM raw_stream WHERE session_id = :id ORDER BY channel")
     suspend fun rawStreams(id: String): List<RawStreamEntity>
+
+    @Query(DELETE_RAW_CHANNEL_SQL)
+    suspend fun deleteRawChannel(id: String, channel: String, path: String): Int
+
+    @Query("SELECT EXISTS(SELECT 1 FROM raw_stream WHERE file_name = :path)")
+    suspend fun referencesRawFile(path: String): Boolean
+
+    /** Reject stale confirmations and shared paths. An interrupted write or delete can leave a file without a row. */
+    @Transaction
+    suspend fun detachRawChannel(id: String, channel: String, path: String) {
+        check(session(id)?.state == "FINISHED")
+        val row = rawStreams(id).singleOrNull { it.channel == channel }
+        if (row != null) check(deleteRawChannel(id, channel, path) == 1)
+        check(!referencesRawFile(path))
+    }
 
     @Query("SELECT COUNT(*) FROM hr_sample WHERE session_id = :id")
     suspend fun hrSampleCount(id: String): Long
@@ -311,9 +367,14 @@ interface SessionDao {
     @Query("DELETE FROM plan_link WHERE activity_kind = 'endurance' AND activity_id = :id")
     suspend fun deletePlanLinks(id: String)
 
+    @Query("DELETE FROM setting WHERE `key` = :key")
+    suspend fun deleteTimeEdit(key: String)
+
     /** Removes the session and every row that belongs to it, its plan links too. Raw files are removed by the caller. */
     @Transaction
     suspend fun deleteSession(id: String) {
+        deleteTimeEdit(timeEditKey(id, strength = false))
+        deleteTimeEdit(trainingExtrasKey(id, strength = false))
         deletePlanLinks(id)
         deleteEvents(id)
         deleteHr(id)
@@ -345,6 +406,9 @@ interface SensorDeviceDao {
 
 @Dao
 interface SettingDao {
+    @Query("DELETE FROM setting WHERE `key` = :key")
+    suspend fun remove(key: String)
+
     @Query("SELECT value FROM setting WHERE `key` = :key")
     fun observe(key: String): Flow<String?>
 

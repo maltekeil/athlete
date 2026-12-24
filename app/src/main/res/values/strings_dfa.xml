@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dfa_title">DFA α1 · Ramp test</string>
+    <string name="dfa_paths">Record a ramp or analyse an earlier workout</string>
+    <string name="dfa_intro">Changes in beat timing can suggest a transition in effort. The result is experimental and does not change your zones.</string>
+    <string name="dfa_new">Record a new ramp</string>
+    <string name="dfa_schedule">10 min easy, then 8 stages of 2 min</string>
+    <string name="dfa_history">Analyse a recording</string>
+    <string name="dfa_required">Live RR intervals required</string>
+    <string name="dfa_run">Choose a flat course or treadmill. Start very easy. Increase speed by the same small amount at each stage. Keep it steady within a stage.</string>
+    <string name="dfa_bike">A stationary bike works best. Start very easy. Increase power by the same small amount at each stage and keep cadence steady.</string>
+    <string name="dfa_safety">Stay below maximum effort. Stop early if needed and stop immediately if you feel unwell. Save the recording and open the analysis here.</string>
+    <string name="dfa_busy">Finish the current recording or measurement first.</string>
+    <string name="dfa_wait">Waiting for beat intervals</string>
+    <string name="dfa_no_rr">Wear a connected chest strap that sends RR intervals. Heart rate alone, including recordings from the H10 internal memory, is insufficient.</string>
+    <string name="dfa_connected">Receiving beat intervals</string>
+    <string name="dfa_start">Start ramp</string>
+    <string name="dfa_warmup">Warm up very gently for 10 minutes.</string>
+    <string name="dfa_finish">Ramp complete. Ease off and finish the recording.</string>
+    <string name="dfa_first_stage">Stage %1$d of %2$d · Start easy and hold steady.</string>
+    <string name="dfa_stage">Stage %1$d of %2$d · Increase by one small step, then hold.</string>
+    <string name="dfa_history_hint">Choose a recording with beat intervals. A steady increase in effort is needed for an estimate.</string>
+    <string name="dfa_more">Show earlier recordings</string>
+    <string name="dfa_change">Choose another recording</string>
+    <string name="dfa_loading">Loading beat intervals …</string>
+    <string name="dfa_error">Could not read the recording.</string>
+    <string name="dfa_retry">Try again</string>
+    <string name="dfa_section">Section of the recording · %1$s total</string>
+    <string name="dfa_incomplete">Less than two minutes recorded after the warm-up. No ramp window available.</string>
+    <string name="dfa_too_short">A window needs at least two minutes of data.</string>
+    <string name="dfa_preset">The ramp is selected. Warm-up and cool-down are excluded. Check that you increased effort throughout.</string>
+    <string name="dfa_choose">Enter elapsed time from the start as minutes and seconds, e.g. 10:30. Leave out warm-up, recovery and cool-down.</string>
+    <string name="dfa_from">From</string>
+    <string name="dfa_to">To</string>
+    <string name="dfa_bad_time">Choose 2 to 60 minutes within this recording. Use m:ss or h:mm:ss.</string>
+    <string name="dfa_confirm">I increased effort steadily</string>
+    <string name="dfa_pause">This range includes a pause. Choose a continuous ramp for an estimate. You can still view the curve.</string>
+    <string name="dfa_calculate">Analyse section</string>
+    <string name="dfa_chart">DFA α1 over time</string>
+    <string name="dfa_chart_hint">Each point represents two minutes. Dashed lines mark 0.75 and 0.50. Dots flag questionable windows. Tap for values.</string>
+    <string name="dfa_quality">Signal quality</string>
+    <string name="dfa_good">Usable</string>
+    <string name="dfa_caution" formatted="false">3–5 % changed · curve only</string>
+    <string name="dfa_noisy" formatted="false">Over 5 % changed · discarded</string>
+    <string name="dfa_gap">Gap or lost contact</string>
+    <string name="dfa_short">Fewer than 200 beat intervals</string>
+    <string name="dfa_flat">No measurable variation</string>
+    <string name="dfa_count">Usable windows · %1$d of %2$d</string>
+    <string name="dfa_unusable">No usable curve. Check strap contact and choose a continuous section with enough beats.</string>
+    <string name="dfa_estimates">Experimental estimates</string>
+    <string name="dfa_uncertainty">These heart rates can differ considerably from individual lactate thresholds. No lactate is measured. Your zones stay unchanged.</string>
+    <string name="dfa_hrvt1">First HRV threshold · α1 0.75</string>
+    <string name="dfa_hrvt2">Explore the second crossing · α1 0.50</string>
+    <string name="dfa_secondary">Second HRV threshold</string>
+    <string name="dfa_bpm">≈ %1$d bpm</string>
+    <string name="dfa_fit">Fit from %1$d overlapping windows · R² %2$.2f. R² describes the line fit, not your personal accuracy.</string>
+    <string name="dfa_insufficient" formatted="false">At least six usable windows, 80 % usable overall and a gap-free crossing are required.</string>
+    <string name="dfa_missed">No crossing in the selected range. No extrapolation.</string>
+    <string name="dfa_ambiguous">No clear downward crossing. The curve may cross the line more than once or end too close to it.</string>
+    <string name="dfa_trend">Heart rate and α1 do not show a clear enough opposing trend.</string>
+    <string name="dfa_curve_only">To see estimates, confirm that you steadily increased effort in an uninterrupted section.</string>
+    <string name="dfa_windows">Window values and CSV</string>
+    <string name="dfa_method" formatted="false">Version 1 · 120 seconds every 5 seconds. The time shown is the window centre. NN counts corrected intervals. Windows with 3 % or more changes are excluded from the fit.</string>
+    <string name="dfa_midpoint">Centre</string>
+    <string name="dfa_artifacts" formatted="false">Changes (%)</string>
+</resources>

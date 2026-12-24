@@ -172,9 +172,9 @@ wording, target, template name, which workouts counted, and the totals. The user
 that week's workouts or days (a late or imported workout, deleting, assigning, detaching, "do not
 count", a pause marker) update the stored week, each only its own entry. Week type, phase and the
 numeric week targets are read from the current plan and shown as they are today, also for past weeks.
-Dated sessions of a finished week: the weekly balance uses the list and titles stored when the week
-closed, while a workout's page and its entry in the evaluation export use the target pinned to that
-workout; after a later rename the two can differ. When quotas of more than one plan fit a workout,
+The weekly balance keeps the dated sessions saved at close. Assigning one afterwards pins its saved
+target, even if the plan has since renamed or removed the session. Existing workout links keep their
+original targets. See [plan history](../methods/plan-history.md). When quotas of more than one plan fit a workout,
 nothing is counted automatically; the user assigns it. A dated session is held by at most one workout;
 a quota takes any number (spec 3.4). A quota added in the app always gets a key that the plan never used before.
 
@@ -218,15 +218,23 @@ that exist.
 | Field | Required | Type | Meaning |
 |---|---|---|---|
 | `key` | yes | key | |
-| `type` | yes | `interval`, `repeat` | One timed step, or a group done several times. |
+| `type` | yes | `interval`, `repeat` | One time or distance interval, or a group done several times. |
 | `movement` | for `interval` | `walk`, `run`, `hike`, `bike`, `row`, `rest`, `other` | |
-| `durationSeconds` | for `interval` | integer 1 to 86400 | |
+| `durationSeconds` | one length | integer 1 to 86400 | Active seconds. |
+| `distanceMeters` | one length | integer 1 to 1000000 | Measured metres. |
+| `targetZone` | no | integer 1 to 7 | Heart rate zone, counted from 1 in the sport’s current zone model. |
+| `paceSecondsPerKm` | no | integer 1 to 3600 | Pace in seconds per kilometre. |
 | `count` | for `repeat` | integer 1 to 100 | How often the group is done. |
 | `steps` | for `repeat` | list of steps | At least one. |
 | `note` | no | text | |
 
-An `interval` has no `count` and no nested `steps`. A `repeat` has no `movement` and no
-`durationSeconds`. Repeat groups may be nested two levels deep (a repeat inside a repeat), not deeper.
+An `interval` needs exactly one length, `durationSeconds` or `distanceMeters`, and may use
+one optional target, `targetZone` or `paceSecondsPerKm`. For example, 400 metres at 5:30 min/km
+use `"distanceMeters": 400` and `"paceSecondsPerKm": 330`. Targets guide the athlete. Only
+active time, measured distance or a manual finish can advance a step. An `interval` has no
+`count` or nested `steps`. A `repeat` has no movement, length or target. Repeat groups may
+be nested two levels deep. Time-only programs remain valid in version 1. Readers predating
+the optional distance and target fields cannot import a plan that uses them.
 
 "Four times: run one minute, walk two minutes" is one `repeat` with `count` 4 containing two
 intervals. Changing the number of intervals means changing `count`.

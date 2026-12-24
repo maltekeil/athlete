@@ -36,6 +36,9 @@ import malteish.athlete.training.ZoneResult
 import malteish.athlete.training.ZoneSet
 import malteish.athlete.training.Zones
 import malteish.athlete.ui.ChoiceChip
+import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.MetricHelp
+import malteish.athlete.ui.metricHelp
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.HrvValues
@@ -102,6 +105,14 @@ fun anchorName(a: ZoneAnchor): String = stringResource(
     },
 )
 
+private val ZoneAnchor.help: GlossaryMetric
+    get() = when (this) {
+        ZoneAnchor.THRESHOLDS -> GlossaryMetric.ZONES
+        ZoneAnchor.FRIEL_LTHR -> GlossaryMetric.FRIEL
+        ZoneAnchor.HEART_RATE_RESERVE -> GlossaryMetric.RESERVE
+        ZoneAnchor.PERCENT_MAX -> GlossaryMetric.PERCENT_MAX
+    }
+
 /** The zones of a set as lines, or why there are none. */
 @Composable
 fun ZoneSetBody(set: ZoneSet) {
@@ -118,13 +129,16 @@ fun ZoneSetBody(set: ZoneSet) {
             )
         }
     }
-    if (values.isNotEmpty()) Muted(values.joinToString(" · "))
+    if (values.isNotEmpty()) Muted(values.joinToString(" · ") + " ⓘ",
+        Modifier.metricHelp(if (set.maxSource == MaxSource.TANAKA) GlossaryMetric.TANAKA else set.anchor.help))
     when (val r = HrZones.zones(set)) {
         is ZoneResult.NotAvailable -> Text(stringResource(R.string.zone_none, zoneProblemText(r.problem)))
         is ZoneResult.Ok -> {
             if (r.onlyOneThreshold) Text(stringResource(R.string.zone_only_one_threshold))
             if (r.estimated) Text(stringResource(R.string.zone_estimated))
-            for (i in 0 until r.zones.count) Text(stringResource(R.string.zone_line, r.zones.label(i), zoneRangeText(r.zones, i)))
+            Column(Modifier.fillMaxWidth().metricHelp(set.anchor.help)) {
+                for (i in 0 until r.zones.count) Text(stringResource(R.string.zone_line, r.zones.label(i), zoneRangeText(r.zones, i)))
+            }
             Muted(stringResource(if (r.zones.upperInclusive) R.string.zone_bounds_upper else R.string.zone_bounds_lower))
         }
     }
@@ -162,6 +176,7 @@ fun ZonesScreen(vm: TrainingViewModel, navigator: Navigator) {
             }
         }
         Muted(stringResource(R.string.zones_intro))
+        MetricHelp(GlossaryMetric.ZONES)
     }
     deleting?.let { id ->
         AlertDialog(
@@ -272,6 +287,7 @@ fun ZoneEditScreen(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ZoneAnchor.entries.forEach { a -> ChoiceChip(anchor == a, onClick = { anchor = a }, label = { Text(anchorName(a)) }) }
         }
+        MetricHelp(anchor.help)
         when (anchor) {
             ZoneAnchor.FRIEL_LTHR -> {
                 Muted(stringResource(R.string.friel_help))
@@ -316,6 +332,7 @@ fun ZoneEditScreen(
             Muted(
                 tanakaMax?.let { stringResource(R.string.zone_tanaka_value, it, ZoneParams.TANAKA_SD_BPM.first, ZoneParams.TANAKA_SD_BPM.last) }
                     ?: stringResource(R.string.zone_tanaka_range, ZoneParams.TANAKA_AGE_RANGE.first, ZoneParams.TANAKA_AGE_RANGE.last),
+                modifier = Modifier.metricHelp(GlossaryMetric.TANAKA),
             )
         } else {
             PlanTextField(stringResource(R.string.zone_max), max, { max = it.take(3) }, number = true)
@@ -335,7 +352,9 @@ fun ZoneEditScreen(
                 is ZoneResult.Ok -> {
                     if (result.onlyOneThreshold) Text(stringResource(R.string.zone_only_one_threshold))
                     if (result.estimated) Text(stringResource(R.string.zone_estimated))
-                    for (i in 0 until result.zones.count) Text(stringResource(R.string.zone_line, result.zones.label(i), zoneRangeText(result.zones, i)))
+                    Column(Modifier.fillMaxWidth().metricHelp(anchor.help)) {
+                        for (i in 0 until result.zones.count) Text(stringResource(R.string.zone_line, result.zones.label(i), zoneRangeText(result.zones, i)))
+                    }
                 }
             }
         }

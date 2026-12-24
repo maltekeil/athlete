@@ -175,6 +175,7 @@ fun PlanWeekScreen(
                 Text(stringResource(R.string.plan_whole))
             }
         }
+        WeekLimits(d, week, today, activities, routines, paused)
     }
     adding?.let { date ->
         val day = LocalDate.parse(date)

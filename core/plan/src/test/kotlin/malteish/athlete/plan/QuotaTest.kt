@@ -1096,6 +1096,73 @@ class QuotaTest {
     private val tempo = Session("tempo", "Tempo run", SessionKind.ENDURANCE, sport = "run", localDate = "2027-02-03")
 
     @Test
+    fun `a target changed or removed before close stays marked after restore, even if the plan is reverted`() {
+        for (remove in listOf(false, true)) {
+            val app = app()
+            val original = app.edit(planId, PlanEdits.addSession(app.state(planId), tempo))
+            val r = run("r", tempo.localDate)
+            app.now = ms("2027-02-03T18:00:00Z")
+            app.add(r)
+            val pinned = app.tracker.pin(planId, tempo.key)!!
+            app.act(listOf(r.ref)) { app.repository.linkSession(r.ref, pinned, app.now) }
+            fun balance() = app.balance(planId, week)
+            assertEquals(false, balance().entries.single().planChangedSince)
+            val state = app.state(planId)
+            app.edit(planId, if (remove) PlanEdits.removeSession(state, tempo.key) else PlanEdits.replaceSession(state, tempo.copy(title = "Intervals")))
+            assertEquals(true, balance().entries.single().planChangedSince)
+            app.now = ms("2027-02-07T23:00:00Z")
+            app.evaluate()
+            val frozen = closedWeekFromJson(app.storedWeek().toJson())
+            val row = frozen.sessions.single()
+            assertEquals(true, row.changedAtClose)
+            assertEquals(original.id, row.targetRevision)
+            assertTrue(app.exchange.revertHead(planId) is ApplyResult.Applied)
+            app.repository.storeWeeks(listOf(frozen))
+            assertEquals(tempo, balance().entries.single().target)
+            assertEquals(true, balance().entries.single().planChangedSince)
+            val table = PlanBalanceTable.of(planId, listOf(balance()))
+            assertTrue("2027-02-01,2027-02-03,tempo,Tempo run,completed,true\n" in TableCsv.write(table))
+            assertTrue(table.rows.drop(1).all { it.last() == null })
+
+            // Before the new fields existed, the closing revision was already preserved.
+            val old = frozen.copy(sessions = listOf(row.copy(changedAtClose = null, targetRevision = null)))
+            assertFalse("changedAtClose" in old.toJson())
+            app.repository.storeWeeks(listOf(closedWeekFromJson(old.toJson())))
+            assertEquals(true, balance().entries.single().planChangedSince)
+            app.repository.storeWeeks(listOf(old.copy(planRevision = null)))
+            assertNull(balance().entries.single().planChangedSince)
+            assertNull(PlanBalanceTable.of(planId, listOf(balance())).rows.first().last())
+        }
+    }
+
+    @Test
+    fun `finishing a started workout after close retains its earlier target and undo restores the open row`() {
+        val app = app()
+        app.edit(planId, PlanEdits.addSession(app.state(planId), tempo))
+        app.now = ms("2027-02-03T17:00:00Z")
+        val early = app.tracker.pin(planId, tempo.key)!!
+        val revised = tempo.copy(title = "Intervals")
+        app.edit(planId, PlanEdits.replaceSession(app.state(planId), revised))
+        app.now = ms("2027-02-09T12:00:00Z")
+        app.evaluate()
+        val open = app.storedWeek()
+        val r = run("late", tempo.localDate)
+        app.act(listOf(r.ref)) {
+            app.activities += r
+            app.repository.linkSession(r.ref, early, app.now)
+        }
+        val closed = closedWeekFromJson(app.storedWeek().toJson())
+        app.repository.storeWeeks(listOf(closed))
+        val row = app.balance(planId, week).entries.single()
+        assertEquals(tempo, row.target)
+        assertEquals(true, row.planChangedSince)
+        app.unlink(r)
+        assertEquals(open, app.storedWeek())
+        assertEquals(revised, app.balance(planId, week).entries.single().target)
+        assertNull(app.balance(planId, week).entries.single().planChangedSince)
+    }
+
+    @Test
     fun `a dated session added later for a day of a stored week does not change its totals (scenario 3, D3)`() {
         val app = app()
         app.now = ms("2027-02-05T12:00:00Z")
@@ -1114,7 +1181,8 @@ class QuotaTest {
         // A workout linked to it does not enter the stored week either.
         val r2 = run("r2", "2027-02-03")
         app.add(r2)
-        app.act(listOf(r2.ref)) { app.repository.linkSession(r2.ref, app.tracker.pin(planId, "tempo")!!, app.now) }
+        val extra = app.tracker.pinForAssignment(planId, tempo.key, tempo.localDate)!!
+        app.act(listOf(r2.ref)) { app.repository.linkSession(r2.ref, extra, app.now) }
         assertEquals(json, app.storedWeek().toJson())
         assertTrue(app.balance(planId, week).entries.isEmpty())
     }
@@ -1141,8 +1209,13 @@ class QuotaTest {
         // Assigning a workout completes it in the record; detaching opens it again.
         val r1 = run("r1", "2027-02-03")
         app.add(r1)
-        app.act(listOf(r1.ref)) { app.repository.linkSession(r1.ref, app.tracker.pin(planId, "tempo")!!, app.now) }
+        val target = app.tracker.pinForAssignment(planId, tempo.key, tempo.localDate)!!
+        assertEquals(tempo, target.session)
+        assertEquals(app.storedWeek().planRevision, target.planRevision)
+        app.act(listOf(r1.ref)) { app.repository.linkSession(r1.ref, target, app.now) }
         assertEquals(BalanceStatus.COMPLETED, entry().status)
+        assertEquals(false, entry().planChangedSince)
+        assertEquals(target.session, entry().target)
         assertEquals(r1.ref, app.storedWeek().sessions.single().done)
         assertTrue(app.storedWeek().counts.none { it.id == "r1" })
         app.unlink(r1)

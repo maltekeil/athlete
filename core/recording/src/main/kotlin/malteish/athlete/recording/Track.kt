@@ -16,6 +16,8 @@ data class Fix(
     val altitudeMslM: Double? = null,
     /** Session-wide sequence number in delivery order (spec 5.2); null where unknown. */
     val seq: Long? = null,
+    /** WGS84 height for the profile only. GPX requires altitude above mean sea level. */
+    val ellipsoidAltitudeM: Double? = null,
 )
 
 enum class Sport(val maxPlausibleSpeedMps: Double) {

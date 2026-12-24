@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -43,6 +44,8 @@ import malteish.athlete.sensor.FitnessMachine
 import malteish.athlete.sensor.MachineReading
 import malteish.athlete.sensor.HeartRateSensor
 import malteish.athlete.sensor.SensorStream
+
+const val DFA_RAMP_PROTOCOL = "dfa-v1"
 
 /**
  * [planTarget]: the pinned target of a planned session (TargetVersion JSON) or of a weekly quota (QuotaTarget JSON); the
@@ -78,6 +81,8 @@ data class LiveState(
     val distanceM: Double = 0.0,
     val speedMps: Double? = null,
     val machineSample: MachineSample? = null,
+    val distanceSampleUtcMs: Long? = null,
+    val remainingMeters: Int? = null,
     val gps: GpsState = GpsState.NOT_USED,
     val gpsAccuracyM: Float? = null,
     val lastFixUtcMs: Long? = null,
@@ -93,6 +98,13 @@ data class LiveState(
     val recoveryStartUtcMs: Long? = null,
     /** The recorded local day stays the same on resume and across time-zone changes. */
     val localDate: String? = null,
+    val dfaRamp: Boolean = false,
+    val laps: List<LapMark> = emptyList(),
+    val bridgedM: Double = 0.0,
+    val pulseTrace: LiveTrace = LiveTrace(),
+    val paceTrace: LiveTrace = LiveTrace(),
+    val pressureState: PressureState? = null,
+    val pressureTrace: LiveTrace = LiveTrace(),
 ) {
     fun activeMs(nowUtcMs: Long): Long = activeMsClosed + (activeSinceUtcMs?.let { (nowUtcMs - it).coerceAtLeast(0) } ?: 0)
 }
@@ -147,8 +159,11 @@ class RecordingEngine @Inject constructor(
         var seq: Long,
         val track: TrackBuilder,
         val program: IntervalProgram?,
+        marks: List<DistanceMark> = emptyList(),
     ) {
+        val distanceSteps = program?.takeIf { it.hasDistance }?.let { DistanceSteps(it, marks) }
         var part: TrainingPart? = null
+        var dfaRamp = false
         var measuring = true
         var trainingPaused = false
         var stoppingAt: Long? = null
@@ -161,11 +176,18 @@ class RecordingEngine @Inject constructor(
         var flusherJob: Job? = null
         var sensorStreaming = false
         var gpsState = if (outdoor) GpsState.WAITING else GpsState.NOT_USED
+        var laps = emptyList<LapMark>()
 
         fun breakSegment() {
             track.breakSegment()
             machineTracker.breakSegment()
             activeFromNs = clock.nowElapsedNanos()
+            _live.update {
+                it.copy(
+                    pulseTrace = it.pulseTrace.breakLine(), paceTrace = it.paceTrace.breakLine(),
+                    pressureTrace = it.pressureTrace.breakLine(),
+                )
+            }
         }
 
         fun nextSeq() = ++seq
@@ -312,7 +334,8 @@ class RecordingEngine @Inject constructor(
         val a = Active(id, request.sport, request.outdoor, SessionState.RECORDING, mutableListOf(), 0, TrackBuilder(request.sport), request.program)
         a.part = part
         a.measuring = request.pulse || (part != null && database.unifiedDao().open(part.workoutId).any { it.pulse })
-        a.event(EventType.START, utcMs = now)
+        a.dfaRamp = request.role == DFA_RAMP_PROTOCOL
+        a.event(EventType.START, if (a.dfaRamp) DFA_RAMP_PROTOCOL else null, utcMs = now)
         a.event(EventType.CLOCK_ANCHOR, anchorDetail(), utcMs = now)
         begin(a, session)
         id
@@ -341,12 +364,14 @@ class RecordingEngine @Inject constructor(
         track.breakSegment()
         val seq = maxOf(s.lastSeq, rawStore.maxSeq(id))
         val program = s.program?.let { runCatching { IntervalProgram.decode(it) }.getOrNull() }
-        val a = Active(id, sport, s.outdoor, next, events.toMutableList(), seq, track, program)
+        val a = Active(id, sport, s.outdoor, next, events.toMutableList(), seq, track, program, storedEvents.distanceMarks())
+        a.dfaRamp = storedEvents.any { it.type == EventType.START.name && it.detail == DFA_RAMP_PROTOCOL }
         a.part = database.unifiedDao().part(id)
         a.measuring = a.part?.pulse ?: true
         val lastSample = if (!s.outdoor && a.part?.pulseOnly != true) storedEvents.lastMachineSample() else null
         a.machineTracker = MachineTracker(lastSample)
         val recorded = activeIntervals(events)
+        a.laps = storedEvents.lapMarks(recorded, Long.MAX_VALUE)
         dao.hrSamples(id).forEach { a.pulse.add(it.toPoint(), recorded) }
         val now = clock.nowUtcMs()
         a.event(EventType.CONTINUE, utcMs = now)
@@ -397,7 +422,7 @@ class RecordingEngine @Inject constructor(
                 if (!streaming && a.sensorStreaming) {
                     a.event(EventType.SENSOR_LOST, st.lastDisconnectReason)
                     announcer.sensorLost()
-                    _live.update { it.copy(heartRate = null) }
+                    _live.update { it.copy(heartRate = null, pulseTrace = it.pulseTrace.breakLine()) }
                 }
                 a.sensorStreaming = streaming
             }
@@ -412,6 +437,12 @@ class RecordingEngine @Inject constructor(
             }
         }
         if (a.outdoor) {
+            // The phone's barometer is independent of permission for satellite positions.
+            a.jobs += scope.launch {
+                phonePressure(context)
+                    .catch { emit(BarometerEvent.Status(PressureState.FAILED)) }
+                    .collect { onPressure(a, it) }
+            }
             if (gps.hasPermission()) {
                 a.jobs += scope.launch {
                     try {
@@ -437,10 +468,13 @@ class RecordingEngine @Inject constructor(
             outdoor = a.outdoor,
             startUtcMs = session.startUtcMs,
             localDate = session.localDate,
+            dfaRamp = a.dfaRamp,
             distanceM = lastSample?.distanceM ?: a.track.distanceM,
+            laps = a.laps,
+            bridgedM = a.track.bridgedDistanceM,
             machineSample = lastSample,
             gps = a.gpsState,
-            program = a.program,
+            program = a.distanceSteps?.program ?: a.program,
         )
         publishTimes(a)
         announcer.prepare()
@@ -458,11 +492,16 @@ class RecordingEngine @Inject constructor(
      * active time stopped, because the time in between was not active.
      */
     private suspend fun runProgram(a: Active, program: IntervalProgram) {
-        val tracker = CueTracker(program)
+        val tracker = CueTracker(a.distanceSteps?.program ?: program)
         var started = false
         while (scope.isActive && active === a) {
             if (a.state == SessionState.RECORDING || started) {
                 val activeMs = activeMsNow(a)
+                val progress = a.distanceSteps
+                if (progress != null) {
+                    if (a.state == SessionState.RECORDING && a.stoppingAt == null) updateDistance(a, progress, activeMs)
+                    tracker.observed(progress.program)
+                }
                 val cues = if (!started) tracker.start(activeMs).also { started = true } else tracker.update(activeMs)
                 for (cue in cues) {
                     when (cue) {
@@ -471,7 +510,7 @@ class RecordingEngine @Inject constructor(
                         Cue.Finished -> a.event(EventType.PROGRAM_DONE)
                         is Cue.EndingSoon -> Unit
                     }
-                    announcer.onCue(cue)
+                    announcer.onCue(cue, progress?.remainingMeters)
                 }
                 if (cues.isNotEmpty()) _live.update { it.copy(stepIndex = tracker.announcedIndex) }
                 val next = tracker.msUntilNextCue(activeMs) ?: break
@@ -484,7 +523,10 @@ class RecordingEngine @Inject constructor(
     }
 
     private fun stepDetail(step: TimedStep, how: String) =
-        "index=${step.index};movement=${step.movement.code};durationS=${step.durationMs / 1000}" +
+        "index=${step.index};movement=${step.movement.code}" +
+            (step.distanceMeters?.let { ";distanceM=$it" } ?: ";durationS=${step.durationMs / 1000}") +
+            (step.targetZone?.let { ";zone=$it" } ?: "") +
+            (step.paceSecondsPerKm?.let { ";paceSPerKm=$it" } ?: "") +
             (if (step.rounds > 0) ";round=${step.round}/${step.rounds}" else "") + ";$how"
 
     private fun publishTimes(a: Active) {
@@ -539,9 +581,11 @@ class RecordingEngine @Inject constructor(
         val sample = HrSampleEntity(a.id, a.nextSeq(), utc, r.receivedElapsedNs, r.bpm, encodeRr(r.rr1024), r.contact)
         a.journal.append(Item.Hr(sample), r.receivedElapsedNs)
         a.pulse.add(sample.toPoint(), activeIntervals(a.events, openEndMs = Long.MAX_VALUE))
+        val valid = a.state == SessionState.RECORDING && r.receivedElapsedNs >= a.activeFromNs && r.contact != false && r.bpm > 0
         _live.update {
             it.copy(
                 heartRate = r.bpm, heartRateUtcMs = utc, contact = r.contact,
+                pulseTrace = it.pulseTrace.add(utc, if (valid) r.bpm.toDouble() else null),
                 averageBpm = a.pulse.average, peakBpm = a.pulse.peak,
             )
         }
@@ -560,7 +604,42 @@ class RecordingEngine @Inject constructor(
         // Journal these like the other measurements. Keep the active-time event list small.
         val row = SessionEventEntity(a.id, a.nextSeq(), EventType.MACHINE_SAMPLE.name, clock.toUtcMs(ns), ns, sample.encode())
         a.journal.append(Item.Event(row), ns)
-        _live.update { it.copy(machineSample = sample, distanceM = sample.distanceM ?: it.distanceM) }
+        _live.update {
+            it.copy(
+                machineSample = sample, distanceM = sample.distanceM ?: it.distanceM,
+                distanceSampleUtcMs = if (reading.sample.distanceM != null || reading.sample.speedMps != null) {
+                    row.utcMs
+                } else it.distanceSampleUtcMs,
+                paceTrace = it.paceTrace.add(row.utcMs, paceSecondsPerKm(sample.speedMps)),
+            )
+        }
+    }
+
+    private fun onPressure(a: Active, event: BarometerEvent) {
+        if (active !== a || a.stoppingAt != null) return
+        when (event) {
+            is BarometerEvent.Status -> {
+                a.event(EventType.PRESSURE_STATUS, event.state.name)
+                _live.update { it.copy(pressureState = event.state) }
+            }
+            is BarometerEvent.Reading -> {
+                val ns = event.elapsedNs
+                val received = clock.nowElapsedNanos()
+                if (a.state != SessionState.RECORDING || ns !in a.activeFromNs..received) return
+                val utc = clock.toUtcMs(ns)
+                val row = SessionEventEntity(a.id, a.nextSeq(), EventType.PRESSURE_SAMPLE.name, utc, ns, event.hPa.toString())
+                // As for machine samples, keep the frequent rows out of Active.events.
+                a.journal.append(Item.Event(row), received)
+                val value = event.hPa.toDouble()
+                val state = pressureState(value)
+                _live.update {
+                    it.copy(
+                        pressureState = state,
+                        pressureTrace = it.pressureTrace.add(utc, value.takeIf { state == PressureState.OK }),
+                    )
+                }
+            }
+        }
     }
 
     private fun onGps(a: Active, e: GpsEvent) {
@@ -602,13 +681,18 @@ class RecordingEngine @Inject constructor(
                 a.track.add(row.toFix(), activeSpans(a.events, openEndMs = Long.MAX_VALUE))
                 if (a.gpsState != GpsState.OK) a.event(EventType.GPS_FIX, row.horizontalAccuracyM?.let { "accuracyM=$it" })
                 a.gpsState = GpsState.OK
+                val speed = a.track.currentSpeedMps(utc)
                 _live.update {
                     it.copy(
                         gps = GpsState.OK,
                         gpsAccuracyM = row.horizontalAccuracyM,
                         lastFixUtcMs = utc,
+                        distanceSampleUtcMs = a.track.lastAccepted?.utcMs,
                         distanceM = a.track.distanceM,
-                        speedMps = a.track.currentSpeedMps(utc),
+                        speedMps = speed,
+                        bridgedM = a.track.bridgedDistanceM,
+                        paceTrace = if (a.track.lastAccepted?.seq == row.seq) it.paceTrace.add(utc, paceSecondsPerKm(speed))
+                            else it.paceTrace,
                     )
                 }
             }
@@ -646,8 +730,44 @@ class RecordingEngine @Inject constructor(
         _live.update { it.copy(trainingPaused = paused, speedMps = null, recoveryStartUtcMs = null) }
     }
 
+    private fun updateDistance(a: Active, progress: DistanceSteps, activeMs: Long, manualIndex: Int? = null) {
+        val measured = if (a.outdoor) a.track.measuredM else _live.value.distanceM
+        for (mark in progress.tick(activeMs, measured, manualIndex)) {
+            a.event(EventType.STEP, mark.encode())
+        }
+        _live.update { it.copy(program = progress.program, remainingMeters = progress.remainingMeters) }
+    }
+
+    /** The requested index prevents double taps from accidentally skipping two intervals. */
+    fun nextDistanceStep(id: String, index: Int) {
+        scope.launch {
+            val a = active ?: return@launch
+            val progress = a.distanceSteps ?: return@launch
+            if (a.id != id || a.trainingPaused || a.state != SessionState.RECORDING || a.stoppingAt != null) return@launch
+            val activeMs = activeMsNow(a)
+            if (progress.program.positionAt(activeMs).current?.index == index) updateDistance(a, progress, activeMs, index)
+        }
+    }
+
     fun pause() = command(SessionCommand.PAUSE, EventType.PAUSE)
     fun resume() = command(SessionCommand.RESUME, EventType.RESUME)
+
+    fun markLap(sessionId: String) {
+        scope.launch {
+            val a = active ?: return@launch
+            if (a.id != sessionId || a.program != null || a.part?.pulseOnly == true ||
+                a.trainingPaused || a.state != SessionState.RECORDING || a.stoppingAt != null
+            ) return@launch
+            val now = clock.nowUtcMs()
+            val elapsed = activeIntervals(a.events, openEndMs = now).totalMs()
+            if (elapsed - (a.laps.lastOrNull()?.activeMs ?: 0L) < 1_000L) return@launch
+            val distance = if (a.outdoor) a.track.measuredM else _live.value.distanceM
+            a.event(EventType.LAP, distance.toString(), now)
+            a.laps = a.laps + LapMark(now, elapsed, distance)
+            _live.update { it.copy(laps = a.laps) }
+            Haptics.vibrate(context, longArrayOf(0, 60))
+        }
+    }
 
     private fun command(command: SessionCommand, type: EventType) {
         scope.launch {

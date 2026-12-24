@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="time_edit">Zeit korrigieren</string>
+    <string name="time_edit_again">Korrigierte Zeit ändern oder zurücksetzen</string>
+    <string name="time_edit_start">Start am %1$s</string>
+    <string name="time_edit_before">Bisher bis %1$s · %2$s</string>
+    <string name="time_edit_after">Neu bis %1$s · %2$s</string>
+    <string name="time_edit_duration">Dauer</string>
+    <string name="time_edit_end">Endzeit</string>
+    <string name="time_edit_date">Enddatum</string>
+    <string name="time_edit_hours">Stunden</string>
+    <string name="time_edit_minutes">Minuten</string>
+    <string name="time_edit_hints">Vorschlag für das Ende übernehmen</string>
+    <string name="time_edit_last_set">Letzter Satz um %1$s</string>
+    <string name="time_edit_last_movement">Letzte Bewegung bis %1$s</string>
+    <string name="time_edit_last_pulse">Letzter Pulswert um %1$s</string>
+    <string name="time_edit_restore">Ursprüngliche Dauer wiederherstellen (%1$s)</string>
+    <string name="time_edit_saving">Speichere…</string>
+    <string name="time_edit_keep">Die Dauer umfasst auch Pausen. Messwerte nach dem neuen Ende bleiben gespeichert und werden aus der Auswertung ausgeblendet.</string>
+    <string name="time_edit_sets">Auch später bestätigte Sätze bleiben erhalten und zählen weiter.</string>
+    <string name="time_edit_trim_parts">Bewegungen, die über das neue Ende hinausgehen, werden mitgekürzt.</string>
+    <string name="time_edit_part">Du änderst nur diese Bewegung. Das Ende des gesamten Trainings bleibt gleich.</string>
+    <string name="time_edit_parent">Die Bewegung muss innerhalb des Trainings liegen. Für eine längere Dauer ändere zuerst das Ende des gesamten Trainings.</string>
+    <string name="time_edit_continue">Um weiterzutrainieren, setze zuerst die Zeitkorrekturen am Training und an einzelnen Bewegungen zurück.</string>
+    <string name="time_edit_split">Eine Bewegung beginnt erst am neuen Ende oder danach. Wähle ein späteres Ende oder trenne das Training vorher auf.</string>
+    <string name="time_edit_positive">Das Ende muss nach dem Start liegen.</string>
+    <string name="time_edit_recorded">Eine Aufzeichnung lässt sich nur bis zur ursprünglichen Dauer verlängern.</string>
+    <string name="time_edit_future">Das Ende darf nicht in der Zukunft liegen.</string>
+    <string name="time_edit_max">Für einen Nachtrag sind höchstens 24 Stunden möglich.</string>
+    <string name="time_edit_invalid">Gib Stunden und 0 bis 59 Minuten ein.</string>
+    <string name="time_edit_clock_invalid">Prüfe Datum und Uhrzeit. Bei einer Zeitumstellung kannst du stattdessen die Dauer eingeben.</string>
+    <string name="time_edit_unavailable">Die Zeit lässt sich erst ändern, wenn das gesamte Training abgeschlossen ist. Öffne das Training dann erneut.</string>
+    <string name="time_edit_stale">Die Zeit konnte nicht gespeichert werden. Öffne die Korrektur erneut und prüfe die aktuellen Werte.</string>
+</resources>

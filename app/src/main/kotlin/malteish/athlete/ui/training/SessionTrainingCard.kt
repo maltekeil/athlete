@@ -41,6 +41,7 @@ import malteish.athlete.training.ZoneParams
 import malteish.athlete.training.ZoneResult
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.GlossaryMetric
 import malteish.athlete.ui.LocalNavigator
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
@@ -110,6 +111,7 @@ fun SessionTrainingCard(d: SessionDetails) {
                                 stringResource(R.string.zone_line, r.zones.label(i), zoneRangeText(r.zones, i)),
                                 Format.duration(ms) + share(ms, t.activeMs, locale),
                                 stringResource(R.string.origin_calculated), explain,
+                                metric = GlossaryMetric.ZONE_TIME,
                             )
                         }
                         MetricRow(stringResource(R.string.zone_without_hr), Format.duration(t.withoutHrMs) + share(t.withoutHrMs, t.activeMs, locale), stringResource(R.string.origin_calculated), explain)
@@ -207,6 +209,7 @@ fun SessionRecoveryCard(d: SessionDetails) {
                         label, stringResource(R.string.recovery_value, f(locale, r.dropBpm, 0)),
                         stringResource(R.string.recovery_origin, f(locale, r.atEndBpm, 0), f(locale, r.after60Bpm, 0)),
                         stringResource(R.string.explain_recovery),
+                        metric = GlossaryMetric.RECOVERY,
                     )
                     is RecoveryResult.NotAvailable -> {
                         val status = stringResource(
@@ -217,8 +220,9 @@ fun SessionRecoveryCard(d: SessionDetails) {
                                 RecoveryProblem.NO_VALUES_AFTER_60_S -> R.string.recovery_no_after
                             },
                         )
-                        if (r.problem == RecoveryProblem.STILL_RUNNING) MetricRow(label, status)
-                        else MetricRow(label, stringResource(R.string.not_given), status, stringResource(R.string.explain_recovery))
+                        if (r.problem == RecoveryProblem.STILL_RUNNING) MetricRow(label, status, metric = GlossaryMetric.RECOVERY)
+                        else MetricRow(label, stringResource(R.string.not_given), status, stringResource(R.string.explain_recovery),
+                            metric = GlossaryMetric.RECOVERY)
                     }
                 }
             }

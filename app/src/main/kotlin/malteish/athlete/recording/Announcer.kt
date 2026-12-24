@@ -147,13 +147,13 @@ class Announcer @Inject constructor(@param:ApplicationContext private val contex
         }
     }
 
-    fun onCue(cue: Cue) {
+    fun onCue(cue: Cue, remainingMeters: Int? = null) {
         when (cue) {
             is Cue.StepStarted -> {
                 val hard = cue.step.movement in INTENSE
                 Haptics.vibrate(context, if (hard) longArrayOf(0, 600, 200, 600, 200, 600) else longArrayOf(0, 600, 200, 600))
                 tones(if (hard) 3 else 2, 250)
-                say(stepText(cue.step, cue.stepCount))
+                say(stepText(cue.step))
             }
             is Cue.EndingSoon -> {
                 // One tick per remaining second.
@@ -178,7 +178,9 @@ class Announcer @Inject constructor(@param:ApplicationContext private val contex
                 if (current == null) {
                     say(context.getString(R.string.say_program_done))
                 } else {
-                    say(context.getString(R.string.say_resumed, movementName(current.movement), durationText(cue.position.remainingMs)))
+                    val remaining = current.distanceMeters?.let { context.getString(R.string.iv2_meters, remainingMeters ?: it) }
+                        ?: durationText(cue.position.remainingMs)
+                    say(context.getString(R.string.say_resumed, movementName(current.movement), remaining) + targetText(current))
                 }
             }
         }
@@ -197,8 +199,15 @@ class Announcer @Inject constructor(@param:ApplicationContext private val contex
         say(context.getString(R.string.say_persist_late))
     }
 
-    private fun stepText(step: TimedStep, stepCount: Int): String {
-        val base = context.getString(R.string.say_step, movementName(step.movement), durationText(step.durationMs))
+    private fun targetText(step: TimedStep): String {
+        val target = step.targetZone?.let { context.getString(R.string.iv2_zone_label, it) }
+            ?: step.paceSecondsPerKm?.let { context.getString(R.string.iv2_pace_label, it / 60, it % 60) }
+        return target?.let { " $it." }.orEmpty()
+    }
+
+    private fun stepText(step: TimedStep): String {
+        val length = step.distanceMeters?.let { context.getString(R.string.iv2_meters, it) } ?: durationText(step.durationMs)
+        val base = context.getString(R.string.say_step, movementName(step.movement), length) + targetText(step)
         return if (step.rounds > 0) base + " " + context.getString(R.string.say_round, step.round, step.rounds) else base
     }
 

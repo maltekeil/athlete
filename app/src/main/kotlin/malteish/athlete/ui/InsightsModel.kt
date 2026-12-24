@@ -65,7 +65,7 @@ private fun Activity.movementMs(key: String): Long = recordings.sumOf { r ->
     val active = r.activeMs ?: 0
     val program = r.program ?: return@sumOf if (r.movement == key) active else 0
     val steps = program.movementTotals(active).entries.sumOf { (movement, ms) -> if (r.keyOf(movement) == key) ms else 0 }
-    steps + if (r.movement == key) (active - program.totalMs).coerceAtLeast(0) else 0
+    steps + if (r.movement == key) program.elapsedAfter(active) else 0
 }
 
 /** Null for rest. A rowing recording has no sport of its own, so its unnamed steps are rowing. */

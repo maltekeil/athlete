@@ -7,7 +7,7 @@ No account, no cloud; the app does not request network access.
 
 **Status:** the main flows of stages 1–4 of the [specification](docs/SPEC.md) are implemented. See the [remaining work](docs/umsetzungsstand.md) (German). Device acceptance is pending (device test
 protocols for [stage 1](docs/acceptance-stage-1.md), [stage 2](docs/acceptance-stage-2.md), [stage 3](docs/acceptance-stage-3.md) and [stage 4](docs/acceptance-stage-4.md)). The app records endurance sessions indoors or outdoors (GPS) with an
-optional Polar H10 chest strap (heart rate, RR intervals, raw ECG and accelerometer), runs timed walk-run intervals
+optional Polar H10 chest strap (heart rate, RR intervals, raw ECG and accelerometer), runs [time and distance intervals](docs/methods/distance-intervals.md)
 with spoken, tone and vibration cues, is designed to lose at most 5 seconds of received data when the process dies,
 lets you add past sessions by hand and correct exertion, notes and distance with a traceable history, shows session
 details with zoomable charts and session HRV, exports GPX for OsmAnd, and makes checked, optionally encrypted full
@@ -26,6 +26,13 @@ export](docs/formats/evaluation-format.md), [strength data](docs/formats/strengt
 sensor data](docs/formats/raw-stream-format.md) (`core/recording`), [full backup](docs/formats/backup-format.md)
 (`core/backup`). Methods: [RR correction and HRV](docs/methods/rr-correction-and-hrv.md),
 [morning measurement](docs/methods/morning-measurement.md) (`core/hrv`).
+
+In **Insights → All trainings**, open a finished workout and choose **Correct time**.
+You can enter a duration or end time, preview the change and later restore the
+[original time](docs/methods/training-time-edits.md). The [training feature plan](docs/training-umsetzungsplan.md)
+covers splits, joins, training limits, comparisons and exports. See also the
+[run analysis](docs/methods/run-review.md), [sensor tables](docs/methods/signal-tables.md)
+and [experimental DFA α1 ramp test](docs/methods/dfa.md). DFA estimates do not change heart-rate zones.
 
 Under Start training → Record movement → Other options → H10 memory, start a heart-rate recording on the strap and reconnect
 after training to stop and import it. [Heart-rate zones](docs/methods/hr-zones.md) include sport-specific

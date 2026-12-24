@@ -484,7 +484,7 @@ private fun PlannedMovement(step: RoutineExercise, enabled: Boolean, onOpen: () 
     val place = if (step.sport == ROWING) null else stringResource(if (step.outdoor) R.string.movement_outdoor else R.string.movement_indoor)
     MovementCard(
         stringResource(movementName(requireNotNull(step.sport))),
-        listOfNotNull(place, program?.let { Format.duration(it.totalMs) }, step.note).joinToString(" · "), if (enabled) onOpen else null,
+        listOfNotNull(place, program?.let { malteish.athlete.ui.programExtent(it) }, step.note).joinToString(" · "), if (enabled) onOpen else null,
     ) { Button(onClick = onStart, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ux_attempt_start)) } }
 }
 

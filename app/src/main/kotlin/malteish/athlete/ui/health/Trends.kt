@@ -60,13 +60,15 @@ internal fun IntakeRows(rows: List<Reading>, kcal: Boolean, select: ((String) ->
     @Composable fun nutrient(key: String) {
         val row = byKey[key]
         val value = row?.let { amount(it.value, it.unit, kcal, locale) } ?: "–"
-        val modifier = if (select != null) Modifier.clickable(role = Role.Button) { select(key) } else Modifier
+        val help = GlossaryMetric.forArea(Area.NUTRITION, key)
+        val modifier = if (select != null) Modifier.clickable(role = Role.Button) { select(key) } else Modifier.metricHelp(help)
         Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(context.nutrient(key))
                 if (row?.partial == true) Muted(stringResource(R.string.hc_partial))
             }
-            Text(value, style = MaterialTheme.typography.bodyLarge.tabular(), fontWeight = FontWeight.Medium)
+            Text("$value ⓘ", if (select == null) Modifier else Modifier.metricHelp(help),
+                style = MaterialTheme.typography.bodyLarge.tabular(), fontWeight = FontWeight.Medium)
         }
     }
     Muted(stringResource(R.string.hc_day_open))
@@ -79,23 +81,23 @@ internal fun IntakeRows(rows: List<Reading>, kcal: Boolean, select: ((String) ->
 }
 
 @Composable
-private fun TrendSummary(point: DayPoint, last: Reading?, unit: String, kcal: Boolean, nutrient: Boolean) {
+private fun TrendSummary(point: DayPoint, last: Reading?, unit: String, kcal: Boolean, nutrient: Boolean, metric: GlossaryMetric) {
     val locale = LocalConfiguration.current.locales[0]
     val coverage = stringResource(R.string.hc_coverage, point.coverage)
     val noValue = stringResource(if (nutrient) R.string.hc_no_nutrients else R.string.hc_daily_missing)
     val daily = point.daily?.let { amount(it, unit, kcal, locale) } ?: noValue
     FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column {
-            Muted(stringResource(if (nutrient) R.string.hc_total else R.string.hc_daily))
+        Column(Modifier.metricHelp(metric)) {
+            Muted(stringResource(if (nutrient) R.string.hc_total else R.string.hc_daily) + " ⓘ")
             Text(daily, style = if (point.daily == null) MaterialTheme.typography.titleMedium
                 else MaterialTheme.typography.headlineSmall.tabular())
             if (point.partial) Muted(stringResource(R.string.hc_partial))
             if (point.samples.size > 1) Muted(pluralStringResource(R.plurals.hc_measurements,
                 point.samples.size, point.samples.size))
         }
-        Column {
-            Muted(stringResource(R.string.hc_rolling))
+        Column(Modifier.metricHelp(GlossaryMetric.ROLLING)) {
+            Muted(stringResource(R.string.hc_rolling) + " ⓘ")
             Text(amount(point.rolling, unit, kcal, locale), style = MaterialTheme.typography.headlineSmall.tabular(),
                 color = MaterialTheme.colorScheme.primary)
             Muted(coverage)
@@ -106,7 +108,8 @@ private fun TrendSummary(point: DayPoint, last: Reading?, unit: String, kcal: Bo
     point.difference?.let { delta ->
         val deltaUnit = if (unit == "%") stringResource(R.string.hc_pp) else unit
         val change = (if (delta > 0) "+" else "") + amount(delta, deltaUnit, kcal, locale)
-        Text(stringResource(R.string.hc_delta, change), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.hc_delta, change), Modifier.metricHelp(GlossaryMetric.ROLLING),
+            style = MaterialTheme.typography.bodyMedium)
     }
     if (last != null && !nutrient) {
         Muted(stringResource(R.string.hc_last_when, amount(last.value, unit, kcal, locale),
@@ -209,7 +212,7 @@ fun TrendsScreen(route: Route.HealthTrend, navigator: Navigator, vm: HealthViewM
             item {
                 SectionCard(null) {
                     DayPicker(window, today)
-                    TrendSummary(point, lastObservation, unit, kcal, nutrition)
+                    TrendSummary(point, lastObservation, unit, kcal, nutrition, GlossaryMetric.forArea(area, metric))
                     if (lastObservation != null && lastObservation.date !in period) {
                         TextButton(onClick = { window.choose(lastObservation.date, today) }) {
                             Text(stringResource(R.string.hc_show_last))
@@ -250,7 +253,8 @@ fun TrendsScreen(route: Route.HealthTrend, navigator: Navigator, vm: HealthViewM
                             ?: stringResource(R.string.hc_date_only)
                         MetricRow(whenText, amount(sample.value, sample.unit, kcal, locale),
                             context.sourceName(sample.origin) + " · " + sample.zone.id,
-                            stringResource(R.string.hc_at, Format.dateTime(sample.readAt.toEpochMilli(), sample.zone)))
+                            stringResource(R.string.hc_at, Format.dateTime(sample.readAt.toEpochMilli(), sample.zone)),
+                            metric = GlossaryMetric.forArea(area, metric))
                         if (Origins.healthConnect(sample.origin) && sample.revision > 0) {
                             Muted(stringResource(R.string.hc_source_updated, Format.dateTime(sample.revision, sample.zone)))
                         }

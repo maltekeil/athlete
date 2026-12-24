@@ -9,6 +9,7 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Update
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -61,8 +62,9 @@ val MIGRATION_14_15_SQL = listOf(
     "CREATE UNIQUE INDEX index_training_routine_workout_id ON training_routine(workout_id)",
 )
 
-const val PART_EVENTS = """SELECT e.* FROM session_event e JOIN training_part p ON p.session_id = e.session_id
-    WHERE p.pulse_only = 0 AND e.type IN ('START','STOP','PAUSE','RESUME','INTERRUPTED','CONTINUE')
+const val PART_EVENTS = """SELECT e.* FROM session_event e LEFT JOIN training_part p ON p.session_id = e.session_id
+    WHERE (p.pulse_only = 0 AND e.type IN ('START','STOP','PAUSE','RESUME','INTERRUPTED','CONTINUE','RECOVERY_START'))
+       OR (e.type = 'STEP' AND e.detail LIKE 'meters2|%')
     ORDER BY e.session_id, e.seq"""
 
 data class TrainingLog(
@@ -71,8 +73,16 @@ data class TrainingLog(
     val events: List<SessionEventEntity> = emptyList(),
 )
 
+data class FinishedTrainingRef(val id: String, val kind: String, val startUtcMs: Long)
+
 @Dao
 interface UnifiedDao {
+    @Query(HAS_TIME_EDIT_SQL)
+    fun observeTimeEdit(id: String): Flow<Boolean>
+
+    @Query(HAS_TIME_EDIT_SQL)
+    suspend fun hasTimeEdit(id: String): Boolean
+
     @Query("SELECT * FROM training_part WHERE session_id=:id")
     suspend fun part(id: String): TrainingPart?
 
@@ -83,6 +93,54 @@ interface UnifiedDao {
     suspend fun pending(id: String): Boolean
 
     @Insert suspend fun insertPart(part: TrainingPart)
+
+    /** Top-level neighbours only. A child or pulse channel is never a separate candidate. */
+    @Query("""
+        SELECT id, 'strength' AS kind, start_utc_ms AS startUtcMs FROM strength_workout WHERE state='finished'
+        UNION ALL
+        SELECT id, 'endurance' AS kind, start_utc_ms AS startUtcMs FROM session
+        WHERE state='FINISHED' AND id NOT IN (SELECT session_id FROM training_part)
+        ORDER BY startUtcMs,kind,id
+    """)
+    suspend fun finishedRefs(): List<FinishedTrainingRef>
+
+    @Query("SELECT * FROM strength_set WHERE workout_id=:id ORDER BY entry_id,position")
+    suspend fun setsOf(id: String): List<StrengthSetEntity>
+
+    @Query("SELECT * FROM strength_correction WHERE workout_id=:id ORDER BY rowid")
+    suspend fun correctionsOf(id: String): List<StrengthCorrectionEntity>
+
+    // UPDATE retains rowid, in particular the ordering of corrections and plan links.
+    @Update suspend fun updateHeader(row: StrengthWorkoutEntity)
+    @Update suspend fun moveEntries(rows: List<StrengthEntryEntity>)
+    @Update suspend fun moveSets(rows: List<StrengthSetEntity>)
+    @Update suspend fun moveCorrections(rows: List<StrengthCorrectionEntity>)
+    @Update suspend fun movePart(row: TrainingPart)
+
+    @Query("UPDATE plan_link SET activity_kind=:newKind, activity_id=:owner WHERE activity_kind=:kind AND activity_id=:id")
+    suspend fun moveLinks(kind: String, id: String, newKind: String, owner: String)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM field_test WHERE source_session_id=:id)")
+    suspend fun testSource(id: String): Boolean
+
+    @Query("""SELECT * FROM session_event WHERE session_id=:id AND type IN
+        ('START','STOP','PAUSE','RESUME','INTERRUPTED','CONTINUE','RECOVERY_START','LAP','STEP','PROGRAM_DONE') ORDER BY seq""")
+    suspend fun boundaries(id: String): List<SessionEventEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM session_event WHERE session_id=:id AND type='MACHINE_SAMPLE')")
+    suspend fun hasMachineData(id: String): Boolean
+
+    @Update suspend fun shortenRecording(row: SessionEntity)
+    @Insert suspend fun insertBoundaries(rows: List<SessionEventEntity>)
+
+    @Query("UPDATE session_event SET session_id=:next WHERE session_id=:id AND (utc_ms>:cut OR (utc_ms=:cut AND seq>=:seq))")
+    suspend fun splitEvents(id: String, next: String, cut: Long, seq: Long)
+
+    @Query("UPDATE hr_sample SET session_id=:next WHERE session_id=:id AND (utc_ms>:cut OR (utc_ms=:cut AND seq>=:seq))")
+    suspend fun splitPulse(id: String, next: String, cut: Long, seq: Long)
+
+    @Query("UPDATE location_fix SET session_id=:next WHERE session_id=:id AND (utc_ms>:cut OR (utc_ms=:cut AND seq>=:seq))")
+    suspend fun splitFixes(id: String, next: String, cut: Long, seq: Long)
 
     @Query("UPDATE training_part SET pulse=:pulse WHERE session_id=:id")
     suspend fun setPulse(id: String, pulse: Boolean)
@@ -131,7 +189,9 @@ interface UnifiedDao {
     @Query("DELETE FROM training_routine WHERE id=:id AND workout_id IS NULL")
     suspend fun deleteRoutine(id: String)
 
-    @Query("SELECT h.* FROM hr_sample h JOIN training_part p ON p.session_id=h.session_id WHERE p.workout_id=:id ORDER BY h.utc_ms,h.seq")
+    @Query("""SELECT h.* FROM hr_sample h JOIN training_part p ON p.session_id=h.session_id
+              JOIN session s ON s.id=h.session_id WHERE p.workout_id=:id
+              AND (s.end_utc_ms IS NULL OR h.utc_ms <= s.end_utc_ms) ORDER BY h.utc_ms,h.seq""")
     fun pulse(id: String): Flow<List<HrSampleEntity>>
 
     @Query("DELETE FROM training_span WHERE workout_id=:id")

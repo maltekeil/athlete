@@ -41,6 +41,17 @@ class StepEditorTest {
     }
 
     @Test
+    fun distanceTargetSurvivesConvertingATimedStepAndSavingTheDraft() {
+        val text = "run 200m@z3; walk 90@p360"
+        val steps = assertNotNull(parse(text, listOf(run, walk)))
+        assertEquals(run.copy(durationSeconds = null, distanceMeters = 200, targetZone = 3), steps.first())
+        assertEquals(walk.copy(paceSecondsPerKm = 360), steps.last())
+        assertEquals(text, stepsText(decodeSteps(encodeSteps(steps))))
+        assertEquals(text, steps.program()?.encode())
+        assertNull(parse("walk 60@z0"))
+    }
+
+    @Test
     fun expertTextDistinguishesAmbiguousDuplicatesAndRespectsLimits() {
         val distinct = run.copy(key = "different", durationSeconds = 300, note = "Easy start")
         assertEquals(listOf(distinct, run), parse("run 300;run 60", listOf(run, distinct)))

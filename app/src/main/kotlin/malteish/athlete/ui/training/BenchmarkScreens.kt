@@ -45,6 +45,8 @@ import malteish.athlete.training.Direction
 import malteish.athlete.training.Protocol
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
+import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
@@ -146,18 +148,19 @@ fun BenchmarkDetailScreen(id: String, vm: BenchmarkViewModel, navigator: Navigat
         }
         ResultEntry(b, version.number, vm)
         val history = Benchmarks.history(b, version.number)
+        BenchmarkValues(b, version.number)
         SectionCard(stringResource(R.string.benchmark_history, version.number)) {
             Muted(stringResource(R.string.benchmark_history_hint))
             if (history.size >= 2) HistoryChart(b, version.number)
             if (history.isEmpty()) Muted(stringResource(R.string.benchmark_no_results))
             history.asReversed().forEach { h ->
-                Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { deleting = h.result.id }.padding(vertical = 4.dp)) {
-                    Text(
-                        dateText(h.result.date) + " · " + num(locale, h.result.value) + " " + b.unit + if (h.bestSoFar) " · " + stringResource(R.string.benchmark_best_so_far) else "",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    h.result.note?.let { Muted(it) }
-                }
+                MetricRow(
+                    dateText(h.result.date),
+                    num(locale, h.result.value) + " " + b.unit + if (h.bestSoFar) " · " + stringResource(R.string.benchmark_best_so_far) else "",
+                    origin = h.result.note,
+                    metric = GlossaryMetric.BENCHMARK,
+                )
+                TextButton(onClick = { deleting = h.result.id }) { Text(stringResource(R.string.action_remove)) }
             }
         }
     }

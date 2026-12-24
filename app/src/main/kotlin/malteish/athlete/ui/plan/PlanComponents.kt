@@ -2,7 +2,11 @@ package malteish.athlete.ui.plan
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,13 +63,19 @@ fun movementName(code: String?): String =
 @Composable
 fun stepsDescription(steps: List<Step>): String {
     val names = Movement.entries.associate { it.code to stringResource(Announcer.movementLabel(it)) }
-    return describeSteps(steps) { code -> names[code ?: "other"] ?: names.getValue("other") }
+    val zone = stringResource(R.string.iv2_zone)
+    return describeSteps(steps, zone) { code -> names[code ?: "other"] ?: names.getValue("other") }
 }
 
-private fun describeSteps(steps: List<Step>, name: (String?) -> String): String = steps.joinToString(", ") { s ->
+private fun describeSteps(steps: List<Step>, zone: String, name: (String?) -> String): String = steps.joinToString(", ") { s ->
     when (s.type) {
-        StepType.INTERVAL -> "${durationText(s.durationSeconds ?: 0)} ${name(s.movement)}"
-        StepType.REPEAT -> "${s.count ?: 1} × (${describeSteps(s.steps, name)})"
+        StepType.INTERVAL -> {
+            val length = s.distanceMeters?.let { "$it m" } ?: durationText(s.durationSeconds ?: 0)
+            val target = s.targetZone?.let { " · $zone $it" }
+                ?: s.paceSecondsPerKm?.let { " · ${malteish.athlete.ui.Format.pace(it.toDouble())} min/km" }.orEmpty()
+            "$length ${name(s.movement)}$target"
+        }
+        StepType.REPEAT -> "${s.count ?: 1} × (${describeSteps(s.steps, zone, name)})"
     }
 }
 
@@ -165,37 +175,88 @@ fun TableCard(
     fileName: String,
     vm: PlanViewModel,
     headers: List<String> = table.columns.map { it.header },
+    refreshExport: (suspend (selection: DataTable?) -> DataTable)? = null,
+    description: String = table.timeBase + " · " + table.gaps,
     cell: (row: Int, column: Int, value: String?) -> String = { _, _, v -> v ?: "–" },
 ) {
-    var selected by rememberSaveable(table.view) { mutableStateOf(listOf<Int>()) }
+    // Selection always refers to the source row. Changing the data or filter clears the selection.
+    var query by rememberSaveable(table.view) { mutableStateOf("") }
+    val matching = remember(table, query, headers, cell) { table.matchingRows(query, cell) }
+    var selected by remember(table, matching, query) { mutableStateOf(emptySet<Int>()) }
+    var page by remember(table, matching, query) { mutableStateOf(0) }
+    val first = page * TABLE_PAGE_SIZE
+    val shown = matching.subList(first, minOf(first + TABLE_PAGE_SIZE, matching.size))
+    // Keep exactly what the user chose even if a background refresh lands under the document picker.
+    var pending by remember { mutableStateOf<(suspend () -> DataTable)?>(null) }
+    var retry by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) {
-            val chosen = if (selected.isEmpty()) table else table.select(selected)
-            vm.write(uri, {}) { TableCsv.write(chosen) }
-        }
+        val snapshot = pending
+        pending = null
+        if (uri != null && snapshot != null) {
+            vm.write(uri, {}) { withContext(Dispatchers.Default) { TableCsv.write(snapshot()) } }
+        } else if (uri != null) retry = true
     }
     SectionCard(title) {
-        Muted(table.timeBase + " · " + table.gaps)
+        Muted(description)
+        if (table.rows.isEmpty()) {
+            Muted(stringResource(R.string.plan_table_empty))
+            return@SectionCard
+        }
+        if (table.rows.size > TABLE_PAGE_SIZE || query.isNotEmpty()) {
+            OutlinedTextField(
+                query, { query = it.take(100) }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.values_search)) }, singleLine = true,
+                trailingIcon = if (query.isEmpty()) null else ({ TextButton(onClick = { query = "" }) { Text(stringResource(R.string.values_clear)) } }),
+            )
+        }
+        if (matching.isEmpty()) {
+            Muted(stringResource(R.string.values_no_match))
+            return@SectionCard
+        }
+        if (matching.size > TABLE_PAGE_SIZE) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { page-- }, enabled = page > 0) { Text(stringResource(R.string.values_prev)) }
+                Text(
+                    stringResource(R.string.values_range, page * TABLE_PAGE_SIZE + 1, page * TABLE_PAGE_SIZE + shown.size, matching.size),
+                    style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f, fill = false),
+                )
+                TextButton(onClick = { page++ }, enabled = (page + 1) * TABLE_PAGE_SIZE < matching.size) { Text(stringResource(R.string.values_next)) }
+            }
+        }
+        if (selected.isNotEmpty()) {
+            TextButton(onClick = { selected = emptySet() }) { Text(stringResource(R.string.values_unselect, selected.size)) }
+        }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("", Modifier.width(48.dp))
                     headers.forEach { Text(it, Modifier.width(110.dp).padding(end = 8.dp), style = MaterialTheme.typography.labelMedium) }
                 }
-                table.rows.forEachIndexed { i, row ->
+                for (i in shown) {
+                    val checked = i in selected
                     Row(
-                        Modifier.clickable { selected = if (i in selected) selected - i else selected + i },
+                        Modifier.heightIn(min = 48.dp).toggleable(value = checked, role = Role.Checkbox) {
+                            selected = if (it) selected + i else selected - i
+                        },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(checked = i in selected, onCheckedChange = { selected = if (it) selected + i else selected - i }, modifier = Modifier.width(48.dp))
-                        row.forEachIndexed { c, v -> Text(cell(i, c, v), Modifier.width(110.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall) }
+                        Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.width(48.dp))
+                        table.rows[i].forEachIndexed { c, v -> Text(cell(i, c, v), Modifier.width(110.dp).padding(end = 8.dp), style = MaterialTheme.typography.bodySmall) }
                     }
                 }
             }
         }
-        if (table.rows.isEmpty()) Muted(stringResource(R.string.plan_table_empty))
-        OutlinedButton(onClick = { launcher.launch(fileName) }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (selected.isEmpty()) stringResource(R.string.plan_table_export_all, table.rows.size) else stringResource(R.string.plan_table_export_selected, selected.size))
+        if (retry) Muted(stringResource(R.string.values_retry))
+        OutlinedButton(
+            onClick = {
+                retry = false
+                val snapshot = table.exportRows(matching, selected)
+                val all = selected.isEmpty() && query.isBlank()
+                pending = { refreshExport?.invoke(if (all) null else snapshot) ?: snapshot }
+                launcher.launch(fileName)
+            }, modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(if (selected.isEmpty()) stringResource(R.string.plan_table_export_all, matching.size) else stringResource(R.string.plan_table_export_selected, selected.size))
         }
     }
 }

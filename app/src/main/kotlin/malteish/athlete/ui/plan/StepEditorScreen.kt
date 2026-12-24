@@ -66,7 +66,7 @@ private fun StepsGroup(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     if (group) Text(stringResource(R.string.iv_group_title), style = MaterialTheme.typography.titleMedium)
-                    else NavigationRow(label, movementName(item.movement) + " · " + Format.duration(item.durationSeconds!! * 1000L)) {
+                    else NavigationRow(label, stepsDescription(listOf(item))) {
                         adjust = true
                     }
                 }
@@ -87,13 +87,15 @@ private fun StepsGroup(
             }
             item.note?.let { Muted(it) }
             if (group) SectionCard(null) {
-                val duration = remember(item.steps) { item.steps.program()?.totalMs }
+                val duration = remember(item.steps) { item.steps.program()?.takeUnless { it.hasDistance }?.totalMs }
                 RoundsEditor(item.count!!, duration) { replace(item.copy(count = it)) }
                 StepsGroup(item.steps, level + 1, sessionKey, reserved, movement) { replace(item.copy(steps = it)) }
             }
-            if (adjust) EditTimedPart(label, Movement.ofCode(item.movement!!)!!, item.durationSeconds!!,
-                planned = true, dismiss = { adjust = false }) { motion, time ->
-                replace(item.copy(movement = motion.code, durationSeconds = time))
+            if (adjust) EditTimedPart(label, Movement.ofCode(item.movement!!)!!, item.durationSeconds ?: 0,
+                planned = true, options = malteish.athlete.ui.StepOptions(item.distanceMeters, item.targetZone, item.paceSecondsPerKm),
+                dismiss = { adjust = false }) { motion, time, options ->
+                replace(item.copy(movement = motion.code, durationSeconds = time.takeIf { options.distanceMeters == null },
+                    distanceMeters = options.distanceMeters, targetZone = options.targetZone, paceSecondsPerKm = options.paceSecondsPerKm))
                 adjust = false
             }
             if (remove) AlertDialog(
@@ -135,12 +137,13 @@ private fun ExpertSteps(
                 }
                 PlanTextField(stringResource(R.string.plan_steps_text), text, { text = it }, singleLine = false, isError = edited == null)
                 Muted(stringResource(R.string.plan_steps_hint))
+                Muted(stringResource(R.string.iv2_syntax))
                 if (edited == null) Text(stringResource(R.string.iv_expert_bad), color = MaterialTheme.colorScheme.error)
                 else {
                     if (edited.isEmpty()) Muted(stringResource(R.string.iv_empty))
                     else if (program == null) Text(stringResource(R.string.iv_too_long), color = MaterialTheme.colorScheme.error)
                     else {
-                        Text(stringResource(R.string.interval_summary, Format.duration(program.totalMs), program.steps.size))
+                        Text(stringResource(R.string.interval_summary, malteish.athlete.ui.programExtent(program), program.steps.size))
                         Text(stepsDescription(edited))
                     }
                     val kept = stepKeys(edited).toSet()

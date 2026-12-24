@@ -80,6 +80,23 @@ class LocalEditsTest {
     }
 
     @Test
+    fun planCopiesRecordTheirDirectSourceWithoutChangingTheExchangeDocument() {
+        val source = apply(PlanEdits.move(state, "run-b", LocalDate.parse("2027-01-14")))
+        val first = installation.applied(installation.exchange.copy(PLAN_ID, "copy-1", "Copy"))
+        assertEquals(CopyOrigin(PLAN_ID, source.id, source.state.toPlan().name), first.copyOrigin)
+        assertNull(first.parentId)
+        assertNull(first.documentIdentity)
+        assertEquals(Revision.idFor(1, first.state), first.id)
+        assertNotEquals(installation.repository.internalId(PLAN_ID, id("run-b")), installation.repository.internalId("copy-1", id("run-b")))
+        val second = installation.applied(installation.exchange.copy("copy-1", "copy-2", "Copy"))
+        assertEquals(CopyOrigin("copy-1", first.id, "Copy"), second.copyOrigin)
+        assertEquals(first.id, second.id, "same content under the same number")
+        val document = installation.exchange.export("copy-2")!!
+        assertTrue("copyOrigin" !in document && "copy-1" !in document)
+        assertTrue(installation.preview(document).changes.isEmpty())
+    }
+
+    @Test
     fun copyGetsNewKeysForEverythingNested() {
         apply(PlanEdits.copySession(state, "run-b", LocalDate.parse("2027-01-20")))
         val copy = state.sessions().single { it.key == "run-b-2" }

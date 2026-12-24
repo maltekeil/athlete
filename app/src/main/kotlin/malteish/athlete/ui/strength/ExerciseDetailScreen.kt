@@ -36,8 +36,10 @@ import malteish.athlete.strength.progress
 import malteish.athlete.strength.setsOf
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
+import malteish.athlete.ui.ExerciseValues
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.GlossaryMetric
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.dayLabel
 import malteish.athlete.ui.Navigator
@@ -83,7 +85,7 @@ fun ExerciseDay.value(m: ProgressMetric): Double? = when (m) {
 fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigator, start: ProgressMetric? = null) {
     val data by vm.data.collectAsStateWithLifecycle()
     val d = data ?: run { Muted("…", Modifier.padding(16.dp)); return }
-    val catalogue = vm.catalogue(d)
+    val catalogue = remember(d.exercises) { vm.catalogue(d) }
     val exercise = catalogue[ref] ?: run { Muted(stringResource(R.string.strength_unknown_exercise), Modifier.padding(16.dp)); return }
     val lang = catalogueLanguage()
     val loc = locale()
@@ -99,7 +101,9 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
         item {
             SectionCard(exercise.name(lang)) {
                 Muted(profileName(exercise.profile) + " · " + exercise.ref)
-                if (loadUnitIsMass(exercise.profile)) {
+                if (exercise.profile == MeasurementProfile.BODYWEIGHT_REPS) {
+                    Muted(stringResource(R.string.values_added_weight))
+                } else if (loadUnitIsMass(exercise.profile)) {
                     Muted(stringResource(if (exercise.loadConvention == LoadConvention.PER_SIDE) R.string.strength_convention_per_side else R.string.strength_convention_total))
                 }
                 if (exercise.primaryMuscles.isNotEmpty()) Muted(stringResource(R.string.strength_muscles_line, exercise.primaryMuscles.map { muscleName(it) }.joinToString(), exercise.secondaryMuscles.map { muscleName(it) }.joinToString().ifEmpty { "–" }))
@@ -119,27 +123,31 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
                 bests.maxDistance?.let { BestRow(stringResource(R.string.strength_best_distance), "${it.value} m", it) }
                 if (bests.loadByReps.isNotEmpty()) {
                     Text(stringResource(R.string.strength_best_load_by_reps), style = MaterialTheme.typography.titleSmall)
-                    bests.loadByReps.forEach { (reps, b) -> BestRow(stringResource(R.string.strength_reps_value, reps), decimal(b.value, loc) + " " + unit, b) }
+                    bests.loadByReps.forEach { (reps, b) ->
+                        BestRow(stringResource(R.string.strength_reps_value, reps), decimal(b.value, loc) + " " + unit, b, GlossaryMetric.BEST_LOAD)
+                    }
                 }
                 if (bests.repsByLoad.size > 1) {
                     Text(stringResource(R.string.strength_best_reps_by_load), style = MaterialTheme.typography.titleSmall)
-                    bests.repsByLoad.entries.reversed().forEach { (load, b) -> BestRow(decimal(load, loc) + " " + unit, stringResource(R.string.strength_reps_value, b.value.toInt()), b) }
+                    bests.repsByLoad.entries.reversed().forEach { (load, b) ->
+                        BestRow(decimal(load, loc) + " " + unit, stringResource(R.string.strength_reps_value, b.value.toInt()), b, GlossaryMetric.BEST_REPS)
+                    }
                 }
             }
         }
-        if (days.size >= 2) {
+        if (days.isNotEmpty()) {
             item {
                 SectionCard(stringResource(R.string.strength_progress)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         metrics.forEach { m -> ChoiceChip(metric == m, { metric = m }, { Text(metricLabel(m)) }) }
                     }
                     ProgressChart(days, metric, metricUnit(metric, unit), metricLabel(metric))
-                    Muted(stringResource(R.string.strength_progress_info))
+                    if (days.size == 1) Muted(stringResource(R.string.strength_progress_single))
+                    else Muted(stringResource(R.string.strength_progress_info))
                 }
             }
-        } else if (days.size == 1) {
-            item { Muted(stringResource(R.string.strength_progress_single)) }
         }
+        item { ExerciseValues(exercise, d.workouts, catalogue, days, metric) }
         if (sets.isNotEmpty()) {
             item { Text(stringResource(R.string.strength_all_sets), style = MaterialTheme.typography.titleMedium) }
             val byWorkout = sets.groupBy { it.workoutId }.values.reversed()
@@ -177,8 +185,8 @@ private fun metricUnit(m: ProgressMetric, loadUnit: String): String = when (m) {
 }
 
 @Composable
-private fun BestRow(label: String, value: String, best: Best) {
-    MetricRow(label, value, origin = stringResource(R.string.strength_best_origin, dayLabel(best.set.localDate)))
+private fun BestRow(label: String, value: String, best: Best, metric: GlossaryMetric? = null) {
+    MetricRow(label, value, origin = stringResource(R.string.strength_best_origin, dayLabel(best.set.localDate)), metric = metric)
 }
 
 @Composable
@@ -187,7 +195,12 @@ private fun ProgressChart(days: List<ExerciseDay>, metric: ProgressMetric, unit:
     val zone = remember { ZoneId.systemDefault() }
     val points = remember(days, metric) { days.mapNotNull { d -> d.value(metric)?.let { ChartPoint(d.startUtcMs, it) } } }
     if (points.size < 2) {
-        Muted(stringResource(R.string.strength_progress_single))
+        if (points.isEmpty()) Muted(stringResource(R.string.values_metric_empty))
+        else {
+            val point = points.single()
+            val value = if (metric == ProgressMetric.TOP_LOAD) decimal(Math.round(point.y * 1000), loc) else point.y.toLong().toString()
+            Text("$label · $value $unit")
+        }
         return
     }
     val series = remember(points, label) { listOf(ChartSeries(label, points, maxGapX = 120 * DAY_MS, style = SeriesStyle.LINE)) }

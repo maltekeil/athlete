@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tl_title">Personal running limits</string>
+    <string name="tl_no_active">Optional weekly limits and run comparison</string>
+    <string name="tl_scope">Monday to Sunday, within the dates you set. Totals include logged runs plus open sessions from all plans and dated templates from today onwards. Only actual runs count on paused days. You can always keep planning and training.</string>
+    <string name="tl_new">Add a limit</string>
+    <string name="tl_edit">Edit limit</string>
+    <string name="tl_manage">Manage all limits (%1$d)</string>
+    <string name="tl_days">Running days</string>
+    <string name="tl_minutes">Running minutes</string>
+    <string name="tl_kilometres">Kilometres run</string>
+    <string name="tl_max">%1$s per week, maximum</string>
+    <string name="tl_range_days">Whole number from 0 to 7. Several runs on the same day count once.</string>
+    <string name="tl_range_minutes">Whole minutes from 0 to 10,080.</string>
+    <string name="tl_range_km">Kilometres from 0 with up to three decimal places.</string>
+    <string name="tl_from">Valid from</string>
+    <string name="tl_until">Through</string>
+    <string name="tl_reversed">The end date is before the start date.</string>
+    <string name="tl_source">Source or personal note</string>
+    <string name="tl_edit_help">Changes apply to past weeks too. You can add a separate limit for a new target.</string>
+    <string name="tl_remove">Delete limit?</string>
+    <string name="tl_remove_help">This removes the limit “%1$s” and its history of weeks over the limit. Your workouts stay in the log.</string>
+    <string name="tl_at_least">at least %1$s</string>
+    <string name="tl_recorded">%1$s · logged %2$s of %3$s</string>
+    <string name="tl_including_plan">%1$s · including plan %2$s of %3$s</string>
+    <string name="tl_conflict">%1$s · including plan %2$s, above the limit of %3$s</string>
+    <string name="tl_exceeded">%1$s · logged %2$s, above the limit of %3$s</string>
+    <string name="tl_incomplete">Some running segments lack this value. The total includes only known values.</string>
+    <string name="tl_history">Recorded excesses (%1$d)</string>
+    <string name="tl_history_help">Includes completed runs across all weeks, even after a limit expires. Late entries, corrections and deletions update this list.</string>
+    <string name="tl_combination">Combining strength and endurance</string>
+    <string name="tl_combination_help">A review of 43 studies found no clear disadvantage for muscle growth or maximal strength on average when combining the two. If explosive strength is your priority, consider spacing the sessions apart. Gains were smaller particularly when both were trained in one session. The studies compared this with sessions at least three hours apart.</string>
+    <string name="tl_combination_source">Schumann et al. (2022) · Sports Medicine · doi.org/10.1007/s40279-021-01587-7</string>
+
+    <string name="tl_toggle">Show 30-day run comparison</string>
+    <string name="tl_reactivate">Turn it back on under Plan → Personal running limits.</string>
+    <string name="tl_comparison">Longest run in the previous 30 days</string>
+    <string name="tl_planned_comparison">Planned distance compared with the previous 30 days</string>
+    <string name="tl_plan_distance">Planned running distance</string>
+    <string name="tl_run_distance">Running distance</string>
+    <string name="tl_longest">Longest previous run</string>
+    <string name="tl_coverage">%1$s – %2$s · logged runs %3$d · running days %4$d of 30</string>
+    <string name="tl_show_runs">Runs in the reference period</string>
+    <string name="tl_no_distance">No measured or manually entered running distance.</string>
+    <string name="tl_mixed">Running distance cannot be separated from the other segments.</string>
+    <string name="tl_empty">No run logged in the previous 30 days.</string>
+    <string name="tl_future">The reference period ends when the day of the run begins.</string>
+    <string name="tl_gaps">Previous runs without a separate running distance in this period · %1$d. Comparison unavailable.</string>
+    <string name="tl_unconfirmed">Confirm that all runs in this period are logged to see the comparison.</string>
+    <string name="tl_confirm_help">A day without an entry might be a gap. Only confirm if you have logged every run in these 30 days.</string>
+    <string name="tl_confirm">All runs are logged</string>
+    <string name="tl_confirmed">You confirmed that these 30 days are complete.</string>
+    <string name="tl_revoke">Withdraw confirmation</string>
+    <string name="tl_difference">%1$s km (%2$s%%) compared with the longest run on %3$s</string>
+    <string name="tl_background" formatted="false">In a study of 5,205 runners, increases of more than 10% in distance were associated with more overuse injuries. This group finding concerned distance, not running time. It cannot predict your individual outcome. Frandsen et al. (2025) · BJSM 59, 1203.</string>
+
+    <string name="tl_extras">Additional workout details</string>
+    <string name="tl_extras_hint">Jump contacts, descent and surface</string>
+    <string name="tl_enter">Enter details</string>
+    <string name="tl_extra_help">Use whole numbers from 0. Clear a field to remove its value.</string>
+    <string name="tl_jumps">Jump contacts</string>
+    <string name="tl_jumps_count">Jump contacts %1$d</string>
+    <string name="tl_descent">Descent</string>
+    <string name="tl_descent_m">Descent (m)</string>
+    <string name="tl_descent_count">%1$d m descent</string>
+    <string name="tl_surface">Surface</string>
+    <string name="tl_save_failed">Could not save. Check that the entry is still up to date.</string>
+    <string name="tl_unreadable">The saved details could not be read and have been left unchanged.</string>
+</resources>

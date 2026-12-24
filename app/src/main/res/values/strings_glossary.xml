@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="glossary_title">Glossary</string>
+    <string name="glossary_search">Search in English or German</string>
+    <string name="glossary_clear">Clear</string>
+    <string name="glossary_empty">No match. Try another word or abbreviation.</string>
+    <string name="glossary_all">All</string>
+    <string name="glossary_limits">Interpretation and limits</string>
+    <string name="glossary_unknown">Your individual error is unknown.</string>
+    <string name="glossary_personal">Based on your own entries and recordings.</string>
+    <string name="glossary_edition">Glossary v%1$d</string>
+    <string name="glossary_method">Method v%1$d</string>
+    <string name="glossary_details">More about this value</string>
+    <string name="glossary_help">Explain %1$s</string>
+    <string name="glossary_close">Close</string>
+    <string name="gl_food_g_method">Daily amount in grams (g) from your chosen source. The available amounts of this nutrient are added for the local day.</string>
+    <string name="gl_food_mg_method">Daily amount in milligrams (mg) from your chosen source. The available amounts of this substance are added for the local day. 1,000 mg equals 1 g.</string>
+    <string name="gl_food_ug_method">Daily amount in micrograms (µg) from your chosen source. The available amounts of this nutrient are added for the local day. 1,000 µg equals 1 mg.</string>
+    <string name="gl_food_limit">Portions and missing fields affect the sum. A partial total leaves full intake unknown. An absent value does not mean zero.</string>
+    <string name="gl_food_fat_limit">Individual types of fat may already be included in total fat. Do not add them to the total again. Missing fields can leave intake incomplete.</string>
+    <string name="gl_food_sugar_limit">Sugars can already be included in carbohydrates. The fields can therefore overlap. Missing entries leave intake unknown.</string>
+    <string name="gl_food_salt_limit">Salt and sodium are imported as separate fields in different units. Neither is used to calculate a missing value for the other.</string>
+    <string name="glossary_language">English</string>
+
+    <string name="glossary_topic_time">Training and time</string>
+    <string name="gl_duration">Total duration · elapsed time</string>
+    <string name="gl_duration_method">Calculated from timestamps. Effective end minus start gives elapsed hours, minutes and seconds. Correcting the end also changes the duration.</string>
+    <string name="gl_duration_limits">Includes pauses and interruptions. If you forget to stop, elapsed time may exceed your actual training time.</string>
+    <string name="gl_active">Active time · moving time</string>
+    <string name="gl_active_method">Calculated from the recording. Adds the time from each start or resume to the next pause or finish, in hours, minutes and seconds.</string>
+    <string name="gl_active_limits">Interruptions are excluded. Standing still without pausing still counts, even with no GPS or heart rate.</string>
+    <string name="gl_exercise_time">Exercise time and strength time</string>
+    <string name="gl_exercise_time_method">Calculated from exercise sections in hours, minutes and seconds. Exercise time includes strength time and active movement. For new sets, time since the last boundary goes to the exercise you confirm.</string>
+    <string name="gl_exercise_time_limits">Boundaries include set confirmations, the end of movement and returning from a pause. Logging sets together can distort individual times. Total duration can stand in when section times are missing.</string>
+    <string name="gl_breaks">Transitions and pauses</string>
+    <string name="gl_breaks_method">Calculated from the timeline. Pauses and interruptions are added up. Transition time is total duration minus pauses and exercise time, in hours, minutes and seconds.</string>
+    <string name="gl_breaks_limits">The remainder may include time after the last set. It cannot tell how long you rested between sets.</string>
+    <string name="gl_interval">Intervals · step time and distance</string>
+    <string name="gl_interval_method">From the programme and recording. A timed step uses active seconds. A distance step counts metres measured since the step began. Remaining amount = target minus progress so far.</string>
+    <string name="gl_interval_limits">Heart rate zone and pace are targets. Neither triggers a change. Without readings, remaining distance stays put. GPS links across gaps do not count. A manual advance is possible.</string>
+    <string name="gl_lap">Lap · split time</string>
+    <string name="gl_lap_method">Calculated from your lap marks. Changes in counters since the start or previous mark give active time and measured metres. Pace = active minutes per kilometre. Heart rate = mean of valid readings in bpm.</string>
+    <string name="gl_lap_limits">The final portion may be shorter. Estimated straight lines across GPS gaps are excluded. Lap pace requires at least 0.3 m/s.</string>
+    <string name="gl_volume">Running, walking and aerobic minutes</string>
+    <string name="gl_volume_method">Calculated from active minutes. Programme steps determine movement, otherwise the sport does. Walking includes hiking. Aerobic minutes include running, walking and other endurance work, excluding rest steps.</string>
+    <string name="gl_volume_limits">The totals overlap. Weekly volume starts on Monday and uses the local training date. A missing entry cannot establish a rest day.</string>
+    <string name="gl_trainings">Training count</string>
+    <string name="gl_trainings_method">Counts completed training sessions by local date in the selected period. A combined strength and endurance workout counts once.</string>
+    <string name="gl_trainings_limits">Movements can appear in several breakdowns. A missing record tells you nothing about activity that day.</string>
+
+    <string name="glossary_topic_route">Distance and elevation</string>
+    <string name="gl_distance">Distance travelled</string>
+    <string name="gl_distance_method">Entered in km, recorded on a machine or calculated from GPS positions. A valid correction takes priority. If distance is missing, entered km/h × active hours can supply it.</string>
+    <string name="gl_distance_limits">For GPS, the track filter adds movements of at least 5 m. Since filter v2, plausible straight lines across reception gaps can count. The actual route there is unknown.</string>
+    <string name="gl_gps">GPS distance · track filter</string>
+    <string name="gl_gps_method">Calculated from accepted positions. Once a point is at least 5 m from the last counted point, their great-circle distance is added in metres. Pauses split the track.</string>
+    <string name="gl_gps_limits">For gaps over 15 s, v1 added no distance. V2 can estimate a direct link of at least 5 m at a plausible speed. This misses bends and detours.</string>
+    <string name="gl_fixes">GPS fixes · stored and accepted points</string>
+    <string name="gl_fixes_method">Counts stored location reports and the subset accepted for the track. Reports outside active time are counted separately.</string>
+    <string name="gl_fixes_limits">An accepted point may add no distance. Duplicate or out-of-order reports can also be skipped. Counts do not measure accuracy.</string>
+    <string name="gl_accuracy">GPS accuracy · rejected fixes</string>
+    <string name="gl_accuracy_method">The phone reports estimated horizontal accuracy in metres. The filter counts and rejects active fixes with no accuracy estimate or a value above 25 m.</string>
+    <string name="gl_accuracy_limits">This cutoff selects points. An accepted fix can still differ from your position.</string>
+    <string name="gl_jump_filter">GPS jumps · speed check</string>
+    <string name="gl_jump_filter_method">Counts rejected jumps. Straight-line distance from the last accepted point divided by seconds is limited to 6 m/s for walking, 12 for running and 30 otherwise.</string>
+    <string name="gl_jump_filter_limits">Repeated jumps can start a new segment. These are technical assumptions and do not describe your speed limits.</string>
+    <string name="gl_segments">GPS track segments</string>
+    <string name="gl_segments_method">Counts separate sequences of accepted fixes. Pauses, interruptions and gaps over 15 s break the line.</string>
+    <string name="gl_segments_limits">GPX keeps them separate even when the distance filter has estimated metres across a reception gap.</string>
+    <string name="gl_pace">Pace and average pace</string>
+    <string name="gl_pace_method">Average = active minutes ÷ kilometres. The GPS curve uses speed over up to 10 s with at least two positions. Divide 1,000 by speed in m/s for seconds per km. A shorter time means a faster pace.</string>
+    <string name="gl_pace_limits">The GPS curve omits speeds under 0.3 m/s. Pauses and gaps over 5 s restart the window. Short sections and stops without pausing affect comparisons.</string>
+    <string name="gl_speed">Speed · km/h</string>
+    <string name="gl_speed_method">From a machine, GPS recording or your entry. Average = distance in km divided by the corresponding active hours. Multiply m/s by 3.6 for km/h.</string>
+    <string name="gl_speed_limits">An instantaneous reading or the highest reported speed can differ greatly from the mean. One outlier can set the peak.</string>
+    <string name="gl_pressure">Air pressure · barometer</string>
+    <string name="gl_pressure_method">The phone barometer measures pressure in hectopascals (hPa). The app records the sample time. The altitude profile uses active readings between 250 and 1,100 hPa.</string>
+    <string name="gl_pressure_limits">A missing sensor, gap or invalid reading supplies no altitude. Weather changes can shift the profile.</string>
+    <string name="gl_elevation">Altitude · elevation profile</string>
+    <string name="gl_elevation_method">Barometric pressure is preferred. Using the median of each three readings, relative height in m = 44,330 × (1 − (pressure ÷ starting pressure)^(1 ÷ 5.255)). The reference restarts after a gap. The GPS altitude series with the longer coverage is the fallback.</string>
+    <string name="gl_elevation_limits">Relative height, sea-level altitude and height above the GPS reference ellipsoid have different zeros. Compare like references.</string>
+    <string name="gl_ascent">Ascent · elevation gain</string>
+    <string name="gl_ascent_method">Estimated from the altitude profile smoothed with a three-point median. A new direction counts from 3 m for pressure readings or 10 m for GPS. Upward changes are added in metres, descents are kept separate.</string>
+    <string name="gl_ascent_limits">Pauses and gaps separate sections. Noise can add metres and smoothing can hide short climbs.</string>
+
+    <string name="glossary_topic_devices">Devices and raw data</string>
+    <string name="gl_machine_distance">Machine distance · treadmill and bike</string>
+    <string name="gl_machine_distance_method">Reported by the machine. Preview shows its counter. A recording adds plausible increases in metres. Without a counter, mean speed between two reports times elapsed time can supply distance.</string>
+    <string name="gl_machine_distance_limits">Pauses, connection changes and gaps of 5 s or more break the calculation. Machine calibration affects the distance.</string>
+    <string name="gl_power">Power · watts</string>
+    <string name="gl_power_method">Power in watts (W) comes from the machine or from an average you enter. Peak power is the maximum of the available power readings.</string>
+    <string name="gl_power_limits">A single reading can set the peak. Machines can derive power in different ways.</string>
+    <string name="gl_cadence">Running and cycling cadence</string>
+    <string name="gl_cadence_method">Steps or crank revolutions per minute as reported by a sensor. The device type determines what is counted.</string>
+    <string name="gl_cadence_limits">The reading alone gives neither stride length nor resistance. Compare the same activity and source.</string>
+    <string name="gl_grade">Treadmill grade</string>
+    <string name="gl_grade_method">Grade reported by the machine as a percentage. One percent corresponds to a rise of one metre over 100 horizontal metres.</string>
+    <string name="gl_grade_limits">A treadmill setting does not establish outdoor elevation gain.</string>
+    <string name="gl_machine_energy">Machine energy</string>
+    <string name="gl_machine_energy_method">The machine supplies its energy counter. The recording adds positive changes in kilojoules (kJ) within connected active sections.</string>
+    <string name="gl_machine_energy_limits">The machine may not disclose its estimation formula. This figure cannot establish your energy balance.</string>
+    <string name="gl_machine_samples">Machine samples</string>
+    <string name="gl_machine_samples_method">Number of machine reports present in the recording. A single report can contain several fields.</string>
+    <string name="gl_machine_samples_limits">Fields can be absent in individual reports. The count cannot be read as a duration in seconds.</string>
+    <string name="gl_ecg">ECG · electrocardiogram</string>
+    <string name="gl_ecg_method">The strap provides electrical readings in microvolts (µV) with sensor timestamps. The raw file stores a single channel. The summary counts samples.</string>
+    <string name="gl_ecg_limits">Contact and motion can disturb the signal. Athlete does not interpret the waveform medically.</string>
+    <string name="gl_acceleration">Acceleration · ACC</string>
+    <string name="gl_acceleration_method">Measured by the strap in thousandths of standard gravity (mG). Each sample contains the x, y and z axes at a single sensor timestamp.</string>
+    <string name="gl_acceleration_limits">Strap orientation and gravity affect the signal. A sample does not correspond to a step.</string>
+    <string name="gl_raw_size">Raw file size</string>
+    <string name="gl_raw_size_method">Calculated by adding file sizes in bytes. The display may round the total to larger storage units.</string>
+    <string name="gl_raw_size_limits">Size depends on the signal, duration and compression. Heart rate and RR are stored separately from ECG and acceleration files.</string>
+
+    <string name="glossary_topic_strength">Strength</string>
+    <string name="gl_strength_load">Load and weight in strength training</string>
+    <string name="gl_strength_load_method">Entered per set in the exercise unit, such as kg. Depending on the variant, load is total or per side. Bodyweight exercises can show added load separately.</string>
+    <string name="gl_strength_load_limits">Compare the same variant, convention and equipment. Machine levels have no universal conversion to kg.</string>
+    <string name="gl_reps">Repetitions · reps</string>
+    <string name="gl_reps_method">Entered per set. The trend sums repetitions of one exercise per workout. Warm-up and withdrawn sets are excluded.</string>
+    <string name="gl_reps_limits">The total can include repetitions at different loads. It does not describe technique.</string>
+    <string name="gl_work_sets">Working sets · direct and indirect</string>
+    <string name="gl_work_sets_method">Counts confirmed sets excluding warm-ups and withdrawn sets. A drop set with attached parts counts once. The catalogue assigns primary muscles directly and secondary muscles indirectly.</string>
+    <string name="gl_work_sets_limits">Weekly counts start on Monday for each muscle group. A set can involve several muscles. The count says nothing about effort.</string>
+    <string name="gl_rir">RIR · repetitions in reserve</string>
+    <string name="gl_rir_method">Your optional estimate after a set of how many more repetitions you could have completed. Enter 0 to 10 in half steps.</string>
+    <string name="gl_rir_limits">This judgement can vary. Personal best comparisons do not require it.</string>
+    <string name="gl_best_load">Highest load and best by rep count</string>
+    <string name="gl_best_load_method">Highest recorded load for the variant in its own unit. For a given rep count, only sets with exactly that many reps count. Zero-rep attempts are excluded.</string>
+    <string name="gl_best_load_limits">Warm-ups and withdrawn sets are excluded. There is no extrapolation to a one-rep maximum (1RM).</string>
+    <string name="gl_best_reps">Most repetitions · best by load</string>
+    <string name="gl_best_reps_method">Highest recorded reps in one set of the same exercise. A best by load considers only sets with that exact load and at least one rep.</string>
+    <string name="gl_best_reps_limits">Warm-ups and withdrawn sets are excluded. The figure refers to one set regardless of the total over all sets.</string>
+    <string name="gl_best_duration">Longest set duration</string>
+    <string name="gl_best_duration_method">Maximum duration entered in seconds for one set of the exercise. Warm-ups and withdrawn sets are excluded.</string>
+    <string name="gl_best_duration_limits">Time between set confirmations does not enter this record.</string>
+    <string name="gl_best_distance">Longest set distance</string>
+    <string name="gl_best_distance_method">Maximum distance entered in metres for a single set of the same exercise. Warm-ups and withdrawn sets are excluded.</string>
+    <string name="gl_best_distance_limits">Compare similar attempts. The duration can differ from one set to the next.</string>
+    <string name="gl_set_clock">Time since set confirmation</string>
+    <string name="gl_set_clock_method">Calculated as current time minus the latest counted set confirmation, in minutes and seconds. An exercise clock refers to that exercise.</string>
+    <string name="gl_set_clock_limits">Confirmation records when you logged a set. Actual rest time remains unknown, especially when logging several sets together.</string>
+
+    <string name="glossary_topic_heart">Heart rate and zones</string>
+    <string name="gl_hr">Pulse · heart rate</string>
+    <string name="gl_hr_method">The sensor reports beats per minute (bpm). The stored sample count refers to received reports. Statistics exclude zero values and reports indicating lost skin contact.</string>
+    <string name="gl_hr_limits">Contact issues and movement can cause outliers. One report can contain several beat intervals.</string>
+    <string name="gl_mean_hr">Average heart rate</string>
+    <string name="gl_mean_hr_method">For a session, calculated as the sum of valid heart rate readings during active time divided by their count, in bpm. Each reading has equal weight.</string>
+    <string name="gl_mean_hr_limits">Irregular reception can shift the mean. Other methods such as the 30-minute test weight readings by covered time.</string>
+    <string name="gl_max_hr">Highest session heart rate</string>
+    <string name="gl_max_hr_method">Highest valid single sensor reading during active time, in beats per minute (bpm).</string>
+    <string name="gl_max_hr_limits">One outlier can set this value. The field test averages several readings for its observed peak. Your physiological maximum remains unknown.</string>
+    <string name="gl_min_hr">Lowest session heart rate</string>
+    <string name="gl_min_hr_method">Lowest valid single sensor reading during active time, in beats per minute (bpm).</string>
+    <string name="gl_min_hr_limits">One outlier can set this value. A session minimum cannot replace a resting measurement.</string>
+    <string name="gl_hr_coverage">Time with and without heart rate</string>
+    <string name="gl_hr_coverage_method" formatted="false">Calculated from valid pairs in the same active section. Add the time between readings up to 5 s apart. Uncovered time = active time minus covered time. Share = each duration ÷ active time × 100 %.</string>
+    <string name="gl_hr_coverage_limits">The last reading alone covers no further time. Missing seconds stay unfilled. High coverage does not guarantee accurate readings.</string>
+    <string name="gl_hr_gaps">Heart rate gaps</string>
+    <string name="gl_hr_gaps_method">Counts gaps longer than 5 s between successive valid heart rate reports within the same active section.</string>
+    <string name="gl_hr_gaps_limits">Pauses split sections. Without a pair of readings, the count can be zero even when some time lacks heart rate.</string>
+    <string name="gl_zones">Heart rate zones</string>
+    <string name="gl_zones_method">Boundaries in bpm come from the latest applicable settings for the sport and training date. One or two thresholds divide heart rate into two or three zones. Equality goes to the higher zone for lower bounds and to the lower zone for upper bounds.</string>
+    <string name="gl_zones_limits">Assignment depends on the measurement and protocol. Lactate thresholds (LT1, LT2) and ventilatory thresholds (VT1, VT2) use different measurements.</string>
+    <string name="gl_zone_time">Time in zone · zone share</string>
+    <string name="gl_zone_time_method" formatted="false">For valid readings up to 5 s apart in the same active section, the interval goes to the zone of the earlier reading. Share = time in zone ÷ all active time × 100 %.</string>
+    <string name="gl_zone_time_limits" formatted="false">Pauses are excluded. Time without heart rate is separate, so zone percentages can total less than 100 %.</string>
+    <string name="gl_reserve">Heart rate reserve · Karvonen</string>
+    <string name="gl_reserve_method" formatted="false">Calculated reserve in bpm = maximum minus resting heart rate. Zone boundary = resting rate + fraction × reserve. The ACSM scheme uses 30, 40, 60 and 90 %.</string>
+    <string name="gl_reserve_limits">Athlete requires an entered maximum at least 40 bpm above rest. Scheme percentages are general conventions.</string>
+    <string name="gl_percent_max">Percentage of maximum heart rate</string>
+    <string name="gl_percent_max_method" formatted="false">Calculated boundary in bpm = fraction × maximum heart rate. ACSM uses 57, 64, 77 and 96 %, Edwards 60, 70, 80 and 90 %. Estimated maximum heart rate is labelled.</string>
+    <string name="gl_percent_max_limits">Errors in maximum heart rate shift the boundaries. Custom percentages can set up to two boundaries.</string>
+    <string name="gl_tanaka">Estimated maximum heart rate · Tanaka</string>
+    <string name="gl_tanaka_method">Tanaka et al. (2001) estimate in bpm = 208 − 0.7 × age in years, rounded to whole beats. Available for ages 18 to 81 and percentage of maximum.</string>
+    <string name="gl_tanaka_limits">Laboratory group of 514 adults, age-group standard deviations 7–11 bpm. Independent validation in 762 HERITAGE participants had an 11.4 bpm standard error of estimate. Your own error is unknown.</string>
+    <string name="gl_friel">Friel zones · threshold heart rate (LTHR)</string>
+    <string name="gl_friel_method" formatted="false">Calculated from threshold 2 in bpm. For running, zones 2, 3, 4, 5a and 5b start at 85, 90, 95, 100 and 103 % of LTHR. For cycling the values are 81, 90, 94, 100 and 103 %. Zone 5c starts above 106 %.</string>
+    <string name="gl_friel_limits">Zone 1 covers lower readings. Enter a threshold specific to the sport. A test suggestion changes settings only after confirmation.</string>
+    <string name="gl_recovery">Heart rate recovery after 60 seconds</string>
+    <string name="gl_recovery_method">Calculated in bpm. Mean rate over the final 5 s up to the marked end of effort minus the mean from 55 to 60 s later. Each window needs at least two valid readings.</string>
+    <string name="gl_recovery_limits">Requires a complete minute. Compare similar preceding effort, posture and active or passive recovery. The result alone cannot assess your recovery.</string>
+
+    <string name="glossary_topic_hrv">HRV and morning readings</string>
+    <string name="gl_rr">RR intervals · beat intervals</string>
+    <string name="gl_rr_method">The strap reports intervals between successive beats in units of 1/1,024 s. Milliseconds = raw value × 1,000 ÷ 1,024. The count refers to individual intervals.</string>
+    <string name="gl_rr_limits">Heart rate alone cannot recover this sequence. It is absent from sessions imported from internal H10 heart rate memory.</string>
+    <string name="gl_artifacts">RR artefacts · correction share</string>
+    <string name="gl_artifacts_method">Calculated from raw RR data. Percentage = 100 × (intervals corrected, rejected or excluded in short sections) ÷ all considered intervals. Pauses and contact loss are excluded.</string>
+    <string name="gl_artifacts_limits">Abrupt changes and local patterns can lead to splitting, merging or replacing intervals. Detection can be wrong. Raw values are retained. DFA uses separate settings.</string>
+    <string name="gl_rr_time">Usable RR time</string>
+    <string name="gl_rr_time_method">Sum of corrected beat intervals across all usable sections, shown as a duration. Sections with fewer than 20 intervals are excluded.</string>
+    <string name="gl_rr_time_limits">Several separate sections can contribute. The total does not establish an uninterrupted measurement.</string>
+    <string name="gl_rr_longest">Longest uninterrupted RR section</string>
+    <string name="gl_rr_longest_method">Adds corrected beat intervals within each usable section. The longest of these durations is shown in minutes and seconds.</string>
+    <string name="gl_rr_longest_limits">Pauses, reception gaps, lost contact and discarded values split sections. Only the analysis window counts in a morning measurement.</string>
+    <string name="gl_rmssd">RMSSD · heart rate variability (HRV)</string>
+    <string name="gl_rmssd_method">Describes how much consecutive beat intervals differ. Calculated in ms as the square root of the mean squared differences between adjacent corrected RR intervals. Pairs never cross gaps.</string>
+    <string name="gl_rmssd_limits" formatted="false">Training needs at least 60 s of usable data and at most 5 % artefacts. Morning windows have their own rules. Compare similar conditions as movement and breathing affect the result.</string>
+    <string name="gl_ln_rmssd">ln RMSSD · logarithmic HRV</string>
+    <string name="gl_ln_rmssd_method">Natural logarithm of the numerical RMSSD value in milliseconds. The scale is unitless. The transformation brings large values closer together.</string>
+    <string name="gl_ln_rmssd_limits">Requires a positive, valid RMSSD. The average of logarithms differs from the logarithm of the average.</string>
+    <string name="gl_sdnn">SDNN · spread of beat intervals</string>
+    <string name="gl_sdnn_method">Sample standard deviation of all corrected beat intervals in ms. Add squared deviations from the mean, divide by the count minus one and take the square root.</string>
+    <string name="gl_sdnn_limits">Only shown for valid HRV. Session duration and changes in effort strongly affect this spread.</string>
+    <string name="gl_resting_hr">Resting heart rate · morning reading</string>
+    <string name="gl_resting_hr_method">Calculated in bpm = 60,000 ÷ mean corrected RR interval in ms. Only the window after settling counts. The measurement must run to completion.</string>
+    <string name="gl_resting_hr_limits" formatted="false">Requires 60 continuous seconds, reduced to 55 s for a 60 s window. Above 5 % artefacts, RMSSD can be withheld while resting heart rate is still available.</string>
+    <string name="gl_baseline">Usual range · baseline and robust spread</string>
+    <string name="gl_baseline_method">Uses the first valid measurement each day under the same protocol. The mean from at least 4 of the last 7 days is compared with at least 21 readings from the previous 60 days. Spread = 1.4826 × median absolute deviation from the median.</string>
+    <string name="gl_baseline_limits">Range for ln RMSSD = median ± one spread, for resting heart rate ± 1.5 spreads in bpm. These app conventions describe your own history. Changing protocol restarts the comparison.</string>
+    <string name="gl_hr_trend">Long-term resting heart rate trend</string>
+    <string name="gl_hr_trend_method">Calculated from daily resting readings under the same protocol. Compares the 28-day mean in bpm with periods of equal length ending 28 and 84 days earlier. Each period requires 12 values.</string>
+    <string name="gl_hr_trend_limits">A difference over two estimated standard errors counts as clear. The error is the square root of 1.5 times the sum of each daily variance divided by its own sample count. The cause remains unknown.</string>
+
+    <string name="glossary_topic_load">Load and endurance</string>
+    <string name="gl_rpe">Rating of perceived exertion (RPE)</string>
+    <string name="gl_rpe_method">Your whole-session rating from 0 to 10, used as entered. Zero means no effort and 10 means maximal effort.</string>
+    <string name="gl_rpe_limits">When you give the rating can affect it. A missing rating stays unknown.</string>
+    <string name="gl_subjective_load">Subjective load · session RPE</string>
+    <string name="gl_subjective_load_method">Calculated as effort rated 0 to 10 × training minutes, in arbitrary units (AU). Movement uses active time. Combined workouts count exercise minutes with overlaps counted once.</string>
+    <string name="gl_subjective_load_limits">Strength sessions without individual times may use total duration. A missing rating leaves load unknown. TRIMP is tracked separately.</string>
+    <string name="gl_trimp">Cumulative TRIMP · training impulse</string>
+    <string name="gl_trimp_method">Heart rate load in TRIMP units. For each valid pair up to 5 s apart, add minutes × r × a × exp(b × r). r = (heart rate − rest) ÷ (maximum − rest), limited to 0 through 1. Banister weights a and b are 0.64 and 1.92 or 0.86 and 1.67.</string>
+    <string name="gl_trimp_limits" formatted="false">Requires at least 90 % heart rate coverage, resting rate and an entered maximum. The weights come from a small group. They do not use your personal lactate curve.</string>
+    <string name="gl_load_mean">Short and long load averages · EWMA</string>
+    <string name="gl_load_mean_method">Exponentially weighted daily load in AU or TRIMP. New mean = old mean + (daily load − old mean) × (1 − exp(−1/N)). N is the chosen number of days, initially 7 and 42. The starting value is zero.</string>
+    <string name="gl_load_mean_limits">Only known contributions enter the sum. Coverage = fully known training days or confirmed rest days ÷ N as a percentage. Gaps can lower the average without establishing rest.</string>
+    <string name="gl_load_difference">Load difference · short minus long</string>
+    <string name="gl_load_difference_method">Calculated as the short minus the long exponential mean of the same series in AU or TRIMP. A positive value means the short average is higher.</string>
+    <string name="gl_load_difference_limits">The result depends on the periods and data coverage. It cannot predict performance, fatigue or injury.</string>
+    <string name="gl_efficiency">Metres per heartbeat · speed relative to heart rate</string>
+    <string name="gl_efficiency_method">Calculated as GPS speed in m/min ÷ time-weighted heart rate in bpm. Each half gets its own ratio. The first 10 min of the longest active section are omitted.</string>
+    <string name="gl_efficiency_limits" formatted="false">At least 20 steady minutes must remain. Each half requires at least 90 % heart rate coverage. Gradient, wind and heat can change the result.</string>
+    <string name="gl_drift">Drift · change in metres per heartbeat</string>
+    <string name="gl_drift_method" formatted="false">Calculated from both halves of the same steady section. Drift in % = 100 × (metres per beat in half 2 ÷ metres per beat in half 1 − 1).</string>
+    <string name="gl_drift_limits">Negative values mean less distance per beat in the second half. Temperature, duration and terrain affect interpretation. There is no personal rating cutoff.</string>
+    <string name="gl_similar_hr">Pace at a similar heart rate</string>
+    <string name="gl_similar_hr_method">After 10 active minutes, Athlete counts steady GPS minutes in the selected heart rate band (centre ± 5 bpm). Speed = their distance ÷ time in m/min. This also yields pace in min/km.</string>
+    <string name="gl_similar_hr_limits" formatted="false">At least 5 matching minutes from a session with at least 90 % heart rate coverage each. Compare the same sport in similar terrain and weather.</string>
+
+    <string name="glossary_topic_tests">Tests and thresholds</string>
+    <string name="gl_peak">Observed peak heart rate in a field test</string>
+    <string name="gl_peak_method">From the recorded heart rate. Highest mean over the preceding 5 s with at least three valid readings in the same active section, rounded to whole bpm.</string>
+    <string name="gl_peak_limits">A personal measurement for this session. The test can fall short of physiological maximum. A single spike is insufficient.</string>
+    <string name="gl_time_trial">30-minute time trial · threshold 2</string>
+    <string name="gl_time_trial_method" formatted="false">Friel estimate. Within 30 uninterrupted minutes, the time-weighted mean heart rate in bpm is calculated over the last 20 minutes. At least 90 % of that time must be covered.</string>
+    <string name="gl_time_trial_limits">This rule lacks a direct validation cohort. Sport and pacing affect the estimate of the second threshold (LT2).</string>
+    <string name="gl_talk">Talk test · first threshold (VT1)</string>
+    <string name="gl_talk_method">From heart rate and speech comfort entered per stage. The bpm of the last comfortable stage before the first unsure or uncomfortable stage is used as a guide to VT1.</string>
+    <string name="gl_talk_limits">Both sides of the transition are required. Studies found the unsure stage closest to the ventilatory threshold. The app passage lacks individual validation. Lactate is not measured.</string>
+    <string name="gl_rockport">Rockport walk test · VO₂max</string>
+    <string name="gl_rockport_method">Measured time T in minutes to walk one mile. Kline et al. (1987) estimate with weight W in lb (kg × 2.20462), age A in years, final heart rate H in bpm and equation factor S (men 1, women 0).\n\nml/kg/min = 132.853 − 0.0769 W − 0.3877 A + 6.315 S − 3.2649 T − 0.1565 H.\n\nL/min = 6.9652 + 0.0091 W − 0.0257 A + 0.5955 S − 0.2240 T − 0.0115 H.</string>
+    <string name="gl_rockport_limits">343 adults aged 30 to 69. The absolute equation had a standard error of estimate of 0.325 L/min in development and 0.355 L/min in cross-validation. Your personal error is unknown. Outside this age range only the time is reported.</string>
+    <string name="gl_cooper">Cooper test · 12-minute run</string>
+    <string name="gl_cooper_method">Distance covered in twelve minutes, entered directly in metres. The recorded measurement is the result.</string>
+    <string name="gl_cooper_limits">Accuracy depends on how distance was measured. Athlete does not estimate VO₂max from this test.</string>
+    <string name="gl_run_2400">2.4 km run</string>
+    <string name="gl_run_2400_method">Time to run 2,400 m, entered directly, stored in seconds and displayed in minutes and seconds.</string>
+    <string name="gl_run_2400_limits">Lower times mean faster runs. Use the same course and similar conditions for comparisons.</string>
+    <string name="gl_critical_speed">Critical speed (CS) and D′</string>
+    <string name="gl_critical_speed_method">Estimated from at least three runs of 120–1,200 s each, durations at least 60 s apart. The line distance in m = CS × seconds + D′ minimises the sum of squared deviations. CS is the slope in m/s and D′ the intercept in metres.</string>
+    <string name="gl_critical_speed_limits">Residual = observed minus fitted metres. R² is the share of variation explained. The standard error of the slope in m/s describes this set of trials. It provides no prediction error for a future run.</string>
+    <string name="gl_dfa">DFA-α1 · beat interval patterns</string>
+    <string name="gl_dfa_method">Experimental calculation from RR intervals recorded live. Each 120 s window needs at least 200 corrected intervals (NN) and advances by 5 s. After detrending, the method measures how fluctuations grow over groups of 4 to 16 beats. The slope on logarithmic axes is unitless α1.</string>
+    <string name="gl_dfa_limits" formatted="false">Gaps, flat data or more than 5 % artefacts can exclude a window. With 3–5 % it is shown on the curve only. Internal H10 heart rate memory alone supplies no RR series.</string>
+    <string name="gl_dfa_threshold">DFA ramp test · experimental crossings</string>
+    <string name="gl_dfa_threshold_method">A descending line α1 = a + b × heart rate is fitted to good windows in the ramp. For 0.75 (HRVT1) and 0.50 (HRVT2), estimated bpm = (level − a) ÷ b. R² describes the fit.</string>
+    <string name="gl_dfa_threshold_limits">Requires a clear crossing, at least six good windows and R² of 0.60 or more. Overlapping windows are dependent. A cycling study of 21 trained men using four-minute stages cannot validate this two-minute protocol. No lactate or gas exchange is measured. Zones stay unchanged.</string>
+    <string name="gl_benchmark">Benchmark · custom performance test</string>
+    <string name="gl_benchmark_method">Entry with date, value and your choice of unit. Depending on the direction, the best result is the highest or lowest attempt with the same protocol version.</string>
+    <string name="gl_benchmark_limits">Setup, side, equipment and stopping rule affect comparability. Different versions have separate series.</string>
+
+    <string name="glossary_topic_plan">Planning and comparisons</string>
+    <string name="gl_target">Planned and completed · weekly targets</string>
+    <string name="gl_target_method">Counts completed sessions assigned to scheduled workouts or weekly targets. A session counts at most once. Individual rows may exceed the target. Total credit is capped at the target.</string>
+    <string name="gl_target_limits">Ongoing sessions do not yet count. Pauses and assignments saved for the week affect the balance.</string>
+    <string name="gl_limit">Running limit · days, minutes or km</string>
+    <string name="gl_limit_method">Your limit applies within the chosen dates each Monday through Sunday. Counts distinct local running days, running minutes or kilometres. The preview also includes open planned runs.</string>
+    <string name="gl_limit_limits">Missing data can understate the total. The limit is your own entry and does not block training.</string>
+    <string name="gl_run_comparison">Longest run · 30-day comparison</string>
+    <string name="gl_run_comparison_method">Compares running distance with the longest run in the preceding 30 days. Difference = current or explicitly planned run distance minus reference distance in km. Percentage = 100 × difference ÷ reference distance.</string>
+    <string name="gl_run_comparison_limits" formatted="false">Walking is excluded. Inseparable sections, missing distances or unconfirmed history prevent a percentage comparison. An increase above 10 % shows context from Frandsen et al. (2025) with 5,205 runners. This cannot predict your injury risk.</string>
+    <string name="gl_jumps">Jump contacts</string>
+    <string name="gl_jumps_method">Your count of jump contacts during training. There is no automatic detection from acceleration.</string>
+    <string name="gl_jumps_limits">Use a consistent counting convention. The count gives neither jump height nor impact force. A missing entry stays unknown.</string>
+    <string name="gl_descent">Descent · downhill metres</string>
+    <string name="gl_descent_method">Depending on the source, your entry in metres or the sum of detected drops in the smoothed profile. A reversal requires 3 m for pressure readings or 10 m for GPS.</string>
+    <string name="gl_descent_limits">Pauses and gaps split the profile. Short descents can be missed. A manual entry may describe a different section.</string>
+    <string name="gl_surface">Surface</string>
+    <string name="gl_surface_method">Your description of the ground, such as pavement or forest trail. The text has no unit and is used as a descriptor.</string>
+    <string name="gl_surface_limits">A description may cover different sections. The app does not convert it into training load.</string>
+    <string name="gl_comparison">Compare periods · A minus B</string>
+    <string name="gl_comparison_method">Uses local training dates including both endpoints. Difference = A − B in the displayed unit. Per week = total × 7 ÷ calendar days. Mixed workouts count once overall.</string>
+    <string name="gl_comparison_limits">Missing inputs leave affected totals blank. If either period has no logged workouts, no difference is shown. A missing day does not establish rest.</string>
+
+    <string name="glossary_topic_body">Body and trends</string>
+    <string name="gl_weight">Weight · body mass</string>
+    <string name="gl_weight_method">A weight in kg comes from your selected source or a manual entry. The daily mean is the sum of valid readings divided by their count.</string>
+    <string name="gl_weight_limits">Different times of day and scales affect comparisons. A weight change alone does not identify which body components changed.</string>
+    <string name="gl_body_fat">Body fat percentage</string>
+    <string name="gl_body_fat_method">Share of body weight attributed to fat, in percent, supplied by the selected source. Athlete averages readings from that source for the day.</string>
+    <string name="gl_body_fat_limits">The method depends on the source. When comparing percentages, the difference is in percentage points.</string>
+    <string name="gl_water">Body water</string>
+    <string name="gl_water_method">Water mass in kg as supplied by the selected source. The daily value is the average of matching readings.</string>
+    <string name="gl_water_limits">The source may estimate the mass. A water percentage uses a different unit and cannot be compared directly.</string>
+    <string name="gl_lean">Lean body mass</string>
+    <string name="gl_lean_method">Mass excluding fat in kg as supplied by the source. The daily value is the arithmetic mean of those readings.</string>
+    <string name="gl_lean_limits">Lean mass includes water and bone. It cannot by itself establish a change in muscle.</string>
+    <string name="gl_bone">Bone mass</string>
+    <string name="gl_bone_method">The chosen source supplies bone mass in kg. Athlete calculates its arithmetic mean each day.</string>
+    <string name="gl_bone_limits">The source determines the estimation method. A value in kg does not measure bone density.</string>
+    <string name="gl_bmr">Basal metabolic rate · BMR</string>
+    <string name="gl_bmr_method">Energy per day from the source in kJ/day or kcal/day. Daily mean of available values. Convert kJ to kcal by dividing by 4.184.</string>
+    <string name="gl_bmr_limits">The source determines the estimation formula. Basal metabolic rate excludes additional training energy.</string>
+    <string name="gl_trials">Measurement attempts · median and selection</string>
+    <string name="gl_trials_method">Measurements you enter in the unit of the measurement site. Uses the selected attempt or the median of included readings. With an even count it averages the two middle readings.</string>
+    <string name="gl_trials_limits">Compare the same site, side and method. Excluded attempts do not contribute to the median. Daily trends use the mean of the results.</string>
+    <string name="gl_rolling">7-day average and weekly change</string>
+    <string name="gl_rolling_method">Calculated from at least three recorded days in the last seven. Body readings use daily means and nutrients use daily totals. Each available day has equal weight. Change = current average minus the average seven days earlier.</string>
+    <string name="gl_rolling_limits">Units are preserved, with percentage changes expressed in percentage points. Missing days stay blank. Partial totals and source changes can shift the comparison.</string>
+
+    <string name="glossary_topic_food">Nutrition</string>
+    <string name="gl_energy">Energy intake · kJ and kcal</string>
+    <string name="gl_energy_method">Daily total of logged food energy from the chosen source in kJ. Divide by 4.184 for kcal. Reported expenditure stays separate.</string>
+    <string name="gl_energy_limits">Incomplete entries can lower the total. Missing records do not establish zero intake.</string>
+    <string name="gl_expenditure">Expenditure from Waistline</string>
+    <string name="gl_expenditure_method">File import sums the magnitudes of negative energy entries in Waistline per day. Displayed in kJ or divided by 4.184 for kcal.</string>
+    <string name="gl_expenditure_limits">The diary supplies the source and estimate. Athlete does not subtract this figure from intake.</string>
+    <string name="gl_nutrient">Other nutrients · daily total</string>
+    <string name="gl_nutrient_method">From your selected source. Adds available amounts of the same field in the same unit on a local day. For imported files, logged portions determine amounts.</string>
+    <string name="gl_nutrient_limits">Custom fields have no fixed unit. Check the source. Missing fields and partial sums cannot establish total intake.</string>
+</resources>

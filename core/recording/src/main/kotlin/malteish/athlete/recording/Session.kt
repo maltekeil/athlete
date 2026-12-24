@@ -91,6 +91,15 @@ enum class EventType {
 
     /** Active indoor measurement, encoded by MachineSample. */
     MACHINE_SAMPLE,
+
+    /** User-marked end of a lap during free recording. */
+    LAP,
+
+    /** One phone barometer reading. The detail is a decimal pressure in hPa, including reported zeros. */
+    PRESSURE_SAMPLE,
+
+    /** Whether the phone has a barometer and the listener could be registered. */
+    PRESSURE_STATUS,
 }
 
 /** [seq] is the session-wide sequence number shared with stored fixes; null where it is not known (tests, old callers). */

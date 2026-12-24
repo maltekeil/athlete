@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tl_title">Eigene Laufgrenzen</string>
+    <string name="tl_no_active">Freiwillige Wochengrenzen und Laufvergleich</string>
+    <string name="tl_scope">Montag bis Sonntag, nur innerhalb der Gültigkeit. Zum erfassten Umfang kommen offene Termine aller Pläne und datierte Vorlagen ab heute. Pausierte Tage zählen nur mit tatsächlichen Läufen. Du kannst jederzeit weiterplanen und trainieren.</string>
+    <string name="tl_new">Grenze hinzufügen</string>
+    <string name="tl_edit">Grenze ändern</string>
+    <string name="tl_manage">Alle Grenzen bearbeiten (%1$d)</string>
+    <string name="tl_days">Lauftage</string>
+    <string name="tl_minutes">Laufminuten</string>
+    <string name="tl_kilometres">Laufkilometer</string>
+    <string name="tl_max">%1$s pro Woche, höchstens</string>
+    <string name="tl_range_days">Ganze Zahl von 0 bis 7. Mehrere Läufe an einem Tag zählen einmal.</string>
+    <string name="tl_range_minutes">Ganze Minuten von 0 bis 10.080.</string>
+    <string name="tl_range_km">Kilometer ab 0 mit bis zu drei Nachkommastellen.</string>
+    <string name="tl_from">Gültig ab</string>
+    <string name="tl_until">Bis einschließlich</string>
+    <string name="tl_reversed">Das Ende liegt vor dem Beginn.</string>
+    <string name="tl_source">Quelle oder eigene Notiz</string>
+    <string name="tl_edit_help">Änderungen gelten auch für frühere Wochen. Für eine neue Vorgabe kannst du eine weitere Grenze hinzufügen.</string>
+    <string name="tl_remove">Grenze löschen?</string>
+    <string name="tl_remove_help">Die Grenze „%1$s“ und ihre bisherigen Überschreitungen verschwinden. Deine Trainings bleiben erhalten.</string>
+    <string name="tl_at_least">mindestens %1$s</string>
+    <string name="tl_recorded">%1$s · erfasst %2$s von %3$s</string>
+    <string name="tl_including_plan">%1$s · mit Plan %2$s von %3$s</string>
+    <string name="tl_conflict">%1$s · mit Plan %2$s, über der Grenze von %3$s</string>
+    <string name="tl_exceeded">%1$s · erfasst %2$s, Grenze %3$s überschritten</string>
+    <string name="tl_incomplete">Für einzelne Laufabschnitte fehlt diese Angabe. Die Summe enthält nur bekannte Werte.</string>
+    <string name="tl_history">Erfasste Überschreitungen (%1$d)</string>
+    <string name="tl_history_help">Alle Wochen mit abgeschlossenen Läufen, auch bei abgelaufenen Grenzen. Nachträge, Korrekturen und Löschungen ändern die Liste.</string>
+    <string name="tl_combination">Kraft und Ausdauer kombinieren</string>
+    <string name="tl_combination_help">Für Muskelaufbau und Maximalkraft zeigte eine Übersicht über 43 Studien im Mittel keine erkennbaren Nachteile durch die Kombination. Wenn du vor allem Schnellkraft trainierst, kannst du die Einheiten zeitlich trennen. Die Zuwächse fielen vor allem dann geringer aus, wenn beides im selben Training lag. In den Studien lagen zwischen getrennten Einheiten mindestens drei Stunden.</string>
+    <string name="tl_combination_source">Schumann et al. (2022) · Sports Medicine · doi.org/10.1007/s40279-021-01587-7</string>
+
+    <string name="tl_toggle">30-Tage-Laufvergleich anzeigen</string>
+    <string name="tl_reactivate">Wieder einschalten unter Plan → Eigene Laufgrenzen.</string>
+    <string name="tl_comparison">Längster Lauf der letzten 30 Tage</string>
+    <string name="tl_planned_comparison">Geplante Strecke im 30-Tage-Vergleich</string>
+    <string name="tl_plan_distance">Geplante Laufstrecke</string>
+    <string name="tl_run_distance">Laufstrecke</string>
+    <string name="tl_longest">Längster Lauf davor</string>
+    <string name="tl_coverage">%1$s – %2$s · erfasste Läufe %3$d · Lauftage %4$d von 30</string>
+    <string name="tl_show_runs">Läufe im Bezugszeitraum</string>
+    <string name="tl_no_distance">Es fehlt eine gemessene oder eingetragene Laufstrecke.</string>
+    <string name="tl_mixed">Die Laufstrecke lässt sich nicht von den übrigen Abschnitten trennen.</string>
+    <string name="tl_empty">In den 30 Tagen davor ist kein Lauf erfasst.</string>
+    <string name="tl_future">Der Bezugszeitraum ist erst am Lauftag abgeschlossen.</string>
+    <string name="tl_gaps">Frühere Läufe ohne getrennte Laufstrecke im Zeitraum · %1$d. Der Vergleich bleibt offen.</string>
+    <string name="tl_unconfirmed">Bestätige für den Vergleich, dass alle Läufe im Zeitraum erfasst sind.</string>
+    <string name="tl_confirm_help">Ein Tag ohne Eintrag kann auch eine Lücke sein. Bestätige nur, wenn du alle Läufe dieser 30 Tage eingetragen hast.</string>
+    <string name="tl_confirm">Alle Läufe sind erfasst</string>
+    <string name="tl_confirmed">Vollständigkeit für diese 30 Tage bestätigt.</string>
+    <string name="tl_revoke">Bestätigung zurücknehmen</string>
+    <string name="tl_difference">%1$s km (%2$s %%) gegenüber dem längsten Lauf vom %3$s</string>
+    <string name="tl_background" formatted="false">In einer Studie mit 5.205 Läuferinnen und Läufern gingen mehr als 10 % zusätzliche Strecke mit mehr Überlastungsverletzungen einher. Der Zusammenhang betraf die Distanz, nicht die Laufminuten. Daraus lässt sich keine persönliche Vorhersage ableiten. Frandsen et al. (2025) · BJSM 59, 1203.</string>
+
+    <string name="tl_extras">Zusätzliche Trainingsangaben</string>
+    <string name="tl_extras_hint">Sprungkontakte, Bergabmeter und Untergrund</string>
+    <string name="tl_enter">Angaben eintragen</string>
+    <string name="tl_extra_help">Trage ganze Zahlen ab 0 ein. Ein leeres Feld entfernt den jeweiligen Wert.</string>
+    <string name="tl_jumps">Sprungkontakte</string>
+    <string name="tl_jumps_count">Sprungkontakte %1$d</string>
+    <string name="tl_descent">Bergabmeter</string>
+    <string name="tl_descent_m">Bergabmeter (m)</string>
+    <string name="tl_descent_count">%1$d m bergab</string>
+    <string name="tl_surface">Untergrund</string>
+    <string name="tl_save_failed">Speichern fehlgeschlagen. Prüfe, ob der Eintrag noch aktuell ist.</string>
+    <string name="tl_unreadable">Die gespeicherten Angaben sind nicht lesbar und bleiben unverändert.</string>
+</resources>

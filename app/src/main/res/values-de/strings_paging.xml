@@ -1,0 +1,10 @@
+<resources>
+    <string name="values_search">Tabelle durchsuchen</string>
+    <string name="values_clear">Leeren</string>
+    <string name="values_prev">Zurück</string>
+    <string name="values_next">Weiter</string>
+    <string name="values_range">%1$d–%2$d von %3$d</string>
+    <string name="values_unselect">Auswahl aufheben (%d)</string>
+    <string name="values_no_match">Keine passenden Zeilen.</string>
+    <string name="values_retry">Die Auswahl hat sich geändert. Bitte prüfe die Zeilen und starte den Export erneut.</string>
+</resources>

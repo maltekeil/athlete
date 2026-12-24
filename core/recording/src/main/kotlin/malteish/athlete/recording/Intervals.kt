@@ -1,7 +1,7 @@
 package malteish.athlete.recording
 
 /**
- * Movement of a timed step (spec 3.1: "Jeder Schritt trägt eine Bewegungsart"). Same values as `movement` in the
+ * Movement of a programme step (spec 3.1: "Jeder Schritt trägt eine Bewegungsart"). Same values as `movement` in the
  * plan exchange format (docs/formats/plan-format.md), so a plan step maps one to one. Stored by [code].
  */
 enum class Movement(val code: String) {
@@ -19,11 +19,29 @@ enum class Movement(val code: String) {
     }
 }
 
-/** A structured endurance session: a sequence of timed steps and repeat groups (spec 3.1). */
+/** A structured endurance session: a sequence of timed or distance steps and repeat groups (spec 3.1). */
 sealed interface ProgramNode {
-    data class Step(val movement: Movement, val durationSeconds: Int) : ProgramNode {
+    /** [durationSeconds] is 0 for a distance step. Targets never advance a step. */
+    data class Step(
+        val movement: Movement,
+        val durationSeconds: Int = 0,
+        val distanceMeters: Int? = null,
+        val targetZone: Int? = null,
+        val paceSecondsPerKm: Int? = null,
+    ) : ProgramNode {
         init {
-            require(durationSeconds in 1..MAX_STEP_SECONDS) { "step duration out of range" }
+            require(if (distanceMeters == null) durationSeconds in 1..MAX_STEP_SECONDS
+                else durationSeconds == 0 && distanceMeters in 1..MAX_DISTANCE_METERS)
+            require(targetZone == null || targetZone in 1..7)
+            require(paceSecondsPerKm == null || paceSecondsPerKm in 1..MAX_PACE_SECONDS)
+            require(targetZone == null || paceSecondsPerKm == null)
+        }
+
+        fun encode(): String = buildString {
+            append(movement.code).append(" ")
+            if (distanceMeters != null) append(distanceMeters).append("m") else append(durationSeconds)
+            if (targetZone != null) append("@z").append(targetZone)
+            if (paceSecondsPerKm != null) append("@p").append(paceSecondsPerKm)
         }
     }
 
@@ -37,6 +55,8 @@ sealed interface ProgramNode {
     companion object {
         const val MAX_STEP_SECONDS = 24 * 3600
         const val MAX_REPEAT = 100
+        const val MAX_DISTANCE_METERS = 1_000_000
+        const val MAX_PACE_SECONDS = 3_600
     }
 }
 
@@ -51,7 +71,13 @@ data class TimedStep(
     /** Round within the innermost repeat group (1-based), and that group's count; both 0 outside a group. */
     val round: Int,
     val rounds: Int,
+    val distanceMeters: Int? = null,
+    val targetZone: Int? = null,
+    val paceSecondsPerKm: Int? = null,
+    val observation: DistanceMark? = null,
 ) {
+    /** Timing becomes known when the measured distance is reached or the user advances the step. */
+    val openDistance: Boolean get() = distanceMeters != null && durationMs == 0L
     val endMs: Long get() = startMs + durationMs
 }
 
@@ -60,7 +86,7 @@ data class ProgramPosition(
     /** Null once all steps are done. */
     val current: TimedStep?,
     val next: TimedStep?,
-    /** Time left in [current]; 0 when finished. */
+    /** Time left in [current]. Zero for open distance steps and after the program. */
     val remainingMs: Long,
     val stepCount: Int,
 ) {
@@ -68,35 +94,45 @@ data class ProgramPosition(
 }
 
 /**
- * A program of timed steps. Step timing runs on *active* time (spec 5.2): pauses and interruptions stop the
+ * A program of timed and distance steps. Step timing runs on *active* time (spec 5.2): pauses and interruptions stop the
  * step clock, so after a pause or a continued session the program resumes where active time left off.
  */
-class IntervalProgram(val nodes: List<ProgramNode>) {
-    val steps: List<TimedStep> = unroll(nodes)
+class IntervalProgram(
+    val nodes: List<ProgramNode>,
+    /** Completed distance steps, by unrolled index. */
+    private val observed: Map<Int, DistanceMark> = emptyMap(),
+) {
+    val steps: List<TimedStep> = unroll(nodes, observed)
+    val hasDistance = steps.any { it.distanceMeters != null }
+    val hasOpenDistance = steps.any { it.openDistance }
+
+    fun elapsedAfter(activeMs: Long): Long = if (hasOpenDistance) 0 else (activeMs - totalMs).coerceAtLeast(0)
 
     init {
         require(steps.isNotEmpty()) { "program without steps" }
         require(steps.size <= MAX_STEPS) { "too many steps" }
     }
 
+    /** Sum of known step times. Only a countdown duration when no [hasOpenDistance] remains. */
     val totalMs: Long get() = steps.last().endMs
 
     fun positionAt(activeMs: Long): ProgramPosition {
         val t = activeMs.coerceAtLeast(0)
-        val i = steps.indexOfFirst { t < it.endMs }
+        val i = steps.indexOfFirst { it.openDistance || t < it.endMs }
         if (i < 0) return ProgramPosition(null, null, 0, steps.size)
         val s = steps[i]
-        return ProgramPosition(s, steps.getOrNull(i + 1), s.endMs - t, steps.size)
+        return ProgramPosition(s, steps.getOrNull(i + 1), if (s.openDistance) 0 else s.endMs - t, steps.size)
     }
 
     /** Active time of each movement up to [activeMs], so run and walk parts are counted separately (spec 3.1). */
-    fun movementTotals(activeMs: Long): Map<Movement, Long> {
+    fun movementTotals(activeMs: Long, timedOnly: Boolean = false): Map<Movement, Long> {
         val t = activeMs.coerceAtLeast(0)
         val result = linkedMapOf<Movement, Long>()
         for (s in steps) {
             if (t <= s.startMs) break
-            val part = minOf(t, s.endMs) - s.startMs
-            result[s.movement] = (result[s.movement] ?: 0) + part
+            val part = (if (s.openDistance) t else minOf(t, s.endMs)) - s.startMs
+            if (!timedOnly || s.distanceMeters == null) result[s.movement] = (result[s.movement] ?: 0) + part
+            if (s.openDistance) break
         }
         return result
     }
@@ -104,8 +140,8 @@ class IntervalProgram(val nodes: List<ProgramNode>) {
     /** Compact text form stored with the session, e.g. `walk 300; 8x(run 60; walk 120); walk 300`. */
     fun encode(): String = encodeNodes(nodes)
 
-    override fun equals(other: Any?) = other is IntervalProgram && other.nodes == nodes
-    override fun hashCode() = nodes.hashCode()
+    override fun equals(other: Any?) = other is IntervalProgram && other.nodes == nodes && other.observed == observed
+    override fun hashCode() = 31 * nodes.hashCode() + observed.hashCode()
     override fun toString() = encode()
 
     companion object {
@@ -147,12 +183,12 @@ class IntervalProgram(val nodes: List<ProgramNode>) {
 
         private fun encodeNodes(nodes: List<ProgramNode>): String = nodes.joinToString("; ") { n ->
             when (n) {
-                is ProgramNode.Step -> "${n.movement.code} ${n.durationSeconds}"
+                is ProgramNode.Step -> n.encode()
                 is ProgramNode.Repeat -> "${n.count}x(${encodeNodes(n.steps)})"
             }
         }
 
-        private fun unroll(nodes: List<ProgramNode>): List<TimedStep> {
+        private fun unroll(nodes: List<ProgramNode>, observed: Map<Int, DistanceMark>): List<TimedStep> {
             val out = mutableListOf<TimedStep>()
             var t = 0L
             fun walk(list: List<ProgramNode>, round: Int, rounds: Int) {
@@ -160,8 +196,11 @@ class IntervalProgram(val nodes: List<ProgramNode>) {
                     when (n) {
                         is ProgramNode.Step -> {
                             require(out.size < MAX_STEPS) { "too many steps" }
-                            out += TimedStep(out.size, n.movement, n.durationSeconds * 1000L, t, round, rounds)
-                            t += n.durationSeconds * 1000L
+                            val observation = observed[out.size]?.takeIf { n.distanceMeters != null }
+                            val ms = if (n.distanceMeters == null) n.durationSeconds * 1000L else observation?.durationMs ?: 0L
+                            require(ms >= 0)
+                            out += TimedStep(out.size, n.movement, ms, t, round, rounds, n.distanceMeters, n.targetZone, n.paceSecondsPerKm, observation)
+                            t = Math.addExact(t, ms)
                         }
                         is ProgramNode.Repeat -> for (r in 1..n.count) walk(n.steps, r, n.count)
                     }
@@ -180,26 +219,27 @@ class IntervalProgram(val nodes: List<ProgramNode>) {
             return pos >= s.length
         }
 
-        fun sequence(): List<ProgramNode> {
-            val list = mutableListOf(node())
+        fun sequence(depth: Int = 0): List<ProgramNode> {
+            require(depth <= 128) { "repeat groups nested too deeply" }
+            val list = mutableListOf(node(depth))
             while (true) {
                 skipSpace()
                 if (pos < s.length && s[pos] == ';') {
                     pos++
-                    list += node()
+                    list += node(depth)
                 } else {
                     return list
                 }
             }
         }
 
-        private fun node(): ProgramNode {
+        private fun node(depth: Int): ProgramNode {
             skipSpace()
             return if (pos < s.length && s[pos].isDigit()) {
                 val count = number()
                 expect('x')
                 expect('(')
-                val inner = sequence()
+                val inner = sequence(depth + 1)
                 expect(')')
                 ProgramNode.Repeat(count, inner)
             } else {
@@ -207,8 +247,25 @@ class IntervalProgram(val nodes: List<ProgramNode>) {
                 while (pos < s.length && s[pos].isLetter()) pos++
                 val movement = Movement.ofCode(s.substring(start, pos)) ?: throw IllegalArgumentException("unknown movement at $start")
                 skipSpace()
-                ProgramNode.Step(movement, number())
+                val amount = number()
+                val distance = take('m')
+                var zone: Int? = null
+                var pace: Int? = null
+                if (take('@')) {
+                    when {
+                        take('z') -> zone = number()
+                        take('p') -> pace = number()
+                        else -> throw IllegalArgumentException("unknown step target")
+                    }
+                }
+                ProgramNode.Step(movement, if (distance) 0 else amount, amount.takeIf { distance }, zone, pace)
             }
+        }
+
+        private fun take(c: Char): Boolean {
+            if (s.getOrNull(pos) != c) return false
+            pos++
+            return true
         }
 
         private fun number(): Int {
@@ -251,7 +308,13 @@ sealed interface Cue {
  * where active time is, never at wall time, so ticks during a pause produce nothing and a continued session picks up
  * at the same step (spec 5.2).
  */
-class CueTracker(private val program: IntervalProgram, private val warnBeforeMs: Long = 3_000) {
+class CueTracker(private var program: IntervalProgram, private val warnBeforeMs: Long = 3_000) {
+    /** Same prescription with measured durations, without resetting the last announcement. */
+    fun observed(updated: IntervalProgram) {
+        require(updated.nodes == program.nodes)
+        program = updated
+    }
+
     private var lastIndex = -1
     private var warnedIndex = -1
     private var finished = false
@@ -288,6 +351,7 @@ class CueTracker(private val program: IntervalProgram, private val warnBeforeMs:
             cues += Cue.StepStarted(pos.current, pos.next, pos.stepCount, skipped)
         }
         val current = pos.current ?: return cues
+        if (current.distanceMeters != null) return cues
         if (warnedIndex != current.index && pos.remainingMs <= warnBeforeMs && current.durationMs > warnBeforeMs) {
             warnedIndex = current.index
             cues += Cue.EndingSoon(current, ((pos.remainingMs + 999) / 1000).toInt())
@@ -300,6 +364,7 @@ class CueTracker(private val program: IntervalProgram, private val warnBeforeMs:
         if (finished) return null
         val pos = program.positionAt(activeMs)
         val current = pos.current ?: return 0
+        if (current.openDistance) return 500
         val toWarn = pos.remainingMs - warnBeforeMs
         return if (warnedIndex != current.index && toWarn > 0 && current.durationMs > warnBeforeMs) toWarn else pos.remainingMs
     }

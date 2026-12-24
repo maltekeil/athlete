@@ -220,6 +220,9 @@ class RecordingService : Service() {
         }
         val hrFresh = live.heartRate != null && live.heartRateUtcMs != null && now - live.heartRateUtcMs < 5_000 && live.contact != false
         parts += getString(R.string.notification_hr, if (hrFresh) live.heartRate.toString() else "––")
+        if (step?.distanceMeters != null) live.remainingMeters?.let { parts += getString(R.string.iv2_remaining, it) }
+        step?.targetZone?.let { parts += getString(R.string.iv2_zone_label, it) }
+        step?.paceSecondsPerKm?.let { parts += getString(R.string.iv2_pace_label, it / 60, it % 60) }
         if (live.outdoor) parts += Format.distanceKm(live.distanceM, Locale.getDefault()) + " km"
         if (paused) parts += Format.duration(live.activeMs(now))
         val toggle = if (paused) {
@@ -239,7 +242,7 @@ class RecordingService : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .apply {
-                if (step != null) {
+                if (step != null && step.distanceMeters == null) {
                     setUsesChronometer(!paused)
                     setChronometerCountDown(true)
                     setWhen(System.currentTimeMillis() + position.remainingMs)

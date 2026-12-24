@@ -10,6 +10,13 @@ import androidx.compose.ui.unit.dp
 import malteish.athlete.R
 import malteish.athlete.recording.IntervalProgram
 import malteish.athlete.recording.Movement
+import malteish.athlete.recording.ProgramNode
+
+data class StepOptions(val distanceMeters: Int? = null, val targetZone: Int? = null, val paceSecondsPerKm: Int? = null) {
+    internal fun step(movement: Movement, seconds: Int): ProgramNode.Step? =
+        if (seconds == 0 && distanceMeters == null) null
+        else ProgramNode.Step(movement, seconds, distanceMeters, targetZone, paceSecondsPerKm)
+}
 
 /**
  * Inputs of the walk-run builder (spec 3.1, 2: "Geh-Lauf-Intervalle"): warm-up, repeats of two steps, cool-down.
@@ -23,6 +30,7 @@ data class IntervalSetup(
     val second: Movement = Movement.WALK,
     val secondSec: String = "90",
     val coolDownMin: String = "5",
+    val options: Map<IntervalPart, StepOptions> = emptyMap(),
 ) {
     /** The program, or null when a value is missing or out of range. */
     fun program(): IntervalProgram? = runCatching {
@@ -31,13 +39,21 @@ data class IntervalSetup(
         val reps = repeats.trim().toIntOrNull()?.takeIf { it in 1..100 } ?: return null
         val s1 = seconds(firstSec) ?: return null
         val s2 = seconds(secondSec) ?: return null
-        if (s1 == 0 && s2 == 0) return null
-        IntervalProgram.walkRun(warm, reps, first, s1, second, s2, cool)
+        fun part(key: IntervalPart, seconds: Int) =
+            (options[key] ?: StepOptions()).step(key.movement(this), seconds)
+        val loop = listOfNotNull(part(IntervalPart.FIRST, s1), part(IntervalPart.SECOND, s2))
+        if (loop.isEmpty()) return null
+        IntervalProgram(listOfNotNull(
+            part(IntervalPart.WARM, warm), ProgramNode.Repeat(reps, loop), part(IntervalPart.COOL, cool),
+        ))
     }.getOrNull()
 
     /** Settings form, one `key=value` per field separated by `;`. */
     fun encode(): String =
-        "warm=$warmUpMin;reps=$repeats;m1=${first.code};s1=$firstSec;m2=${second.code};s2=$secondSec;cool=$coolDownMin"
+        "warm=$warmUpMin;reps=$repeats;m1=${first.code};s1=$firstSec;m2=${second.code};s2=$secondSec;cool=$coolDownMin" +
+            options.entries.joinToString("") { (key, o) ->
+                ";v2${key.name}=" + listOf(o.distanceMeters, o.targetZone, o.paceSecondsPerKm).joinToString(",") { it?.toString().orEmpty() }
+            }
 
     companion object {
         const val SETTING_KEY = "interval_setup"
@@ -54,6 +70,10 @@ data class IntervalSetup(
                 second = m["m2"]?.let(Movement::ofCode) ?: d.second,
                 secondSec = m["s2"] ?: d.secondSec,
                 coolDownMin = m["cool"] ?: d.coolDownMin,
+                options = IntervalPart.entries.mapNotNull { key ->
+                    val v = m["v2${key.name}"]?.split(',')?.takeIf { it.size == 3 } ?: return@mapNotNull null
+                    key to StepOptions(v[0].toIntOrNull(), v[1].toIntOrNull(), v[2].toIntOrNull())
+                }.toMap(),
             )
         }
 
@@ -63,7 +83,7 @@ data class IntervalSetup(
 }
 
 /** The quick program uses whole minutes at each end. Plan steps can run for up to 24 h. */
-internal enum class IntervalPart(val label: Int) {
+enum class IntervalPart(val label: Int) {
     WARM(R.string.iv_warm), FIRST(R.string.iv_first), SECOND(R.string.iv_second), COOL(R.string.iv_cool);
 
     val edge get() = this == WARM || this == COOL
@@ -80,14 +100,14 @@ internal enum class IntervalPart(val label: Int) {
         SECOND -> setup.second
     }
 
-    fun apply(setup: IntervalSetup, seconds: Int, movement: Movement): IntervalSetup {
+    fun apply(setup: IntervalSetup, seconds: Int, movement: Movement, options: StepOptions = StepOptions()): IntervalSetup {
         require(seconds in 0..36_000 && (!edge || seconds % 60 == 0))
         return when (this) {
             WARM -> setup.copy(warmUpMin = (seconds / 60).toString())
             FIRST -> setup.copy(firstSec = seconds.toString(), first = movement)
             SECOND -> setup.copy(secondSec = seconds.toString(), second = movement)
             COOL -> setup.copy(coolDownMin = (seconds / 60).toString())
-        }
+        }.copy(options = if (options == StepOptions()) setup.options - this else setup.options + (this to options))
     }
 }
 

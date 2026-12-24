@@ -84,6 +84,18 @@ interface StrengthDao {
     @Query("SELECT * FROM strength_workout WHERE id = :id")
     suspend fun workout(id: String): StrengthWorkoutEntity?
 
+    @Query("""
+        SELECT MAX(s.confirmed_utc_ms) FROM strength_set s
+        WHERE s.workout_id=:id AND s.added_later=0 AND COALESCE((
+            SELECT value FROM strength_correction WHERE target_id=s.id AND field='withdrawn'
+            AND revoked_utc_ms IS NULL ORDER BY rowid DESC LIMIT 1
+        ),'false')!='true'
+    """)
+    suspend fun lastConfirmed(id: String): Long?
+
+    @Query("DELETE FROM setting WHERE `key`=:key")
+    suspend fun deleteTimeEdit(key: String)
+
     @Query("SELECT * FROM strength_entry WHERE workout_id = :id ORDER BY position")
     suspend fun entriesOf(id: String): List<StrengthEntryEntity>
 
@@ -266,6 +278,8 @@ interface StrengthDao {
     /** Explicit, final deletion of a workout with everything in it, its plan links too (spec 1.2, 3.3). */
     @Transaction
     suspend fun deleteWorkout(id: String) {
+        deleteTimeEdit(timeEditKey(id, strength = true))
+        deleteTimeEdit(trainingExtrasKey(id, strength = true))
         deletePlanLinks(id)
         deleteWorkoutCorrections(id)
         deleteWorkoutSets(id)

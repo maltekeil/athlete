@@ -1,0 +1,10 @@
+<resources>
+    <string name="values_search">Search table</string>
+    <string name="values_clear">Clear</string>
+    <string name="values_prev">Previous</string>
+    <string name="values_next">Next</string>
+    <string name="values_range">%1$d–%2$d of %3$d</string>
+    <string name="values_unselect">Clear selection (%d)</string>
+    <string name="values_no_match">No matching rows.</string>
+    <string name="values_retry">The selection changed. Check the rows and start the export again.</string>
+</resources>

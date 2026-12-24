@@ -100,6 +100,9 @@ When both sections are disabled, the previous document structure and defaults ar
 - `enteredAfterwards: true` marks activities entered after the fact.
 - A set's `corrected: true` says one of its values comes from a later correction; withdrawn sets are left out.
   Flags are `warmup`, `drop`, `failure`.
+- `program` uses the compact [interval syntax](../methods/distance-intervals.md). For example,
+  `run 400m@p330` means 400 metres at a target pace of 330 seconds per kilometre.
+  `movementSeconds` reports active time derived from the observed transitions, including distance steps.
 - `planned.comparison` compares with the plan version pinned when the workout started (or when it was linked), not
   with today's plan. `planRevision` names that version.
 - Activities are ordered by start time.
@@ -116,14 +119,15 @@ When both sections are disabled, the previous document structure and defaults ar
   a session added later for a day of that week, time zone changes and later imports of the plan do not change them.
   The user's own corrections to that week's workouts or days (late or imported workout, deleting, assigning,
   detaching, "do not count", pause marker) do, each only its own entry (spec 3.4). A workout's own `planned` uses the
-  target pinned to that workout, not the stored week: after a later rename its title can differ from the one the
-  week's list was stored with. Every export stores every ended week
+  target pinned to that workout. Assigning a saved appointment uses its historical title, date and revision,
+  even after a rename or removal. Older links keep their original targets. Every export stores every ended week
   before it is written, whatever parts are chosen; `counted` is how many finished workouts
   counted in the whole week, which may be more than asked. `completed` and `planned` of the week include each quota
   with what it asked for and at most that many done. `paused: true` means every day of the week on which the quota
-  applies was marked as a pause; its open rest is then not part of `planned`. `removed: true` means the quota no
-  longer applied in that week (removed or ended during it): the workouts that counted stay counted, nothing is open,
-  and it adds only what counted to `planned`.
+  applies was marked as a pause. Its open rest is then excluded from `planned`. A quota that applies on even
+  one day of a week asks for the full weekly number, including when `validUntil` falls within that week.
+  `removed: true` means the closing plan removed the quota or it applied on none of the days that week.
+  The workouts that counted stay counted. Only those workouts contribute to `planned` and nothing remains open.
 - `quotas[].activities` lists only workouts inside the chosen period, with `id`, `kind` (`endurance` or `strength`;
   an ID is unique only per kind) and `countedBy`. A combined training is listed here as `strength`, while the same ID
   has the kind `training` in `activities`: read a `strength` reference as the `strength` or `training` item with that ID. The numbers stay those of the whole week, so a period that cuts a

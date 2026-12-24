@@ -66,6 +66,7 @@ fun ProfileScreen(app: AppViewModel, navigator: Navigator) {
         NavigationRow(stringResource(R.string.zones_title), icon = R.drawable.ic_pulse) { navigator.push(Route.Zones) }
         NavigationRow(stringResource(R.string.morning_title), icon = R.drawable.ic_sunrise) { navigator.push(Route.Morning) }
         NavigationRow(stringResource(R.string.morning_protocol), icon = R.drawable.ic_sliders) { navigator.push(Route.MorningProtocol) }
+        NavigationRow(stringResource(R.string.glossary_title), icon = R.drawable.ic_book) { navigator.push(Route.Glossary) }
 
         SectionHeading(stringResource(R.string.ux_profile_admin))
         val backup by app.backupStatus.collectAsStateWithLifecycle()

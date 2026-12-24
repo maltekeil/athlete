@@ -6,6 +6,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -15,6 +16,7 @@ import kotlin.test.fail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import malteish.athlete.backup.DatabaseDump
 import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.LINK_QUOTA
@@ -104,11 +106,139 @@ class PlanStoreTest {
         var first = true
         store.now = { if (first) before.also { first = false } else ms("2027-02-07T23:00:00.001Z") }
         assertTrue(store.edit(planId, PlanEdits.putWeek(head, Week("w5", "2027-02-05", WeekType.LOAD))) is ApplyResult.Applied)
-        assertEquals(before, data().plan(planId)!!.head.createdAtUtcMs, "the revision has the operation's instant")
+        // A screen read would itself close the week now. Inspect the transaction before that first read.
+        assertEquals(before, db.planDao().revisions().last().createdUtcMs, "the revision has the operation's instant")
         assertTrue(stored().none { it.start == "2027-02-01" }, "at that instant the week had not ended")
         // The edit happened in the running week: Monday to Thursday became a short week, 5 to 11 February a plan week.
         store.closeWeeks()
         assertEquals(listOf("2027-02-01" to "2027-02-04"), stored().filter { it.start >= "2027-02-01" }.map { it.start to it.end })
+    }
+
+    @Test
+    fun copyRetainsNameAndRevisionAfterEditingBothPlansAndDeletingTheOriginal() = runBlocking {
+        importPlan()
+        val name = "Basis „A“ | \"Winter\""
+        fun rename(value: String) = PlanEdits.setPlanField("name", kotlinx.serialization.json.JsonPrimitive(value))
+        val source = (store.edit(planId, rename(name)) as ApplyResult.Applied).revision
+        val copy = (store.copy(planId, "copy", "My plan") as ApplyResult.Applied).revision
+        assertEquals(CopyOrigin(planId, source.id, name), copy.copyOrigin)
+        assertTrue(store.edit(planId, rename("Later")) is ApplyResult.Applied)
+        assertTrue(store.edit("copy", rename("Edited copy")) is ApplyResult.Applied)
+        store.deletePlan(planId)
+        val saved = data().plans.single()
+        assertEquals("Edited copy", saved.plan.name)
+        assertEquals(copy.copyOrigin, saved.copyOrigin)
+        assertEquals(copy, saved.revisions.first())
+        assertNull(saved.head.copyOrigin)
+        assertTrue(db.planDao().documents().isEmpty())
+        assertNull(backupProblem())
+        importPlan()
+        assertEquals(copy.copyOrigin, data().plan("copy")!!.copyOrigin)
+        assertNull(data().plan(planId)!!.copyOrigin)
+    }
+
+    @Test
+    fun firstScreenReadClosesThePlanWeekBeforePublishingItsBalance() = runBlocking {
+        importPlan()
+        clock = ms("2027-02-07T22:59:59Z")
+        days.setDay(d("2027-02-03"), PauseKind.SICK, null)
+        assertTrue(stored().isEmpty())
+        clock = ms("2027-02-07T23:00:00Z")
+        val first = store.data.first()
+        assertTrue(first.pendingWeeks.isEmpty())
+        assertEquals(d("2027-02-08"), first.today(first.plans.single()))
+        assertEquals(storedWeek(), first.quotas.storedWeek(planId, week))
+        val balance = first.tracker.weeklyBalance(planId, week)
+        assertEquals(BalanceStatus.PAUSED, balance.entries.single().status)
+        assertTrue(balance.quotas.all { it.stored })
+    }
+
+    @Test
+    fun anOpenScreenReachesMondayWithoutAWriteOrRestart() = runBlocking {
+        importPlan()
+        val time = AtomicLong(ms("2027-02-07T22:59:59.990Z"))
+        store.now = time::get
+        store.closeWeeks()
+        val monday = withTimeout(10_000) {
+            store.data.first { snapshot ->
+                val closed = snapshot.quotas.storedWeek(planId, week) != null
+                if (!closed) time.set(ms("2027-02-07T23:00:00Z"))
+                closed
+            }
+        }
+        assertEquals(d("2027-02-08"), monday.today(monday.plans.single()))
+        assertEquals(storedWeek(), monday.quotas.storedWeek(planId, week))
+    }
+
+    @Test
+    fun csvClosesPendingWeeksAndRefreshesTheSelectedAppointmentBeforeWriting() = runBlocking {
+        importPlan()
+        clock = ms("2027-02-03T19:00:00Z")
+        val displayed = store.planVsActualTable(planId)
+        val selected = displayed.select(listOf(displayed.rows.indexOfFirst { it[2] == "run-1" }))
+        assertEquals("open", selected.rows.single()[4])
+        weeks.insertManualSession(run("r1", "2027-02-03"), emptyList(), emptyList())
+        val pinned = store.pin(planId, "run-1")!!
+        assertEquals(LinkResult.LINKED, store.link("r1", KIND_ENDURANCE, pinned))
+        val change = PlanEdits.replaceSession(data().plan(planId)!!.head.state, pinned.session.copy(title = "Different run"))
+        assertTrue(store.edit(planId, (change as EditResult.Ok).operations) is ApplyResult.Applied)
+        assertTrue(stored().none { it.week == week })
+        clock = ms("2027-02-07T23:00:00Z")
+        val saved = store.planVsActualTable(planId, selected)
+        assertEquals(true, storedWeek().sessions.single().changedAtClose)
+        assertEquals(listOf("2027-02-01", "2027-02-03", "run-1", "Tempo run", "completed", "true"), saved.rows.single())
+        assertTrue(TableCsv.write(saved).endsWith("Tempo run,completed,true\n"))
+        assertTrue(store.planVsActualTable(planId).rows.any { it[0] == "2027-02-08" })
+        assertTrue(store.revert(planId) is ApplyResult.Applied)
+        assertEquals(saved.rows, store.planVsActualTable(planId, selected).rows)
+    }
+
+    @Test
+    fun theUserMustConfirmTheRevisedTargetIfItChangesDuringAssignment() = runBlocking {
+        importPlan()
+        clock = ms("2027-02-03T19:00:00Z")
+        weeks.insertManualSession(run("r1", "2027-02-03"), emptyList(), emptyList())
+        val earlier = store.pin(planId, "run-1")!!
+        val change = PlanEdits.replaceSession(data().plan(planId)!!.head.state, earlier.session.copy(title = "Different run"))
+        assertTrue(store.edit(planId, (change as EditResult.Ok).operations) is ApplyResult.Applied)
+        val before = inForce("r1")
+        assertEquals(LinkResult.SESSION_CHANGED, store.assign("r1", KIND_ENDURANCE, planId, earlier.session, earlier.sessionInternalId))
+        assertEquals(before, inForce("r1"))
+        assertEquals("easy-run", data().quotaCount(KIND_ENDURANCE, "r1")?.quotaKey)
+    }
+
+    @Test
+    fun assignAndDetachAfterRenameAndRemovalUseTheSessionAndRevisionAtClose() = runBlocking {
+        storedWithWorkouts()
+        val original = storedWeek()
+        val session = original.sessions.single().session
+        val state = data().plan(planId)!!.head.state
+        val change = PlanEdits.replaceSession(state, session.copy(title = "Different run"))
+        assertTrue(store.edit(planId, (change as EditResult.Ok).operations) is ApplyResult.Applied)
+        for (remove in listOf(false, true)) {
+            if (remove) {
+                val delete = PlanEdits.removeSession(data().plan(planId)!!.head.state, session.key)
+                assertTrue(store.edit(planId, (delete as EditResult.Ok).operations) is ApplyResult.Applied)
+                assertNull(store.pin(planId, session.key))
+            }
+            val before = data()
+            val offered = malteish.athlete.ui.plan.candidates(before, d("2027-02-02")).single().second
+            assertEquals(session, offered)
+            assertEquals(session, before.storedSession(planId, session.key))
+            val id = before.internalId(planId, session.key)!!
+            assertEquals(LinkResult.LINKED, store.assign("r1", KIND_ENDURANCE, planId, offered, id))
+            val after = data()
+            val target = after.link(KIND_ENDURANCE, "r1")!!.target
+            assertEquals(session, target.session)
+            assertEquals(original.planRevision, target.planRevision)
+            val done = after.tracker.weeklyBalance(planId, week).entries.single()
+            assertEquals(target.session, done.target)
+            assertEquals(false, done.planChangedSince)
+            assertEquals(listOf("w1" to "strength"), counted())
+            assertNull(backupProblem())
+            assertTrue(store.unlink(KIND_ENDURANCE, "r1"))
+            assertEquals(original.sessions, storedWeek().sessions)
+        }
     }
 
     @Test

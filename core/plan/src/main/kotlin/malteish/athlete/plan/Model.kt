@@ -159,7 +159,7 @@ enum class StepType {
     @SerialName("repeat") REPEAT,
 }
 
-/** One timed step, or a repeat group containing further steps. */
+/** A time or distance interval with an optional pace or zone, or a repeat group. */
 @Serializable
 data class Step(
     val key: String,
@@ -169,6 +169,9 @@ data class Step(
     val count: Int? = null,
     val note: String? = null,
     val steps: List<Step> = emptyList(),
+    val distanceMeters: Int? = null,
+    val targetZone: Int? = null,
+    val paceSecondsPerKm: Int? = null,
 )
 
 @Serializable

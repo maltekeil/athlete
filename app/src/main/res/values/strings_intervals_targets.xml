@@ -1,0 +1,34 @@
+<resources>
+    <string name="iv2_meters">%1$d m</string>
+    <string name="iv2_remaining">%1$d m left</string>
+    <string name="iv2_zone_label">HR zone %1$d</string>
+    <string name="iv2_pace_label">Target %1$d:%2$02d min/km</string>
+    <string name="iv2_zone">HR zone</string>
+    <string name="iv2_pace">Pace</string>
+    <string name="iv2_none">None</string>
+    <string name="iv2_target">Target for this step</string>
+    <string name="iv2_zone_hint">Use the zone number for your sport. For seven zones, 5, 6 and 7 refer to zones 5a, 5b and 5c.</string>
+    <string name="iv2_zone_missing">The zone model for this sport does not include the planned zone.</string>
+    <string name="iv2_minutes">Minutes per km</string>
+    <string name="iv2_bad_pace">Enter a pace between 0:01 and 60:00 min/km.</string>
+    <string name="iv2_time">Time</string>
+    <string name="iv2_distance">Distance</string>
+    <string name="iv2_meter_input">Distance in metres</string>
+    <string name="iv2_bad_distance">Enter a distance between 1 and 1,000,000 m.</string>
+    <string name="iv2_plan">Planned</string>
+    <string name="iv2_actual">Now %1$s min/km</string>
+    <string name="iv2_advance">Finish step</string>
+    <string name="iv2_advance_title">Finish this step now?</string>
+    <string name="iv2_advance_hint">Your measured distance and active time are kept. Recording continues.</string>
+    <string name="iv2_gps_missing">Waiting for GPS. Remaining distance will update when measurements resume.</string>
+    <string name="iv2_machine_missing">No recent reading. Connect a device that provides distance or speed.</string>
+    <string name="iv2_gps_hint">Distance steps use GPS. Without a signal you can finish a step manually.</string>
+    <string name="iv2_machine_hint">Distance steps need a connected device with distance or speed. You can also finish a step manually.</string>
+    <string name="iv2_hr_hint">Turn on heart rate and connect a sensor to track your target zone.</string>
+    <string name="iv2_syntax">400m means 400 metres. run 400m@z2 means 400 metres in HR zone 2. run 60@p330 means 60 seconds at 5:30 min/km.</string>
+    <string name="iv2_manual">Finished manually</string>
+    <string name="iv2_progress">%1$d of %2$d m</string>
+    <string name="iv2_more">More steps</string>
+    <string name="iv2_elapsed">%1$s of %2$s</string>
+    <string name="iv2_pace_wait">Waiting for GPS to show current pace.</string>
+</resources>

@@ -61,7 +61,7 @@ class StoredWeekUpdater @Inject constructor(private val database: AppDatabase) {
         database.sessionDao().setState(id, SessionState.FINISHED.name, endUtcMs)
         if (owner == null) activity(ACTIVITY_ENDURANCE, id)
         else if (finishOwner) closeTraining(owner, endUtcMs)
-        else if (part?.pulseOnly == false && database.strengthDao().activeWorkout()?.id == owner) database.awaitSet(owner, endUtcMs)
+        else if (!part.pulseOnly && database.strengthDao().activeWorkout()?.id == owner) database.awaitSet(owner, endUtcMs)
     }
 
     /** An endurance session entered by hand. */
@@ -104,6 +104,8 @@ class StoredWeekUpdater @Inject constructor(private val database: AppDatabase) {
         if (end == null || workout.manual || workout.state != WorkoutState.FINISHED.id || database.strengthDao().activeWorkout() != null) {
             return@change false
         }
+        // A new tail must never silently reactivate the part hidden by a duration correction.
+        if (database.unifiedDao().hasTimeEdit(id)) return@change false
         val now = maxOf(end, nowUtcMs)
         database.strengthDao().setWorkoutState(id, WorkoutState.ACTIVE.id, null)
         database.unifiedDao().saveSpans(listOf(TrainingSpan(Uuid7.generate(now), id, null, end, now)))
