@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -51,6 +52,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import malteish.athlete.R
 import malteish.athlete.strength.Exercise
+import malteish.athlete.strength.LiftRecord
 import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.SetFlags
 import malteish.athlete.strength.SetValues
@@ -64,8 +66,10 @@ internal data class WeightCandidate(
     val history: List<Workout>,
 )
 
+internal data class RecordNotice(val id: String, val exercise: Exercise, val best: LiftRecord)
+
 @Composable
-internal fun WorkoutFrame(record: WeightCandidate?, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun WorkoutFrame(record: RecordNotice?, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), content = content)
         if (record != null) key(record.id) {
@@ -82,15 +86,24 @@ internal fun WorkoutFrame(record: WeightCandidate?, onDismiss: () -> Unit, conte
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                val label = if (record.exercise.loadConvention == LoadConvention.PER_SIDE) {
-                    R.string.ux_weight_record_side
-                } else R.string.ux_weight_record
+                val side = record.exercise.loadConvention == LoadConvention.PER_SIDE
+                val load = decimal(record.best.loadMilli, locale())
+                val name = record.exercise.name(catalogueLanguage())
+                val (title, details) = when (val best = record.best) {
+                    is LiftRecord.MaxWeight ->
+                        stringResource(if (side) R.string.ux_weight_record_side else R.string.ux_weight_record, load) to name
+                    is LiftRecord.SetCount -> {
+                        val title = pluralStringResource(R.plurals.ux_set_record, best.count, best.count)
+                        val threshold = stringResource(if (side) R.string.ux_record_side else R.string.ux_record_load, load, best.reps)
+                        title to "$name · $threshold"
+                    }
+                }
                 Text(
-                    stringResource(label, decimal(requireNotNull(record.values.loadMilli), locale())),
+                    title,
                     color = colors.onPrimaryContainer, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
                 )
                 Text(
-                    record.exercise.name(catalogueLanguage()), color = colors.onPrimaryContainer,
+                    details, color = colors.onPrimaryContainer,
                     style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                 )
             }

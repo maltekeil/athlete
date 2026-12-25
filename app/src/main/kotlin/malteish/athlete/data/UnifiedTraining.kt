@@ -71,6 +71,7 @@ data class TrainingLog(
     val parts: List<TrainingPart> = emptyList(),
     val spans: List<TrainingSpan> = emptyList(),
     val events: List<SessionEventEntity> = emptyList(),
+    val orders: Map<String, List<String>> = emptyMap(),
 )
 
 data class FinishedTrainingRef(val id: String, val kind: String, val startUtcMs: Long)

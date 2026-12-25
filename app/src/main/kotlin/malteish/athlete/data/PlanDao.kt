@@ -7,6 +7,8 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Rows of all plan and goal tables. */
 data class PlanRows(
@@ -100,7 +102,15 @@ interface PlanDao {
     @Query(PART_EVENTS)
     fun observePartEvents(): Flow<List<SessionEventEntity>>
 
-    fun observeLog(): Flow<TrainingLog> = kotlinx.coroutines.flow.combine(observeParts(), observeSpans(), observePartEvents(), ::TrainingLog)
+    @Query(TRAINING_ORDERS_SQL)
+    fun observeOrders(): Flow<List<SettingEntity>>
+
+    @Query(TRAINING_ORDERS_SQL)
+    suspend fun orders(): List<SettingEntity>
+
+    fun observeLog(): Flow<TrainingLog> = kotlinx.coroutines.flow.combine(
+        observeParts(), observeSpans(), observePartEvents(), observeOrders().distinctUntilChanged().map { it.trainingOrders() }, ::TrainingLog,
+    )
 
     @Query("SELECT * FROM training_part")
     suspend fun parts(): List<TrainingPart>
@@ -129,7 +139,8 @@ interface PlanDao {
      * for an export, never a value cached by a flow.
      */
     @Transaction
-    suspend fun enduranceSnapshot(): EnduranceSnapshot = EnduranceSnapshot(endurance(), sessionCorrections(), TrainingLog(parts(), spans(), partEvents()))
+    suspend fun enduranceSnapshot(): EnduranceSnapshot =
+        EnduranceSnapshot(endurance(), sessionCorrections(), TrainingLog(parts(), spans(), partEvents(), orders().trainingOrders()))
 
     /** First location fix of a session, for the evaluation export's optional start point. */
     @Query("""SELECT f.* FROM location_fix f JOIN session s ON s.id=f.session_id

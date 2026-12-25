@@ -667,6 +667,8 @@
     <string name="strength_duration">Total duration</string>
     <string name="strength_edit_exercise">Edit exercise</string>
     <string name="strength_edit_set">Correct set %1$d</string>
+    <string name="strength_delete_set">Delete set</string>
+    <string name="strength_removed_sets">Removed sets</string>
     <string name="strength_edit_values">Values</string>
     <string name="strength_equipment">Equipment</string>
     <string name="strength_exercise_corrected">Exercise corrected afterwards</string>

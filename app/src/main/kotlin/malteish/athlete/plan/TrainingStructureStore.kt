@@ -10,11 +10,16 @@ import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
 import malteish.athlete.data.SettingEntity
 import malteish.athlete.data.StrengthCorrectionEntity
+import malteish.athlete.data.StrengthRows
 import malteish.athlete.data.StrengthWorkoutEntity
 import malteish.athlete.data.TrainingPart
 import malteish.athlete.data.TrainingSpan
+import malteish.athlete.data.decodeTrainingOrder
+import malteish.athlete.data.saveTrainingOrder
 import malteish.athlete.data.timeEditKey
+import malteish.athlete.data.toData
 import malteish.athlete.data.trainingExtrasKey
+import malteish.athlete.data.trainingOrderKey
 import malteish.athlete.recording.H10_SOURCE
 import malteish.athlete.recording.SessionState
 import malteish.athlete.recording.SessionSummaries
@@ -90,8 +95,15 @@ internal class TrainingStructureStore(
         return StructureSource(
             ref, header, parts, entries, sets, corrections, spans,
             if (gym) timeline.snapshot(id) else null, links, pinned, db.settingDao().get(trainingExtrasKey(id, gym)),
+            if (gym) decodeTrainingOrder(db.settingDao().get(trainingOrderKey(id))) else emptyList(),
             exerciseRefs.distinct().associateWith { plans.catalog.exercise(it)?.name ?: it }, problem,
         )
+    }
+
+    /** Resolve placeholders and any cards added since the last drag before changing their owners or IDs. */
+    private fun StructureSource.cardKeys(): List<String> {
+        val workout = StrengthRows(workouts = listOf(header), entries = entries, sets = sets).toData().workouts.single()
+        return trainingRows(workout.entries, moves.map { Move(it.row.id, it.start, it.part?.step) }, order = rowOrder).map { it.key }
     }
 
     private suspend fun recording(row: SessionEntity, part: TrainingPart?): StructureRecording {
@@ -184,14 +196,25 @@ internal class TrainingStructureStore(
             }
         }
         timeline.saveSpans(changed)
+        val movedCards = moved.mapTo(mutableSetOf()) { TrainingRow.Sets(it).key }
+        val copies = shared.entries.associateTo(mutableMapOf()) { TrainingRow.Sets(it.key).key to TrainingRow.Sets(it.value).key }
         for (recording in source.recordings) {
             val part = requireNotNull(recording.part)
-            if (recording.start >= at) timeline.movePart(part.copy(workoutId = next))
-            else if (recording.crosses(at)) {
+            val key = TrainingRow.Moved(part.sessionId).key
+            if (recording.start >= at) {
+                timeline.movePart(part.copy(workoutId = next))
+                movedCards += key
+            } else if (recording.crosses(at)) {
                 val newSession = id()
                 splitRecording(recording, at, newSession)
                 timeline.insertPart(part.copy(workoutId = next, sessionId = newSession))
+                copies[key] = TrainingRow.Moved(newSession).key
             }
+        }
+        if (source.rowOrder.isNotEmpty()) {
+            val keys = source.cardKeys()
+            db.settingDao().saveTrainingOrder(first.id, keys.filterNot { it in movedCards })
+            db.settingDao().saveTrainingOrder(next, keys.mapNotNull { copies[it] ?: it.takeIf(movedCards::contains) })
         }
     }
 
@@ -281,8 +304,10 @@ internal class TrainingStructureStore(
         }
         val routine = keep?.routine ?: both.firstNotNullOfOrNull { it.routine }
         if (routine != null && routine.workoutId != owner) timeline.save(listOf(routine.copy(workoutId = owner)))
+        if (both.any { it.rowOrder.isNotEmpty() }) db.settingDao().saveTrainingOrder(owner, both.flatMap { it.cardKeys() })
         for (source in both.filter { it.strength && it.ref != ref }) {
             timeline.removeSnapshot(source.ref.id)
+            db.settingDao().remove(trainingOrderKey(source.ref.id))
             strength.deleteWorkoutRow(source.ref.id)
         }
         activity(ref.kind, owner)

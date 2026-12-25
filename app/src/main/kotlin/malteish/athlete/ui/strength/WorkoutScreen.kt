@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,7 +46,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -53,8 +53,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 import malteish.athlete.R
+import malteish.athlete.plan.TrainingRow
 import malteish.athlete.plan.performed
 import malteish.athlete.plan.recentExercises
+import malteish.athlete.plan.toMove
+import malteish.athlete.plan.trainingRows
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.EffectiveEntry
 import malteish.athlete.strength.EffectiveSet
@@ -129,9 +132,16 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
     var askTemplate by rememberSaveable { mutableStateOf(false) }
     val name = sourceName(workout, d, routines)
     val repeated = name ?: runCatching { LocalDate.parse(workout.localDate) }.getOrNull()?.let { likeLabel(it) }.orEmpty()
+    val list = rememberLazyListState()
+    val byId = entries.associateBy { it.entry.id }
+    val moves = activity?.movements.orEmpty().associateBy { it.id }
+    val rows = trainingRows(
+        entries.map { it.entry }, moves.values.map { it.toMove() }, order = log.orders[workout.id].orEmpty(),
+    )
+    val cards = trainingCards(list, workout.id, rows, unified)
 
     Column(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 SignalLabel(
                     Signal.READY, name ?: stringResource(R.string.unified_summary), Format.dateTime(workout.startUtcMs, zone), prominent = true,
@@ -146,9 +156,17 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text(stringResource(R.string.unified_repeat)) }
             }
-            if (activity != null) item { TrainingSummary(activity, unified, log, catalogue, navigator) }
-            items(entries, key = { it.entry.id }) { e ->
-                val id = e.entry.id
+            if (activity != null) item { TrainingSummary(activity, unified, log, catalogue) }
+            items(cards, key = { it.row.key }) { card ->
+                val id = when (val row = card.row) {
+                    is TrainingRow.Moved -> {
+                        FinishedMovement(moves.getValue(row.session), card, zone, navigator)
+                        return@items
+                    }
+                    is TrainingRow.Sets -> row.entry
+                    is TrainingRow.Planned -> return@items
+                }
+                val e = byId.getValue(id)
                 val exercise = catalogue[e.exerciseRef]
                 if (exercise == null) {
                     SectionCard(e.exerciseRef) { Muted(stringResource(R.string.strength_unknown_exercise)) }
@@ -158,7 +176,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                 val index = workout.entries.indexOfFirst { it.id == id }
                 val draft = drafts[e.draftKey] ?: SetDraft.of(prefill(e.sets.count { it.counts }, last, null, e.sets), loc)
                 FinishedExercise(
-                    workout, e, index, exercise, last, showRir, draft, inputOpen = addingLater == id,
+                    card, workout, e, index, exercise, last, showRir, draft, inputOpen = addingLater == id,
                     onDraft = { drafts[e.draftKey] = it },
                     onConfirm = {
                         vm.confirm(workout.id, id, draft.values(), if (showRir) draft.rirValue() else null, draft.flags, addedLater = true) {
@@ -226,8 +244,9 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
     editing?.let { (e, s) ->
         catalogue[e.exerciseRef]?.let { exercise ->
             EditSetDialog(
-                stringResource(R.string.strength_edit_set, s.position + 1), SetDraft.of(s.values, loc, s.rir, s.flags), exercise, showRir,
+                stringResource(R.string.strength_edit_set, e.visibleNumber(s)), SetDraft.of(s.values, loc, s.rir, s.flags), exercise, showRir,
                 onDismiss = { editing = null },
+                onDelete = { vm.withdraw(workout.id, s.set.id); editing = null },
                 onSave = { draft ->
                     vm.correct(workout.id, s, draft.values(), if (showRir) draft.rirValue() else s.rir, draft.flags)
                     editing = null
@@ -243,28 +262,33 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
 
 @Composable
 private fun FinishedExercise(
-    workout: Workout, entry: EffectiveEntry, index: Int, exercise: Exercise, last: LastTime?, showRir: Boolean, draft: SetDraft, inputOpen: Boolean,
+    card: TrainingCard, workout: Workout, entry: EffectiveEntry, index: Int, exercise: Exercise, last: LastTime?, showRir: Boolean, draft: SetDraft, inputOpen: Boolean,
     onDraft: (SetDraft) -> Unit, onConfirm: () -> Unit, onRestore: (EffectiveSet) -> Unit, onEdit: (EffectiveSet) -> Unit,
     onOpenExercise: () -> Unit, onSuperset: (Boolean) -> Unit, onChange: () -> Unit, onRemove: () -> Unit, onAddLater: () -> Unit, onNote: (String) -> Unit,
 ) {
     val group = entry.entry.supersetGroup
-    SectionCard(null) {
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenExercise).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(exercise.name(catalogueLanguage()), style = MaterialTheme.typography.titleLarge)
-                if (group != null) Text(stringResource(R.string.strength_superset_label, group), style = MaterialTheme.typography.labelLarge)
-                if (entry.exerciseCorrected) Muted(stringResource(R.string.strength_exercise_corrected))
+    val name = exercise.name(catalogueLanguage())
+    SectionCard(null, card.modifier) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            card.Handle(name)
+            Row(
+                Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpenExercise).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleLarge)
+                    if (group != null) Text(stringResource(R.string.strength_superset_label, group), style = MaterialTheme.typography.labelLarge)
+                    if (entry.exerciseCorrected) Muted(stringResource(R.string.strength_exercise_corrected))
+                }
+                Text(stringResource(R.string.strength_history_short), style = MaterialTheme.typography.labelLarge)
             }
-            Text(stringResource(R.string.strength_history_short), style = MaterialTheme.typography.labelLarge)
         }
         if (last != null && last.sets.isNotEmpty()) {
             Muted(dayLabel(last.localDate) + ": " + setsText(last.sets.map { it.values }, exercise.profile))
             last.note?.let { Muted(stringResource(R.string.strength_last_note, it)) }
         }
-        entry.sets.forEach { s -> SetRow(s, exercise, onRestore = { onRestore(s) }, onEdit = { onEdit(s) }) }
+        entry.sets.filter { it.counts }.forEachIndexed { index, s -> SetRow(s, index + 1, exercise) { onEdit(s) } }
+        RemovedSets(entry, exercise, onRestore)
         if (inputOpen) Column(Modifier.then(rememberKeepAboveKeyboard()).focusGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HorizontalDivider()
             SetFields(draft, exercise, showRir, onChange = onDraft)
@@ -275,6 +299,8 @@ private fun FinishedExercise(
         }
         Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                card.up?.let { TextButton(onClick = it) { Text(stringResource(R.string.strength_move_up)) } }
+                card.down?.let { TextButton(onClick = it) { Text(stringResource(R.string.training_move_down)) } }
                 val linked = group != null && (index == 0 || workout.entries.getOrNull(index - 1)?.supersetGroup == group)
                 if (index > 0 || linked) TextButton(onClick = { onSuperset(!linked) }) {
                     Text(stringResource(if (linked) R.string.strength_superset_unlink else R.string.strength_superset_link))
@@ -288,19 +314,20 @@ private fun FinishedExercise(
 
 @Composable
 internal fun PendingSets(
-    rows: List<SetDraft>,
+    input: SetInput,
     completed: Int,
     exercise: Exercise,
     showRir: Boolean,
-    onChange: (List<SetDraft>) -> Unit,
+    onChange: (SetInput) -> Unit,
     confirmation: @Composable () -> Unit,
 ) {
     var editing by remember(completed) { mutableStateOf<Int?>(null) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.ux_pending_sets), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { onChange(emptyList()) }) { Text(stringResource(R.string.ux_clear_sets)) }
+        TextButton(onClick = { onChange(SetInput()) }) { Text(stringResource(R.string.ux_clear_sets)) }
     }
-    rows.forEachIndexed { index, row ->
+    input.rows.forEachIndexed { index, pending ->
+        val row = pending.draft
         val number = completed + index + 1
         val label = stringResource(R.string.strength_set_n, number)
         val details = buildList {
@@ -325,10 +352,11 @@ internal fun PendingSets(
     }
     editing?.let { index ->
         EditSetDialog(
-            stringResource(R.string.strength_edit_set, completed + index + 1), rows[index], exercise, showRir,
+            stringResource(R.string.strength_edit_set, completed + index + 1), input.rows[index].draft, exercise, showRir,
             onDismiss = { editing = null },
+            onDelete = { onChange(input.remove(index)); editing = null },
             onSave = { updated ->
-                onChange(rows.toMutableList().apply { set(index, updated) })
+                onChange(input.edit(index, updated))
                 editing = null
             },
         )
@@ -336,7 +364,7 @@ internal fun PendingSets(
 }
 
 @Composable
-private fun SetRow(s: EffectiveSet, exercise: Exercise, onRestore: () -> Unit, onEdit: () -> Unit) {
+private fun SetRow(s: EffectiveSet, number: Int, exercise: Exercise, onEdit: () -> Unit) {
     val flags = buildList {
         if (s.flags.warmup) add(stringResource(R.string.strength_flag_warmup))
         if (s.flags.drop) add(stringResource(R.string.strength_flag_drop))
@@ -345,21 +373,14 @@ private fun SetRow(s: EffectiveSet, exercise: Exercise, onRestore: () -> Unit, o
         if (s.set.addedLater) add(stringResource(R.string.strength_added_later))
         if (s.corrected.any { it != StrengthField.WITHDRAWN }) add(stringResource(R.string.strength_corrected))
     }
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onEdit).heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.fillMaxWidth().clickable(
+            role = Role.Button, onClickLabel = stringResource(R.string.strength_edit_set, number), onClick = onEdit,
+        ).heightIn(min = 48.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.strength_set_n, s.position + 1) + ": " + setText(s.values, exercise.profile),
-                style = MaterialTheme.typography.titleMedium.tabular(),
-                fontWeight = FontWeight.Medium,
-                textDecoration = if (s.withdrawn) TextDecoration.LineThrough else null,
-            )
-            if (s.withdrawn) Muted(stringResource(R.string.strength_withdrawn))
-            if (flags.isNotEmpty()) Muted(flags.joinToString(" · "))
-        }
-        if (s.withdrawn) TextButton(onClick = onRestore) { Text(stringResource(R.string.strength_restore)) }
+        Text(setText(s.values, exercise.profile), style = MaterialTheme.typography.titleMedium.tabular(), fontWeight = FontWeight.Medium)
+        if (flags.isNotEmpty()) Muted(flags.joinToString(" · "))
     }
 }
 

@@ -6,7 +6,7 @@ Es gibt nur ein Training. Es kann Laufen, Kraft- und Stabilitätsübungen in bel
 
 1. Auf Start die Trainingskarte starten. Sie bietet den heutigen Termin oder das letzte Training an. **Neues Training** öffnet die Auswahl; die erste gewählte Übung startet das Training. Feste Abläufe liegen unter **Vorlagen**.
 2. Laufen, Gehen, Radfahren oder Rudergerät stehen in derselben Auswahl wie alle anderen Übungen. Die Einstellung ist wie beim letzten Mal vorbelegt. **Beenden** führt zurück zur Trainingsliste. Strecke, mittlere Geschwindigkeit und Leistung lassen sich auf der Seite der Bewegung nachtragen. Eine eingetragene Strecke hat Vorrang. Bei fehlender Strecke lässt sich aus Geschwindigkeit und aktiver Dauer eine Strecke berechnen. Zu jeder Zeit läuft höchstens eine Bewegungsaufzeichnung.
-3. Mit **+ Übung** weitere Übungen hinzufügen. Jede ist eine Karte, die sich unabhängig auf- und zuklappen lässt. Die Reihenfolge ändert der Griff links.
+3. Mit **+ Übung** weitere Übungen hinzufügen. Jede ist eine Karte, die sich unabhängig auf- und zuklappen lässt. Am Griff links lassen sich auch fertige Bewegungen verschieben. So kannst du einen nachgetragenen Handstand zwischen Radfahren und Laufen ziehen. Das geht auch beim Bearbeiten eines beendeten Trainings. Zusammenfassung und Wiederholung übernehmen die Reihenfolge. Die aufgezeichneten Zeiten bleiben erhalten.
 4. Für einen Zirkel alle Karten zuklappen und nach jedem Satz das Häkchen der Übung antippen. Es bestätigt genau die angezeigten Werte.
 5. **Training beenden** öffnet die Zusammenfassung. Anstrengung und Notiz sind freiwillig. **Doch weiter trainieren** setzt dasselbe Training fort; die Zeit dazwischen gilt als Pause. Übungen ohne Satz verschwinden mit **Fertig**.
 
@@ -14,7 +14,17 @@ Es gibt nur ein Training. Es kann Laufen, Kraft- und Stabilitätsübungen in bel
 
 Für den ersten Satz schlägt Athlete die letzten Werte der Übung oder die Vorgaben der Vorlage vor. Danach übernimmt die Eingabe Gewicht und Wiederholungen vom letzten bestätigten Satz dieser Übung. Waren es früher sechs Wiederholungen und heute drei, steht beim nächsten Satz wieder drei. Die sechs bleiben als Vergleich sichtbar. **Sätze vom letzten Mal übernehmen** im Menü der Übung legt die ganze Folge zum Bearbeiten vor.
 
-In der offenen Karte stehen Gewicht und Wiederholungen direkt über **Satz bestätigen**. Die nächste Taste bleibt nach dem Speichern unter dem Finger. Ein Tipp auf einen eingetragenen Satz korrigiert ihn. **Rückgängig** nimmt den letzten zurück. Negative Werte für Unterstützung bleiben möglich.
+In der offenen Karte stehen Gewicht und Wiederholungen direkt über **Satz bestätigen**. Die nächste Taste bleibt nach dem Speichern unter dem Finger. Eingetragene Sätze stehen der Reihe nach ohne vorangestellte Nummer, etwa **50 kg × 6**. Negative Werte für Unterstützung bleiben möglich.
+
+**Rückgängig** steht in jeder offenen Übung neben der Pausenzeit. Es legt den letzten bestätigten Satz dieser Übung zurück in die Eingabe, auch nach einem Übungswechsel. Bereits angefangene Eingaben bleiben dahinter erhalten.
+
+Um einen beliebigen Satz zu ändern, tippe auf seine Werte. Im Dialog kannst du die Änderung speichern oder mit **Satz löschen** den Satz aus der Wertung nehmen. Unter **Entfernte Sätze** kannst du ihn an seiner bisherigen Stelle wiederherstellen. Das geht auch nach Trainingsende.
+
+### Wann kommt Konfetti?
+
+Der erste gültige Gewichtseintrag einer Übungsvariante setzt den Ausgangswert. Danach gibt es Konfetti für ein neues Höchstgewicht und für mehr Arbeitssätze als in jeder einzelnen früheren Einheit. Dabei zählen Sätze mit mindestens dem gerade bestätigten Gewicht und mindestens so vielen Wiederholungen.
+
+Hast du bislang höchstens drei Sätze mit 90 kg × 3 geschafft, gibt es ab dem vierten solchen Satz Konfetti. Steigerst du dein Höchstgewicht auf 95 kg, zählt schon der erste Satz als Gewichtsrekord. Jeder weitere Arbeitssatz mit diesem neuen Gewicht löst wieder Konfetti aus. Aufwärmsätze, Drop-Teile, Versuche ohne erfolgreiche Wiederholung und gelöschte Sätze zählen dabei nicht.
 
 ## Live-Anzeige und Trainingsgeräte ab 0.15.0
 
@@ -58,6 +68,8 @@ Für den Austausch gibt es ein [Beispiel](formats/training-routines-v2.example.j
 - Enthält der Auswertungszeitraum gemeinsame Aufzeichnungen, verwendet der [Bericht](formats/evaluation-format.md) die Kennung `athlete-evaluation/2`. Das Feld `sections` enthält die geordneten Bewegungen. Die Felder `activeSeconds`, `strengthSeconds` und `transitionSeconds` des Trainings beschreiben Übungszeit, Kraftzeit und Wechselzeit. Die Auswahl von Notizen, Kennzahlen und Standort gilt auch für Untereinträge.
 
 ## Migration und Sicherungen
+
+Für eine von Hand geänderte Reihenfolge speichert Athlete die Positionen der Kraftübungen wie bisher. Bei gemischten Trainings enthält `setting` unter `training.order.v1.<Trainings-ID>` zusätzlich die Reihenfolge der Karten. Die Vollsicherung enthält diese Einstellung. Ohne gespeicherte Reihenfolge ordnet Athlete Bewegungen nach Aufzeichnungszeit und offene Schritte nach der Vorlage ein.
 
 Room 15 ergänzt drei Tabellen. `training_part` verknüpft eine Aufzeichnung eindeutig mit dem gemeinsamen Kopf in `strength_workout`. `training_span` speichert die Übungszeiten, den Pulswunsch und explizite Pausen. Höchstens ein offener Eintrag wartet mit leerer `entry_id` auf den nächsten Satz. Die frühere Markierung `focus` bleibt lesbar. `training_routine` enthält sowohl Vorlagen als auch die beim Start angehefteten Kopien. Bestehende Trainings bleiben jeweils eine Einheit mit ihrer bisherigen Art und ID. Es gibt keine zeitliche Heuristik und keine automatische Zusammenführung. Altbestände ohne Einzelzeiten behalten die bisherige Dauer.
 

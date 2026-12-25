@@ -1,6 +1,7 @@
 package malteish.athlete.data
 
 import java.time.LocalDate
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -17,6 +18,20 @@ internal const val LIMITS_KEY = "running.limits.v1"
 internal const val COMPARISON_KEY = "running.comparison.v1"
 internal fun coverageKey(date: LocalDate) = "running.coverage.v1.$date"
 internal fun trainingExtrasKey(id: String, strength: Boolean) = "training.extras.v1.${if (strength) "strength" else "endurance"}.$id"
+private const val TRAINING_ORDER_PREFIX = "training.order.v1."
+internal const val TRAINING_ORDERS_SQL = "SELECT * FROM setting WHERE `key` GLOB '$TRAINING_ORDER_PREFIX*' ORDER BY `key`"
+internal fun trainingOrderKey(id: String) = TRAINING_ORDER_PREFIX + id
+
+/** A missing or unreadable preference always falls back to the recorded sequence. */
+internal fun decodeTrainingOrder(value: String?): List<String> =
+    if (value == null) emptyList() else runCatching { Json.decodeFromString<List<String>>(value) }.getOrDefault(emptyList())
+
+internal fun List<SettingEntity>.trainingOrders() = associate { it.key.removePrefix(TRAINING_ORDER_PREFIX) to decodeTrainingOrder(it.value) }
+
+internal suspend fun SettingDao.saveTrainingOrder(id: String, keys: List<String>) {
+    if (keys.isEmpty()) remove(trainingOrderKey(id))
+    else put(SettingEntity(trainingOrderKey(id), Json.encodeToString(keys)))
+}
 
 /** A manually entered speed without an explicit distance or GPS. A machine can still supply the distance. */
 data class SpeedEntry(val id: String, val machine: String?)

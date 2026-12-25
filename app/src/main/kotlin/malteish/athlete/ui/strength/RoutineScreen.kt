@@ -144,7 +144,7 @@ private fun RoutineEditor(
     val list = rememberLazyListState()
     // The drag outlives a recomposition, so it has to drop into the rows of that moment, not into the first ones.
     val drop = rememberUpdatedState<(String, Int) -> Unit> { id, index -> move(id, index) }
-    val reorder = remember { Reorder(list) { id, index -> drop.value(id, index) } }
+    val reorder = remember { Reorder(list) { id, order, _ -> drop.value(id, order.indexOf(id)) } }
     LaunchedEffect(ids, reorder.dragged) { if (reorder.dragged == null && reorder.order.orEmpty() == ids) reorder.order = null }
     val edge = with(LocalDensity.current) { 88.dp.toPx() }
     LaunchedEffect(reorder.dragged) { reorder.scrollAtEdges(edge) }

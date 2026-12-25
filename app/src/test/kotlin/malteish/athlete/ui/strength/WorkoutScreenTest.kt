@@ -36,6 +36,35 @@ class WorkoutScreenTest {
     }
 
     @Test
+    fun copiedInputIsNotConsumedByRestoringADifferentSet() {
+        val first = SetDraft(load = "40", reps = "8")
+        val next = SetDraft(load = "52,5", reps = "6")
+        val remaining = SetInput(listOf(first, next).map { PendingSet(it, copied = true) }).remove(0)
+        assertTrue(remaining.showList)
+        assertEquals(listOf(next), remaining.restore("earlier").rows.map { it.draft })
+        val undo = remaining.undo("last", first)
+        assertEquals(listOf(first, next), undo.restore("earlier").rows.map { it.draft })
+        assertEquals(remaining, undo.restore("last"))
+        assertEquals(remaining, undo.remove(0))
+    }
+
+    @Test
+    fun undoPreservesTheNextInputAndMatchesIdenticalSetsById() {
+        val set = SetDraft(reps = "5")
+        val typing = SetInput().edit(0, SetDraft(load = "42,"))
+        val undo = typing.undo("b", set).undo("a", set)
+        assertTrue(undo.showList)
+        val edited = undo.edit(0, set.copy(reps = "4")).restore("b")
+        assertEquals(listOf("4", ""), edited.rows.map { it.draft.reps })
+        assertEquals(typing, edited.restore("a"))
+        assertEquals(typing, edited.remove(0))
+        val single = SetInput().undo("a", set)
+        assertFalse(single.showList)
+        assertEquals(single, single.undo("a", set))
+        assertEquals(SetInput(), single.restore("a"))
+    }
+
+    @Test
     fun onlyTheFirstExerciseIsOpenInANewTraining() {
         val entries = listOf("pull", "dip").map { EffectiveEntry(WorkoutEntry(it, it), it, false, emptyList()) }
         assertEquals(listOf("pull"), initiallyOpen(entries))

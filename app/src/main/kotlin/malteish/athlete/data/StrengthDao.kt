@@ -94,7 +94,7 @@ interface StrengthDao {
     suspend fun lastConfirmed(id: String): Long?
 
     @Query("DELETE FROM setting WHERE `key`=:key")
-    suspend fun deleteTimeEdit(key: String)
+    suspend fun deleteSetting(key: String)
 
     @Query("SELECT * FROM strength_entry WHERE workout_id = :id ORDER BY position")
     suspend fun entriesOf(id: String): List<StrengthEntryEntity>
@@ -104,15 +104,6 @@ interface StrengthDao {
 
     @Query("UPDATE strength_entry SET position = :position WHERE id = :id")
     suspend fun setEntryPosition(id: String, position: Int)
-
-    /** Moves an exercise to [index] in its training. Only positions change, so sets and prescriptions stay with it. */
-    @Transaction
-    suspend fun moveEntry(workoutId: String, id: String, index: Int) {
-        val ids = entriesOf(workoutId).map { it.id }.toMutableList()
-        if (!ids.remove(id)) return
-        ids.add(index.coerceIn(0, ids.size), id)
-        ids.forEachIndexed { position, entry -> setEntryPosition(entry, position) }
-    }
 
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM strength_set WHERE entry_id = :entryId")
     suspend fun nextSetPosition(entryId: String): Int
@@ -278,8 +269,9 @@ interface StrengthDao {
     /** Explicit, final deletion of a workout with everything in it, its plan links too (spec 1.2, 3.3). */
     @Transaction
     suspend fun deleteWorkout(id: String) {
-        deleteTimeEdit(timeEditKey(id, strength = true))
-        deleteTimeEdit(trainingExtrasKey(id, strength = true))
+        deleteSetting(timeEditKey(id, strength = true))
+        deleteSetting(trainingExtrasKey(id, strength = true))
+        deleteSetting(trainingOrderKey(id))
         deletePlanLinks(id)
         deleteWorkoutCorrections(id)
         deleteWorkoutSets(id)

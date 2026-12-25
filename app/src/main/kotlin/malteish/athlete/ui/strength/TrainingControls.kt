@@ -37,7 +37,6 @@ import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
-import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
@@ -75,13 +74,30 @@ internal fun TrainingAssignment(workout: Workout, planVm: PlanViewModel, navigat
 }
 
 @Composable
+internal fun FinishedMovement(movement: Activity, card: TrainingCard, zone: ZoneId, navigator: Navigator) {
+    val title = stringResource(movementName(movementKey(movement.sport!!, movement.part?.rowing == true)))
+    val values = listOfNotNull(
+        movement.activeMs?.let(Format::duration),
+        movement.distanceM?.takeIf { it > 0 }?.let { Format.distanceKm(it, locale()) + " km" },
+        movement.powerW?.let { "$it W" }, movement.speedKmh?.let { "$it km/h" },
+    )
+    MovementCard(
+        card, Format.shortTime(movement.startUtcMs, zone) + " · " + title, values.joinToString(" · "),
+        onOpen = { navigator.push(Route.Detail(movement.id)) },
+    ) {
+        if (movement.finished && movement.outdoor != true) {
+            TextButton(onClick = { navigator.push(Route.EditSession(movement.id)) }) { Text(stringResource(R.string.unified_equipment)) }
+        }
+    }
+}
+
+@Composable
 fun TrainingSummary(
-    activity: Activity, vm: UnifiedViewModel, log: TrainingLog, catalogue: Catalogue, navigator: Navigator,
+    activity: Activity, vm: UnifiedViewModel, log: TrainingLog, catalogue: Catalogue,
 ) {
     val zone = runCatching { ZoneId.of(activity.timeZone) }.getOrDefault(ZoneId.systemDefault())
     val end = activity.workout?.endUtcMs ?: Long.MAX_VALUE
     val timeline = log.spans.filter { it.workoutId == activity.id && it.startMs < end }
-    val loc = locale()
     activity.timing?.let { times ->
         SectionCard(stringResource(R.string.unified_summary)) {
             MetricRow(stringResource(R.string.unified_sections), Format.duration(times.sections))
@@ -89,20 +105,6 @@ fun TrainingSummary(
             activity.activeMs?.let { MetricRow(stringResource(R.string.training_endurance), Format.duration(it)) }
             MetricRow(stringResource(R.string.unified_switching), Format.duration(times.transition))
             if (times.paused > 0) MetricRow(stringResource(R.string.unified_rest), Format.duration(times.paused))
-        }
-    }
-    activity.movements.forEach { movement ->
-        val part = movement.part ?: return@forEach
-        val title = stringResource(movementName(movementKey(movement.sport!!, part.rowing)))
-        val values = listOfNotNull(
-            movement.activeMs?.let(Format::duration),
-            movement.distanceM?.takeIf { it > 0 }?.let { Format.distanceKm(it, loc) + " km" },
-            movement.powerW?.let { "$it W" }, movement.speedKmh?.let { "$it km/h" },
-        )
-        NavigationRow(Format.shortTime(movement.startUtcMs, zone) + " · " + title,
-            values.joinToString(" · "), R.drawable.ic_endurance) { navigator.push(Route.Detail(movement.id)) }
-        if (movement.finished && movement.outdoor != true) {
-            TextButton(onClick = { navigator.push(Route.EditSession(movement.id)) }) { Text(stringResource(R.string.unified_equipment)) }
         }
     }
     if (timeline.isNotEmpty()) Disclosure(stringResource(R.string.unified_timeline)) {

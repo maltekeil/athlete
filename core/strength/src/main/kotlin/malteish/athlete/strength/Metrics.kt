@@ -173,17 +173,37 @@ fun sinceLastSetMs(workout: Workout, nowUtcMs: Long): Long? =
     workout.effectiveEntries().flatMap { it.sets }.filter { it.counts && !it.set.addedLater }.maxOfOrNull { it.set.confirmedUtcMs }
         ?.let { (nowUtcMs - it).coerceAtLeast(0) }
 
-/** Compare a newly confirmed live set with the history immediately before saving it, including today. */
-fun beatsMaxWeight(history: List<DatedSet>, values: SetValues, flags: SetFlags): Boolean {
-    val load = values.loadMilli ?: return false
-    if (load <= 0 || flags.warmup || values.reps == 0) return false
-    val previous = history.asSequence()
-        .filter { it.set.lifted }
-        .mapNotNull { it.set.values.loadMilli }
-        .maxOrNull() ?: return false
-    return load > previous
+sealed interface LiftRecord {
+    val loadMilli: Long
+    data class MaxWeight(override val loadMilli: Long) : LiftRecord
+    data class SetCount(override val loadMilli: Long, val reps: Int, val count: Int) : LiftRecord
 }
 
+/**
+ * [history] contains this exercise immediately before the live confirmation, including the current workout.
+ * A higher load wins outright. Otherwise compare the number of working sets meeting BOTH thresholds with
+ * the best single earlier workout. A heavier set or one with more reps also meets a lower threshold.
+ */
+fun liveRecord(history: List<DatedSet>, workoutId: String, values: SetValues, flags: SetFlags): LiftRecord? {
+    val load = values.loadMilli ?: return null
+    if (load <= 0 || flags.warmup || flags.drop || values.reps == 0) return null
+    val previous = history.asSequence()
+        .filter { it.set.lifted && !it.set.flags.drop }
+        .mapNotNull { it.set.values.loadMilli }
+        .maxOrNull() ?: return null // First valid lift establishes the baseline.
+    if (load > previous) return LiftRecord.MaxWeight(load)
+    val reps = values.reps ?: return null
+    val counts = history.asSequence()
+        .filter { it.set.isWorkingSet && (it.set.values.loadMilli ?: 0) >= load && (it.set.values.reps ?: 0) >= reps }
+        .groupingBy { it.workoutId }.eachCount()
+    val current = (counts[workoutId] ?: 0) + 1
+    val best = counts.filterKeys { it != workoutId }.values.maxOrNull() ?: 0
+    return if (current > best) LiftRecord.SetCount(load, reps, current) else null
+}
+
+/** A card's rest timer and undo refer to the same live set, even after switching cards or reopening. */
+val EffectiveEntry.lastLiveSet: EffectiveSet?
+    get() = sets.asReversed().asSequence().filter { it.counts && !it.set.addedLater }.maxByOrNull { it.set.confirmedUtcMs }
+
 fun EffectiveEntry.restMs(nowUtcMs: Long): Long? =
-    sets.asSequence().filter { it.counts && !it.set.addedLater }.maxOfOrNull { it.set.confirmedUtcMs }
-        ?.let { (nowUtcMs - it).coerceAtLeast(0) }
+    lastLiveSet?.let { (nowUtcMs - it.set.confirmedUtcMs).coerceAtLeast(0) }

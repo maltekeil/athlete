@@ -189,8 +189,6 @@ class StrengthRepository @Inject constructor(
         workout.entries.filter { it.sets.isEmpty() }.forEach { dao.deleteEmptyEntry(it.id) }
     }
 
-    suspend fun moveEntry(workoutId: String, entryId: String, index: Int) = dao.moveEntry(workoutId, entryId, index)
-
     /** Final deletion (spec 3.3), its plan links too; a stored plan week it counted in is updated with it. */
     suspend fun delete(workoutId: String) {
         val children = weeks.deleteWorkout(workoutId)

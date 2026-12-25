@@ -23,18 +23,28 @@ sealed interface TrainingRow {
 
     /** A movement the routine asks for that has not been recorded yet. */
     data class Planned(val step: Int) : TrainingRow
+
+    /** One stable identity for dragging and storage, even if an entry and a recording share an ID. */
+    val key: String get() = when (this) {
+        is Sets -> "entry:$entry"
+        is Moved -> "move:$session"
+        is Planned -> "step:$step"
+    }
 }
 
 /** A recorded movement, or the one running now. */
 data class Move(val session: String, val startMs: Long, val step: Int? = null)
 
+internal fun Activity.toMove() = Move(id, startUtcMs, part?.step)
+
 /**
- * Exercises and movements in one list. Exercises keep the order the user gave them. A movement follows the exercises
- * that already had a set when it began, a planned one the exercises the routine puts before it.
+ * Until the first manual move, a recording follows the exercises that already had a set when it began,
+ * a planned movement the exercises the routine puts before it. Reordering never changes those times.
  */
 fun trainingRows(
     entries: List<WorkoutEntry>, moves: List<Move>,
     plan: List<RoutineExercise> = emptyList(), prescriptions: Map<String, Int> = emptyMap(),
+    order: List<String> = emptyList(),
 ): List<TrainingRow> {
     val after = HashMap<Int, MutableList<TrainingRow>>()
     fun place(row: TrainingRow, precedes: (WorkoutEntry) -> Boolean) {
@@ -49,11 +59,25 @@ fun trainingRows(
         if (item.exercise != null) sets++
         else if (moves.none { it.step == step }) place(TrainingRow.Planned(step)) { (prescriptions[it.id] ?: Int.MAX_VALUE) < before }
     }
-    return after[-1].orEmpty() + entries.flatMapIndexed { i, entry -> listOf(TrainingRow.Sets(entry.id)) + after[i].orEmpty() }
+    val rows = after[-1].orEmpty() + entries.flatMapIndexed { i, entry -> listOf(TrainingRow.Sets(entry.id)) + after[i].orEmpty() }
+    if (order.isEmpty()) return rows
+
+    val byKey = rows.associateByTo(mutableMapOf()) { it.key }
+    // Starting a planned movement replaces its placeholder in the same position.
+    for (move in moves) move.step?.let { byKey.putIfAbsent(TrainingRow.Planned(it).key, TrainingRow.Moved(move.session)) }
+    val result = order.mapNotNull(byKey::get).distinct().toMutableList()
+    // Removed cards fall away. Insert each new card after its automatic predecessors, preserving all manual choices.
+    val known = result.toSet()
+    val preceding = mutableSetOf<TrainingRow>()
+    for (row in rows) {
+        if (row !in known) result.add(result.indexOfLast { it in preceding } + 1, row)
+        preceding += row
+    }
+    return result
 }
 
 fun Activity.rows(): List<TrainingRow> =
-    trainingRows(workout?.entries.orEmpty(), recordings.map { Move(it.id, it.startUtcMs, it.part?.step) })
+    trainingRows(workout?.entries.orEmpty(), recordings.map { it.toMove() }, order = rowOrder)
 
 /** True for a training that recorded something, not one that was opened and closed again. */
 val Activity.performed: Boolean

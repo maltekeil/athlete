@@ -16,15 +16,28 @@ version. Use only invented values. Put results in a copy of this file under `doc
 1. *Training → Strength → Start empty workout*. Add *Bench press* and *Barbell row*; link them as a superset.
 2. Bench press: confirm 3 sets, one with load `42,5` (decimal comma) and one with `41.25`.
    Expect: the loads show exactly as typed, the timer *since last set* restarts at each confirmation.
-3. Confirm a row set, then press *Undo* at once. Expect: the set shows as withdrawn, its values are back in the
-   input; *Restore* brings it back; it appears under *Corrections* and can be revoked there.
-4. Tap a confirmed set, change reps. Expect: the new value shows, the correction is listed with time.
+3. Confirm a row set. Keep both cards open and check for *Undo* beside each timer. Undo the last bench set.
+   The bench input should show its values and the row set should still count. Restore the bench set under
+   *Removed sets*. Check that the input has no duplicate pending row and the correction can be revoked.
+4. Tap the middle bench set and change its reps. Check the value and the correction time. Open the same
+   set with the keyboard up and use *Delete set*. The other two sets should remain in order, without
+   leading numbers. Restore the deleted set and check its position. Repeat after finishing the workout.
 5. Add an own exercise from the picker (search a name that does not exist → *Create*), confirm a set with an
    assistance (negative) load for a body-weight exercise.
 6. Swipe the app away from recents mid-workout, open it again. Expect: *Continue workout* with every confirmed set.
 7. Finish, then open the workout from *History*. Add a forgotten set. Expect: marked as added later.
 8. Copy the database (`run-as`), check: `strength_set` rows are never changed — each correction is its own
    `strength_correction` row.
+
+### Record celebrations
+
+1. Use an exercise whose best previous workout had three sets of 90 kg × 3. Match all three and check
+   that there is no celebration. Add two more identical sets. Expect one celebration each at four and five.
+2. With the previous top load still at 90 kg, confirm three sets of 95 kg × 3. Check for a weight record
+   followed by two set records. Confirm the last two quickly enough for the banner to still be visible.
+   Confetti should restart for each new record. Reopening the workout should be quiet.
+3. Repeat with a per-side exercise. Check its unit label. Mark a set as warm-up or withdraw it and check
+   that the next count reflects the correction. Editing and restoring should never start a celebration.
 
 ## 2. Next workout: last time, template, progress (spec 3.2, 3.8)
 

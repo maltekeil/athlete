@@ -26,7 +26,9 @@ import malteish.athlete.data.TrainingLog
 import malteish.athlete.data.TrainingSpan
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.Routine
+import malteish.athlete.plan.TrainingRow
 import malteish.athlete.plan.awaitSet
+import malteish.athlete.plan.reorderTraining
 import malteish.athlete.strength.asRoutine
 import malteish.athlete.strength.asStep
 import malteish.athlete.plan.RoutineExchange
@@ -63,12 +65,15 @@ class UnifiedViewModel @Inject constructor(
     internal val strengthPulse = engine.strengthPulse.asStateFlow()
     fun samples(id: String) = timeline.pulse(id)
 
-    private fun runAction(block: suspend () -> Unit) = viewModelScope.launch {
+    internal fun reorder(id: String, rows: List<TrainingRow>, reset: () -> Unit) = runAction(reset) { db.reorderTraining(id, rows) }
+
+    private fun runAction(onFailure: () -> Unit = {}, block: suspend () -> Unit) = viewModelScope.launch {
         try {
             lock.withLock { block() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            onFailure()
             android.util.Log.e("Training", "Action failed", e)
             Toast.makeText(context, R.string.unified_failed, Toast.LENGTH_LONG).show()
         }

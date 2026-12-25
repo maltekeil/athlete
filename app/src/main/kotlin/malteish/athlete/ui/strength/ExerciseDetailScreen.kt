@@ -239,7 +239,7 @@ private fun WorkoutSets(group: List<DatedSet>, profile: MeasurementProfile, onOp
             }
             Row {
                 Text(
-                    stringResource(R.string.strength_set_n, s.set.position + 1) + ": " + setText(s.set.values, profile) + if (flags.isNotEmpty()) " (" + flags.joinToString() + ")" else "",
+                    setText(s.set.values, profile) + if (flags.isNotEmpty()) " (" + flags.joinToString() + ")" else "",
                     style = MaterialTheme.typography.bodyMedium.tabular(),
                 )
             }

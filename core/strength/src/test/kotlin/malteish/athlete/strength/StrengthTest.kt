@@ -227,24 +227,91 @@ class StrengthTest {
     }
 
     @Test
-    fun onlyAWeightIncreaseTriggersTheCelebration() {
+    fun aWeightRecordTakesPrecedenceAndTheFirstLiftSetsTheBaseline() {
         val history = setsOf("athlete:bench-press", listOf(workout1))
         val next = SetValues(42_750, 1)
         val normal = SetFlags()
-        assertFalse(beatsMaxWeight(emptyList(), next, normal))
-        assertTrue(beatsMaxWeight(history, next, normal))
-        assertFalse(beatsMaxWeight(history, next.copy(loadMilli = 42_500), normal))
-        assertFalse(beatsMaxWeight(history, next.copy(reps = 0), normal))
-        assertFalse(beatsMaxWeight(history, next, SetFlags(warmup = true)))
-        assertFalse(beatsMaxWeight(history, SetValues(reps = 15), normal))
+        assertNull(liveRecord(emptyList(), "today", next, normal))
+        assertEquals(LiftRecord.MaxWeight(42_750), liveRecord(history, "today", next, normal))
+        assertNull(liveRecord(history, "today", next.copy(loadMilli = 42_500), normal))
+        assertNull(liveRecord(history, "today", next.copy(reps = 0), normal))
+        assertNull(liveRecord(history, "today", next, SetFlags(warmup = true)))
+        assertNull(liveRecord(history, "today", next, SetFlags(drop = true)))
+        assertNull(liveRecord(history, "today", SetValues(reps = 15), normal))
+        assertNull(liveRecord(history, "today", SetValues(-5_000, 15), normal))
+        assertNull(liveRecord(history, "today", SetValues(42_500, durationS = 15), normal))
         val today = workout1.copy(id = "today", state = WorkoutState.ACTIVE, endUtcMs = null,
             entries = listOf(workout1.entries.first().copy(sets = listOf(
                 LoggedSet("new", next, confirmedUtcMs = T0 + 1),
                 LoggedSet("warm", SetValues(50_000, 1), flags = SetFlags(warmup = true), confirmedUtcMs = T0 + 2),
             ))), corrections = emptyList())
         val updated = setsOf("athlete:bench-press", listOf(workout1, today))
-        assertFalse(beatsMaxWeight(updated, next, normal))
-        assertTrue(beatsMaxWeight(updated, next.copy(loadMilli = 43_000), normal))
+        assertEquals(LiftRecord.SetCount(42_750, 1, 2), liveRecord(updated, "today", next, normal))
+        assertEquals(LiftRecord.MaxWeight(43_000), liveRecord(updated, "today", next.copy(loadMilli = 43_000), normal))
+    }
+
+    @Test
+    fun fourthTripleBeatsFiveEarlierWorkoutsOfThreeTriplesAndEachNewTopSetCounts() {
+        val triple = SetValues(90_000, 3)
+        val top = SetValues(95_000, 3)
+        val history = mutableListOf<DatedSet>()
+        fun log(id: String, values: SetValues): LiftRecord? {
+            val result = liveRecord(history, id, values, SetFlags())
+            val set = LoggedSet("s${history.size}", values, confirmedUtcMs = T0 + history.size)
+            history += DatedSet(id, workout1.localDate, T0, null, StrengthCorrections(emptyList()).effective(set, history.size))
+            return result
+        }
+        repeat(5) { previous -> repeat(3) { log("workout$previous", triple) } }
+        repeat(3) { assertNull(log("today", triple)) }
+        assertEquals(LiftRecord.SetCount(90_000, 3, 4), log("today", triple))
+        assertEquals(LiftRecord.SetCount(90_000, 3, 5), log("today", triple))
+        assertEquals(LiftRecord.MaxWeight(95_000), log("today", top))
+        assertEquals(LiftRecord.SetCount(95_000, 3, 2), log("today", top))
+        assertEquals(LiftRecord.SetCount(95_000, 3, 3), log("today", top))
+        assertEquals(LiftRecord.SetCount(95_000, 2, 4), log("today", top.copy(reps = 2)))
+        repeat(3) { assertNull(log("next", top)) }
+        assertEquals(LiftRecord.SetCount(95_000, 3, 4), log("next", top))
+    }
+
+    @Test
+    fun aSetMustMeetBothThresholdsAndOnlyTheBestSingleWorkoutIsCompared() {
+        val ref = "athlete:bench-press"
+        val target = SetValues(40_000, 8)
+        val previous = setsOf(ref, listOf(workout1)) // Two 42.5 × 8, one withdrawal, a warm-up and a drop part.
+        val valid = previous.first { it.set.isWorkingSet }.copy(workoutId = "today")
+        val other = valid.copy(workoutId = "another")
+        fun check(vararg current: DatedSet, values: SetValues = target) =
+            liveRecord(previous + other + current, "today", values, SetFlags())
+        val skip = listOf(
+            valid.set.copy(values = target.copy(loadMilli = 39_999)),
+            valid.set.copy(values = target.copy(reps = 7)),
+            valid.set.copy(flags = SetFlags(warmup = true)),
+            valid.set.copy(flags = SetFlags(drop = true)),
+            valid.set.copy(withdrawn = true),
+        ).map { valid.copy(set = it) }
+        assertNull(check(valid, *skip.toTypedArray()))
+        assertEquals(LiftRecord.SetCount(40_000, 8, 3), check(valid, valid.copy(set = valid.set.copy(values = target))))
+        assertEquals(LiftRecord.SetCount(40_000, 9, 1), check(values = target.copy(reps = 9)))
+        assertNull(check(values = target.copy(reps = 5)))
+    }
+
+    @Test
+    fun setRecordsFollowCorrectionsAndWithdrawalsAcrossCardsOfTheSameExercise() {
+        val ref = "athlete:bench-press"
+        val values = SetValues(42_500, 8)
+        val entry = workout1.entries.first()
+        val today = workout1.copy(id = "today", entries = listOf(
+            WorkoutEntry("first", ref, sets = listOf(entry.sets[1].copy(id = "a"))),
+            WorkoutEntry("second", ref, sets = listOf(entry.sets[2].copy(id = "b"))),
+            WorkoutEntry("third", "athlete:barbell-row", sets = listOf(entry.sets[2].copy(id = "c"))),
+        ), corrections = emptyList())
+        fun record(vararg changes: StrengthCorrection) =
+            liveRecord(setsOf(ref, listOf(workout1, today.copy(corrections = changes.toList()))), today.id, values, SetFlags())
+        val remove = StrengthCorrection("delete", "a", StrengthField.WITHDRAWN, "true", T0)
+        assertEquals(LiftRecord.SetCount(42_500, 8, 3), record())
+        assertNull(record(remove))
+        assertNull(record(StrengthCorrection("edit", "b", StrengthField.REPS, "7", T0)))
+        assertEquals(LiftRecord.SetCount(42_500, 8, 3), record(remove.copy(revokedUtcMs = T0 + 1)))
     }
 
     @Test

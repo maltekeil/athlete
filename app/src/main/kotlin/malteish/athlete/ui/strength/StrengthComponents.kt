@@ -63,6 +63,8 @@ import java.util.Locale
 import malteish.athlete.R
 import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.strength.Catalogue
+import malteish.athlete.strength.EffectiveEntry
+import malteish.athlete.strength.EffectiveSet
 import malteish.athlete.strength.Exercise
 import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.Muscle
@@ -78,6 +80,7 @@ import malteish.athlete.strength.ownInstruction
 import malteish.athlete.strength.parseMilli
 import malteish.athlete.strength.problem
 import malteish.athlete.ui.ChoiceChip
+import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.tabular
 import malteish.athlete.ui.rememberKeepAboveKeyboard
@@ -345,6 +348,25 @@ private fun StepField(
     }
 }
 
+/** Keep the correction title in sync with the visible sets after a removal. The stored ID identifies the action. */
+internal fun EffectiveEntry.visibleNumber(set: EffectiveSet): Int =
+    sets.takeWhile { it.set.id != set.set.id }.count { it.counts } + 1
+
+@Composable
+internal fun RemovedSets(entry: EffectiveEntry, exercise: Exercise, onRestore: (EffectiveSet) -> Unit) {
+    val removed = entry.sets.filter { it.withdrawn }
+    if (removed.isEmpty()) return
+    Disclosure(stringResource(R.string.strength_removed_sets)) {
+        removed.forEach { set ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val kinds = setKinds(set.flags).filter { it.second }.map { stringResource(it.first) }
+                Muted((listOf(setText(set.values, exercise.profile)) + kinds).joinToString(" · "), Modifier.weight(1f))
+                TextButton(onClick = { onRestore(set) }) { Text(stringResource(R.string.strength_restore)) }
+            }
+        }
+    }
+}
+
 /**
  * Dialog to change a confirmed set; the change becomes correction rows (spec 3.3). The starting values of a template
  * ([requireComplete] false) have no kind of set.
@@ -358,12 +380,24 @@ fun EditSetDialog(
     onDismiss: () -> Unit,
     onSave: (SetDraft) -> Unit,
     requireComplete: Boolean = true,
+    onDelete: (() -> Unit)? = null,
 ) {
     var draft by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { SetFields(draft, exercise, showRir, kind = requireComplete) { draft = it } } },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Keep all actions in view even when the keyboard leaves little room for the fields.
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    SetFields(draft, exercise, showRir, kind = requireComplete) { draft = it }
+                }
+                if (onDelete != null) {
+                    HorizontalDivider()
+                    TextButton(onClick = onDelete) { Text(stringResource(R.string.strength_delete_set), color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        },
         confirmButton = { TextButton(onClick = { onSave(draft) }, enabled = draft.valid(exercise.profile, requireComplete)) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )

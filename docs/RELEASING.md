@@ -70,6 +70,11 @@ Each published APK carries a GitHub build provenance attestation:
 
 ## Making a release
 
+Finish each completed batch of app changes with a stable release unless the user asks to hold it.
+Push the reviewed changes to `main`, check CI, then tag that commit with the next unused version.
+Build APKs on GitHub Actions only. Add German release notes and verify the published download,
+checksum, signature and provenance before reporting completion.
+
 ```
 git tag v0.1.0
 git push origin v0.1.0

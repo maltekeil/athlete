@@ -665,6 +665,8 @@
     <string name="strength_duration">Gesamtdauer</string>
     <string name="strength_edit_exercise">Übung bearbeiten</string>
     <string name="strength_edit_set">Satz %1$d korrigieren</string>
+    <string name="strength_delete_set">Satz löschen</string>
+    <string name="strength_removed_sets">Entfernte Sätze</string>
     <string name="strength_edit_values">Werte</string>
     <string name="strength_equipment">Gerät</string>
     <string name="strength_exercise_corrected">Übung nachträglich geändert</string>

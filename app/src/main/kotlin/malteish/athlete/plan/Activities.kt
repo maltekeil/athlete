@@ -58,6 +58,7 @@ data class Activity(
     val speedKmh: String? = null,
     val movements: List<Activity> = emptyList(),
     val timing: TrainingTime? = null,
+    val rowOrder: List<String> = emptyList(),
 ) {
     val recordings: List<Activity> get() = if (kind == KIND_ENDURANCE) listOf(this) else movements
     val hasStrength: Boolean get() = workout != null && (movements.isEmpty() || workout.effectiveEntries().any { e -> e.sets.any { it.counts } } || (timing?.strength ?: 0) > 0)
@@ -165,7 +166,7 @@ data class Activity(
                 Activity(
                     id = w.id, kind = KIND_STRENGTH, localDate = LocalDate.parse(w.localDate), timeZone = w.timeZone, startUtcMs = w.startUtcMs,
                     finished = w.state == WorkoutState.FINISHED, manual = w.manual,
-                    movements = moves, timing = timing,
+                    movements = moves, timing = timing, rowOrder = log.orders[w.id].orEmpty(),
                     activeMs = moves.mapNotNull { it.activeMs }.takeIf { it.isNotEmpty() }?.sum(),
                     distanceM = moves.mapNotNull { it.distanceM }.takeIf { it.isNotEmpty() }?.sum(),
                     elapsedMs = w.endUtcMs?.let { it - w.startUtcMs }, note = w.note, workout = w,

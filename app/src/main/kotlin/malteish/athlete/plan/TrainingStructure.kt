@@ -67,6 +67,7 @@ internal data class StructureSource(
     val links: List<PlanLinkEntity>,
     val automatic: QuotaTarget?,
     val extras: String?,
+    val rowOrder: List<String>,
     val exerciseNames: Map<String, String>,
     val problem: StructureProblem?,
 ) {

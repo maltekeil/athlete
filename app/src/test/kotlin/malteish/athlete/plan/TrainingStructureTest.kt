@@ -104,6 +104,26 @@ class TrainingStructureTest {
     }
 
     @Test
+    fun splittingAndJoiningKeepManualPositionsForTheCorrectCopiesOfCards() = runBlocking {
+        lift("w", 0, 200, 30, 70)
+        record("a", 90, 130, "w")
+        record("b", 140, 180, "w")
+        val exercise = TrainingRow.Sets("entry-w")
+        val a = TrainingRow.Moved("a")
+        val b = TrainingRow.Moved("b")
+        db.reorderTraining("w", listOf(b, exercise, a))
+        assertTrue(editor.split(source(workout("w")).divide(30)))
+        val (left, right) = activities()
+        val copy = TrainingRow.Sets(right.workout!!.entries.single().id)
+        assertEquals(listOf(exercise), left.rows())
+        assertEquals(listOf(b, copy, a), right.rows())
+        assertTrue(editor.merge(join(workout("w"))))
+        assertEquals(listOf(exercise, b, copy, a), activities().single().rows())
+        assertEquals(setOf("w"), db.planDao().enduranceSnapshot().log.orders.keys)
+        checkBackup()
+    }
+
+    @Test
     fun sharedExerciseKeepsItsNotesAndCorrectionsButEachSetAndPulseSampleExistsOnce() = runBlocking {
         lift("w", 0, 100, 30, 60)
         record("pulse", 10, 70, "w", pulse = true)

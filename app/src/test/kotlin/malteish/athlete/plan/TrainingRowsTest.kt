@@ -40,6 +40,37 @@ class TrainingRowsTest {
     }
 
     @Test
+    fun lateHandstandStaysBeforeTheRunWhenNewSetsAndMovementsArrive() {
+        val bike = TrainingRow.Moved("bike")
+        val run = TrainingRow.Moved("run")
+        val handstand = TrainingRow.Sets("handstand")
+        val bench = TrainingRow.Sets("bench")
+        val moves = listOf(Move("bike", 10), Move("run", 30))
+        val planned = listOf(entry("handstand", "x"), entry("bench", "y"))
+        assertEquals(listOf(bike, run, handstand, bench), trainingRows(planned, moves))
+        val chosen = listOf(bike, handstand, run, bench)
+        val order = chosen.map { it.key }
+        assertEquals(chosen, trainingRows(planned, moves, order = order))
+        val late = listOf(entry("handstand", "x", set("1", 80)), entry("bench", "y", set("2", 60)))
+        assertEquals(chosen, trainingRows(late, moves, order = order))
+        val added = trainingRows(late + entry("new", "x"), moves + Move("walk", 90), order = order)
+        assertEquals(chosen + TrainingRow.Moved("walk") + TrainingRow.Sets("new"), added)
+        assertEquals(chosen - bench, trainingRows(late.take(1), moves, order = order))
+    }
+
+    @Test
+    fun movingAPlannedCardKeepsItsPlaceWhenRecordedEvenWithIdenticalIds() {
+        val entries = listOf(entry("same", "x"))
+        val plan = listOf(RoutineExercise(sport = "RUNNING"), RoutineExercise(exercise = "x", sets = 1))
+        val order = listOf(TrainingRow.Sets("same"), TrainingRow.Planned(0)).map { it.key }
+        assertEquals(order, trainingRows(entries, emptyList(), plan, order = order).map { it.key })
+        val moves = listOf(Move("same", 1, step = 0))
+        val expected = listOf(TrainingRow.Sets("same"), TrainingRow.Moved("same"))
+        assertEquals(expected, trainingRows(entries, moves, plan, order = order))
+        assertEquals(expected, trainingRows(entries, moves, order = order + order + "unknown"))
+    }
+
+    @Test
     fun plannedMovementsWaitAtTheirPlaceUntilTheyAreRecorded() {
         val plan = listOf(RoutineExercise(sport = "RUNNING"), RoutineExercise(exercise = "x", sets = 3), RoutineExercise(sport = ROWING))
         val entries = listOf(entry("a", "x"))

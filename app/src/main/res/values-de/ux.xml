@@ -85,5 +85,11 @@
     <string name="ux_edit_draft">Ändern</string>
     <string name="ux_weight_record">Neuer Rekord! %1$s kg</string>
     <string name="ux_weight_record_side">Neuer Rekord! %1$s kg je Seite</string>
+    <plurals name="ux_set_record">
+        <item quantity="one">Neue Bestleistung!</item>
+        <item quantity="other">Neuer Rekord! %1$d Sätze</item>
+    </plurals>
+    <string name="ux_record_load">%1$s kg × %2$d</string>
+    <string name="ux_record_side">%1$s kg je Seite × %2$d</string>
     <string name="ux_set_saved">✓ Satz %1$d gespeichert</string>
 </resources>

@@ -42,7 +42,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,6 +77,7 @@ import malteish.athlete.plan.TrainingRow
 import malteish.athlete.plan.movement
 import malteish.athlete.plan.movementKey
 import malteish.athlete.plan.recentExercises
+import malteish.athlete.plan.toMove
 import malteish.athlete.plan.toTemplate
 import malteish.athlete.plan.trainingRows
 import malteish.athlete.recording.IntervalProgram
@@ -93,10 +93,11 @@ import malteish.athlete.strength.StrengthCorrections
 import malteish.athlete.strength.StrengthData
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.asTemplate
-import malteish.athlete.strength.beatsMaxWeight
 import malteish.athlete.strength.comparison
 import malteish.athlete.strength.effectiveEntries
+import malteish.athlete.strength.lastLiveSet
 import malteish.athlete.strength.latestPerformed
+import malteish.athlete.strength.liveRecord
 import malteish.athlete.strength.loadUnit
 import malteish.athlete.strength.prefill
 import malteish.athlete.strength.prescriptions
@@ -125,6 +126,20 @@ internal fun initiallyOpen(entries: List<EffectiveEntry>): List<String> = listOf
 /** What was typed belongs to an exercise in its place in the list, so changing the exercise never confirms it for another one. */
 internal typealias DraftKey = Pair<String, String>
 internal val EffectiveEntry.draftKey: DraftKey get() = entry.id to exerciseRef
+
+/** A quick undo returns the exact set to the front of the queue, preserving other, even half-typed, input. */
+internal data class PendingSet(val draft: SetDraft, val undoneId: String? = null, val copied: Boolean = false)
+
+internal data class SetInput(val rows: List<PendingSet> = emptyList()) {
+    val showList: Boolean get() = rows.size > 1 || rows.firstOrNull()?.copied == true
+    fun edit(index: Int, draft: SetDraft): SetInput {
+        if (rows.isEmpty()) return SetInput(listOf(PendingSet(draft)))
+        return SetInput(rows.toMutableList().apply { set(index, rows[index].copy(draft = draft)) })
+    }
+    fun remove(index: Int) = SetInput(rows.filterIndexed { i, _ -> i != index })
+    fun undo(id: String, draft: SetDraft) = SetInput(listOf(PendingSet(draft, id)) + restore(id).rows)
+    fun restore(id: String) = SetInput(rows.filterNot { it.undoneId == id })
+}
 
 /** Only exercises measured alike can replace each other, also before the first set: the change can be revoked later. */
 internal fun EffectiveEntry.exchangeProfile(catalogue: Catalogue): MeasurementProfile? = catalogue[exerciseRef]?.profile
@@ -165,9 +180,8 @@ internal fun TrainingList(
     var now by remember { mutableLongStateOf(vm.now()) }
     LaunchedEffect(Unit) { while (true) { now = vm.now(); delay(1_000) } }
 
-    val drafts = remember(id) { mutableStateMapOf<DraftKey, SetDraft>() }
     // Keep edited rows when a card is folded. Only confirmed sets enter the workout.
-    val copies = remember(id) { mutableStateMapOf<DraftKey, List<SetDraft>>() }
+    val inputs = remember(id) { mutableStateMapOf<DraftKey, SetInput>() }
     var openIds by rememberSaveable(id) { mutableStateOf<List<String>?>(null) }
     val open = openIds ?: initiallyOpen(entries)
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -176,8 +190,8 @@ internal fun TrainingList(
     var options by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Pair<EffectiveEntry, EffectiveSet>?>(null) }
     var ending by remember { mutableStateOf(false) }
-    // The set confirmed last can be taken back with one tap (spec 3.3).
-    var lastConfirmed by rememberSaveable { mutableStateOf<String?>(null) }
+    // The bottom shortcut is for the last folded card. Each open card has its own persistent undo.
+    var lastConfirmed by rememberSaveable(id) { mutableStateOf<String?>(null) }
 
     val template = workout.templateId?.let { t -> d.templates.firstOrNull { it.id == t } }
     // A workout started from a planned session prefills from the target pinned at its start (spec 3.4).
@@ -187,14 +201,15 @@ internal fun TrainingList(
     val comparisons = remember(d) { entries.associate { it.entry.id to it.comparison(d.workouts, workout) } }
 
     var candidate by remember(id) { mutableStateOf<WeightCandidate?>(null) }
-    var record by remember(id) { mutableStateOf<WeightCandidate?>(null) }
+    var record by remember(id) { mutableStateOf<RecordNotice?>(null) }
     LaunchedEffect(candidate) {
         val saved = candidate ?: return@LaunchedEffect
         val improved = withContext(Dispatchers.Default) {
-            beatsMaxWeight(setsOf(saved.exercise.ref, saved.history), saved.values, saved.flags)
+            val history = saved.history.filter { it.id == id || it.startUtcMs < workout.startUtcMs }
+            liveRecord(setsOf(saved.exercise.ref, history), id, saved.values, saved.flags)
         }
         candidate = null
-        if (improved) record = saved.copy(history = emptyList())
+        if (improved != null) record = RecordNotice(saved.id, saved.exercise, improved)
     }
     val receipts = remember(id) { mutableStateMapOf<String, SetReceipt>() }
     for (saved in receipts.values.toList()) {
@@ -209,20 +224,17 @@ internal fun TrainingList(
         }
     }
 
-    fun draftFor(entry: EffectiveEntry): SetDraft {
+    fun suggestedDraft(entry: EffectiveEntry): SetDraft {
         val n = entry.sets.count { it.counts }
         val last = comparisons[entry.entry.id]
         val item = prescriptions[entry.entry.id]?.let { source?.items?.getOrNull(it) }?.takeIf { it.exerciseRef == entry.exerciseRef }
-        return copies[entry.draftKey]?.getOrNull(n) ?: drafts[entry.draftKey] ?: SetDraft.of(
+        return SetDraft.of(
             prefill(n, last, item, entry.sets), loc, flags = last.suggestedFlags(n),
         )
     }
 
-    fun setDraft(entry: EffectiveEntry, draft: SetDraft) {
-        val key = entry.draftKey
-        val n = entry.sets.count { it.counts }
-        val rows = copies[key]
-        if (rows != null && n < rows.size) copies[key] = rows.toMutableList().apply { set(n, draft) } else drafts[key] = draft
+    fun setInput(key: DraftKey, input: SetInput) {
+        if (input.rows.isEmpty()) inputs.remove(key) else inputs[key] = input
     }
 
     fun confirm(entry: EffectiveEntry, exercise: Exercise, draft: SetDraft, buttonTop: Float?) {
@@ -234,42 +246,33 @@ internal fun TrainingList(
             if (loadUnit(exercise.profile) == "kg" && values.loadMilli != null) {
                 candidate = WeightCandidate(set, exercise, values, draft.flags, d.workouts)
             }
-            drafts.remove(entry.draftKey)
+            inputs[entry.draftKey]?.let { setInput(entry.draftKey, it.remove(0)) }
         }
     }
 
-    fun undo(entry: EffectiveEntry, set: EffectiveSet) {
+    fun withdraw(entry: EffectiveEntry, set: EffectiveSet, returnToInput: Boolean) {
         vm.withdraw(id, set.set.id)
-        // The values go back into the input row, so nothing typed is lost.
-        val restored = SetDraft.of(set.values, loc, set.rir, set.flags)
-        val counted = entry.sets.count { it.counts }
-        val key = entry.draftKey
-        val rows = copies[key].orEmpty()
-        if (counted in 1..rows.size) copies[key] = rows.toMutableList().apply { set(counted - 1, restored) } else drafts[key] = restored
+        // Only quick undo puts the values back into the input. Deleting an earlier set preserves the next draft.
+        if (returnToInput) {
+            val restored = SetDraft.of(set.values, loc, set.rir, set.flags)
+            val key = entry.draftKey
+            setInput(key, (inputs[key] ?: SetInput()).undo(set.set.id, restored))
+        }
         if (candidate?.id == set.set.id) candidate = null
         if (record?.id == set.set.id) record = null
-        receipts.remove(entry.entry.id)
-        lastConfirmed = null
+        if (receipts[entry.entry.id]?.id == set.set.id) receipts.remove(entry.entry.id)
+        if (lastConfirmed == set.set.id) lastConfirmed = null
     }
 
     val list = rememberLazyListState()
     val position = remember(id) { SetButtonPosition(list) }
     val extraBottom = with(LocalDensity.current) { position.extraBottomPx.toDp() }
-    val reorder = remember(id) { Reorder(list) { entry, index -> vm.moveEntry(id, entry, index) } }
-    val stored = workout.entries.map { it.id }
-    LaunchedEffect(stored, reorder.dragged) { if (reorder.dragged == null && reorder.order.orEmpty() == stored) reorder.order = null }
-    val edge = with(LocalDensity.current) { 88.dp.toPx() }
-    LaunchedEffect(reorder.dragged) { reorder.scrollAtEdges(edge) }
-    // An exercise added or removed elsewhere meanwhile must not be hidden by a stale order.
-    val order = reorder.order?.takeIf { it.toSet() == stored.toSet() } ?: stored
-    val latestOrder = rememberUpdatedState(order)
-
     val movements = activities?.firstOrNull { it.workout?.id == id }?.movements.orEmpty()
     val running = capture.part?.takeIf { it.workoutId == id && !it.pulseOnly }
-    val moves = movements.map { Move(it.id, it.startUtcMs, it.part?.step) } +
+    val moves = movements.map { it.toMove() } +
         listOfNotNull(running?.takeIf { r -> movements.none { it.id == r.sessionId } }?.let { Move(it.sessionId, capture.startUtcMs, it.step) })
-    val sorted = order.mapNotNull { byId[it]?.entry }
-    val rows = trainingRows(sorted, moves, routine?.exercises.orEmpty(), prescriptions)
+    val rows = trainingRows(workout.entries, moves, routine?.exercises.orEmpty(), prescriptions, log.orders[id].orEmpty())
+    val cards = trainingCards(list, id, rows, unified)
     val start = rememberMovementStart(app, navigator)
 
     WorkoutFrame(record, onDismiss = { record = null }) {
@@ -292,14 +295,8 @@ internal fun TrainingList(
                 }
             }
             if (rows.isEmpty()) item(key = "empty") { Muted(stringResource(R.string.training_empty)) }
-            items(rows, key = { row ->
-                when (row) {
-                    is TrainingRow.Sets -> row.entry
-                    is TrainingRow.Moved -> "move:" + row.session
-                    is TrainingRow.Planned -> "step:" + row.step
-                }
-            }) { row ->
-                when (row) {
+            items(cards, key = { it.row.key }) { card ->
+                when (val row = card.row) {
                     is TrainingRow.Moved -> {
                         val done = movements.firstOrNull { it.id == row.session }
                         val broken = interrupted.firstOrNull { it.id == row.session }
@@ -307,21 +304,20 @@ internal fun TrainingList(
                             broken, app, navigator, canContinue = capture.sessionId == null && morning.measurementId == null,
                             note = stringResource(R.string.interrupted_untimed),
                         )
-                        else if (done != null) DoneMovement(done) { navigator.push(Route.Detail(done.id)) }
+                        else if (done != null) DoneMovement(done, card) { navigator.push(Route.Detail(done.id)) }
                         else RunningMovement(
-                            stringResource(movementName(movementKey(capture.sport, running?.rowing == true))),
+                            card, stringResource(movementName(movementKey(capture.sport, running?.rowing == true))),
                             Format.duration(capture.activeMs(now)), onOpen = { navigator.push(Route.Live) },
                         ) { unified.stop(id, finish = false) {} }
                     }
                     is TrainingRow.Planned -> routine?.exercises?.getOrNull(row.step)?.let { step ->
                         PlannedMovement(
-                            step, enabled = !paused && running == null && !start.starting,
+                            card, step, enabled = !paused && running == null && !start.starting,
                             onOpen = { navigator.push(Route.GuidedMovement(id, row.step)) },
                         ) { start.start(step.request(id, row.step)) }
                     }
                     is TrainingRow.Sets -> {
                         val entry = byId[row.entry] ?: return@items
-                        val index = order.indexOf(row.entry)
                         val exercise = catalogue[entry.exerciseRef]
                         if (exercise == null) {
                             SectionCard(entry.exerciseRef) {
@@ -330,36 +326,37 @@ internal fun TrainingList(
                             }
                             return@items
                         }
-                        val draft = draftFor(entry)
+                        val inputKey = entry.draftKey
+                        val input = inputs[inputKey] ?: SetInput()
+                        val draft = input.rows.firstOrNull()?.draft ?: suggestedDraft(entry)
                         val counted = entry.sets.count { it.counts }
-                        val copyKey = entry.draftKey
                         val previous = remember(d.workouts, entry.exerciseRef) { latestPerformed(entry.exerciseRef, d.workouts, workout) }
                         val name = exercise.name(lang)
-                        fun shift(by: Int): (() -> Unit)? =
-                            if (index + by in order.indices) ({ vm.moveEntry(id, row.entry, index + by) }) else null
-                        val storedIndex = stored.indexOf(row.entry)
+                        val storedIndex = workout.entries.indexOfFirst { it.id == row.entry }
                         val group = entry.entry.supersetGroup
                         val linked = group != null && storedIndex > 0 && workout.entries[storedIndex - 1].supersetGroup == group
                         ExerciseCard(
                             entry, exercise, name, comparisons[row.entry], draft, showRir,
-                            open = row.entry in open, pending = copies[copyKey].orEmpty().drop(counted),
-                            onPending = { updated ->
-                                if (updated.isEmpty()) copies.remove(copyKey) else copies[copyKey] = copies[copyKey].orEmpty().take(counted) + updated
-                            },
-                            rest = entry.restMs(now), lastConfirmed = lastConfirmed, receipt = receipts[row.entry], position = position,
-                            modifier = reorder.card(row.entry),
-                            handle = reorder.handle(row.entry) { latestOrder.value },
+                            open = row.entry in open, input = input, onInput = { setInput(inputKey, it) },
+                            rest = entry.restMs(now), receipt = receipts[row.entry], position = position,
+                            card = card,
                             actions = CardActions(
                                 toggle = { openIds = if (row.entry in open) open - row.entry else open + row.entry },
                                 confirm = { top -> confirm(entry, exercise, draft, top) },
-                                draft = { setDraft(entry, it) },
-                                undo = { undo(entry, it) }, restore = { vm.restore(id, it.set.id) }, edit = { editing = entry to it },
+                                draft = { setInput(inputKey, input.edit(0, it)) },
+                                undo = { withdraw(entry, it, true) }, edit = { editing = entry to it },
+                                restore = { set ->
+                                    vm.restore(id, set.set.id)
+                                    setInput(inputKey, input.restore(set.set.id))
+                                },
                                 note = { noting = row.entry }, history = { navigator.push(Route.ExerciseDetail(entry.exerciseRef)) },
                                 change = { changing = row.entry },
                                 remove = if (entry.sets.isEmpty()) ({ vm.removeEmptyEntry(row.entry) }) else null,
                                 copy = previous?.takeIf { it.sets.size > counted }?.let { p ->
                                     {
-                                        copies[copyKey] = p.sets.map { SetDraft.of(it.values, loc, flags = it.flags.copy(failure = false)) }
+                                        setInput(inputKey, SetInput(p.sets.drop(counted).map {
+                                            PendingSet(SetDraft.of(it.values, loc, flags = it.flags.copy(failure = false)), copied = true)
+                                        }))
                                         if (row.entry !in open) openIds = open + row.entry
                                     }
                                 },
@@ -369,7 +366,7 @@ internal fun TrainingList(
                                     group != null -> R.string.strength_superset_unlink to { vm.setSuperset(workout, storedIndex, false) }
                                     else -> null
                                 },
-                                up = shift(-1), down = shift(1),
+                                up = card.up, down = card.down,
                             ),
                         )
                     }
@@ -396,7 +393,9 @@ internal fun TrainingList(
             }
         }
         // The undo of a folded card. An open card offers it next to its sets.
-        val undoable = entries.firstNotNullOfOrNull { e -> e.sets.firstOrNull { it.set.id == lastConfirmed && it.counts }?.let { e to it } }
+        val undoable = lastConfirmed?.let { id ->
+            entries.firstNotNullOfOrNull { entry -> entry.lastLiveSet?.takeIf { it.set.id == id }?.let { entry to it } }
+        }
         if (undoable != null && undoable.first.entry.id !in open) {
             val (entry, set) = undoable
             val exercise = catalogue[entry.exerciseRef]
@@ -407,7 +406,7 @@ internal fun TrainingList(
                         Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    TextButton(onClick = { undo(entry, set) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.strength_undo)) }
+                    TextButton(onClick = { withdraw(entry, set, true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.strength_undo)) }
                 }
             }
         }
@@ -444,8 +443,9 @@ internal fun TrainingList(
     editing?.let { (entry, set) ->
         catalogue[entry.exerciseRef]?.let { exercise ->
             EditSetDialog(
-                stringResource(R.string.strength_edit_set, set.position + 1), SetDraft.of(set.values, loc, set.rir, set.flags), exercise, showRir,
+                stringResource(R.string.strength_edit_set, entry.visibleNumber(set)), SetDraft.of(set.values, loc, set.rir, set.flags), exercise, showRir,
                 onDismiss = { editing = null },
+                onDelete = { withdraw(entry, set, false); editing = null },
                 onSave = { draft ->
                     vm.correct(id, set, draft.values(), if (showRir) draft.rirValue() else set.rir, draft.flags)
                     editing = null
@@ -463,8 +463,8 @@ private fun RoutineExercise.request(owner: String, step: Int) = StartRequest(
 )
 
 @Composable
-private fun DoneMovement(movement: Activity, onOpen: () -> Unit) = MovementCard(
-    stringResource(movementName(requireNotNull(movement.movement))),
+private fun DoneMovement(movement: Activity, card: TrainingCard, onOpen: () -> Unit) = MovementCard(
+    card, stringResource(movementName(requireNotNull(movement.movement))),
     if (movement.finished) movementText(movement) else stringResource(R.string.state_interrupted), onOpen,
 ) {
     if (movement.finished) {
@@ -474,41 +474,45 @@ private fun DoneMovement(movement: Activity, onOpen: () -> Unit) = MovementCard(
 }
 
 @Composable
-private fun RunningMovement(name: String, time: String, onOpen: () -> Unit, onStop: () -> Unit) = MovementCard(name, time, onOpen) {
+private fun RunningMovement(card: TrainingCard, name: String, time: String, onOpen: () -> Unit, onStop: () -> Unit) = MovementCard(card, name, time, onOpen) {
     Button(onClick = onStop, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_stop)) }
 }
 
 @Composable
-private fun PlannedMovement(step: RoutineExercise, enabled: Boolean, onOpen: () -> Unit, onStart: () -> Unit) {
+private fun PlannedMovement(card: TrainingCard, step: RoutineExercise, enabled: Boolean, onOpen: () -> Unit, onStart: () -> Unit) {
     val program = remember(step.program) { step.program?.let { text -> runCatching { IntervalProgram.decode(text) }.getOrNull() } }
     val place = if (step.sport == ROWING) null else stringResource(if (step.outdoor) R.string.movement_outdoor else R.string.movement_indoor)
     MovementCard(
-        stringResource(movementName(requireNotNull(step.sport))),
+        card, stringResource(movementName(requireNotNull(step.sport))),
         listOfNotNull(place, program?.let { malteish.athlete.ui.programExtent(it) }, step.note).joinToString(" · "), if (enabled) onOpen else null,
     ) { Button(onClick = onStart, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ux_attempt_start)) } }
 }
 
 @Composable
-private fun MovementCard(name: String, summary: String, onOpen: (() -> Unit)?, action: @Composable () -> Unit) = SectionCard(null, inset = 0.dp) {
-    Row(
-        Modifier.fillMaxWidth().then(if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen))
-            .heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(painterResource(R.drawable.ic_endurance), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleMedium)
-            if (summary.isNotEmpty()) Text(summary, style = MaterialTheme.typography.bodyMedium.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun MovementCard(
+    card: TrainingCard, name: String, summary: String, onOpen: (() -> Unit)?, action: @Composable () -> Unit,
+) = SectionCard(null, card.modifier, inset = 0.dp) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        card.Handle(name)
+        Row(
+            Modifier.weight(1f).then(if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen))
+                .heightIn(min = 64.dp).padding(top = 8.dp, bottom = 8.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                if (summary.isNotEmpty()) Text(summary, style = MaterialTheme.typography.bodyMedium.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            action()
         }
-        action()
     }
 }
 
 @Composable
 private fun ExerciseCard(
     entry: EffectiveEntry, exercise: Exercise, name: String, last: LastTime?, draft: SetDraft, showRir: Boolean, open: Boolean,
-    pending: List<SetDraft>, onPending: (List<SetDraft>) -> Unit, rest: Long?, lastConfirmed: String?,
-    receipt: SetReceipt?, position: SetButtonPosition, modifier: Modifier, handle: Modifier, actions: CardActions,
+    input: SetInput, onInput: (SetInput) -> Unit, rest: Long?,
+    receipt: SetReceipt?, position: SetButtonPosition, card: TrainingCard, actions: CardActions,
 ) {
     val colors = MaterialTheme.colorScheme
     val number = entry.sets.count { it.counts } + 1
@@ -518,9 +522,9 @@ private fun ExerciseCard(
         setText(draft.values(), exercise.profile).takeIf { valid && it.isNotEmpty() },
         *setKinds(draft.flags).filter { it.second }.map { stringResource(it.first) }.toTypedArray(),
     ).joinToString(" · ")
-    SectionCard(null, modifier, inset = 0.dp) {
+    SectionCard(null, card.modifier, inset = 0.dp) {
         Row(Modifier.fillMaxWidth().padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            DragHandle(name, handle, actions.up, actions.down)
+            card.Handle(name)
             val state = stringResource(if (open) R.string.ux_expanded else R.string.ux_collapsed)
             Column(
                 Modifier.weight(1f).clickable(
@@ -557,7 +561,7 @@ private fun ExerciseCard(
             last?.note?.let { Muted(stringResource(R.string.strength_last_note, it)) }
             entry.entry.note?.let { Muted(stringResource(R.string.strength_note_line, it)) }
             LoggedSets(entry, exercise, actions)
-            if (pending.isNotEmpty()) PendingSets(pending, number - 1, exercise, showRir, onPending) {
+            if (input.showList) PendingSets(input, number - 1, exercise, showRir, onInput) {
                 InlineSetButton(number, receipt, valid, position, onConfirm = actions.confirm)
             } else Column(Modifier.then(rememberKeepAboveKeyboard()).focusGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val kinds = setKinds(draft.flags).filter { it.second }.map { stringResource(it.first) }
@@ -565,7 +569,7 @@ private fun ExerciseCard(
                 SetFields(draft, exercise, showRir, kind = false, onChange = actions.draft)
                 InlineSetButton(number, receipt, valid, position, onConfirm = actions.confirm)
             }
-            val undoable = entry.sets.lastOrNull { it.set.id == lastConfirmed && it.counts }
+            val undoable = entry.lastLiveSet
             if (rest != null) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.training_rest, Format.duration(rest)), Modifier.weight(1f),
@@ -573,6 +577,7 @@ private fun ExerciseCard(
                 )
                 if (undoable != null) TextButton(onClick = { actions.undo(undoable) }) { Text(stringResource(R.string.strength_undo)) }
             }
+            RemovedSets(entry, exercise, actions.restore)
         }
     }
 }
@@ -619,7 +624,7 @@ private fun CardMenu(name: String, draft: SetDraft, last: LastTime?, actions: Ca
     }
 }
 
-/** Logged sets as small chips; a tap corrects one. A set taken back keeps its own line with the way to restore it. */
+/** Counted sets in order. A tap opens the correction for that exact set, even if several values are identical. */
 @Composable
 private fun LoggedSets(entry: EffectiveEntry, exercise: Exercise, actions: CardActions) {
     val colors = MaterialTheme.colorScheme
@@ -634,16 +639,10 @@ private fun LoggedSets(entry: EffectiveEntry, exercise: Exercise, actions: CardA
             ) {
                 val kinds = setKinds(set.flags).filter { it.second }.map { stringResource(it.first) }
                 Text(
-                    (listOf("${index + 1}  " + setText(set.values, exercise.profile)) + kinds).joinToString(" · "),
+                    (listOf(setText(set.values, exercise.profile)) + kinds).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium.tabular(),
                 )
             }
-        }
-    }
-    entry.sets.filter { !it.counts }.forEach { set ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Muted(setText(set.values, exercise.profile) + " · " + stringResource(R.string.strength_withdrawn), Modifier.weight(1f))
-            TextButton(onClick = { actions.restore(set) }) { Text(stringResource(R.string.strength_restore)) }
         }
     }
 }
