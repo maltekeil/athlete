@@ -229,7 +229,9 @@ private fun RisingCheck(mark: SavedMark, frame: Offset, modifier: Modifier, onDo
             .graphicsLayer {
                 val t = progress.value
                 translationX = mark.center.x - frame.x - size.width / 2
-                translationY = mark.center.y - frame.y - size.height / 2 - 96.dp.toPx() * if (moving) LinearOutSlowInEasing.transform(t) else 1f
+                val rise = 96.dp.toPx() * if (moving) LinearOutSlowInEasing.transform(t) else 1f
+                // A card at the top edge leaves no room above it.
+                translationY = (mark.center.y - frame.y - size.height / 2 - rise).coerceAtLeast(0f)
                 alpha = ((1f - t) * 3).coerceIn(0f, 1f)
             }
             // The disc in the background colour keeps the green check visible in front of green buttons.
