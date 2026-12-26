@@ -24,7 +24,7 @@
     <string name="zone_scheme">Fünf-Zonen-Schema</string>
     <string name="zone_anchor_manual">Eigene Grenzen</string>
     <string name="zone_manual_from">Zone %1$d ab (Schläge/min)</string>
-    <string name="zone_problem_manual">vier Grenzen zwischen 60 und 230 eingeben, jede höher als die vorige</string>
+    <string name="zone_problem_manual">vier Grenzen zwischen 50 und 230 eingeben, jede höher als die vorige</string>
     <string name="zone_scheme_karvonen" formatted="false">Karvonen, 10-%-Schritte der Reserve</string>
     <string name="zone_scheme_acsm_hrr">ACSM, Herzfrequenzreserve</string>
     <string name="zone_scheme_acsm_hrmax">ACSM, Prozent der HFmax</string>
@@ -68,7 +68,7 @@
     <string name="zone_up_to">bis %1$s</string>
     <string name="zone_from">ab %1$s</string>
     <string name="zone_empty_range">kein ganzer Wert (Grenzen innerhalb eines Schlags)</string>
-    <string name="zone_problem_too_many_percents">eigene Prozentwerte ergeben höchstens zwei Grenzen (drei Bereiche); fünf Bereiche nur mit benanntem Schema</string>
+    <string name="zone_problem_too_many_percents">eigene Prozentwerte ergeben höchstens zwei Grenzen (drei Bereiche)</string>
     <string name="zone_without_hr">Ohne Herzfrequenz</string>
     <string name="zone_problem_no_threshold">keine Schwelle eingetragen</string>
     <string name="zone_problem_threshold">eine Schwelle liegt außerhalb 60–230</string>

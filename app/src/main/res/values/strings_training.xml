@@ -24,7 +24,7 @@
     <string name="zone_scheme">Five-zone scheme</string>
     <string name="zone_anchor_manual">Custom boundaries</string>
     <string name="zone_manual_from">Zone %1$d from (bpm)</string>
-    <string name="zone_problem_manual">enter four boundaries between 60 and 230, each higher than the one before</string>
+    <string name="zone_problem_manual">enter four boundaries between 50 and 230, each higher than the one before</string>
     <string name="zone_scheme_karvonen" formatted="false">Karvonen, 10% steps of reserve</string>
     <string name="zone_scheme_acsm_hrr">ACSM, heart-rate reserve</string>
     <string name="zone_scheme_acsm_hrmax">ACSM, percent of maximum</string>
@@ -68,7 +68,7 @@
     <string name="zone_up_to">up to %1$s</string>
     <string name="zone_from">from %1$s</string>
     <string name="zone_empty_range">no whole bpm (boundaries within one bpm)</string>
-    <string name="zone_problem_too_many_percents">own percentages give at most two boundaries (three zones); five zones only with a named scheme</string>
+    <string name="zone_problem_too_many_percents">own percentages give at most two boundaries (three zones)</string>
     <string name="zone_without_hr">Without heart rate</string>
     <string name="zone_problem_no_threshold">no threshold entered</string>
     <string name="zone_problem_threshold">a threshold is outside 60–230 bpm</string>

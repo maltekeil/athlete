@@ -49,6 +49,9 @@ object ZoneParams {
 
     /** Manual boundaries: the starts of zones 2 to 5. */
     const val MANUAL_BOUNDS = 4
+
+    /** Allowed manual boundaries, bpm; wide enough for every value a five-zone scheme can prefill. */
+    val MANUAL_RANGE = 50..230
 }
 
 /** What the zone boundaries are anchored to. Stored by name; do not rename. */
@@ -246,7 +249,7 @@ object HrZones {
 
     private fun manual(set: ZoneSet): ZoneResult {
         val b = set.boundsBpm
-        if (b.size != ZoneParams.MANUAL_BOUNDS || b.any { it !in ZoneParams.THRESHOLD_RANGE } || b.zipWithNext().any { (x, y) -> x >= y }) {
+        if (b.size != ZoneParams.MANUAL_BOUNDS || b.any { it !in ZoneParams.MANUAL_RANGE } || b.zipWithNext().any { (x, y) -> x >= y }) {
             return ZoneResult.NotAvailable(ZoneProblem.MANUAL_BOUNDS)
         }
         return ZoneResult.Ok(Zones(b.map { it.toDouble() }, upperInclusive = false), onlyOneThreshold = false, estimated = false)

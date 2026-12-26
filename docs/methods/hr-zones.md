@@ -53,7 +53,7 @@ itself.
 | One threshold | 2, shown as "only one threshold known" | – |
 | Heart-rate reserve (Karvonen) | boundary = rest + p · (max − rest) | only with a plausible resting value and an *entered* plausible maximum; an estimated maximum is refused |
 | Percent of maximum | boundary = p · max | entered maximum, or the Tanaka estimate marked as estimate with its date |
-| Manual | 5, from the first bpm of zones 2, 3, 4 and 5 | whole bpm, 60–230, ascending; always lower limits |
+| Manual | 5, from the first bpm of zones 2, 3, 4 and 5 | whole bpm, 50–230, ascending; always lower limits |
 | none | no zones | – |
 
 **Five zones** come from manual boundaries or a named scheme (spec 3.9). All schemes are published except the Karvonen steps, a convention:

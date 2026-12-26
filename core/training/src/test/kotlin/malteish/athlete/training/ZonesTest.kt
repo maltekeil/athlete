@@ -180,6 +180,8 @@ class ZonesTest {
         assertEquals(listOf(114, 133, 152, 171), HrZones.manualStart(edwards))
         assertEquals(listOf(134, 148, 162, 176), HrZones.manualStart(set(rest = 50, max = 190, maxSource = MaxSource.ENTERED)))
         assertEquals(emptyList(), HrZones.manualStart(set()))
+        val lowest = set(ZoneAnchor.HEART_RATE_RESERVE, rest = 30, max = 120, maxSource = MaxSource.ENTERED, scheme = FiveZoneScheme.ACSM_HRR)
+        ok(HrZones.zones(set(ZoneAnchor.MANUAL).copy(boundsBpm = HrZones.manualStart(lowest))))
     }
 
     @Test
