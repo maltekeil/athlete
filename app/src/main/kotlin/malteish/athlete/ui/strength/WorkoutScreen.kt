@@ -173,10 +173,11 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                     return@items
                 }
                 val last = remember(d, id) { e.comparison(d.workouts, workout) }
-                val index = workout.entries.indexOfFirst { it.id == id }
+                // Supersets join what is on screen, not an exercise left out in between.
+                val previous = entries.getOrNull(entries.indexOf(e) - 1)
                 val draft = drafts[e.draftKey] ?: SetDraft.of(prefill(e.sets.count { it.counts }, last, null, e.sets), loc)
                 FinishedExercise(
-                    card, workout, e, index, exercise, last, showRir, draft, inputOpen = addingLater == id,
+                    card, e, previous, exercise, last, showRir, draft, inputOpen = addingLater == id,
                     onDraft = { drafts[e.draftKey] = it },
                     onConfirm = {
                         vm.confirm(workout.id, id, draft.values(), if (showRir) draft.rirValue() else null, draft.flags, addedLater = true) {
@@ -186,7 +187,10 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                     },
                     onRestore = { vm.restore(workout.id, it.set.id) }, onEdit = { editing = e to it },
                     onOpenExercise = { navigator.push(Route.ExerciseDetail(e.exerciseRef)) },
-                    onSuperset = { vm.setSuperset(workout, index, it) }, onChange = { changing = id },
+                    onSuperset = { linked ->
+                        vm.setSuperset(workout, workout.entries.indexOf(e.entry), linked, workout.entries.indexOf(previous?.entry))
+                    },
+                    onChange = { changing = id },
                     onRemove = { vm.removeEmptyEntry(id) }, onAddLater = { addingLater = id }, onNote = { vm.setEntryNote(id, it) },
                 )
             }
@@ -228,7 +232,13 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
         catalogue, onDismiss = { picking = false },
         onPick = {
             picking = false
-            vm.addExercise(workout.id, it.ref) { id -> added = added + id; addingLater = id }
+            fun enter(id: String) {
+                added = added + id
+                addingLater = id
+            }
+            // An exercise left out in the training gets its forgotten sets itself, not a second card.
+            val untouched = workout.effectiveEntries().firstOrNull { e -> e.exerciseRef == it.ref && e.sets.isEmpty() && e !in entries }
+            if (untouched != null) enter(untouched.entry.id) else vm.addExercise(workout.id, it.ref, ::enter)
         },
         onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow,
         recent = remember(activities) { recentExercises(activities.orEmpty()) },
@@ -262,7 +272,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
 
 @Composable
 private fun FinishedExercise(
-    card: TrainingCard, workout: Workout, entry: EffectiveEntry, index: Int, exercise: Exercise, last: LastTime?, showRir: Boolean, draft: SetDraft, inputOpen: Boolean,
+    card: TrainingCard, entry: EffectiveEntry, previous: EffectiveEntry?, exercise: Exercise, last: LastTime?, showRir: Boolean, draft: SetDraft, inputOpen: Boolean,
     onDraft: (SetDraft) -> Unit, onConfirm: () -> Unit, onRestore: (EffectiveSet) -> Unit, onEdit: (EffectiveSet) -> Unit,
     onOpenExercise: () -> Unit, onSuperset: (Boolean) -> Unit, onChange: () -> Unit, onRemove: () -> Unit, onAddLater: () -> Unit, onNote: (String) -> Unit,
 ) {
@@ -301,8 +311,8 @@ private fun FinishedExercise(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 card.up?.let { TextButton(onClick = it) { Text(stringResource(R.string.strength_move_up)) } }
                 card.down?.let { TextButton(onClick = it) { Text(stringResource(R.string.training_move_down)) } }
-                val linked = group != null && (index == 0 || workout.entries.getOrNull(index - 1)?.supersetGroup == group)
-                if (index > 0 || linked) TextButton(onClick = { onSuperset(!linked) }) {
+                val linked = group != null && (previous == null || previous.entry.supersetGroup == group)
+                if (previous != null || linked) TextButton(onClick = { onSuperset(!linked) }) {
                     Text(stringResource(if (linked) R.string.strength_superset_unlink else R.string.strength_superset_link))
                 }
                 TextButton(onClick = onChange) { Text(stringResource(R.string.strength_change_exercise)) }

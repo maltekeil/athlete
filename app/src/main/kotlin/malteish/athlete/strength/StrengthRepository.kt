@@ -243,12 +243,12 @@ class StrengthRepository @Inject constructor(
     suspend fun setWorkoutNote(workoutId: String, note: String) = dao.setWorkoutNote(workoutId, note.trim().ifEmpty { null })
     suspend fun setBodyWeight(workoutId: String, grams: Long?) = dao.setBodyWeight(workoutId, grams)
 
-    /** Joins entry [index] with the one before it into a superset, or takes it out of its superset. */
-    suspend fun setSuperset(workout: Workout, index: Int, linked: Boolean) {
+    /** Joins entry [index] with the one before it on screen ([previous]) into a superset, or takes it out of its superset. */
+    suspend fun setSuperset(workout: Workout, index: Int, linked: Boolean, previous: Int = index - 1) {
         val groups = workout.entries.map { it.supersetGroup }.toMutableList()
-        if (linked && index > 0) {
-            val g = groups[index - 1] ?: ((groups.filterNotNull().maxOrNull() ?: 0) + 1)
-            groups[index - 1] = g
+        if (linked && previous >= 0) {
+            val g = groups[previous] ?: ((groups.filterNotNull().maxOrNull() ?: 0) + 1)
+            groups[previous] = g
             groups[index] = g
         } else {
             groups[index] = null
