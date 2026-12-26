@@ -4,7 +4,7 @@ Version 1 · 2026-12-24 · [Dfa.kt](../../core/hrv/src/main/kotlin/malteish/athl
 
 The plot describes short-term correlation in successive beat intervals. The optional estimates show heart
 rates associated with two proposed HRV thresholds. There is no blood lactate or gas exchange measurement,
-no claim of individual agreement with LT1 or LT2 and no change to zones or training plans. The guide lines at
+no claim of individual agreement with LT1 or LT2. Zones change only when the athlete adopts the estimates. The guide lines at
 0.75 and 0.50 are named LT1 and LT2 after the thresholds they are meant to approximate.
 
 ## Exercise and input
@@ -92,6 +92,13 @@ are app choices, not validated clinical cut-offs.
 - The windows overlap heavily. The count is not an independent sample size. R² describes fit, with
   no implication of physiological accuracy. A separate talk test may add context. Conversation during
   the ramp can change breathing and beat variability.
+
+## Adopting the estimates as zones
+
+Below the estimates, **Use as heart rate zones** shows the present and the new zones of the sport side by side. Confirming
+stores a new zone set valid from today, with the recording's date as its source. Zone 2 ends at the estimate for 0.75
+and zone 4 at the one for 0.50. The rule is in [heart-rate zones](hr-zones.md#zones-around-measured-thresholds).
+Live values never move zones: relating α1 to a heart rate needs steadily rising effort and a clear crossing.
 
 ## Independent numerical examples
 

@@ -267,7 +267,7 @@
     <string name="gl_dfa_limits" formatted="false">Gaps, flat data or more than 5 % artefacts can exclude a window. With 3–5 % it is shown on the curve only. Internal H10 heart rate memory alone supplies no RR series.</string>
     <string name="gl_dfa_threshold">DFA ramp test · experimental crossings</string>
     <string name="gl_dfa_threshold_method">A descending line α1 = a + b × heart rate is fitted to good windows in the ramp. For 0.75 (HRVT1) and 0.50 (HRVT2), estimated bpm = (level − a) ÷ b. R² describes the fit.</string>
-    <string name="gl_dfa_threshold_limits">Requires a clear crossing, at least six good windows and R² of 0.60 or more. Overlapping windows are dependent. A cycling study of 21 trained men using four-minute stages cannot validate this two-minute protocol. No lactate or gas exchange is measured. Zones stay unchanged.</string>
+    <string name="gl_dfa_threshold_limits">Requires a clear crossing, at least six good windows and R² of 0.60 or more. Overlapping windows are dependent. A cycling study of 21 trained men using four-minute stages cannot validate this two-minute protocol. No lactate or gas exchange is measured. Zones change only if you adopt them.</string>
     <string name="gl_benchmark">Benchmark · custom performance test</string>
     <string name="gl_benchmark_method">Entry with date, value and your choice of unit. Depending on the direction, the best result is the highest or lowest attempt with the same protocol version.</string>
     <string name="gl_benchmark_limits">Setup, side, equipment and stopping rule affect comparability. Different versions have separate series.</string>

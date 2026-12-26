@@ -32,7 +32,7 @@ You can enter a duration or end time, preview the change and later restore the
 [original time](docs/methods/training-time-edits.md). The [training feature plan](docs/training-umsetzungsplan.md)
 covers splits, joins, training limits, comparisons and exports. See also the
 [run analysis](docs/methods/run-review.md), [sensor tables](docs/methods/signal-tables.md)
-and [experimental DFA α1 ramp test](docs/methods/dfa.md). DFA estimates do not change heart-rate zones.
+and [experimental DFA α1 ramp test](docs/methods/dfa.md). Its estimates can be adopted as heart-rate zones.
 
 Under Start training → Record movement → Other options → H10 memory, start a heart-rate recording on the strap and reconnect
 after training to stop and import it. [Heart-rate zones](docs/methods/hr-zones.md) include sport-specific

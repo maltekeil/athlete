@@ -2,7 +2,7 @@
 <resources>
     <string name="dfa_title">DFA α1 · Ramp test</string>
     <string name="dfa_paths">Record a ramp or analyse an earlier workout</string>
-    <string name="dfa_intro">Changes in beat timing can suggest a transition in effort. The result is experimental and does not change your zones.</string>
+    <string name="dfa_intro">Changes in beat timing can suggest a transition in effort. The result is experimental. After a ramp you can use it for your heart rate zones.</string>
     <string name="dfa_new">Record a new ramp</string>
     <string name="dfa_schedule">10 min easy, then 8 stages of 2 min</string>
     <string name="dfa_history">Analyse a recording</string>
@@ -48,10 +48,9 @@
     <string name="dfa_count">Usable windows · %1$d of %2$d</string>
     <string name="dfa_unusable">No usable curve. Check strap contact and choose a continuous section with enough beats.</string>
     <string name="dfa_estimates">Experimental estimates</string>
-    <string name="dfa_uncertainty">These heart rates can differ considerably from individual lactate thresholds. No lactate is measured. Your zones stay unchanged.</string>
-    <string name="dfa_hrvt1">First HRV threshold · α1 0.75</string>
-    <string name="dfa_hrvt2">Explore the second crossing · α1 0.50</string>
-    <string name="dfa_secondary">Second HRV threshold</string>
+    <string name="dfa_uncertainty">These heart rates can differ considerably from individual lactate thresholds. No lactate is measured. As a cross-check, you can still speak in full sentences up to LT1.</string>
+    <string name="dfa_hrvt1">LT1 · α1 0.75</string>
+    <string name="dfa_hrvt2">LT2 · α1 0.50</string>
     <string name="dfa_bpm">≈ %1$d bpm</string>
     <string name="dfa_fit">Fit from %1$d overlapping windows · R² %2$.2f. R² describes the line fit, not your personal accuracy.</string>
     <string name="dfa_insufficient" formatted="false">At least six usable windows, 80 % usable overall and a gap-free crossing are required.</string>
@@ -77,4 +76,19 @@
     <string name="dfa_live_short">Your heart rate is still too low for this. It takes at least 100 beats per minute.</string>
     <string name="dfa_live_noisy">Too much interference. Moisten or tighten the strap.</string>
     <string name="dfa_live_hint">The harder the effort, the lower the value: green is below LT1, orange between LT1 and LT2, red above LT2. Each value covers two minutes and sits at their centre. 0.75 for LT1 and 0.50 for LT2 are common reference values. Your lactate thresholds may differ.</string>
+    <string name="dfa_zones_apply">Use as heart rate zones</string>
+    <string name="dfa_zones_title">Use these heart rate zones?</string>
+    <string name="dfa_zones_scope">%1$s, valid from today. Earlier workouts keep their zones.</string>
+    <string name="dfa_zones_old">Current</string>
+    <string name="dfa_zones_new">New</string>
+    <string name="dfa_zones_rule">Zone 2 ends at LT1, zone 4 at LT2. The boundaries between and below them are evenly spaced. You can change them in your profile.</string>
+    <string name="dfa_zones_keep_1">LT1 was not found. The value from your current zones is used: %1$d bpm.</string>
+    <string name="dfa_zones_keep_2">LT2 was not found. The value from your current zones is used: %1$d bpm.</string>
+    <string name="dfa_zones_numbers">Planned target zones keep their number. Check them after changing to five zones.</string>
+    <string name="dfa_zones_active">These heart rate zones apply to %1$s.</string>
+    <string name="dfa_zones_missing">Five heart rate zones need the other threshold as well.</string>
+    <string name="dfa_zones_close">For five heart rate zones, LT2 must be at least %1$d beats above LT1.</string>
+    <string name="dfa_zones_source">DFA α1, recording of %1$s</string>
+    <string name="dfa_zones_only_1">Only LT1 found, LT2 from the previous zones</string>
+    <string name="dfa_zones_only_2">Only LT2 found, LT1 from the previous zones</string>
 </resources>

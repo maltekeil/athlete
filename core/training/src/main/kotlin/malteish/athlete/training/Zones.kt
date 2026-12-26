@@ -17,8 +17,8 @@ import kotlin.math.roundToInt
  */
 
 object ZoneParams {
-    /** Version of the rules on this sheet (anchors, plausibility, time in zones). 3 adds sport-specific LTHR zones, 4 the reserve scheme in ten-percent steps and manual bounds. */
-    const val VERSION = 4
+    /** Version of the rules on this sheet (anchors, plausibility, time in zones). 3 adds sport-specific LTHR zones, 4 the reserve scheme in ten-percent steps and manual bounds, 5 five zones around two measured thresholds. */
+    const val VERSION = 5
 
     /** Plausible resting heart rate, bpm (product convention, see the sheet). */
     val REST_RANGE = 30..100
@@ -52,6 +52,9 @@ object ZoneParams {
 
     /** Allowed manual boundaries, bpm; wide enough for every value a five-zone scheme can prefill. */
     val MANUAL_RANGE = 50..230
+
+    /** Two thresholds closer than this give no useful five zones, bpm (product convention). */
+    const val MIN_THRESHOLD_GAP_BPM = 10
 }
 
 /** What the zone boundaries are anchored to. Stored by name; do not rename. */
@@ -266,6 +269,32 @@ object HrZones {
         }?.let { z -> z.boundsBpm.map(z::firstWholeBpmAbove) }.orEmpty()
     }
 
+    /**
+     * The threshold a set already implies: the last bpm of zone 2 (first) or zone 4 (second) of five zones, otherwise
+     * the threshold the set is anchored to. Null if it has neither.
+     */
+    private fun impliedThreshold(set: ZoneSet?, second: Boolean): Int? {
+        val zones = (set?.let(::zones) as? ZoneResult.Ok)?.zones ?: return null
+        return when {
+            zones.count == ZoneParams.MANUAL_BOUNDS + 1 -> zones.wholeBpmRange(if (second) 3 else 1).second
+            set.anchor == ZoneAnchor.THRESHOLDS || set.anchor == ZoneAnchor.FRIEL_LTHR -> if (second) set.threshold2Bpm else set.threshold1Bpm
+            else -> null
+        }
+    }
+
+    /**
+     * Five zones around measured thresholds: zone 2 ends at the first, zone 4 at the second. Zones 3 and 4 share the
+     * distance between them and zone 2 is as wide as zone 3. A threshold that was not measured comes from [current].
+     */
+    fun aroundThresholds(current: ZoneSet?, measured1: Int?, measured2: Int?): ThresholdZones {
+        val t1 = measured1 ?: impliedThreshold(current, second = false)
+        val t2 = measured2 ?: impliedThreshold(current, second = true)
+        if (t1 == null || t2 == null || t2 - t1 < ZoneParams.MIN_THRESHOLD_GAP_BPM) return ThresholdZones(t1, t2, null)
+        val width = (t2 - t1) / 2
+        val bounds = listOf(t1 + 1 - width, t1 + 1, t1 + 1 + width, t2 + 1)
+        return ThresholdZones(t1, t2, bounds.takeIf { b -> b.all { it in ZoneParams.MANUAL_RANGE } })
+    }
+
     private fun thresholds(set: ZoneSet): ZoneResult {
         val given = listOfNotNull(set.threshold1Bpm, set.threshold2Bpm)
         if (given.isEmpty()) return ZoneResult.NotAvailable(ZoneProblem.NO_THRESHOLD)
@@ -288,6 +317,9 @@ object HrZones {
     fun validOn(sets: List<ZoneSet>, sport: Sport, date: LocalDate): ZoneSet? =
         sets.filter { it.sport == sport && !it.validFrom.isAfter(date) }.maxWithOrNull(compareBy<ZoneSet> { it.validFrom }.thenBy { it.id })
 }
+
+/** The two thresholds used and the starts of zones 2 to 5; [boundsBpm] is null if they give no five zones. */
+data class ThresholdZones(val threshold1Bpm: Int?, val threshold2Bpm: Int?, val boundsBpm: List<Int>?)
 
 /** Time per zone; [withoutHrMs] is active time without a valid heart rate. Zone times and it add up to the active time. */
 data class TimeInZones(val zoneMs: List<Long>, val withoutHrMs: Long, val activeMs: Long) {

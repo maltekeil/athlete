@@ -14,7 +14,7 @@ Die drei Reiter bleiben. Beim Sport stehen Ablesen, Rundenmarkierung und Pause i
 - Eine Planzuordnung zählt höchstens einmal. Wo zwei gebundene Trainings beim Verbinden um dieselbe Zuordnung konkurrieren, soll die Vorschau den Konflikt vor einer Änderung erklären. Die App darf keine Soll-Fassung stillschweigend entfernen.
 - Im freien Training zählt eine bewusste Markierung als Runde. In Intervallen bilden Schritte die Abschnitte. Entriegeln muss ohne langes Drücken funktionieren.
 - Beim Vergleich ist „vier Wochen und die vier davor“ ein änderbarer Einstieg. Beim Laufvergleich bestätigt der Nutzer zuerst die Vollständigkeit des Bezugszeitraums. Hinweise zur Trainingskombination bleiben freiwillig abrufbar.
-- Die DFA-Kurve gehört zu den ausblendbaren Werten. Schnittpunkte werden nur bei einer geeigneten Rampe geschätzt. Die Pulszonen ändern sich dadurch nicht.
+- Die DFA-Kurve gehört zu den ausblendbaren Werten. Schnittpunkte werden nur bei einer geeigneten Rampe geschätzt. Pulszonen ändern sich nur, wenn der Nutzer sie daraus übernimmt (Beschluss vom 26.12.2026).
 
 ## Arbeitspakete und Abnahme
 

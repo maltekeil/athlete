@@ -267,7 +267,7 @@
     <string name="gl_dfa_limits" formatted="false">Lücken, gleichförmige Daten oder über 5 % Artefakte können ein Fenster ausschließen. Bei 3–5 % erscheint es nur in der Kurve. Der H10-Pulsspeicher allein liefert keine RR-Reihe.</string>
     <string name="gl_dfa_threshold">DFA-Rampentest · experimentelle Schnittpunkte</string>
     <string name="gl_dfa_threshold_method">Aus guten Fenstern der Rampe wird eine fallende Gerade α1 = a + b × Puls angepasst. Für 0,75 (HRVT1) und 0,50 (HRVT2) ergibt sich der geschätzte Puls in bpm als (Niveau − a) ÷ b. R² beschreibt die Anpassung.</string>
-    <string name="gl_dfa_threshold_limits">Nur bei eindeutigem Übergang, mindestens sechs guten Fenstern und R² ab 0,60. Überlappende Fenster sind voneinander abhängig. Eine Radstudie mit 21 trainierten Männern und vierminütigen Stufen bestätigt dieses Zwei-Minuten-Protokoll nicht. Keine direkte Laktat- oder Atemmessung. Zonen bleiben unverändert.</string>
+    <string name="gl_dfa_threshold_limits">Nur bei eindeutigem Übergang, mindestens sechs guten Fenstern und R² ab 0,60. Überlappende Fenster sind voneinander abhängig. Eine Radstudie mit 21 trainierten Männern und vierminütigen Stufen bestätigt dieses Zwei-Minuten-Protokoll nicht. Keine direkte Laktat- oder Atemmessung. Zonen ändern sich nur, wenn du sie übernimmst.</string>
     <string name="gl_benchmark">Benchmark · eigener Leistungstest</string>
     <string name="gl_benchmark_method">Eintrag mit Datum, Wert und selbst gewählter Einheit. Der Bestwert ist je nach Messrichtung der größte oder kleinste Versuch derselben Protokollfassung.</string>
     <string name="gl_benchmark_limits">Aufbau, Seite, Hilfsmittel und Abbruchregel beeinflussen die Vergleichbarkeit. Andere Fassungen bilden getrennte Reihen.</string>
