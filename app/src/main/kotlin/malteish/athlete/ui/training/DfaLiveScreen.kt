@@ -39,9 +39,13 @@ import malteish.athlete.ui.Muted
 /** Waiting for later beats, the grid, saving and reading can add up to about 17 s. */
 private const val FRESH_MS = 25_000L
 
-/** The newest window while it still describes the present; afterwards the last number must not linger. */
-internal fun currentDfa(windows: List<DfaWindow>, now: Long): DfaWindow? =
-    windows.lastOrNull()?.takeIf { now - (it.midMs + Dfa.WINDOW_MS / 2) <= FRESH_MS }
+/**
+ * The newest window while it still describes the present; afterwards the last number must not linger. One with a value
+ * from before a short pause ([activeSince]: when the recording last resumed) is over as well.
+ */
+internal fun currentDfa(windows: List<DfaWindow>, now: Long, activeSince: Long): DfaWindow? = windows.lastOrNull()?.takeIf {
+    now - (it.midMs + Dfa.WINDOW_MS / 2) <= FRESH_MS && (it.alpha == null || it.midMs - Dfa.WINDOW_MS / 2 >= activeSince)
+}
 
 /** What the present value says about the effort, or why there is none. */
 @StringRes
@@ -53,7 +57,8 @@ internal fun dfaStatus(measuring: Boolean, paused: Boolean, signal: Boolean, win
         !signal -> R.string.dfa_live_stale
         windows == null -> R.string.dfa_loading
         windows.isEmpty() -> R.string.dfa_live_first
-        current == null -> R.string.dfa_live_stale
+        // The signal is back, but the curve still ends before the pause or gap.
+        current == null -> R.string.dfa_live_gap
         alpha != null -> when {
             alpha > Dfa.FIRST -> R.string.dfa_below
             alpha > Dfa.SECOND -> R.string.dfa_between
@@ -77,7 +82,7 @@ internal fun LiveDfaPage(live: LiveState, now: Long, hr: Int?, vm: DfaViewModel 
     val hidden = LocalHrvHidden.current
     val locale = LocalConfiguration.current.locales[0]
     val paused = live.state != SessionState.RECORDING
-    val current = currentDfa(windows, now).takeIf { live.measuring && !paused && hr != null }
+    val current = currentDfa(windows, now, live.activeSinceUtcMs ?: 0L).takeIf { live.measuring && !paused && hr != null }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

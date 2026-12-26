@@ -14,12 +14,16 @@ class DfaLiveTest {
     @Test
     fun theLastNumberDoesNotLingerAfterTheSignalIsGone() {
         val w = window(.8)
-        assertEquals(w, currentDfa(listOf(w), 140_000L))
-        assertNull(currentDfa(listOf(w), 150_000L))
-        assertNull(currentDfa(emptyList(), 0L))
+        assertEquals(w, currentDfa(listOf(w), 140_000L, activeSince = 0L))
+        assertNull(currentDfa(listOf(w), 150_000L, activeSince = 0L))
+        assertNull(currentDfa(emptyList(), 0L, activeSince = 0L))
+        // Resumed after a pause of a few seconds: the value from before does not return.
+        assertNull(currentDfa(listOf(w), 135_000L, activeSince = 133_000L))
+        val gap = window(null, DfaQuality.GAP)
+        assertEquals(gap, currentDfa(listOf(gap), 135_000L, activeSince = 133_000L))
         fun status(windows: List<DfaWindow>?, measuring: Boolean = true, paused: Boolean = false, signal: Boolean = true) =
             dfaStatus(measuring, paused, signal, windows, null)
-        assertEquals(R.string.dfa_live_stale, status(listOf(w)))
+        assertEquals(R.string.dfa_live_gap, status(listOf(w)))
         assertEquals(R.string.dfa_live_first, status(emptyList()))
         assertEquals(R.string.dfa_loading, status(null))
         assertEquals(R.string.dfa_live_stale, status(emptyList(), signal = false))
