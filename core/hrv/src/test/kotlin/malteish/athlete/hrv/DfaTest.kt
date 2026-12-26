@@ -60,6 +60,41 @@ class DfaTest {
     }
 
     @Test
+    fun liveCurveGrowsWindowByWindowAndMatchesTheLaterAnalysis() {
+        // 25 minutes with a pause, an ectopic beat and arrivals in steps as during a recording.
+        val n = notifications(3_000).toMutableList()
+        n[700] = RrNotification(n[700].utcMs, intArrayOf(620), true)
+        val end = n.last().utcMs
+        val active = listOf(Span(0, 700_000), Span(760_000, Long.MAX_VALUE))
+        val live = LiveDfa(0L)
+        var known = emptyList<DfaWindow>()
+        for (now in 3_000L..end + 7_000L step 7_000L) {
+            val arrived = n.filter { it.utcMs in live.neededFromMs..now }
+            if (arrived.isEmpty()) continue
+            live.update(RrInput(arrived, active), arrived.last().utcMs)
+            assertEquals(known, live.windows.take(known.size))
+            known = live.windows
+        }
+        val later = Dfa.analyse(RrInput(n, active), 0L, end - LiveDfa.SETTLE_MS).windows
+        assertEquals(later.map { it.midMs }, known.map { it.midMs })
+        assertEquals(later.map { it.quality }, known.map { it.quality })
+        assertTrue(known.any { it.quality == DfaQuality.GAP } && known.count { it.alpha != null } > 100)
+        for ((a, b) in later.zip(known)) if (a.alpha != null) assertEquals(a.alpha, assertNotNull(b.alpha), 0.02)
+    }
+
+    @Test
+    fun liveCurveWaitsForTheBeatsAfterAWindowAndOpensLateComplete() {
+        val n = notifications(1_000)
+        val live = LiveDfa(0L)
+        live.update(RrInput(n), 124_999L)
+        assertTrue(live.windows.isEmpty())
+        live.update(RrInput(n), 125_000L)
+        assertEquals(listOf(60_000L), live.windows.map { it.midMs })
+        live.update(RrInput(n), 300_000L)
+        assertEquals(36, live.windows.size)
+    }
+
+    @Test
     fun exerciseThresholdsDoNotChangeMorningCorrection() {
         val n = notifications().toMutableList()
         // 8% above the surrounding intervals. The ordinary 20% beat-change floor does not flag it.

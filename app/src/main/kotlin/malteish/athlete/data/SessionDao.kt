@@ -161,6 +161,11 @@ interface SessionDao {
     @Query("SELECT * FROM session_event WHERE session_id = :id ORDER BY seq")
     suspend fun events(id: String): List<SessionEventEntity>
 
+    /** Without the measurements stored as events, which can be one row per second. */
+    @Query("""SELECT * FROM session_event WHERE session_id = :id AND type NOT IN ('MACHINE_SAMPLE', 'PRESSURE_SAMPLE')
+        ORDER BY seq""")
+    suspend fun stateEvents(id: String): List<SessionEventEntity>
+
     @Query("SELECT * FROM hr_sample WHERE session_id = :id ORDER BY seq")
     suspend fun hrSamples(id: String): List<HrSampleEntity>
 

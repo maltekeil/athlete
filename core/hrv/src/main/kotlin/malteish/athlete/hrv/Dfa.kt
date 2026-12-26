@@ -14,7 +14,7 @@ object Dfa {
     const val SECOND = 0.50
 
     // Use narrower floors only for this calculation on exercise data. Keep the original notifications.
-    private val exercise = RrCorrectionParams(minBeatChange = 0.05, minMedianDeviation = 0.05)
+    internal val exercise = RrCorrectionParams(minBeatChange = 0.05, minMedianDeviation = 0.05)
 
     /** Durations refer to clock time. Pauses and contact gaps are never concatenated. */
     fun analyse(input: RrInput, startMs: Long, endMs: Long): DfaResult {
@@ -190,6 +190,32 @@ object Dfa {
             x[i] /= diagonal[i]
         }
         return DoubleArray(n) { i -> nn[i] - mean - x[i] }
+    }
+}
+
+/**
+ * The curve of a running recording, on the grid of an analysis from its start. Each call of [update] adds only the
+ * windows completed since the last one. A window waits [SETTLE_MS] for the beats after it and sees [CONTEXT_MS] of
+ * those before it, because the correction compares each beat with its neighbours on both sides.
+ */
+class LiveDfa(private val originMs: Long) {
+    var windows: List<DfaWindow> = emptyList()
+        private set
+    private val nextStartMs: Long get() = originMs + windows.size * Dfa.STEP_MS
+
+    /** [update] needs every notification received since then. */
+    val neededFromMs: Long get() = nextStartMs - CONTEXT_MS
+
+    /** [receivedUntilMs]: receipt time of the newest notification in [input]. */
+    fun update(input: RrInput, receivedUntilMs: Long) {
+        val end = receivedUntilMs - SETTLE_MS
+        if (end - nextStartMs < Dfa.WINDOW_MS) return
+        windows = windows + Dfa.windows(correctRr(input, Dfa.exercise), nextStartMs, end)
+    }
+
+    companion object {
+        const val CONTEXT_MS = 60_000L
+        const val SETTLE_MS = 5_000L
     }
 }
 

@@ -1,0 +1,36 @@
+package malteish.athlete.ui.training
+
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import malteish.athlete.R
+import malteish.athlete.hrv.DfaQuality
+import malteish.athlete.hrv.DfaWindow
+import org.junit.Test
+
+class DfaLiveTest {
+    private fun window(alpha: Double?, quality: DfaQuality = DfaQuality.GOOD, artifacts: Double? = 0.0) =
+        DfaWindow(60_000L, 240, artifacts, 120.0, alpha, quality)
+
+    @Test
+    fun theLastNumberDoesNotLingerAfterTheSignalIsGone() {
+        val w = window(.8)
+        assertEquals(w, currentDfa(listOf(w), 140_000L))
+        assertNull(currentDfa(listOf(w), 150_000L))
+        assertNull(currentDfa(emptyList(), 0L))
+        assertEquals(R.string.dfa_live_stale, dfaStatus(measuring = true, any = true, current = null))
+        assertEquals(R.string.dfa_live_first, dfaStatus(measuring = true, any = false, current = null))
+        assertEquals(R.string.dfa_live_off, dfaStatus(measuring = false, any = true, current = w))
+    }
+
+    @Test
+    fun aLowerValueMeansHarderEffort() {
+        fun status(w: DfaWindow) = dfaStatus(measuring = true, any = true, current = w)
+        assertEquals(R.string.dfa_below, status(window(.9)))
+        assertEquals(R.string.dfa_between, status(window(.6)))
+        assertEquals(R.string.dfa_above, status(window(.4)))
+        assertEquals(R.string.dfa_live_no_rr, status(window(null, DfaQuality.GAP, null)))
+        assertEquals(R.string.dfa_live_gap, status(window(null, DfaQuality.GAP)))
+        assertEquals(R.string.dfa_live_noisy, status(window(null, DfaQuality.NOISY, 8.0)))
+        assertEquals(R.string.dfa_live_short, status(window(null, DfaQuality.SHORT)))
+    }
+}

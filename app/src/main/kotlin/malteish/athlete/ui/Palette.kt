@@ -45,6 +45,10 @@ class AthletePalette(
     val onErrorContainer: Color,
     val chartSecondary: Color,
     val chartMarker: Color,
+    /** Zones of effort in charts, from easy to hard. Lines and tints only, always next to a label. */
+    val chartEasy: Color,
+    val chartMiddle: Color,
+    val chartHard: Color,
     val liveBackground: Color,
 )
 
@@ -77,6 +81,9 @@ private val darkPalette = AthletePalette(
     onErrorContainer = Color(0xFFFFDAD4),
     chartSecondary = Color(0xFF8AB4F8),
     chartMarker = Color(0xFFFFB74D),
+    chartEasy = Color(0xFF3DDC84),
+    chartMiddle = Color(0xFFFFA02E),
+    chartHard = Color(0xFFFF5A52),
     liveBackground = Color(0xFF000000),
 )
 
@@ -109,6 +116,9 @@ private val lightPalette = AthletePalette(
     onErrorContainer = Color(0xFF580F0A),
     chartSecondary = Color(0xFF235CA1),
     chartMarker = Color(0xFF904600),
+    chartEasy = Color(0xFF00753F),
+    chartMiddle = Color(0xFFB85000),
+    chartHard = Color(0xFFC1121F),
     liveBackground = Color(0xFFFFFFFF),
 )
 
@@ -143,5 +153,8 @@ private val pinkPalette = AthletePalette(
     onErrorContainer = Color(0xFF580F0A),
     chartSecondary = Color(0xFF632EAA),
     chartMarker = Color(0xFF924300),
+    chartEasy = Color(0xFF006437),
+    chartMiddle = Color(0xFF9A4000),
+    chartHard = Color(0xFFB3001B),
     liveBackground = pinkBackground,
 )

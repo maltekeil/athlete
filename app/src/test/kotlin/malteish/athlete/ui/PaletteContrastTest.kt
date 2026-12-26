@@ -2,9 +2,11 @@ package malteish.athlete.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import malteish.athlete.ui.chart.ZONE_TINT
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -137,6 +139,12 @@ class PaletteContrastTest(private val theme: AppTheme) {
             assertContrast("chart marker on $name", palette.chartMarker, bg, 3.0)
             assertContrast("chart primary on $name", palette.text, bg, 3.0)
             assertContrast("error on $name", palette.error, bg, 4.5)
+        }
+        // A line in its own tinted zone, live or in a card.
+        for (bg in listOf(palette.liveBackground, palette.background, palette.card)) {
+            for (zone in listOf(palette.chartEasy, palette.chartMiddle, palette.chartHard)) {
+                assertContrast("zone ${hex(zone)} on ${hex(bg)}", zone, zone.copy(alpha = ZONE_TINT).compositeOver(bg), 3.0)
+            }
         }
         // Shaded bands (pauses, stabilisation) get edges in onSurfaceVariant; the fill is surfaceVariant.
         for (bg in listOf(palette.background, palette.card, palette.containerHighest)) assertContrast("band edge on ${hex(bg)}", palette.textMuted, bg, 3.0)

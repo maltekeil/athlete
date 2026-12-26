@@ -22,11 +22,13 @@ import malteish.athlete.plan.TableCsv
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.LocalTheme
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.SectionHeading
 import malteish.athlete.ui.chart.ChartPoint
 import malteish.athlete.ui.chart.ChartSeries
+import malteish.athlete.ui.chart.ChartZone
 import malteish.athlete.ui.chart.ElapsedTimeAxis
 import malteish.athlete.ui.chart.SeriesEmphasis
 import malteish.athlete.ui.chart.SeriesStyle
@@ -120,21 +122,22 @@ private fun Estimate(title: String, e: DfaEstimate) {
     }
 }
 
+/** Also drawn live. The guides carry the names of the lactate thresholds they are meant to approximate. */
 @Composable
-private fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Long) {
+internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Long) {
     val locale = LocalConfiguration.current.locales[0]
     val labels = DfaQuality.entries.map { stringResource(it.label()) }
     val bpm = stringResource(R.string.unit_bpm)
     val points = remember(windows) { windows.filter { it.alpha != null } }
     val series = remember(points, origin, from, to, locale) {
-        fun guide(cut: Double) = ChartSeries(
-            String.format(locale, "%.2f", cut),
+        fun guide(name: String, cut: Double) = ChartSeries(
+            String.format(locale, "%s · %.2f", name, cut),
             listOf(ChartPoint(origin + from, cut), ChartPoint(origin + to, cut)),
-            to - from, emphasis = SeriesEmphasis.SECONDARY, selectable = false, dashed = true,
+            to - from, emphasis = SeriesEmphasis.SECONDARY, selectable = false, dashed = true, showLabel = true,
         )
         listOf(
             ChartSeries("α1", points.map { ChartPoint(it.midMs, it.alpha!!) }, Dfa.STEP_MS),
-            guide(Dfa.FIRST), guide(Dfa.SECOND),
+            guide("LT1", Dfa.FIRST), guide("LT2", Dfa.SECOND),
             ChartSeries(
                 labels[DfaQuality.CAUTION.ordinal],
                 points.filter { it.quality == DfaQuality.CAUTION }.map { ChartPoint(it.midMs, it.alpha!!) },
@@ -142,7 +145,16 @@ private fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Lon
             ),
         )
     }
+    val palette = LocalTheme.current.palette
+    val zones = remember(palette) {
+        listOf(
+            ChartZone(Dfa.FIRST, Double.POSITIVE_INFINITY, palette.chartEasy),
+            ChartZone(Dfa.SECOND, Dfa.FIRST, palette.chartMiddle),
+            ChartZone(Double.NEGATIVE_INFINITY, Dfa.SECOND, palette.chartHard),
+        )
+    }
     TimeSeriesChart(
+        zones = zones,
         series = series,
         viewport = rememberChartViewport(origin + from, origin + to, 30_000L),
         xAxis = ElapsedTimeAxis(origin),
