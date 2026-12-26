@@ -63,6 +63,7 @@ import malteish.athlete.recording.LapMark
 import malteish.athlete.recording.LiveState
 import malteish.athlete.recording.SessionState
 import malteish.athlete.recording.lapSince
+import malteish.athlete.ui.training.LiveDfaPage
 
 /** Navigation and recording controls stay outside the scrollable pages. */
 @Composable
@@ -71,7 +72,7 @@ internal fun LiveRunPages(
     onClose: () -> Unit, onOptions: () -> Unit, onLock: (Boolean) -> Unit, onLap: () -> Unit,
     onPause: () -> Unit, onStop: () -> Unit, current: @Composable () -> Unit,
 ) = key(live.sessionId) {
-    val pager = rememberPagerState { 3 }
+    val pager = rememberPagerState { 4 }
     val scope = rememberCoroutineScope()
     val activeMs = live.activeMs(now)
     val program = live.program
@@ -83,7 +84,7 @@ internal fun LiveRunPages(
             unlock = false
         }
     }
-    val pages = listOf(R.string.run_now, if (program == null) R.string.run_laps else R.string.run_steps, R.string.run_history)
+    val pages = listOf(R.string.run_now, if (program == null) R.string.run_laps else R.string.run_steps, R.string.run_history, R.string.dfa_live)
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp)) {
         val split = maxHeight > 420.dp && (maxWidth < 330.dp || LocalDensity.current.fontScale > 1.3f)
         Column(Modifier.fillMaxSize()) {
@@ -142,6 +143,7 @@ internal fun LiveRunPages(
                 when (page) {
                     0 -> current()
                     1 -> if (program == null) LiveLaps(live, now) else LiveSteps(program, activeMs)
+                    3 -> LiveDfaPage(live, now, hr)
                     else -> Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),

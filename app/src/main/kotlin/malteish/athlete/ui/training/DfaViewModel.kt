@@ -1,13 +1,24 @@
 package malteish.athlete.ui.training
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import malteish.athlete.data.HrSampleEntity
 import malteish.athlete.data.SessionDao
 import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
@@ -15,6 +26,8 @@ import malteish.athlete.data.SettingDao
 import malteish.athlete.data.SettingEntity
 import malteish.athlete.hrv.Dfa
 import malteish.athlete.hrv.DfaResult
+import malteish.athlete.hrv.DfaWindow
+import malteish.athlete.hrv.LiveDfa
 import malteish.athlete.hrv.RrInput
 import malteish.athlete.hrv.RrNotification
 import malteish.athlete.hrv.Span
@@ -27,7 +40,9 @@ import malteish.athlete.recording.ProgramNode
 import malteish.athlete.recording.SessionSummaries
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.StartRequest
+import malteish.athlete.recording.activeIntervals
 import malteish.athlete.recording.decodeRr
+import malteish.athlete.recording.toTimed
 import malteish.athlete.sensor.HeartRateSensor
 
 internal object DfaRamp {
@@ -90,6 +105,44 @@ class DfaViewModel @Inject constructor(
 
     fun hide(value: Boolean) = viewModelScope.launch { settings.put(SettingEntity(key, value.toString())) }
 
+    private val liveLock = Mutex()
+    private var liveCurve: Pair<String, LiveDfa>? = null
+
+    /**
+     * The curve of the running recording, read from what is already stored. So it is complete when the page is opened
+     * late or the recording was continued, and costs nothing while nobody looks.
+     */
+    internal fun live(id: String, startMs: Long): Flow<List<DfaWindow>> = flow {
+        while (true) {
+            emit(liveLock.withLock {
+                val curve = liveCurve?.takeIf { it.first == id }?.second ?: LiveDfa(startMs).also { liveCurve = id to it }
+                try {
+                    extend(id, curve)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A failed read must not end a recording. The next round tries again.
+                    Log.e("DfaViewModel", "live", e)
+                }
+                curve.windows
+            })
+            delay(Dfa.STEP_MS)
+        }
+    }.flowOn(Dispatchers.Default)
+
+    private suspend fun extend(id: String, curve: LiveDfa) {
+        val rows = dao.dfaSamples(id, curve.neededFromMs, Long.MAX_VALUE)
+        val received = rows.lastOrNull()?.utcMs ?: return
+        val active = activeIntervals(dao.stateEvents(id).mapNotNull { it.toTimed() }, openEndMs = Long.MAX_VALUE)
+        val job = currentCoroutineContext()
+        curve.update(rrInput(rows, active), received) { job.ensureActive() }
+    }
+
+    private fun rrInput(rows: List<HrSampleEntity>, active: List<Interval>) = RrInput(
+        rows.map { RrNotification(it.utcMs, decodeRr(it.rr1024), it.contact) },
+        active.map { Span(it.startMs, it.endMs) },
+    )
+
     internal suspend fun recording(s: SessionEntity): DfaRecording {
         val events = dao.events(s.id)
         val active = SessionSummaries.timeline(s, events, s.startUtcMs).active
@@ -102,10 +155,6 @@ class DfaViewModel @Inject constructor(
         val start = recording.start + from
         val end = recording.start + to
         val rows = dao.dfaSamples(id, start, end)
-        val input = RrInput(
-            rows.map { RrNotification(it.utcMs, decodeRr(it.rr1024), it.contact) },
-            recording.active.map { Span(it.startMs, it.endMs) },
-        )
-        Dfa.analyse(input, start, end)
+        Dfa.analyse(rrInput(rows, recording.active), start, end)
     }
 }

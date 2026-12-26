@@ -6,6 +6,7 @@ Der [Umsetzungsplan](training-umsetzungsplan.md) enthält die Abnahmekriterien f
 
 - **Training korrigieren** unter Auswertung → Alle Trainings. [Dauer und Ende](methods/training-time-edits.md) lassen sich zurücksetzen. Beim [Teilen und Verbinden](methods/training-structure.md) gelten eigene Grenzen.
 - **Aufzeichnen** mit [Runden, Live-Seiten und gefilterter Höhe](methods/run-review.md) sowie [Intervallen nach Zeit oder Strecke](methods/distance-intervals.md).
+- **DFA-α1 live** auf einer eigenen Seite jeder [Ausdaueraufzeichnung](methods/dfa.md#live-view).
 - **Tests** mit geführter Rampe und [DFA-α1](methods/dfa.md). Die Schätzungen ändern keine Zonen. Sie setzen eine passende Aufzeichnung mit RR-Daten voraus.
 - **Planen** mit [Laufgrenzen und Laufvergleich](methods/training-limits.md) sowie [Herkunft von Plankopien und Wochenabschluss](methods/plan-history.md).
 - **Auswerten** mit Notizsuche, Zeitraumvergleich, [Detailtabellen](formats/training-tables.md) und [Messreihen, CSV und Rohdateien](methods/signal-tables.md). Das deutsch-englische Glossar im Profil und die Hilfe direkt an der Kennzahl greifen auf die gleichen Erklärungen zu.

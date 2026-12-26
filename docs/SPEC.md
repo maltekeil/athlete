@@ -267,6 +267,7 @@ Nachrangig, weil die Datenlage schwächer ist. Im MVP nur:
 Für Belastungstests gilt eine eigene Festlegung vom 24.12.2026. Das manuelle Schlafprotokoll entfällt.
 
 - **DFA-α1** als experimentelle Ansicht. Versioniert werden Fenster, Trendbereinigung, Artefaktbehandlung, Interpolation, Rampenprotokoll und die Regel für den Schnittpunkt. Kein Schätzwert bei schlechter Qualität oder uneindeutigem Schnittpunkt, keine automatische Bereichsänderung.
+- **DFA-α1 live** (Beschluss vom 26.12.2026): Jede Ausdaueraufzeichnung hat eine Live-Seite mit aktuellem Wert, Puls und Verlauf seit Beginn. Linien bei 0,75 (LT1) und 0,50 (LT2); die Kurve ist darüber grün, dazwischen orange, darunter rot, dazu steht die Lage in Worten. Ohne verwertbare Daten steht der Grund statt einer Zahl. Es gilt derselbe Rechenweg wie bei der Auswertung danach ([Methodenblatt](methods/dfa.md)).
 - **[Nicht]** Erholungs-Ampel, Schlafphasen, „Stress“-Werte, Vorhersage von Verletzung oder Krankheit, Diagnose von Rhythmusstörungen.
 
 ## 4. Import, Export, Backup
@@ -414,7 +415,7 @@ Weitere Bedienregeln
 - **Ablesbarkeit während der Bewegung (20.12.2026).** Bewegungszeit und aktueller Puls sind die beiden größten Werte. Die Zeit hat eine eigene volle Zeile und bleibt auch ab einer Stunde vollständig lesbar. Den verfügbaren Platz auch ohne GPS für aussagekräftige Messwerte nutzen. Keine große ungenutzte Fläche bei gleichzeitig klein dargestellter Bewegungszeit.
 - Durchschnitts- und Höchstpuls der aktiven Zeit direkt zeigen, sobald gültige Werte vorliegen. Bei GPS-Aufzeichnung Distanz, aktuelles Tempo und Durchschnittstempo ohne Aufklappen anzeigen. Sobald eine Pause die Zeiten unterscheidet, zusätzlich die verstrichene Gesamtzeit zeigen. Ohne GPS keine erfundene Strecke oder Geschwindigkeit.
 
-- Die erste Seite zeigt aktuellen und nächsten Schritt, Restzeit, Herzfrequenz und Signalstatus. Weitere Seiten (Runden, Verlauf, alle Schritte) sind per Wischen *und* per Schaltfläche erreichbar.
+- Die erste Seite zeigt aktuellen und nächsten Schritt, Restzeit, Herzfrequenz und Signalstatus. Weitere Seiten (Runden oder alle Schritte, Verlauf, DFA α1) sind per Wischen *und* per Schaltfläche erreichbar.
 - Die Bildschirmsperre hat eine sichtbare Entriegelung. Pause und Fortsetzen sind einhändig erreichbar; Beenden wird getrennt bestätigt, außer innerhalb eines Trainings: Dort läuft die Einheit weiter.
 - Keine Aufgabe erfordert zwingend eine Wischgeste, einen Langdruck oder das Erkennen einer Farbe.
 

@@ -4,7 +4,8 @@ Version 1 · 2026-12-24 · [Dfa.kt](../../core/hrv/src/main/kotlin/malteish/athl
 
 The plot describes short-term correlation in successive beat intervals. The optional estimates show heart
 rates associated with two proposed HRV thresholds. There is no blood lactate or gas exchange measurement,
-no claim of individual agreement with LT1 or LT2 and no change to zones or training plans.
+no claim of individual agreement with LT1 or LT2 and no change to zones or training plans. The guide lines at
+0.75 and 0.50 are named LT1 and LT2 after the thresholds they are meant to approximate.
 
 ## Exercise and input
 
@@ -44,6 +45,23 @@ The shared HRV eye hides the results, including the table.
 4. The table and CSV contain the midpoint relative to start, α1, mean HR, NN count, percentage and quality.
    The status states why a point was marked or omitted. Availability and the analysis are independent of
    stored zone settings.
+
+## Live view
+
+Every endurance recording has a live page **DFA α1** with the present value, heart rate, position relative to the two
+guide lines and the curve since the start. Green is above 0.75, orange between the lines, red below 0.50. Words and
+labelled lines say the same. The page uses the windows, correction and quality rules above, on the grid of an analysis
+from the start of the recording. It shows no threshold estimate.
+
+- A window is calculated once and then kept. It waits for 5 s of later beats and sees 60 s of earlier ones, because
+  the correction compares each beat with its neighbours. An analysis of the finished recording sees all beats, so
+  single values can differ slightly.
+- The first value takes a little over two minutes. A value describes the two minutes before it. In the curve it sits
+  at their centre.
+- A pause or gap interrupts the curve until two uninterrupted minutes have passed. During a pause, without a current
+  heart rate or without a new window for 25 s, the reason is shown instead of a number.
+- The curve is calculated from stored notifications while the page is visible. Opening it late or continuing an
+  interrupted recording shows the whole curve.
 
 ## Numerical definition
 

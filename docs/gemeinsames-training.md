@@ -34,6 +34,8 @@ Die aufgezeichnete Strecke beginnt beim ersten Messwert mit null. Nach einer Pau
 
 Bei eingeschalteter Pulsmessung steht die Zielzone zunächst auf **Zone 2**. Antippen ändert das Ziel für den laufenden Abschnitt. Die gespeicherten Grenzen bleiben erhalten. Bei einem Signalverlust verschwinden der aktuelle Puls und die Abweichung vom Ziel. **Bildschirm anlassen** gilt nur für die sichtbare Live-Ansicht und ist anfangs ausgeschaltet.
 
+Der Reiter **DFA α1** zeigt bei jeder Ausdauerbewegung mit Brustgurt den aktuellen Wert, den Puls und den Verlauf seit Beginn. Je härter die Belastung, desto niedriger der Wert. Grün liegt über 0,75 (unter LT1), Orange dazwischen, Rot unter 0,50 (über LT2). Der erste Wert erscheint nach gut zwei Minuten und braucht mindestens 100 Schläge pro Minute. Jeder Wert fasst zwei Minuten zusammen, reagiert also verzögert auf einen Tempowechsel. Bei einer Pause, Lücke oder zu vielen Störungen steht der Grund statt einer Zahl. Die Grenzen sind Richtwerte und können von deinen Laktatschwellen abweichen. Mehr dazu im [Methodenblatt](methods/dfa.md).
+
 ## Was die Uhren zählen
 
 | Beispiel | Gesamt | In Übungen | Kraft | Laufen | Wechsel |

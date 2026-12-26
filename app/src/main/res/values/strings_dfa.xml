@@ -37,7 +37,7 @@
     <string name="dfa_pause">This range includes a pause. Choose a continuous ramp for an estimate. You can still view the curve.</string>
     <string name="dfa_calculate">Analyse section</string>
     <string name="dfa_chart">DFA α1 over time</string>
-    <string name="dfa_chart_hint">Each value covers two minutes. Dashed lines mark 0.75 and 0.50. Dots flag questionable windows. Tap the curve for details.</string>
+    <string name="dfa_chart_hint">Each value covers two minutes. Green is above 0.75 (LT1), orange in between, red below 0.50 (LT2). Dots flag questionable windows. Tap the curve for details.</string>
     <string name="dfa_quality">Signal quality</string>
     <string name="dfa_good">Usable</string>
     <string name="dfa_caution" formatted="false">3–5 % changed · curve only</string>
@@ -63,4 +63,18 @@
     <string name="dfa_method" formatted="false">Version 1 · 120 seconds every 5 seconds. The time shown is the window centre. NN counts corrected intervals. Windows with 3 % or more changes are excluded from the fit.</string>
     <string name="dfa_midpoint">Centre</string>
     <string name="dfa_artifacts" formatted="false">Changes (%)</string>
+    <string name="dfa_live">DFA α1</string>
+    <string name="dfa_live_chart">Live DFA α1 trend</string>
+    <string name="dfa_below">Below LT1 · easy</string>
+    <string name="dfa_between">Between LT1 and LT2</string>
+    <string name="dfa_above">Above LT2 · hard</string>
+    <string name="dfa_live_unsure">Some beats were corrected. The value is uncertain.</string>
+    <string name="dfa_live_off">Turn on the heart rate strap in the menu at the top right.</string>
+    <string name="dfa_live_first">With a chest strap, the first value appears after a little over two minutes.</string>
+    <string name="dfa_live_stale">No current signal from the chest strap.</string>
+    <string name="dfa_live_no_rr">The strap is not sending beat intervals right now.</string>
+    <string name="dfa_live_gap">After a pause or gap, it takes two uninterrupted minutes again.</string>
+    <string name="dfa_live_short">Your heart rate is still too low for this. It takes at least 100 beats per minute.</string>
+    <string name="dfa_live_noisy">Too much interference. Moisten or tighten the strap.</string>
+    <string name="dfa_live_hint">The harder the effort, the lower the value: green is below LT1, orange between LT1 and LT2, red above LT2. Each value covers two minutes and sits at their centre. 0.75 for LT1 and 0.50 for LT2 are common reference values. Your lactate thresholds may differ.</string>
 </resources>

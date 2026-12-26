@@ -364,7 +364,7 @@ private fun KeepScreenOn(on: Boolean) {
 }
 
 @Composable
-private fun MetricPair(
+internal fun MetricPair(
     left: String, leftLabel: String, right: String, rightLabel: String,
     @DrawableRes leftIcon: Int? = null, @DrawableRes rightIcon: Int? = null,
 ) {

@@ -109,6 +109,11 @@ fun rememberChartViewport(start: Long, end: Long, minSpan: Long): ChartViewport 
 /** Optional shared calendar cursor, including dates on which no series has a value. */
 class ChartCursor(val x: Long, val pick: (Long) -> Unit, val step: (Int) -> Unit)
 
+/** Colours the primary line and faintly its background between two values, e.g. easy to hard effort. */
+class ChartZone(val from: Double, val to: Double, val color: Color)
+
+internal const val ZONE_TINT = 0.10f
+
 /**
  * A time-series chart drawn on a Canvas (spec 3.8). Several [series] share one y axis in [yUnit] and the time
  * axis, labelled by [xAxis]. Lines are reduced per pixel column at the visible range, so zooming in reveals
@@ -132,6 +137,7 @@ fun TimeSeriesChart(
     /** Vertical dashed lines at these x positions, e.g. where a protocol changed. */
     markers: List<Long> = emptyList(),
     cursor: ChartCursor? = null,
+    zones: List<ChartZone> = emptyList(),
 ) {
     val density = LocalDensity.current
     val locale = LocalConfiguration.current.locales[0]
@@ -266,7 +272,7 @@ fun TimeSeriesChart(
                 },
         ) {
             Canvas(Modifier.fillMaxWidth().height(height)) {
-                drawnScale[0] = drawChart(series, bands, viewport.visible, xAxis, yUnit, selection, layout, measurer, labelStyle, onSurface, muted, shade, palette.chartSecondary, palette.chartMarker, markers, locale)
+                drawnScale[0] = drawChart(series, bands, viewport.visible, xAxis, yUnit, selection, layout, measurer, labelStyle, onSurface, muted, shade, palette.chartSecondary, palette.chartMarker, markers, zones, locale)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -331,6 +337,7 @@ private fun DrawScope.drawChart(
     secondary: Color,
     marker: Color,
     markers: List<Long>,
+    zones: List<ChartZone>,
     locale: java.util.Locale,
 ): YScale {
     val left = layout.left
@@ -350,11 +357,18 @@ private fun DrawScope.drawChart(
     }
     val visibleCols = reduced.flatten().flatten().filter { it.x in from..to }
     val all = visibleCols.ifEmpty { reduced.flatten().flatten() }
-    val scale = if (all.isEmpty()) yScale(0.0, 1.0) else yScale(all.minOf { it.min }, all.maxOf { it.max })
+    // Zone limits stay in view at any zoom.
+    val limits = zones.flatMap { listOf(it.from, it.to) }.filter { it.isFinite() }
+    val scale = if (all.isEmpty() && limits.isEmpty()) yScale(0.0, 1.0)
+        else yScale((all.map { it.min } + limits).min(), (all.map { it.max } + limits).max())
     fun y(v: Double) = (bottom - (v - scale.min) / (scale.max - scale.min) * (bottom - top)).toFloat()
 
     val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+    // An open-ended zone reaches the edge of the plot.
+    fun zoneTop(z: ChartZone) = y(z.to.coerceIn(scale.min, scale.max))
+    fun zoneBottom(z: ChartZone) = y(z.from.coerceIn(scale.min, scale.max))
     clipRect(left, 0f, right, bottom) {
+        for (z in zones) drawRect(z.color.copy(alpha = ZONE_TINT), Offset(left, zoneTop(z)), Size(right - left, zoneBottom(z) - zoneTop(z)))
         for (b in bands) {
             if (b.endX < from || b.startX > to) continue
             val x0 = x(b.startX).coerceAtLeast(left)
@@ -403,7 +417,7 @@ private fun DrawScope.drawChart(
                 SeriesEmphasis.SECONDARY -> secondary
                 SeriesEmphasis.MARKER -> marker
             }
-            for (run in reduced[si]) {
+            fun drawRuns(color: Color, width: Dp) = reduced[si].forEach { run ->
                 when (s.style) {
                     SeriesStyle.LINE -> {
                         if (run.size == 1 && s.dashed) {
@@ -421,7 +435,7 @@ private fun DrawScope.drawChart(
                                 if (i == 0) path.moveTo(x(c.x), y(c.max)) else path.lineTo(x(c.x), y(c.max))
                                 if (c.min != c.max) path.lineTo(x(c.x), y(c.min))
                             }
-                            drawPath(path, color, style = Stroke(width = 1.5.dp.toPx(), pathEffect = if (s.dashed) dash else null))
+                            drawPath(path, color, style = Stroke(width = width.toPx(), pathEffect = if (s.dashed) dash else null))
                         }
                     }
                     SeriesStyle.POINTS -> for (c in run) {
@@ -435,6 +449,17 @@ private fun DrawScope.drawChart(
                         }
                     }
                 }
+            }
+            if (zones.isEmpty() || s.emphasis != SeriesEmphasis.PRIMARY) drawRuns(color, 1.5.dp)
+            else for (z in zones) clipRect(left - margin, zoneTop(z), right + margin, zoneBottom(z)) { drawRuns(z.color, 2.5.dp) }
+        }
+        // After all lines, so none covers a label.
+        series.forEachIndexed { si, s ->
+            val start = reduced[si].firstOrNull()?.firstOrNull()
+            if (s.showLabel && start != null) {
+                val text = measurer.measure(s.label, labelStyle.copy(color = secondary))
+                val above = y(start.max) - text.size.height
+                drawText(text, topLeft = Offset(left + 4.dp.toPx(), if (above < top - margin) y(start.max) else above))
             }
         }
         selection?.let { sel ->

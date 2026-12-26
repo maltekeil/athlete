@@ -14,7 +14,7 @@ object Dfa {
     const val SECOND = 0.50
 
     // Use narrower floors only for this calculation on exercise data. Keep the original notifications.
-    private val exercise = RrCorrectionParams(minBeatChange = 0.05, minMedianDeviation = 0.05)
+    internal val exercise = RrCorrectionParams(minBeatChange = 0.05, minMedianDeviation = 0.05)
 
     /** Durations refer to clock time. Pauses and contact gaps are never concatenated. */
     fun analyse(input: RrInput, startMs: Long, endMs: Long): DfaResult {
@@ -24,7 +24,10 @@ object Dfa {
         return DfaResult(windows, estimate(windows, FIRST), estimate(windows, SECOND))
     }
 
-    internal fun windows(c: RrCorrection, startMs: Long, endMs: Long): List<DfaWindow> {
+    /** [skipEmpty] keeps only the last window of a stretch without any beat. [check] runs before each window. */
+    internal fun windows(
+        c: RrCorrection, startMs: Long, endMs: Long, skipEmpty: Boolean = false, check: () -> Unit = {},
+    ): List<DfaWindow> {
         val raw = c.raw.sortedBy { it.timeMs }
         val beats = c.segments.flatMap { it.beats }.withIndex().sortedBy { it.value.timeMs }
         var left = 0
@@ -34,9 +37,17 @@ object Dfa {
         val result = mutableListOf<DfaWindow>()
         var start = startMs
         while (endMs - start >= WINDOW_MS) {
+            check()
             val end = start + WINDOW_MS
             while (left < raw.size && raw[left].timeMs < start) left++
             while (right < raw.size && raw[right].timeMs < end) right++
+            if (skipEmpty && left == right) {
+                val empty = minOf(raw.getOrNull(right)?.timeMs ?: endMs, endMs) - end
+                if (empty >= STEP_MS) {
+                    start += empty / STEP_MS * STEP_MS
+                    continue
+                }
+            }
             while (from < beats.size && beats[from].value.timeMs < start) from++
             while (to < beats.size && beats[to].value.timeMs < end) to++
             // Jitter may invert timestamps. Window membership uses time, DFA uses the actual beat order.
@@ -190,6 +201,34 @@ object Dfa {
             x[i] /= diagonal[i]
         }
         return DoubleArray(n) { i -> nn[i] - mean - x[i] }
+    }
+}
+
+/**
+ * The curve of a running recording, on the grid of an analysis from its start. Each call of [update] adds only the
+ * windows completed since the last one. A window waits [SETTLE_MS] for the beats after it and sees [CONTEXT_MS] of
+ * those before it, because the correction compares each beat with its neighbours on both sides. An interruption of
+ * any length adds a single empty window.
+ */
+class LiveDfa(originMs: Long) {
+    var windows: List<DfaWindow> = emptyList()
+        private set
+    private var nextStartMs = originMs
+
+    /** [update] needs every notification received since then. */
+    val neededFromMs: Long get() = nextStartMs - CONTEXT_MS
+
+    /** [receivedUntilMs]: receipt time of the newest notification in [input]. If [check] throws, nothing has changed. */
+    fun update(input: RrInput, receivedUntilMs: Long, check: () -> Unit = {}) {
+        val end = receivedUntilMs - SETTLE_MS
+        if (end - nextStartMs < Dfa.WINDOW_MS) return
+        windows = windows + Dfa.windows(correctRr(input, Dfa.exercise), nextStartMs, end, skipEmpty = true, check)
+        nextStartMs += ((end - nextStartMs - Dfa.WINDOW_MS) / Dfa.STEP_MS + 1) * Dfa.STEP_MS
+    }
+
+    companion object {
+        const val CONTEXT_MS = 60_000L
+        const val SETTLE_MS = 5_000L
     }
 }
 
