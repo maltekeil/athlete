@@ -33,7 +33,7 @@ data class HrZoneSetEntity(
     @ColumnInfo(name = "age_years") val ageYears: Int?,
     /** [malteish.athlete.training.FiveZoneScheme] name. */
     val scheme: String?,
-    /** Own boundaries in percent, comma-separated with a decimal point; empty when unused. */
+    /** Own boundaries, comma-separated with a decimal point: percent, or bpm with the anchor MANUAL. Empty when unused. */
     val percents: String,
     @ColumnInfo(name = "upper_inclusive") val upperInclusive: Boolean,
     val source: String,

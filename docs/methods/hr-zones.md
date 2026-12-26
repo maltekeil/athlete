@@ -6,7 +6,7 @@ research report [01](../research/01-endurance-physiology.md), sections 1.1 and 3
 
 | Part | Version | Constant |
 |---|---|---|
-| Zones and time in zones | 3 | `ZoneParams.VERSION` |
+| Zones and time in zones | 4 | `ZoneParams.VERSION` |
 
 Changing a rule below requires bumping the version and updating this sheet.
 
@@ -33,7 +33,7 @@ source and protocol in words, and whether boundaries are lower or upper limits.
 | Source of the maximum | entered (lab, own value, observed peak) or Tanaka estimate | – | – |
 | Age (only for the Tanaka estimate) | years | 18–81 (laboratory cross-validation cohort) | Tanaka |
 | Scheme, or own percentages | % of the anchor, ascending, > 0 and ≤ 100; own percentages: one or two values | – | reserve and % maximum |
-| Boundaries are | lower limits (default) or upper limits | – | all except Friel |
+| Boundaries are | lower limits (default) or upper limits | – | all except Friel and manual |
 | Source, protocol | text | – | shown with the zones |
 | Valid from | local date | – | which sessions use the set |
 
@@ -53,19 +53,29 @@ itself.
 | One threshold | 2, shown as "only one threshold known" | – |
 | Heart-rate reserve (Karvonen) | boundary = rest + p · (max − rest) | only with a plausible resting value and an *entered* plausible maximum; an estimated maximum is refused |
 | Percent of maximum | boundary = p · max | entered maximum, or the Tanaka estimate marked as estimate with its date |
+| Manual | 5, from the first bpm of zones 2, 3, 4 and 5 | whole bpm, 50–230, ascending; always lower limits |
 | none | no zones | – |
 
-**Five zones** only through a named, published scheme the user picks (spec 3.9):
+**Five zones** come from manual boundaries or a named scheme (spec 3.9). All schemes are published except the Karvonen steps, a convention:
 
 | Scheme | Anchor | Inner boundaries | Source |
 |---|---|---|---|
+| Karvonen, ten-percent steps (preselected) | reserve | 60, 70, 80, 90 % | reserve method: Karvonen, Kentala & Mustala 1957, *Ann Med Exp Biol Fenn* 35:307–315; the steps are a common training convention, not a study result |
 | ACSM, % heart-rate reserve | reserve | 30, 40, 60, 90 % | Garber et al. 2011, *Med Sci Sports Exerc* 43(7):1341, Table 5 |
 | ACSM, % maximum | % maximum | 57, 64, 77, 96 % | same |
 | Edwards, % maximum | % maximum | 60, 70, 80, 90 % | Edwards 1993 |
 
+A new zone set starts with the Karvonen scheme. It needs a resting and an entered maximum heart rate. Its zone 2
+(60–70 % of the reserve) is the usual easy endurance range, whereas zone 2 of the three-zone model lies between
+the two thresholds. Existing sets stay as they are. A planned interval stores only the zone number, so its bpm range
+follows the set that is valid on the day of the session.
+
+**Manual boundaries** start from the five zones on screen, or from the Karvonen zones if resting and maximum heart
+rate are entered, and can then be changed freely (`ZonesTest.manualBoundsStartFromFiveZonesOrTheReserve`).
+
 **Own percentages** (without a scheme) are one or two values and so give two or three zones, like one or two
 thresholds. Three or more own values are refused ("eigene Prozentwerte ergeben höchstens zwei Grenzen"), because
-five zones exist only through a named scheme (spec 3.9). Version 1 refused exactly four values and let three or
+a percentage split into five zones needs a named scheme (spec 3.9). Version 1 refused exactly four values and let three or
 five through; version 2 closes that (`ZonesTest.fiveZonesRequireANamedScheme`).
 
 A scheme names the four inner boundaries. Zone 1 also holds everything below its first boundary and zone 5
@@ -151,6 +161,9 @@ With boundaries as upper limits, 140 moves to Z1 and 165 to Z2: Z1 15 s, Z2 20 s
 
 Reserve example (`ZonesTest.heartRateReserveAcsm`): rest 50, maximum 190 (entered), ACSM reserve scheme:
 boundaries 50 + 0.30 · 140 = 92, 106, 134 and 176 bpm.
+
+With the Karvonen scheme the same values give 134, 148, 162 and 176 bpm, so zone 2 is 134–147
+(`ZonesTest.heartRateReserveKarvonen`).
 
 Percent-of-maximum example (`ZonesTest.percentOfEstimatedMaxIsMarkedEstimated`): age 40, Tanaka 208 − 28 = 180
 bpm (estimate), ACSM % maximum: 102.6, 115.2, 138.6 and 172.8 bpm, marked "geschätzt".

@@ -102,7 +102,7 @@ class GlossaryTest {
     @Test
     fun versionChangesRequireAReviewOfBothTranslations() {
         val revisions = listOf(GPS, ZONES, ARTIFACTS, RMSSD, RESTING_HR, BASELINE, TRIMP, RECOVERY, EFFICIENCY, SIMILAR_HR, DFA)
-        assertEquals(listOf(2, 3, 4, 2, 3, 2, 1, 1, 1, 1, 1), revisions.map { it.methodVersion })
+        assertEquals(listOf(2, 4, 4, 2, 3, 2, 1, 1, 1, 1, 1), revisions.map { it.methodVersion })
         for (strings in listOf(en, de)) {
             assertTrue(strings.getValue(ROCKPORT.limits).contains("343"))
             assertTrue(strings.getValue(TANAKA.limits).contains("514"))

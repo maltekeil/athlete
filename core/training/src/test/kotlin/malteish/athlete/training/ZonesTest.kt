@@ -149,6 +149,42 @@ class ZonesTest {
     }
 
     @Test
+    fun heartRateReserveKarvonen() {
+        val zones = ok(HrZones.zones(set(ZoneAnchor.HEART_RATE_RESERVE, rest = 50, max = 190, maxSource = MaxSource.ENTERED, scheme = FiveZoneScheme.KARVONEN_HRR))).zones
+        assertEquals(listOf(null to 133, 134 to 147, 148 to 161, 162 to 175, 176 to null), (0 until zones.count).map(zones::wholeBpmRange))
+    }
+
+    @Test
+    fun preselectedSchemes() {
+        assertEquals(FiveZoneScheme.KARVONEN_HRR, FiveZoneScheme.defaultFor(ZoneAnchor.HEART_RATE_RESERVE))
+        assertEquals(FiveZoneScheme.EDWARDS_HRMAX, FiveZoneScheme.defaultFor(ZoneAnchor.PERCENT_MAX))
+        assertNull(FiveZoneScheme.defaultFor(ZoneAnchor.THRESHOLDS))
+        assertNull(FiveZoneScheme.defaultFor(ZoneAnchor.FRIEL_LTHR))
+        assertNull(FiveZoneScheme.defaultFor(ZoneAnchor.MANUAL))
+    }
+
+    @Test
+    fun manualBoundsGiveFiveZones() {
+        fun zones(vararg b: Int) = HrZones.zones(set(ZoneAnchor.MANUAL).copy(boundsBpm = b.toList()))
+        val z = ok(zones(120, 140, 155, 170)).zones
+        assertEquals(listOf(null to 119, 120 to 139, 140 to 154, 155 to 169, 170 to null), (0 until z.count).map(z::wholeBpmRange))
+        assertEquals(1, z.zoneOf(120))
+        for (bad in listOf(zones(), zones(120, 140, 155), zones(120, 140, 140, 170), zones(120, 160, 155, 170), zones(20, 140, 155, 170), zones(120, 140, 155, 240))) {
+            assertEquals(ZoneProblem.MANUAL_BOUNDS, assertIs<ZoneResult.NotAvailable>(bad).problem)
+        }
+    }
+
+    @Test
+    fun manualBoundsStartFromFiveZonesOrTheReserve() {
+        val edwards = set(ZoneAnchor.PERCENT_MAX, max = 190, maxSource = MaxSource.ENTERED, scheme = FiveZoneScheme.EDWARDS_HRMAX)
+        assertEquals(listOf(114, 133, 152, 171), HrZones.manualStart(edwards))
+        assertEquals(listOf(134, 148, 162, 176), HrZones.manualStart(set(rest = 50, max = 190, maxSource = MaxSource.ENTERED)))
+        assertEquals(emptyList(), HrZones.manualStart(set()))
+        val lowest = set(ZoneAnchor.HEART_RATE_RESERVE, rest = 30, max = 120, maxSource = MaxSource.ENTERED, scheme = FiveZoneScheme.ACSM_HRR)
+        ok(HrZones.zones(set(ZoneAnchor.MANUAL).copy(boundsBpm = HrZones.manualStart(lowest))))
+    }
+
+    @Test
     fun heartRateReserveNeedsPlausibleMeasuredValues() {
         fun problem(rest: Int?, max: Int?, src: MaxSource = MaxSource.ENTERED) =
             (HrZones.zones(set(ZoneAnchor.HEART_RATE_RESERVE, rest = rest, max = max, maxSource = src, scheme = FiveZoneScheme.ACSM_HRR)) as ZoneResult.NotAvailable).problem
