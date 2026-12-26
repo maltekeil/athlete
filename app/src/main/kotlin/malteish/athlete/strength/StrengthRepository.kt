@@ -183,12 +183,6 @@ class StrengthRepository @Inject constructor(
         weeks.resumeWorkout(workoutId, now())
     }
 
-    /** Planned exercises that were not done leave no trace once the summary is closed. */
-    suspend fun removeEmptyEntries(workoutId: String) {
-        val workout = snapshot().workouts.firstOrNull { it.id == workoutId && it.state == WorkoutState.FINISHED } ?: return
-        workout.entries.filter { it.sets.isEmpty() }.forEach { dao.deleteEmptyEntry(it.id) }
-    }
-
     /** Final deletion (spec 3.3), its plan links too; a stored plan week it counted in is updated with it. */
     suspend fun delete(workoutId: String) {
         val children = weeks.deleteWorkout(workoutId)

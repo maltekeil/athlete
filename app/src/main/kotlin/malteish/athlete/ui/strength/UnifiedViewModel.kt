@@ -137,10 +137,9 @@ class UnifiedViewModel @Inject constructor(
         } else Toast.makeText(context, R.string.training_resume_blocked, Toast.LENGTH_LONG).show()
     }
 
-    /** Closing the summary: planned exercises that were not done are dropped, and the pulse choice ends with the training. */
+    /** Closing the summary ends the pulse choice with the training. Exercises without a set stay for the next round. */
     fun closeSummary(owner: String) = runAction {
         engine.strengthPulse.value = strengthPulse.value.afterSummary(owner)
-        strength.removeEmptyEntries(owner)
     }
 
     fun start(routine: Routine, done: (String) -> Unit) = runAction {
