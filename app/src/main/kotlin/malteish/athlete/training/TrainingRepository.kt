@@ -96,19 +96,21 @@ class TrainingRepository @Inject constructor(private val dao: TrainingDao, priva
     }
 }
 
-private fun HrZoneSetEntity.toZoneSet(): ZoneSet? = runCatching {
+internal fun HrZoneSetEntity.toZoneSet(): ZoneSet? = runCatching {
+    val own = percents.split(',').mapNotNull { it.trim().toDoubleOrNull() }
+    val manual = anchor == ZoneAnchor.MANUAL.name
     ZoneSet(
         id = id, sport = Sport.valueOf(sport), validFrom = LocalDate.parse(validFrom), anchor = ZoneAnchor.valueOf(anchor),
         threshold1Bpm = threshold1Bpm, threshold2Bpm = threshold2Bpm, restBpm = restBpm, maxBpm = maxBpm,
         maxSource = maxSource?.let(MaxSource::valueOf), ageYears = ageYears, scheme = scheme?.let(FiveZoneScheme::valueOf),
-        percents = percents.split(',').mapNotNull { it.trim().toDoubleOrNull() }, upperInclusive = upperInclusive,
+        percents = if (manual) emptyList() else own, boundsBpm = if (manual) own.map { it.toInt() } else emptyList(), upperInclusive = upperInclusive,
         source = source, protocol = protocol,
     )
 }.getOrNull()
 
-private fun ZoneSet.toEntity(id: String, now: Long) = HrZoneSetEntity(
+internal fun ZoneSet.toEntity(id: String, now: Long) = HrZoneSetEntity(
     id = id, sport = sport.name, validFrom = validFrom.toString(), createdUtcMs = now, anchor = anchor.name,
     threshold1Bpm = threshold1Bpm, threshold2Bpm = threshold2Bpm, restBpm = restBpm, maxBpm = maxBpm, maxSource = maxSource?.name,
-    ageYears = ageYears, scheme = scheme?.name, percents = percents.joinToString(",") { it.toString() }, upperInclusive = upperInclusive,
+    ageYears = ageYears, scheme = scheme?.name, percents = (if (anchor == ZoneAnchor.MANUAL) boundsBpm else percents).joinToString(",") { it.toString() }, upperInclusive = upperInclusive,
     source = source.trim(), protocol = protocol?.trim()?.ifEmpty { null },
 )

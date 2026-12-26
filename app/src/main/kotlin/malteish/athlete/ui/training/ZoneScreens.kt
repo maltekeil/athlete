@@ -83,6 +83,7 @@ fun zoneProblemText(p: ZoneProblem): String = stringResource(
         ZoneProblem.PERCENTS_NOT_ASCENDING -> R.string.zone_problem_percents
         ZoneProblem.SCHEME_ANCHOR_MISMATCH -> R.string.zone_problem_scheme
         ZoneProblem.AGE_OUTSIDE_TANAKA -> R.string.zone_problem_age
+        ZoneProblem.MANUAL_BOUNDS -> R.string.zone_problem_manual
     },
 )
 
@@ -103,12 +104,13 @@ fun anchorName(a: ZoneAnchor): String = stringResource(
         ZoneAnchor.FRIEL_LTHR -> R.string.friel_anchor
         ZoneAnchor.HEART_RATE_RESERVE -> R.string.zone_anchor_reserve
         ZoneAnchor.PERCENT_MAX -> R.string.zone_anchor_max
+        ZoneAnchor.MANUAL -> R.string.zone_anchor_manual
     },
 )
 
 private val ZoneAnchor.help: GlossaryMetric
     get() = when (this) {
-        ZoneAnchor.THRESHOLDS -> GlossaryMetric.ZONES
+        ZoneAnchor.THRESHOLDS, ZoneAnchor.MANUAL -> GlossaryMetric.ZONES
         ZoneAnchor.FRIEL_LTHR -> GlossaryMetric.FRIEL
         ZoneAnchor.HEART_RATE_RESERVE -> GlossaryMetric.RESERVE
         ZoneAnchor.PERCENT_MAX -> GlossaryMetric.PERCENT_MAX
@@ -234,6 +236,8 @@ fun ZoneEditScreen(
     var scheme by rememberSaveable(key) { mutableStateOf(if (base == null) FiveZoneScheme.defaultFor(anchor) else base.scheme) }
     var percent1 by rememberSaveable(key) { mutableStateOf(base?.percents?.getOrNull(0)?.toString().orEmpty()) }
     var percent2 by rememberSaveable(key) { mutableStateOf(base?.percents?.getOrNull(1)?.toString().orEmpty()) }
+    // The starts of zones 2 to 5, comma-separated; the fields only take digits.
+    var bounds by rememberSaveable(key) { mutableStateOf(base?.boundsBpm.orEmpty().joinToString(",")) }
     var upperInclusive by rememberSaveable(key) { mutableStateOf(base?.upperInclusive ?: false) }
     var source by rememberSaveable(key) { mutableStateOf(change?.source ?: base?.source.orEmpty()) }
     var protocol by rememberSaveable(key) { mutableStateOf(if (change != null) "" else base?.protocol.orEmpty()) }
@@ -242,7 +246,8 @@ fun ZoneEditScreen(
     val tanakaMax = if (tanaka) intOrNull(age)?.let(HrZones::tanakaMax) else null
     val effectiveScheme = scheme?.takeIf { it.anchor == anchor }
     val friel = anchor == ZoneAnchor.FRIEL_LTHR
-    val ownPercentages = anchor != ZoneAnchor.THRESHOLDS && !friel && effectiveScheme == null
+    val manual = anchor == ZoneAnchor.MANUAL
+    val ownPercentages = (anchor == ZoneAnchor.HEART_RATE_RESERVE || anchor == ZoneAnchor.PERCENT_MAX) && effectiveScheme == null
     val p1 = decimal(percent1)
     val p2 = decimal(percent2)
     val badP1 = ownPercentages && percent1.isNotBlank() && p1 == null
@@ -254,7 +259,8 @@ fun ZoneEditScreen(
         maxSource = if (tanaka) MaxSource.TANAKA else intOrNull(max)?.let { MaxSource.ENTERED },
         ageYears = if (tanaka) intOrNull(age) else null,
         scheme = effectiveScheme, percents = if (ownPercentages) listOfNotNull(p1, p2) else emptyList(),
-        upperInclusive = !friel && upperInclusive, source = source.trim(), protocol = protocol.trim().ifEmpty { null },
+        boundsBpm = if (manual) bounds.split(',').mapNotNull(::intOrNull) else emptyList(),
+        upperInclusive = !friel && !manual && upperInclusive, source = source.trim(), protocol = protocol.trim().ifEmpty { null },
     )
     val result = if (badP1 || badP2) ZoneResult.NotAvailable(ZoneProblem.PERCENTS_NOT_ASCENDING) else HrZones.zones(draft)
 
@@ -288,6 +294,7 @@ fun ZoneEditScreen(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ZoneAnchor.entries.forEach { a -> ChoiceChip(anchor == a, onClick = {
                 if (a != anchor) scheme = FiveZoneScheme.defaultFor(a)
+                if (a == ZoneAnchor.MANUAL && bounds.none(Char::isDigit)) bounds = HrZones.manualStart(draft).joinToString(",")
                 anchor = a
             }, label = { Text(anchorName(a)) }) }
         }
@@ -301,6 +308,15 @@ fun ZoneEditScreen(
                 Muted(stringResource(R.string.zone_thresholds_hint))
                 PlanTextField(stringResource(R.string.zone_t1), t1, { t1 = it.take(3) }, number = true)
                 PlanTextField(stringResource(R.string.zone_t2), t2, { t2 = it.take(3) }, number = true)
+            }
+            ZoneAnchor.MANUAL -> {
+                val typed = bounds.split(',')
+                val fields = List(ZoneParams.MANUAL_BOUNDS) { typed.getOrElse(it) { "" } }
+                fields.forEachIndexed { i, value ->
+                    PlanTextField(stringResource(R.string.zone_manual_from, i + 2), value, { new ->
+                        bounds = fields.toMutableList().also { it[i] = new.filter(Char::isDigit).take(3) }.joinToString(",")
+                    }, number = true)
+                }
             }
             ZoneAnchor.HEART_RATE_RESERVE, ZoneAnchor.PERCENT_MAX -> {
                 Text(stringResource(R.string.zone_scheme), style = MaterialTheme.typography.titleSmall)
@@ -341,7 +357,7 @@ fun ZoneEditScreen(
         } else {
             PlanTextField(stringResource(R.string.zone_max), max, { max = it.take(3) }, number = true)
         }
-        if (!friel) {
+        if (!friel && !manual) {
             Text(stringResource(R.string.zone_bounds), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceChip(!upperInclusive, onClick = { upperInclusive = false }, label = { Text(stringResource(R.string.zone_bounds_lower_short)) })

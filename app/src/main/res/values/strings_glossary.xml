@@ -161,7 +161,7 @@
     <string name="gl_hr_gaps_method">Counts gaps longer than 5 s between successive valid heart rate reports within the same active section.</string>
     <string name="gl_hr_gaps_limits">Pauses split sections. Without a pair of readings, the count can be zero even when some time lacks heart rate.</string>
     <string name="gl_zones">Heart rate zones</string>
-    <string name="gl_zones_method">Boundaries in bpm come from the latest applicable settings for the sport and training date. One or two thresholds divide heart rate into two or three zones. Equality goes to the higher zone for lower bounds and to the lower zone for upper bounds.</string>
+    <string name="gl_zones_method">Boundaries in bpm come from the latest applicable settings for the sport and training date. One or two thresholds divide heart rate into two or three zones. Four custom boundaries give five. Equality goes to the higher zone for lower bounds and to the lower zone for upper bounds.</string>
     <string name="gl_zones_limits">Assignment depends on the measurement and protocol. Lactate thresholds (LT1, LT2) and ventilatory thresholds (VT1, VT2) use different measurements.</string>
     <string name="gl_zone_time">Time in zone · zone share</string>
     <string name="gl_zone_time_method" formatted="false">For valid readings up to 5 s apart in the same active section, the interval goes to the zone of the earlier reading. Share = time in zone ÷ all active time × 100 %.</string>

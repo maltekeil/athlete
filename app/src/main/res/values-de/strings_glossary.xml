@@ -161,7 +161,7 @@
     <string name="gl_hr_gaps_method">Gezählt werden Abstände über 5 s zwischen aufeinanderfolgenden gültigen Pulsmeldungen innerhalb desselben aktiven Abschnitts.</string>
     <string name="gl_hr_gaps_limits">Eine Pause trennt Abschnitte. Ohne Wertepaar kann die Zahl null sein, obwohl Zeit ohne Puls vorliegt.</string>
     <string name="gl_zones">Pulszonen · Herzfrequenzbereiche</string>
-    <string name="gl_zones_method">Die gültigen Grenzen in bpm stammen aus deiner jüngsten passenden Einstellung für Sportart und Trainingstag. Eine oder zwei Schwellen teilen den Puls in zwei oder drei Bereiche. Bei Untergrenzen gehört Gleichheit nach oben, bei Obergrenzen nach unten.</string>
+    <string name="gl_zones_method">Die gültigen Grenzen in bpm stammen aus deiner jüngsten passenden Einstellung für Sportart und Trainingstag. Eine oder zwei Schwellen teilen den Puls in zwei oder drei Bereiche. Vier eigene Grenzen ergeben fünf. Bei Untergrenzen gehört Gleichheit nach oben, bei Obergrenzen nach unten.</string>
     <string name="gl_zones_limits">Die Zuordnung hängt von Messung und Protokoll ab. Laktatschwellen (LT1, LT2) und Atemschwellen (VT1, VT2) beruhen auf unterschiedlichen Messungen.</string>
     <string name="gl_zone_time">Zeit im Pulsbereich · Zonenanteil</string>
     <string name="gl_zone_time_method" formatted="false">Bei zwei gültigen Werten im selben aktiven Abschnitt mit höchstens 5 s Abstand zählt die Zeit dazwischen zur Zone des ersten Werts. Anteil = Zonenzeit ÷ gesamte aktive Zeit × 100 %.</string>

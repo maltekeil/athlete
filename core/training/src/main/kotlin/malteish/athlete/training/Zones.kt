@@ -11,13 +11,13 @@ import kotlin.math.roundToInt
 /*
  * Heart-rate zones (spec 3.9, method sheet docs/methods/hr-zones.md). A zone set is entered or confirmed by the user
  * and never changed by the app: a new value is a new set with its own date. Two thresholds give three zones; a
- * five-zone split exists only through a named, published scheme the user picks; without thresholds the heart-rate
- * reserve is used only with plausible resting and maximum values, otherwise a dated percentage of a maximum
+ * five-zone split comes from a named scheme the user picks or from boundaries typed in bpm; without thresholds the
+ * heart-rate reserve is used only with plausible resting and maximum values, otherwise a dated percentage of a maximum
  * (measured or estimated) or no zones.
  */
 
 object ZoneParams {
-    /** Version of the rules on this sheet (anchors, plausibility, time in zones). 3 adds sport-specific LTHR zones, 4 the reserve scheme in ten-percent steps. */
+    /** Version of the rules on this sheet (anchors, plausibility, time in zones). 3 adds sport-specific LTHR zones, 4 the reserve scheme in ten-percent steps and manual bounds. */
     const val VERSION = 4
 
     /** Plausible resting heart rate, bpm (product convention, see the sheet). */
@@ -46,6 +46,9 @@ object ZoneParams {
      * thresholds (spec 3.9: five zones only through a named, published scheme).
      */
     const val MAX_OWN_PERCENTS = 2
+
+    /** Manual boundaries: the starts of zones 2 to 5. */
+    const val MANUAL_BOUNDS = 4
 }
 
 /** What the zone boundaries are anchored to. Stored by name; do not rename. */
@@ -61,6 +64,9 @@ enum class ZoneAnchor {
 
     /** Percent of a maximum heart rate. */
     PERCENT_MAX,
+
+    /** Five zones with boundaries typed in bpm ([ZoneSet.boundsBpm]). */
+    MANUAL,
 }
 
 /** Where a maximum heart rate comes from. Stored by name. */
@@ -73,8 +79,7 @@ enum class MaxSource {
 }
 
 /**
- * Named five-zone splits (spec 3.9: "Fünf Trainingszonen gibt es nur über ein benanntes Teilungsschema, das der
- * Nutzer wählt"), published except for the conventional steps of [KARVONEN_HRR]. [cutsPercent] are the four inner
+ * Named five-zone splits the user picks (spec 3.9), published except for the conventional steps of [KARVONEN_HRR]. [cutsPercent] are the four inner
  * boundaries, in percent of the anchor.
  * Zone 1 includes everything below the first boundary and zone 5 everything above the last, so every value is in
  * exactly one zone. Stored by name; do not rename.
@@ -98,7 +103,7 @@ enum class FiveZoneScheme(val anchor: ZoneAnchor, val cutsPercent: List<Double>,
         fun defaultFor(anchor: ZoneAnchor): FiveZoneScheme? = when (anchor) {
             ZoneAnchor.HEART_RATE_RESERVE -> KARVONEN_HRR
             ZoneAnchor.PERCENT_MAX -> EDWARDS_HRMAX
-            ZoneAnchor.THRESHOLDS, ZoneAnchor.FRIEL_LTHR -> null
+            ZoneAnchor.THRESHOLDS, ZoneAnchor.FRIEL_LTHR, ZoneAnchor.MANUAL -> null
         }
     }
 }
@@ -129,6 +134,8 @@ data class ZoneSet(
     val source: String,
     /** Protocol in words, e.g. "Laufband, Stufen 3 min". */
     val protocol: String? = null,
+    /** Only with [ZoneAnchor.MANUAL]: the first bpm of zones 2 to 5, ascending. */
+    val boundsBpm: List<Int> = emptyList(),
 )
 
 /** Why a zone set gives no zones; shown in words instead of zones. */
@@ -146,6 +153,7 @@ enum class ZoneProblem {
     PERCENTS_NOT_ASCENDING,
     SCHEME_ANCHOR_MISMATCH,
     AGE_OUTSIDE_TANAKA,
+    MANUAL_BOUNDS,
 }
 
 /** The zones of a set: [boundsBpm] ascending, n boundaries give n + 1 zones. */
@@ -204,6 +212,7 @@ object HrZones {
         return when (set.anchor) {
             ZoneAnchor.THRESHOLDS -> thresholds(set)
             ZoneAnchor.FRIEL_LTHR -> friel(set)
+            ZoneAnchor.MANUAL -> manual(set)
             ZoneAnchor.HEART_RATE_RESERVE -> {
                 if (!restPlausible(set.restBpm)) return ZoneResult.NotAvailable(ZoneProblem.REST_IMPLAUSIBLE)
                 if (!maxPlausible(set.maxBpm)) return ZoneResult.NotAvailable(ZoneProblem.MAX_IMPLAUSIBLE)
@@ -233,6 +242,25 @@ object HrZones {
         }
         val bounds = cuts.map { lthr * it / 100.0 } + (lthr * 106 / 100 + 1).toDouble()
         return ZoneResult.Ok(Zones(bounds, false), onlyOneThreshold = true, estimated = false)
+    }
+
+    private fun manual(set: ZoneSet): ZoneResult {
+        val b = set.boundsBpm
+        if (b.size != ZoneParams.MANUAL_BOUNDS || b.any { it !in ZoneParams.THRESHOLD_RANGE } || b.zipWithNext().any { (x, y) -> x >= y }) {
+            return ZoneResult.NotAvailable(ZoneProblem.MANUAL_BOUNDS)
+        }
+        return ZoneResult.Ok(Zones(b.map { it.toDouble() }, upperInclusive = false), onlyOneThreshold = false, estimated = false)
+    }
+
+    /**
+     * Starting values for manual boundaries: the five zones of [set], otherwise those from its resting and maximum
+     * heart rate; empty if neither exists.
+     */
+    fun manualStart(set: ZoneSet): List<Int> {
+        val reserve = set.copy(anchor = ZoneAnchor.HEART_RATE_RESERVE, scheme = FiveZoneScheme.KARVONEN_HRR, percents = emptyList())
+        return listOf(set, reserve).firstNotNullOfOrNull { s ->
+            (zones(s) as? ZoneResult.Ok)?.zones?.takeIf { it.count == ZoneParams.MANUAL_BOUNDS + 1 }
+        }?.let { z -> z.boundsBpm.map(z::firstWholeBpmAbove) }.orEmpty()
     }
 
     private fun thresholds(set: ZoneSet): ZoneResult {

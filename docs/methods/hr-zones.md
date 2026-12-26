@@ -33,7 +33,7 @@ source and protocol in words, and whether boundaries are lower or upper limits.
 | Source of the maximum | entered (lab, own value, observed peak) or Tanaka estimate | – | – |
 | Age (only for the Tanaka estimate) | years | 18–81 (laboratory cross-validation cohort) | Tanaka |
 | Scheme, or own percentages | % of the anchor, ascending, > 0 and ≤ 100; own percentages: one or two values | – | reserve and % maximum |
-| Boundaries are | lower limits (default) or upper limits | – | all except Friel |
+| Boundaries are | lower limits (default) or upper limits | – | all except Friel and manual |
 | Source, protocol | text | – | shown with the zones |
 | Valid from | local date | – | which sessions use the set |
 
@@ -53,9 +53,10 @@ itself.
 | One threshold | 2, shown as "only one threshold known" | – |
 | Heart-rate reserve (Karvonen) | boundary = rest + p · (max − rest) | only with a plausible resting value and an *entered* plausible maximum; an estimated maximum is refused |
 | Percent of maximum | boundary = p · max | entered maximum, or the Tanaka estimate marked as estimate with its date |
+| Manual | 5, from the first bpm of zones 2, 3, 4 and 5 | whole bpm, 60–230, ascending; always lower limits |
 | none | no zones | – |
 
-**Five zones** only through a named scheme (spec 3.9). All are published except the Karvonen steps, a convention:
+**Five zones** come from manual boundaries or a named scheme (spec 3.9). All schemes are published except the Karvonen steps, a convention:
 
 | Scheme | Anchor | Inner boundaries | Source |
 |---|---|---|---|
@@ -69,9 +70,12 @@ A new zone set starts with the Karvonen scheme. It needs a resting and an entere
 the two thresholds. Existing sets stay as they are. A planned interval stores only the zone number, so its bpm range
 follows the set that is valid on the day of the session.
 
+**Manual boundaries** start from the five zones on screen, or from the Karvonen zones if resting and maximum heart
+rate are entered, and can then be changed freely (`ZonesTest.manualBoundsStartFromFiveZonesOrTheReserve`).
+
 **Own percentages** (without a scheme) are one or two values and so give two or three zones, like one or two
 thresholds. Three or more own values are refused ("eigene Prozentwerte ergeben höchstens zwei Grenzen"), because
-five zones exist only through a named scheme (spec 3.9). Version 1 refused exactly four values and let three or
+a percentage split into five zones needs a named scheme (spec 3.9). Version 1 refused exactly four values and let three or
 five through; version 2 closes that (`ZonesTest.fiveZonesRequireANamedScheme`).
 
 A scheme names the four inner boundaries. Zone 1 also holds everything below its first boundary and zone 5
