@@ -1,11 +1,12 @@
 package malteish.athlete.ui.strength
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,17 +31,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -69,9 +77,13 @@ internal data class WeightCandidate(
 internal data class RecordNotice(val id: String, val exercise: Exercise, val best: LiftRecord)
 
 @Composable
-internal fun WorkoutFrame(record: RecordNotice?, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize()) {
+internal fun WorkoutFrame(
+    record: RecordNotice?, onDismiss: () -> Unit, saved: SavedMark?, onSavedShown: () -> Unit, content: @Composable ColumnScope.() -> Unit,
+) {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
         Column(Modifier.fillMaxSize(), content = content)
+        if (saved != null) key(saved.id) { RisingCheck(saved, origin, Modifier.align(AbsoluteAlignment.TopLeft), onSavedShown) }
         if (record != null) key(record.id) {
             LaunchedEffect(Unit) {
                 delay(3000)
@@ -139,6 +151,7 @@ private fun Confetti() {
     }
 }
 
+/** Until its layout has settled, a stored set keeps the next button under the finger that tapped at [buttonTop]. */
 internal data class SetReceipt(val id: String, val entryId: String, val number: Int, val buttonTop: Float?)
 
 /** A short list, or the disappearance of a copied row below the button, can limit scrolling. */
@@ -169,41 +182,57 @@ internal class SetButtonPosition(private val list: LazyListState) {
 @Composable
 internal fun InlineSetButton(
     number: Int, receipt: SetReceipt?, enabled: Boolean, position: SetButtonPosition,
-    onConfirm: (Float?) -> Unit,
+    onConfirm: (top: Float?, center: Offset?) -> Unit,
 ) {
     // Wait for this set's layout. History, the first timer and the switch from copied rows to
     // fields can all change height together. Only compensate once, leaving manual scrolling free.
     var top by remember(number) { mutableStateOf<Float?>(null) }
+    var center by remember { mutableStateOf<Offset?>(null) }
     if (receipt?.buttonTop != null && number == receipt.number + 1) {
         LaunchedEffect(receipt.id) {
             val newTop = snapshotFlow { top }.filterNotNull().first()
             position.restore(receipt.buttonTop, newTop)
         }
     }
-    ConfirmSetButton(
-        number, receipt?.number, enabled, onConfirm = { onConfirm(top) },
-        modifier = Modifier.fillMaxWidth().onGloballyPositioned { top = it.positionInRoot().y },
-    )
+    Button(
+        onClick = { onConfirm(top, center) }, enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).semantics { liveRegion = LiveRegionMode.Polite }
+            .onGloballyPositioned { top = it.positionInRoot().y; center = it.centerInRoot() },
+    ) {
+        Text(stringResource(R.string.ux_next_set, number), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
 }
 
+internal fun LayoutCoordinates.centerInRoot(): Offset = positionInRoot() + Offset(size.width / 2f, size.height / 2f)
+
+/** The acknowledgement of a stored set, rising from [center], the tapped button's place on the screen. */
+internal data class SavedMark(val id: String, val number: Int, val center: Offset)
+
+private const val MARK_MS = 900
+
+/** Drawn above the list, so no card clips it, and without touch handling, so the button below stays usable. */
 @Composable
-private fun ConfirmSetButton(number: Int, confirmed: Int?, enabled: Boolean, onConfirm: () -> Unit, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Button(
-        onClick = onConfirm,
-        enabled = enabled && confirmed == null,
-        modifier = modifier.heightIn(min = 64.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        colors = if (confirmed == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(
-            disabledContainerColor = colors.primaryContainer, disabledContentColor = colors.onPrimaryContainer,
-        ),
-    ) {
-        Crossfade(targetState = confirmed, animationSpec = tween(140), label = "Set saved") { saved ->
-            Text(
-                if (saved == null) stringResource(R.string.ux_next_set, number)
-                else stringResource(R.string.ux_set_saved, saved),
-                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
-            )
-        }
+private fun RisingCheck(mark: SavedMark, frame: Offset, modifier: Modifier, onDone: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(MARK_MS, easing = LinearEasing)) }
+    // Not tied to the animation: with system animations off, the announcement still needs its time.
+    LaunchedEffect(Unit) {
+        delay(MARK_MS.toLong())
+        onDone()
     }
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(R.string.ux_set_saved, mark.number)
+    Box(
+        modifier.size(48.dp)
+            .graphicsLayer {
+                val t = progress.value
+                translationX = mark.center.x - frame.x - size.width / 2
+                translationY = mark.center.y - frame.y - size.height / 2 - 96.dp.toPx() * LinearOutSlowInEasing.transform(t)
+                alpha = ((1f - t) * 3).coerceIn(0f, 1f)
+            }
+            // The disc in the background colour keeps the green check visible in front of green buttons.
+            .background(colors.surface, CircleShape).border(2.dp, colors.primary, CircleShape)
+            .semantics { contentDescription = label; liveRegion = LiveRegionMode.Polite },
+        contentAlignment = Alignment.Center,
+    ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(30.dp), tint = colors.primary) }
 }
