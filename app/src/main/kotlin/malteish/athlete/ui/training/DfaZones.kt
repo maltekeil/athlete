@@ -65,14 +65,15 @@ internal fun DfaZoneOffer(lt1: Int?, lt2: Int?, session: SessionEntity, vm: Trai
     val source = stringResource(R.string.dfa_zones_source, dateText(LocalDate.parse(session.localDate)))
     val draft = dfaZoneSet(current, offer, sport, today, source, protocol)
     val new = (HrZones.zones(draft) as? ZoneResult.Ok)?.zones
+    val active = new != null && current?.boundsBpm == draft.boundsBpm
     var asking by rememberSaveable { mutableStateOf(false) }
     when {
         offer.threshold1Bpm == null || offer.threshold2Bpm == null -> Muted(stringResource(R.string.dfa_zones_missing))
         new == null -> Muted(stringResource(R.string.dfa_zones_close, ZoneParams.MIN_THRESHOLD_GAP_BPM))
-        current?.boundsBpm == draft.boundsBpm -> Text(stringResource(R.string.dfa_zones_active, sportName))
+        active -> Text(stringResource(R.string.dfa_zones_active, sportName))
         else -> Button(onClick = { asking = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dfa_zones_apply)) }
     }
-    if (!asking || new == null) return
+    if (!asking || new == null || active) return
     val old = (current?.let(HrZones::zones) as? ZoneResult.Ok)?.zones
     AlertDialog(
         onDismissRequest = { asking = false },

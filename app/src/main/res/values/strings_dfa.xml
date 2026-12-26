@@ -78,7 +78,7 @@
     <string name="dfa_live_hint">The harder the effort, the lower the value: green is below LT1, orange between LT1 and LT2, red above LT2. Each value covers two minutes and sits at their centre. 0.75 for LT1 and 0.50 for LT2 are common reference values. Your lactate thresholds may differ.</string>
     <string name="dfa_zones_apply">Use as heart rate zones</string>
     <string name="dfa_zones_title">Use these heart rate zones?</string>
-    <string name="dfa_zones_scope">%1$s, valid from today. Earlier workouts keep their zones.</string>
+    <string name="dfa_zones_scope">%1$s, valid from today, including workouts already finished today. Earlier days keep their zones.</string>
     <string name="dfa_zones_old">Current</string>
     <string name="dfa_zones_new">New</string>
     <string name="dfa_zones_rule">Zone 2 ends at LT1, zone 4 at LT2. The boundaries between and below them are evenly spaced. You can change them in your profile.</string>
@@ -86,7 +86,7 @@
     <string name="dfa_zones_keep_2">LT2 was not found. The value from your current zones is used: %1$d bpm.</string>
     <string name="dfa_zones_numbers">Planned target zones keep their number. Check them after changing to five zones.</string>
     <string name="dfa_zones_active">These heart rate zones apply to %1$s.</string>
-    <string name="dfa_zones_missing">Five heart rate zones need the other threshold as well.</string>
+    <string name="dfa_zones_missing">Five heart rate zones need both LT1 and LT2.</string>
     <string name="dfa_zones_close">For five heart rate zones, LT2 must be at least %1$d beats above LT1.</string>
     <string name="dfa_zones_source">DFA α1, recording of %1$s</string>
     <string name="dfa_zones_only_1">Only LT1 found, LT2 from the previous zones</string>

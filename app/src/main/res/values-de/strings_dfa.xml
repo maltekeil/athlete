@@ -78,7 +78,7 @@
     <string name="dfa_live_hint">Je härter die Belastung, desto niedriger der Wert: Grün ist unter LT1, Orange zwischen LT1 und LT2, Rot über LT2. Jeder Wert fasst zwei Minuten zusammen und steht in deren Mitte. 0,75 für LT1 und 0,50 für LT2 sind übliche Richtwerte. Deine Laktatschwellen können davon abweichen.</string>
     <string name="dfa_zones_apply">Als Pulszonen übernehmen</string>
     <string name="dfa_zones_title">Pulszonen übernehmen?</string>
-    <string name="dfa_zones_scope">%1$s, gültig ab heute. Frühere Trainings behalten ihre Zonen.</string>
+    <string name="dfa_zones_scope">%1$s, gültig ab heute, auch für heute schon beendete Trainings. Frühere Tage behalten ihre Zonen.</string>
     <string name="dfa_zones_old">Bisher</string>
     <string name="dfa_zones_new">Neu</string>
     <string name="dfa_zones_rule">Zone 2 endet an LT1, Zone 4 an LT2. Die Grenzen dazwischen und darunter sind gleichmäßig verteilt. Ändern kannst du sie im Profil.</string>
@@ -86,7 +86,7 @@
     <string name="dfa_zones_keep_2">LT2 wurde nicht bestimmt. Hier zählt der Wert aus deinen bisherigen Zonen: %1$d S/min.</string>
     <string name="dfa_zones_numbers">Geplante Zielzonen behalten ihre Nummer. Prüfe sie nach dem Wechsel auf fünf Zonen.</string>
     <string name="dfa_zones_active">Diese Pulszonen gelten für %1$s.</string>
-    <string name="dfa_zones_missing">Für fünf Pulszonen fehlt noch die zweite Schwelle.</string>
+    <string name="dfa_zones_missing">Für fünf Pulszonen braucht es LT1 und LT2.</string>
     <string name="dfa_zones_close">Für fünf Pulszonen muss LT2 mindestens %1$d Schläge über LT1 liegen.</string>
     <string name="dfa_zones_source">DFA α1, Aufnahme vom %1$s</string>
     <string name="dfa_zones_only_1">Nur LT1 bestimmt, LT2 aus den vorherigen Zonen</string>
