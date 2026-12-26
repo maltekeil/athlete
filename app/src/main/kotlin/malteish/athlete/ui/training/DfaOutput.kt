@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import malteish.athlete.R
+import malteish.athlete.data.SessionEntity
 import malteish.athlete.hrv.Dfa
 import malteish.athlete.hrv.DfaEstimate
 import malteish.athlete.hrv.DfaProblem
@@ -47,7 +48,7 @@ private fun DfaQuality.label() = when (this) {
 }
 
 @Composable
-internal fun DfaOutput(result: DfaResult, origin: Long, from: Long, to: Long, ramp: Boolean) {
+internal fun DfaOutput(result: DfaResult, session: SessionEntity, origin: Long, from: Long, to: Long, ramp: Boolean) {
     val windows = result.windows
     val usable = windows.count { it.quality == DfaQuality.GOOD }
     val caution = windows.count { it.quality == DfaQuality.CAUTION }
@@ -69,9 +70,8 @@ internal fun DfaOutput(result: DfaResult, origin: Long, from: Long, to: Long, ra
         SectionHeading(stringResource(R.string.dfa_estimates))
         Muted(stringResource(R.string.dfa_uncertainty))
         Estimate(stringResource(R.string.dfa_hrvt1), result.first)
-        Disclosure(stringResource(R.string.dfa_hrvt2)) {
-            Estimate(stringResource(R.string.dfa_secondary), result.second)
-        }
+        Estimate(stringResource(R.string.dfa_hrvt2), result.second)
+        DfaZoneOffer(result.first.bpm?.roundToInt(), result.second.bpm?.roundToInt(), session)
     } else if (usable > 0) {
         Muted(stringResource(R.string.dfa_curve_only))
     }

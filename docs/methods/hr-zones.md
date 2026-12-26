@@ -6,14 +6,14 @@ research report [01](../research/01-endurance-physiology.md), sections 1.1 and 3
 
 | Part | Version | Constant |
 |---|---|---|
-| Zones and time in zones | 4 | `ZoneParams.VERSION` |
+| Zones and time in zones | 5 | `ZoneParams.VERSION` |
 
 Changing a rule below requires bumping the version and updating this sheet.
 
 ## What the app does and does not do
 
 - Zones are **entered or confirmed by the user** and never changed by the app. A test result that concerns zones
-  (field-test peak, 30-min time trial, talk test) *offers* a new zone set with the new value; it is saved only when
+  (field-test peak, 30-min time trial, talk test, DFA α1 ramp) *offers* a new zone set with the new value; it is saved only when
   the user confirms (spec 3.9: "nie automatisch").
 - Zones carry no judgement. Time in a zone is a count, not a target, and there is no colour that alone carries a
   meaning (spec 6).
@@ -80,8 +80,23 @@ five through; version 2 closes that (`ZonesTest.fiveZonesRequireANamedScheme`).
 
 A scheme names the four inner boundaries. Zone 1 also holds everything below its first boundary and zone 5
 everything above its last, so every value falls into exactly one zone (Edwards' lower edge of 50 % is therefore
-not a separate zone). The threshold-anchored five-zone split proposed in research report 01, 3 is a design
-proposal and is omitted.
+not a separate zone).
+
+### Zones around measured thresholds
+
+The estimates of a [DFA α1 ramp](dfa.md) can be adopted as five zones (`HrZones.aroundThresholds`). With whole-bpm
+thresholds T1 and T2 and the width w = ⌊(T2 − T1) / 2⌋, zones 2 to 5 begin at T1 + 1 − w, T1 + 1, T1 + 1 + w and T2 + 1.
+Zone 2 therefore ends at T1 and zone 4 at T2. Only these two limits rest on the measurement. The even split of the
+others is a product convention, like the equal steps of the Karvonen scheme.
+
+- If only one threshold was found, the other is the last bpm of zone 2 or zone 4 of the five zones valid today,
+  or the threshold today's threshold or Friel zones are anchored to. Without either there is no proposal.
+- T2 must be at least 10 bpm above T1 (product convention). Closer values leave no useful zones between them.
+- The new set is stored as manual boundaries, so each can be changed. Resting and maximum heart rate carry over,
+  because TRIMP uses them.
+
+For 140 and 165 bpm the zones are up to 128, 129–140, 141–152, 153–165 and from 166
+(`ZonesTest.measuredThresholdsEndZonesTwoAndFour`).
 
 **Friel zones** use a separate LTHR for each sport. For running, zones 2, 3, 4, 5a and 5b begin at
 85, 90, 95, 100 and 103 percent. For cycling the corresponding values are 81, 90, 94, 100 and 103 percent.

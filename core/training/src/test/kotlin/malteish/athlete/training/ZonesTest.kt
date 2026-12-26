@@ -185,6 +185,31 @@ class ZonesTest {
     }
 
     @Test
+    fun measuredThresholdsEndZonesTwoAndFour() {
+        fun zones(current: ZoneSet?, t1: Int?, t2: Int?): List<Pair<Int?, Int?>>? =
+            HrZones.aroundThresholds(current, t1, t2).boundsBpm?.let { b ->
+                val z = ok(HrZones.zones(set(ZoneAnchor.MANUAL).copy(boundsBpm = b))).zones
+                (0 until z.count).map(z::wholeBpmRange)
+            }
+        val expected = listOf(null to 128, 129 to 140, 141 to 152, 153 to 165, 166 to null)
+        assertEquals(expected, zones(null, 140, 165))
+
+        // A threshold that was not reached stays where the present zones have it, whatever their anchor.
+        val adopted = set(ZoneAnchor.MANUAL).copy(boundsBpm = listOf(129, 141, 153, 166))
+        assertEquals(expected, zones(adopted, 140, null))
+        assertEquals(expected, zones(adopted, null, 165))
+        assertEquals(expected, zones(set(t1 = null, t2 = 165), 140, null))
+        val reserve = set(ZoneAnchor.HEART_RATE_RESERVE, t2 = 200, rest = 50, max = 190, maxSource = MaxSource.ENTERED, scheme = FiveZoneScheme.KARVONEN_HRR)
+        assertEquals(listOf(141 to 157, 158 to 175), zones(reserve, 140, null)?.slice(2..3))
+
+        assertNull(zones(null, 140, null))
+        assertNull(zones(set(t1 = 140, t2 = null), 140, null))
+        assertNull(zones(null, 156, 165))
+        assertNull(zones(null, 165, 140))
+        assertEquals(ThresholdZones(140, null, null), HrZones.aroundThresholds(null, 140, null))
+    }
+
+    @Test
     fun heartRateReserveNeedsPlausibleMeasuredValues() {
         fun problem(rest: Int?, max: Int?, src: MaxSource = MaxSource.ENTERED) =
             (HrZones.zones(set(ZoneAnchor.HEART_RATE_RESERVE, rest = rest, max = max, maxSource = src, scheme = FiveZoneScheme.ACSM_HRR)) as ZoneResult.NotAvailable).problem
