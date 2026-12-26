@@ -95,6 +95,37 @@ class DfaTest {
     }
 
     @Test
+    fun continuingAfterWeeksAddsOneEmptyWindowAndStaysOnTheGrid() {
+        val month = 30 * 86_400_000L + 1_234
+        val n = notifications(1_000)
+        val later = n.map { RrNotification(it.utcMs + month, it.rr1024, true) }
+        val end = later.last().utcMs
+        val active = listOf(Span(0, n.last().utcMs + 1), Span(month, Long.MAX_VALUE))
+        for (stepwise in listOf(false, true)) {
+            val live = LiveDfa(0L)
+            if (stepwise) live.update(RrInput(n, active), n.last().utcMs)
+            live.update(RrInput(n + later, active), end)
+            assertTrue(live.windows.size < 250)
+            assertEquals(1, live.windows.count { it.artifactPercent == null })
+            assertTrue(live.windows.all { it.midMs % Dfa.STEP_MS == 0L })
+            assertEquals(live.windows.map { it.midMs }.distinct().sorted(), live.windows.map { it.midMs })
+            assertNotNull(live.windows.last().alpha)
+            assertTrue(end - LiveDfa.SETTLE_MS - (live.windows.last().midMs + Dfa.WINDOW_MS / 2) in 0 until Dfa.STEP_MS)
+        }
+    }
+
+    @Test
+    fun aCancelledUpdateLeavesTheCurveUntouched() {
+        val n = notifications(1_000)
+        val live = LiveDfa(0L)
+        var left = 10
+        assertFailsWith<IllegalStateException> { live.update(RrInput(n), 300_000L) { check(left-- > 0) } }
+        assertTrue(live.windows.isEmpty())
+        live.update(RrInput(n), 300_000L)
+        assertEquals(36, live.windows.size)
+    }
+
+    @Test
     fun exerciseThresholdsDoNotChangeMorningCorrection() {
         val n = notifications().toMutableList()
         // 8% above the surrounding intervals. The ordinary 20% beat-change floor does not flag it.

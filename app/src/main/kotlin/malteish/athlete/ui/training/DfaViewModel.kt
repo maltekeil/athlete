@@ -7,7 +7,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -132,7 +134,8 @@ class DfaViewModel @Inject constructor(
         val rows = dao.dfaSamples(id, curve.neededFromMs, Long.MAX_VALUE)
         val received = rows.lastOrNull()?.utcMs ?: return
         val active = activeIntervals(dao.stateEvents(id).mapNotNull { it.toTimed() }, openEndMs = Long.MAX_VALUE)
-        curve.update(rrInput(rows, active), received)
+        val job = currentCoroutineContext()
+        curve.update(rrInput(rows, active), received) { job.ensureActive() }
     }
 
     private fun rrInput(rows: List<HrSampleEntity>, active: List<Interval>) = RrInput(

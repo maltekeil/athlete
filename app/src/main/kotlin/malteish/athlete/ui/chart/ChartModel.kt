@@ -46,7 +46,7 @@ class ChartSeries(
     /** Whether a tap may select this series' points (markers usually duplicate a line). */
     val selectable: Boolean = true,
     val dashed: Boolean = false,
-    /** Writes [label] above the left end of the line, for fixed guides. */
+    /** Writes [label] at the left end of the line, for fixed guides. */
     val showLabel: Boolean = false,
 )
 

@@ -27,6 +27,7 @@ import malteish.athlete.hrv.Dfa
 import malteish.athlete.hrv.DfaQuality
 import malteish.athlete.hrv.DfaWindow
 import malteish.athlete.recording.LiveState
+import malteish.athlete.recording.SessionState
 import malteish.athlete.ui.GlossaryMetric
 import malteish.athlete.ui.HIDDEN
 import malteish.athlete.ui.HrvEye
@@ -44,11 +45,14 @@ internal fun currentDfa(windows: List<DfaWindow>, now: Long): DfaWindow? =
 
 /** What the present value says about the effort, or why there is none. */
 @StringRes
-internal fun dfaStatus(measuring: Boolean, any: Boolean, current: DfaWindow?): Int {
+internal fun dfaStatus(measuring: Boolean, paused: Boolean, signal: Boolean, windows: List<DfaWindow>?, current: DfaWindow?): Int {
     val alpha = current?.alpha
     return when {
         !measuring -> R.string.dfa_live_off
-        !any -> R.string.dfa_live_first
+        paused -> R.string.live_paused
+        !signal -> R.string.dfa_live_stale
+        windows == null -> R.string.dfa_loading
+        windows.isEmpty() -> R.string.dfa_live_first
         current == null -> R.string.dfa_live_stale
         alpha != null -> when {
             alpha > Dfa.FIRST -> R.string.dfa_below
@@ -68,10 +72,12 @@ internal fun dfaStatus(measuring: Boolean, any: Boolean, current: DfaWindow?): I
 internal fun LiveDfaPage(live: LiveState, now: Long, hr: Int?, vm: DfaViewModel = viewModel()) {
     val id = live.sessionId ?: return
     val curve = remember(id) { vm.live(id, live.startUtcMs) }
-    val windows by curve.collectAsStateWithLifecycle(initialValue = emptyList())
+    val loaded by curve.collectAsStateWithLifecycle(initialValue = null)
+    val windows = loaded.orEmpty()
     val hidden = LocalHrvHidden.current
     val locale = LocalConfiguration.current.locales[0]
-    val current = currentDfa(windows, now).takeIf { live.measuring }
+    val paused = live.state != SessionState.RECORDING
+    val current = currentDfa(windows, now).takeIf { live.measuring && !paused && hr != null }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -82,7 +88,7 @@ internal fun LiveDfaPage(live: LiveState, now: Long, hr: Int?, vm: DfaViewModel 
         )
         if (!hidden) {
             Text(
-                stringResource(dfaStatus(live.measuring, windows.isNotEmpty(), current)), Modifier.fillMaxWidth(),
+                stringResource(dfaStatus(live.measuring, paused, hr != null, loaded, current)), Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
             )
             if (current?.quality == DfaQuality.CAUTION) Muted(stringResource(R.string.dfa_live_unsure))

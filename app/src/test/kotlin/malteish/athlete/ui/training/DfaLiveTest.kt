@@ -17,14 +17,19 @@ class DfaLiveTest {
         assertEquals(w, currentDfa(listOf(w), 140_000L))
         assertNull(currentDfa(listOf(w), 150_000L))
         assertNull(currentDfa(emptyList(), 0L))
-        assertEquals(R.string.dfa_live_stale, dfaStatus(measuring = true, any = true, current = null))
-        assertEquals(R.string.dfa_live_first, dfaStatus(measuring = true, any = false, current = null))
-        assertEquals(R.string.dfa_live_off, dfaStatus(measuring = false, any = true, current = w))
+        fun status(windows: List<DfaWindow>?, measuring: Boolean = true, paused: Boolean = false, signal: Boolean = true) =
+            dfaStatus(measuring, paused, signal, windows, null)
+        assertEquals(R.string.dfa_live_stale, status(listOf(w)))
+        assertEquals(R.string.dfa_live_first, status(emptyList()))
+        assertEquals(R.string.dfa_loading, status(null))
+        assertEquals(R.string.dfa_live_stale, status(emptyList(), signal = false))
+        assertEquals(R.string.live_paused, status(listOf(w), paused = true, signal = false))
+        assertEquals(R.string.dfa_live_off, status(listOf(w), measuring = false, signal = false))
     }
 
     @Test
     fun aLowerValueMeansHarderEffort() {
-        fun status(w: DfaWindow) = dfaStatus(measuring = true, any = true, current = w)
+        fun status(w: DfaWindow) = dfaStatus(measuring = true, paused = false, signal = true, listOf(w), w)
         assertEquals(R.string.dfa_below, status(window(.9)))
         assertEquals(R.string.dfa_between, status(window(.6)))
         assertEquals(R.string.dfa_above, status(window(.4)))

@@ -357,7 +357,10 @@ private fun DrawScope.drawChart(
     }
     val visibleCols = reduced.flatten().flatten().filter { it.x in from..to }
     val all = visibleCols.ifEmpty { reduced.flatten().flatten() }
-    val scale = if (all.isEmpty()) yScale(0.0, 1.0) else yScale(all.minOf { it.min }, all.maxOf { it.max })
+    // Zone limits stay in view at any zoom.
+    val limits = zones.flatMap { listOf(it.from, it.to) }.filter { it.isFinite() }
+    val scale = if (all.isEmpty() && limits.isEmpty()) yScale(0.0, 1.0)
+        else yScale((all.map { it.min } + limits).min(), (all.map { it.max } + limits).max())
     fun y(v: Double) = (bottom - (v - scale.min) / (scale.max - scale.min) * (bottom - top)).toFloat()
 
     val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
@@ -455,7 +458,8 @@ private fun DrawScope.drawChart(
             val start = reduced[si].firstOrNull()?.firstOrNull()
             if (s.showLabel && start != null) {
                 val text = measurer.measure(s.label, labelStyle.copy(color = secondary))
-                drawText(text, topLeft = Offset(left + 4.dp.toPx(), y(start.max) - text.size.height))
+                val above = y(start.max) - text.size.height
+                drawText(text, topLeft = Offset(left + 4.dp.toPx(), if (above < top - margin) y(start.max) else above))
             }
         }
         selection?.let { sel ->

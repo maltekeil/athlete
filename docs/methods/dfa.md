@@ -58,8 +58,8 @@ from the start of the recording. It shows no threshold estimate.
   single values can differ slightly.
 - The first value takes a little over two minutes. A value describes the two minutes before it. In the curve it sits
   at their centre.
-- A pause or gap interrupts the curve until two uninterrupted minutes have passed. Without a new window for 25 s, the
-  number is replaced by the reason.
+- A pause or gap interrupts the curve until two uninterrupted minutes have passed. During a pause, without a current
+  heart rate or without a new window for 25 s, the reason is shown instead of a number.
 - The curve is calculated from stored notifications while the page is visible. Opening it late or continuing an
   interrupted recording shows the whole curve.
 
