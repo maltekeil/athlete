@@ -143,6 +143,13 @@ internal data class SetInput(val rows: List<PendingSet> = emptyList()) {
     fun restore(id: String) = SetInput(rows.filterNot { it.undoneId == id })
 }
 
+/**
+ * Whether a card drawn with [drawn] is still current. For a moment after a save it is not: a tap would then store the
+ * confirmed values again and use up the next copied row. [stored] is the last set saved from this card.
+ */
+internal fun EffectiveEntry.upToDate(drawn: SetInput, current: SetInput, stored: String?): Boolean =
+    drawn == current && (stored == null || sets.any { it.set.id == stored })
+
 /** Only exercises measured alike can replace each other, also before the first set: the change can be revoked later. */
 internal fun EffectiveEntry.exchangeProfile(catalogue: Catalogue): MeasurementProfile? = catalogue[exerciseRef]?.profile
 
@@ -347,7 +354,9 @@ internal fun TrainingList(
                             card = card,
                             actions = CardActions(
                                 toggle = { openIds = if (row.entry in open) open - row.entry else open + row.entry },
-                                confirm = { top, center -> confirm(entry, exercise, draft, top, center) },
+                                confirm = { top, center ->
+                                    if (entry.upToDate(input, inputs[inputKey] ?: SetInput(), receipts[row.entry]?.id)) confirm(entry, exercise, draft, top, center)
+                                },
                                 draft = { setInput(inputKey, input.edit(0, it)) },
                                 undo = { withdraw(entry, it, true) }, edit = { editing = entry to it },
                                 restore = { set ->

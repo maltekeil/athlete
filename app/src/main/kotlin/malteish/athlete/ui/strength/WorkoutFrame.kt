@@ -1,5 +1,6 @@
 package malteish.athlete.ui.strength
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -214,8 +215,9 @@ private const val MARK_MS = 900
 @Composable
 private fun RisingCheck(mark: SavedMark, frame: Offset, modifier: Modifier, onDone: () -> Unit) {
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(MARK_MS, easing = LinearEasing)) }
-    // Not tied to the animation: with system animations off, the announcement still needs its time.
+    // With system animations off, the check stands still above the button for the same time.
+    val moving = remember { ValueAnimator.areAnimatorsEnabled() }
+    LaunchedEffect(Unit) { if (moving) progress.animateTo(1f, tween(MARK_MS, easing = LinearEasing)) }
     LaunchedEffect(Unit) {
         delay(MARK_MS.toLong())
         onDone()
@@ -227,7 +229,7 @@ private fun RisingCheck(mark: SavedMark, frame: Offset, modifier: Modifier, onDo
             .graphicsLayer {
                 val t = progress.value
                 translationX = mark.center.x - frame.x - size.width / 2
-                translationY = mark.center.y - frame.y - size.height / 2 - 96.dp.toPx() * LinearOutSlowInEasing.transform(t)
+                translationY = mark.center.y - frame.y - size.height / 2 - 96.dp.toPx() * if (moving) LinearOutSlowInEasing.transform(t) else 1f
                 alpha = ((1f - t) * 3).coerceIn(0f, 1f)
             }
             // The disc in the background colour keeps the green check visible in front of green buttons.

@@ -5,6 +5,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.EffectiveEntry
+import malteish.athlete.strength.EffectiveSet
+import malteish.athlete.strength.LoggedSet
+import malteish.athlete.strength.SetFlags
+import malteish.athlete.strength.SetValues
 import malteish.athlete.strength.WorkoutEntry
 import org.junit.Test
 
@@ -46,6 +50,22 @@ class WorkoutScreenTest {
         assertEquals(listOf(first, next), undo.restore("earlier").rows.map { it.draft })
         assertEquals(remaining, undo.restore("last"))
         assertEquals(remaining, undo.remove(0))
+    }
+
+    @Test
+    fun aQuickSecondTapWaitsUntilTheCardShowsTheStoredSet() {
+        val drawn = SetInput(listOf("40", "45", "50").map { PendingSet(SetDraft(load = it, reps = "8"), copied = true) })
+        val current = drawn.remove(0)
+        val before = EffectiveEntry(WorkoutEntry("1", "bench"), "bench", false, emptyList())
+        val set = LoggedSet("a", SetValues(), confirmedUtcMs = 0)
+        val after = before.copy(sets = listOf(EffectiveSet(set, 0, set.values, null, SetFlags(), false, emptySet())))
+        assertTrue(before.upToDate(drawn, drawn, stored = null))
+        // Values, log or both can lag behind the save.
+        assertFalse(before.upToDate(drawn, current, stored = "a"))
+        assertFalse(before.upToDate(current, current, stored = "a"))
+        assertFalse(after.upToDate(drawn, current, stored = "a"))
+        assertTrue(after.upToDate(current, current, stored = "a"))
+        assertEquals("45", current.rows.first().draft.load)
     }
 
     @Test

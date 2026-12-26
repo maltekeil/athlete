@@ -14,7 +14,7 @@ Es gibt nur ein Training. Es kann Laufen, Kraft- und Stabilitätsübungen in bel
 
 Für den ersten Satz schlägt Athlete die letzten Werte der Übung oder die Vorgaben der Vorlage vor. Danach übernimmt die Eingabe Gewicht und Wiederholungen vom letzten bestätigten Satz dieser Übung. Waren es früher sechs Wiederholungen und heute drei, steht beim nächsten Satz wieder drei. Die sechs bleiben als Vergleich sichtbar. **Sätze vom letzten Mal übernehmen** im Menü der Übung legt die ganze Folge zum Bearbeiten vor.
 
-In der offenen Karte stehen Gewicht und Wiederholungen direkt über **Satz bestätigen**. Nach dem Speichern steigt ein grünes Häkchen auf, und die nächste Taste bleibt unter dem Finger. Eingetragene Sätze stehen der Reihe nach ohne vorangestellte Nummer, etwa **50 kg × 6**. Negative Werte für Unterstützung bleiben möglich.
+In der offenen Karte stehen Gewicht und Wiederholungen direkt über **Satz bestätigen**. Nach dem Speichern steigt ein Häkchen auf, und die nächste Taste bleibt unter dem Finger. Eingetragene Sätze stehen der Reihe nach ohne vorangestellte Nummer, etwa **50 kg × 6**. Negative Werte für Unterstützung bleiben möglich.
 
 **Rückgängig** steht in jeder offenen Übung neben der Pausenzeit. Es legt den letzten bestätigten Satz dieser Übung zurück in die Eingabe, auch nach einem Übungswechsel. Bereits angefangene Eingaben bleiben dahinter erhalten.
 
