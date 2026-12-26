@@ -48,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -141,12 +143,19 @@ internal data class SetInput(val rows: List<PendingSet> = emptyList()) {
     fun restore(id: String) = SetInput(rows.filterNot { it.undoneId == id })
 }
 
+/**
+ * Whether a card drawn with [drawn] is still current. For a moment after a save it is not: a tap would then store the
+ * confirmed values again and use up the next copied row. [stored] is the last set saved from this card.
+ */
+internal fun EffectiveEntry.upToDate(drawn: SetInput, current: SetInput, stored: String?): Boolean =
+    drawn == current && (stored == null || sets.any { it.set.id == stored })
+
 /** Only exercises measured alike can replace each other, also before the first set: the change can be revoked later. */
 internal fun EffectiveEntry.exchangeProfile(catalogue: Catalogue): MeasurementProfile? = catalogue[exerciseRef]?.profile
 
 /** Everything a card needs besides the exercise itself. */
 private class CardActions(
-    val toggle: () -> Unit, val confirm: (Float?) -> Unit, val draft: (SetDraft) -> Unit, val undo: (EffectiveSet) -> Unit,
+    val toggle: () -> Unit, val confirm: (Float?, Offset?) -> Unit, val draft: (SetDraft) -> Unit, val undo: (EffectiveSet) -> Unit,
     val restore: (EffectiveSet) -> Unit, val edit: (EffectiveSet) -> Unit, val note: () -> Unit, val history: () -> Unit,
     val change: () -> Unit, val remove: (() -> Unit)?, val copy: (() -> Unit)?, val superset: Pair<Int, () -> Unit>?,
     val up: (() -> Unit)?, val down: (() -> Unit)?,
@@ -211,6 +220,7 @@ internal fun TrainingList(
         candidate = null
         if (improved != null) record = RecordNotice(saved.id, saved.exercise, improved)
     }
+    var savedMark by remember(id) { mutableStateOf<SavedMark?>(null) }
     val receipts = remember(id) { mutableStateMapOf<String, SetReceipt>() }
     for (saved in receipts.values.toList()) {
         val logged = byId[saved.entryId]?.sets?.any { it.set.id == saved.id } == true
@@ -237,12 +247,13 @@ internal fun TrainingList(
         if (input.rows.isEmpty()) inputs.remove(key) else inputs[key] = input
     }
 
-    fun confirm(entry: EffectiveEntry, exercise: Exercise, draft: SetDraft, buttonTop: Float?) {
+    fun confirm(entry: EffectiveEntry, exercise: Exercise, draft: SetDraft, buttonTop: Float?, center: Offset?) {
         val values = draft.values()
         val number = entry.sets.count { it.counts } + 1
         vm.confirm(id, entry.entry.id, values, if (showRir) draft.rirValue() else null, draft.flags, addedLater = false) { set ->
             lastConfirmed = set
             receipts[entry.entry.id] = SetReceipt(set, entry.entry.id, number, buttonTop)
+            if (center != null) savedMark = SavedMark(set, number, center)
             if (loadUnit(exercise.profile) == "kg" && values.loadMilli != null) {
                 candidate = WeightCandidate(set, exercise, values, draft.flags, d.workouts)
             }
@@ -260,6 +271,7 @@ internal fun TrainingList(
         }
         if (candidate?.id == set.set.id) candidate = null
         if (record?.id == set.set.id) record = null
+        if (savedMark?.id == set.set.id) savedMark = null
         if (receipts[entry.entry.id]?.id == set.set.id) receipts.remove(entry.entry.id)
         if (lastConfirmed == set.set.id) lastConfirmed = null
     }
@@ -275,7 +287,7 @@ internal fun TrainingList(
     val cards = trainingCards(list, id, rows, unified)
     val start = rememberMovementStart(app, navigator)
 
-    WorkoutFrame(record, onDismiss = { record = null }) {
+    WorkoutFrame(record, onDismiss = { record = null }, saved = savedMark, onSavedShown = { savedMark = null }) {
         LazyColumn(
             Modifier.weight(1f), state = list, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 16.dp + extraBottom),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -342,7 +354,9 @@ internal fun TrainingList(
                             card = card,
                             actions = CardActions(
                                 toggle = { openIds = if (row.entry in open) open - row.entry else open + row.entry },
-                                confirm = { top -> confirm(entry, exercise, draft, top) },
+                                confirm = { top, center ->
+                                    if (entry.upToDate(input, inputs[inputKey] ?: SetInput(), receipts[row.entry]?.id)) confirm(entry, exercise, draft, top, center)
+                                },
                                 draft = { setInput(inputKey, input.edit(0, it)) },
                                 undo = { withdraw(entry, it, true) }, edit = { editing = entry to it },
                                 restore = { set ->
@@ -542,14 +556,14 @@ private fun ExerciseCard(
             } else {
                 val label = if (valid) stringResource(R.string.ux_next_set, number) + ", " + name + ", " + setText(draft.values(), exercise.profile)
                 else stringResource(R.string.ux_expand) + ", " + name
+                var center by remember { mutableStateOf<Offset?>(null) }
                 FilledIconButton(
                     // Missing or invalid values open the card instead of storing something unintended.
-                    onClick = { if (valid) actions.confirm(null) else actions.toggle() },
-                    enabled = receipt == null, modifier = Modifier.size(56.dp).semantics { contentDescription = label },
+                    onClick = { if (valid) actions.confirm(null, center) else actions.toggle() },
+                    modifier = Modifier.size(56.dp).onGloballyPositioned { center = it.centerInRoot() }.semantics { contentDescription = label },
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = if (valid) colors.primary else colors.surfaceContainerHighest,
                         contentColor = if (valid) colors.onPrimary else colors.onSurfaceVariant,
-                        disabledContainerColor = colors.primaryContainer, disabledContentColor = colors.onPrimaryContainer,
                     ),
                 ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(28.dp)) }
             }
