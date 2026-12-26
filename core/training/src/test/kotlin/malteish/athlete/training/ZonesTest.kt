@@ -149,6 +149,17 @@ class ZonesTest {
     }
 
     @Test
+    fun heartRateReserveKarvonen() {
+        val zones = ok(HrZones.zones(set(ZoneAnchor.HEART_RATE_RESERVE, rest = 50, max = 190, maxSource = MaxSource.ENTERED, scheme = FiveZoneScheme.KARVONEN_HRR))).zones
+        assertEquals(listOf(null to 133, 134 to 147, 148 to 161, 162 to 175, 176 to null), (0 until zones.count).map(zones::wholeBpmRange))
+    }
+
+    @Test
+    fun defaultSchemesBelongToTheirAnchor() {
+        ZoneAnchor.entries.forEach { a -> FiveZoneScheme.defaultFor(a)?.let { assertEquals(a, it.anchor) } }
+    }
+
+    @Test
     fun heartRateReserveNeedsPlausibleMeasuredValues() {
         fun problem(rest: Int?, max: Int?, src: MaxSource = MaxSource.ENTERED) =
             (HrZones.zones(set(ZoneAnchor.HEART_RATE_RESERVE, rest = rest, max = max, maxSource = src, scheme = FiveZoneScheme.ACSM_HRR)) as ZoneResult.NotAvailable).problem

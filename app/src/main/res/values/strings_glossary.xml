@@ -167,7 +167,7 @@
     <string name="gl_zone_time_method" formatted="false">For valid readings up to 5 s apart in the same active section, the interval goes to the zone of the earlier reading. Share = time in zone ÷ all active time × 100 %.</string>
     <string name="gl_zone_time_limits" formatted="false">Pauses are excluded. Time without heart rate is separate, so zone percentages can total less than 100 %.</string>
     <string name="gl_reserve">Heart rate reserve · Karvonen</string>
-    <string name="gl_reserve_method" formatted="false">Calculated reserve in bpm = maximum minus resting heart rate. Zone boundary = resting rate + fraction × reserve. The ACSM scheme uses 30, 40, 60 and 90 %.</string>
+    <string name="gl_reserve_method" formatted="false">Calculated reserve in bpm = maximum minus resting heart rate. Zone boundary = resting rate + fraction × reserve. The five Karvonen zones divide at 60, 70, 80 and 90 %, with zone 1 below. These steps are a common training convention. The ACSM scheme uses 30, 40, 60 and 90 %.</string>
     <string name="gl_reserve_limits">Athlete requires an entered maximum at least 40 bpm above rest. Scheme percentages are general conventions.</string>
     <string name="gl_percent_max">Percentage of maximum heart rate</string>
     <string name="gl_percent_max_method" formatted="false">Calculated boundary in bpm = fraction × maximum heart rate. ACSM uses 57, 64, 77 and 96 %, Edwards 60, 70, 80 and 90 %. Estimated maximum heart rate is labelled.</string>

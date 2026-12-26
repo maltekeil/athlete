@@ -18,10 +18,11 @@
     <string name="zone_anchor_thresholds">Schwellen</string>
     <string name="zone_anchor_reserve">Herzfrequenzreserve</string>
     <string name="zone_anchor_max">Prozent der HFmax</string>
-    <string name="zone_thresholds_hint">Zwei Schwellen ergeben drei Bereiche (Seiler und Kjerland), eine Schwelle zwei.</string>
+    <string name="zone_thresholds_hint">Zwei Schwellen ergeben drei Bereiche (Seiler und Kjerland), eine Schwelle zwei. Fünf Bereiche gibt es über Herzfrequenzreserve oder Prozent der HFmax.</string>
     <string name="zone_t1">Schwelle 1 (Schläge/min)</string>
     <string name="zone_t2">Schwelle 2 (Schläge/min)</string>
     <string name="zone_scheme">Veröffentlichtes Fünf-Zonen-Schema</string>
+    <string name="zone_scheme_karvonen" formatted="false">Karvonen, 10-%-Schritte der Reserve</string>
     <string name="zone_scheme_acsm_hrr">ACSM, Herzfrequenzreserve</string>
     <string name="zone_scheme_acsm_hrmax">ACSM, Prozent der HFmax</string>
     <string name="zone_scheme_edwards">Edwards, Prozent der HFmax</string>

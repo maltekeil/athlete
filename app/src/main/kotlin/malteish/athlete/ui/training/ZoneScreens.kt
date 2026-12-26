@@ -89,6 +89,7 @@ fun zoneProblemText(p: ZoneProblem): String = stringResource(
 @Composable
 fun schemeName(s: FiveZoneScheme): String = stringResource(
     when (s) {
+        FiveZoneScheme.KARVONEN_HRR -> R.string.zone_scheme_karvonen
         FiveZoneScheme.ACSM_HRR -> R.string.zone_scheme_acsm_hrr
         FiveZoneScheme.ACSM_HRMAX -> R.string.zone_scheme_acsm_hrmax
         FiveZoneScheme.EDWARDS_HRMAX -> R.string.zone_scheme_edwards
@@ -223,14 +224,14 @@ fun ZoneEditScreen(
     val key = "$baseId/$offer"
     var sport by rememberSaveable(key) { mutableStateOf(change?.sport ?: base?.sport ?: initialSport) }
     var validFrom by rememberSaveable(key) { mutableStateOf(initialDay) }
-    var anchor by rememberSaveable(key) { mutableStateOf(base?.anchor ?: ZoneAnchor.THRESHOLDS) }
+    var anchor by rememberSaveable(key) { mutableStateOf(base?.anchor ?: if (change == null || change.offer == ZoneOffer.MAXIMUM) ZoneAnchor.HEART_RATE_RESERVE else ZoneAnchor.THRESHOLDS) }
     var t1 by rememberSaveable(key) { mutableStateOf((if (change?.offer == ZoneOffer.THRESHOLD_1) change.bpm else base?.threshold1Bpm)?.toString().orEmpty()) }
     var t2 by rememberSaveable(key) { mutableStateOf((if (change?.offer == ZoneOffer.THRESHOLD_2) change.bpm else base?.threshold2Bpm)?.toString().orEmpty()) }
     var rest by rememberSaveable(key) { mutableStateOf(base?.restBpm?.toString().orEmpty()) }
     var max by rememberSaveable(key) { mutableStateOf((if (change?.offer == ZoneOffer.MAXIMUM) change.bpm else base?.maxBpm)?.toString().orEmpty()) }
     var tanaka by rememberSaveable(key) { mutableStateOf(change?.offer != ZoneOffer.MAXIMUM && base?.maxSource == MaxSource.TANAKA) }
     var age by rememberSaveable(key) { mutableStateOf(base?.ageYears?.toString().orEmpty()) }
-    var scheme by rememberSaveable(key) { mutableStateOf(base?.scheme) }
+    var scheme by rememberSaveable(key) { mutableStateOf(if (base == null) FiveZoneScheme.defaultFor(anchor) else base.scheme) }
     var percent1 by rememberSaveable(key) { mutableStateOf(base?.percents?.getOrNull(0)?.toString().orEmpty()) }
     var percent2 by rememberSaveable(key) { mutableStateOf(base?.percents?.getOrNull(1)?.toString().orEmpty()) }
     var upperInclusive by rememberSaveable(key) { mutableStateOf(base?.upperInclusive ?: false) }
@@ -285,7 +286,10 @@ fun ZoneEditScreen(
         DateField(stringResource(R.string.zone_valid_from), validFrom, { validFrom = it })
         Text(stringResource(R.string.zone_anchor), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ZoneAnchor.entries.forEach { a -> ChoiceChip(anchor == a, onClick = { anchor = a }, label = { Text(anchorName(a)) }) }
+            ZoneAnchor.entries.forEach { a -> ChoiceChip(anchor == a, onClick = {
+                if (a != anchor) scheme = FiveZoneScheme.defaultFor(a)
+                anchor = a
+            }, label = { Text(anchorName(a)) }) }
         }
         MetricHelp(anchor.help)
         when (anchor) {

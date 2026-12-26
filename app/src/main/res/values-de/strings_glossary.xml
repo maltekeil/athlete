@@ -167,7 +167,7 @@
     <string name="gl_zone_time_method" formatted="false">Bei zwei gültigen Werten im selben aktiven Abschnitt mit höchstens 5 s Abstand zählt die Zeit dazwischen zur Zone des ersten Werts. Anteil = Zonenzeit ÷ gesamte aktive Zeit × 100 %.</string>
     <string name="gl_zone_time_limits" formatted="false">Pausen entfallen. Zeit ohne Puls steht separat, daher können die Anteile der Zonen unter 100 % bleiben.</string>
     <string name="gl_reserve">Pulsreserve · Karvonen</string>
-    <string name="gl_reserve_method" formatted="false">Berechnete Reserve in bpm = Maximalpuls minus Ruhepuls. Zonengrenze = Ruhepuls + Anteil × Reserve. Das ACSM-Schema setzt die Grenzen bei 30, 40, 60 und 90 %.</string>
+    <string name="gl_reserve_method" formatted="false">Berechnete Reserve in bpm = Maximalpuls minus Ruhepuls. Zonengrenze = Ruhepuls + Anteil × Reserve. Fünf Zonen nach Karvonen beginnen bei 60, 70, 80 und 90 %, Zone 1 liegt darunter. Diese Schritte sind eine verbreitete Trainingskonvention. Das ACSM-Schema setzt die Grenzen bei 30, 40, 60 und 90 %.</string>
     <string name="gl_reserve_limits">Athlete verlangt einen eingegebenen Maximalpuls und mindestens 40 bpm Abstand. Die Prozente eines Schemas sind allgemeine Vorgaben.</string>
     <string name="gl_percent_max">Prozent des Maximalpulses</string>
     <string name="gl_percent_max_method" formatted="false">Berechnete Grenze in bpm = Anteil × Maximalpuls. ACSM nutzt 57, 64, 77 und 96 %, Edwards 60, 70, 80 und 90 %. Ein geschätzter Maximalpuls wird gekennzeichnet.</string>

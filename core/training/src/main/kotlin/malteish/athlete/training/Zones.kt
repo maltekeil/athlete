@@ -17,8 +17,8 @@ import kotlin.math.roundToInt
  */
 
 object ZoneParams {
-    /** Version of the rules on this sheet (anchors, plausibility, time in zones). 3 adds sport-specific LTHR zones. */
-    const val VERSION = 3
+    /** Version of the rules on this sheet (anchors, plausibility, time in zones). 3 adds sport-specific LTHR zones, 4 the reserve scheme in ten-percent steps. */
+    const val VERSION = 4
 
     /** Plausible resting heart rate, bpm (product convention, see the sheet). */
     val REST_RANGE = 30..100
@@ -79,6 +79,9 @@ enum class MaxSource {
  * exactly one zone. Stored by name; do not rename.
  */
 enum class FiveZoneScheme(val anchor: ZoneAnchor, val cutsPercent: List<Double>, val citation: String) {
+    /** Five zones in ten-percent steps of the reserve. The steps are a common training convention, not a study result. */
+    KARVONEN_HRR(ZoneAnchor.HEART_RATE_RESERVE, listOf(60.0, 70.0, 80.0, 90.0), "Karvonen et al. 1957, Ann Med Exp Biol Fenn 35:307–315"),
+
     /** ACSM intensity classes by %HRR: very light < 30, light 30–39, moderate 40–59, vigorous 60–89, near maximal ≥ 90. */
     ACSM_HRR(ZoneAnchor.HEART_RATE_RESERVE, listOf(30.0, 40.0, 60.0, 90.0), "Garber et al. 2011, Med Sci Sports Exerc 43(7):1334–1359, Table 5"),
 
@@ -87,6 +90,16 @@ enum class FiveZoneScheme(val anchor: ZoneAnchor, val cutsPercent: List<Double>,
 
     /** Edwards' five zones by %HRmax: 50–60, 60–70, 70–80, 80–90, 90–100 (below 50 % counts in zone 1 here). */
     EDWARDS_HRMAX(ZoneAnchor.PERCENT_MAX, listOf(60.0, 70.0, 80.0, 90.0), "Edwards 1993, The Heart Rate Monitor Book"),
+    ;
+
+    companion object {
+        /** The scheme preselected for an anchor; null when the anchor has no five-zone scheme. */
+        fun defaultFor(anchor: ZoneAnchor): FiveZoneScheme? = when (anchor) {
+            ZoneAnchor.HEART_RATE_RESERVE -> KARVONEN_HRR
+            ZoneAnchor.PERCENT_MAX -> EDWARDS_HRMAX
+            ZoneAnchor.THRESHOLDS, ZoneAnchor.FRIEL_LTHR -> null
+        }
+    }
 }
 
 /**

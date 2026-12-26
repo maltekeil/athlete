@@ -6,7 +6,7 @@ research report [01](../research/01-endurance-physiology.md), sections 1.1 and 3
 
 | Part | Version | Constant |
 |---|---|---|
-| Zones and time in zones | 3 | `ZoneParams.VERSION` |
+| Zones and time in zones | 4 | `ZoneParams.VERSION` |
 
 Changing a rule below requires bumping the version and updating this sheet.
 
@@ -59,9 +59,15 @@ itself.
 
 | Scheme | Anchor | Inner boundaries | Source |
 |---|---|---|---|
+| Karvonen, ten-percent steps (preselected) | reserve | 60, 70, 80, 90 % | reserve method: Karvonen, Kentala & Mustala 1957, *Ann Med Exp Biol Fenn* 35:307–315; the steps are a common training convention, not a study result |
 | ACSM, % heart-rate reserve | reserve | 30, 40, 60, 90 % | Garber et al. 2011, *Med Sci Sports Exerc* 43(7):1341, Table 5 |
 | ACSM, % maximum | % maximum | 57, 64, 77, 96 % | same |
 | Edwards, % maximum | % maximum | 60, 70, 80, 90 % | Edwards 1993 |
+
+A new zone set starts with the Karvonen scheme. It needs a resting and an entered maximum heart rate. Its zone 2
+(60–70 % of the reserve) is the usual easy endurance range, whereas zone 2 of the three-zone model lies between
+the two thresholds. Existing sets stay as they are. A planned interval stores only the zone number, so its bpm range
+follows the set that is valid on the day of the session.
 
 **Own percentages** (without a scheme) are one or two values and so give two or three zones, like one or two
 thresholds. Three or more own values are refused ("eigene Prozentwerte ergeben höchstens zwei Grenzen"), because
@@ -151,6 +157,9 @@ With boundaries as upper limits, 140 moves to Z1 and 165 to Z2: Z1 15 s, Z2 20 s
 
 Reserve example (`ZonesTest.heartRateReserveAcsm`): rest 50, maximum 190 (entered), ACSM reserve scheme:
 boundaries 50 + 0.30 · 140 = 92, 106, 134 and 176 bpm.
+
+With the Karvonen scheme the same values give 134, 148, 162 and 176 bpm, so zone 2 is 134–147
+(`ZonesTest.heartRateReserveKarvonen`).
 
 Percent-of-maximum example (`ZonesTest.percentOfEstimatedMaxIsMarkedEstimated`): age 40, Tanaka 208 − 28 = 180
 bpm (estimate), ACSM % maximum: 102.6, 115.2, 138.6 and 172.8 bpm, marked "geschätzt".
