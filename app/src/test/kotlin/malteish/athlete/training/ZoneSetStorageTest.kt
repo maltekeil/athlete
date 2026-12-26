@@ -1,9 +1,9 @@
 package malteish.athlete.training
 
 import java.time.LocalDate
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import malteish.athlete.recording.Sport
+import org.junit.Test
 
 class ZoneSetStorageTest {
     @Test
