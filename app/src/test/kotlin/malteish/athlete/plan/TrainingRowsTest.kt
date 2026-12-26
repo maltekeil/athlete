@@ -95,8 +95,8 @@ class TrainingRowsTest {
         )
         val last = lastTraining(all)!!
         assertEquals("mixed", last.id)
-        assertEquals(listOf("RUNNING", null), last.asRoutine("Again", log).exercises.map { it.sport })
-        assertEquals(listOf(null, "x"), last.asRoutine("Again", log).exercises.map { it.exercise })
+        assertEquals(listOf("RUNNING", null, null), last.asRoutine("Again", log).exercises.map { it.sport })
+        assertEquals(listOf(null, "x", "y"), last.asRoutine("Again", log).exercises.map { it.exercise })
         assertNull(lastTraining(emptyList()))
     }
 

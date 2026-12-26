@@ -40,6 +40,26 @@ class RepeatTest {
     }
 
     @Test
+    fun anExerciseWithoutASetComesBackWithTheValuesOfTheLastTimeItWasDone() {
+        val again = start(workout1)
+        val skipped = again.copy(id = "skipped", state = WorkoutState.FINISHED, endUtcMs = again.startUtcMs + 1_000, entries = again.entries.mapIndexed { i, e ->
+            if (i == 0) e.copy(note = "shoulder")
+            else e.copy(sets = listOf(LoggedSet("done-$i", SetValues(50_000, 5), confirmedUtcMs = again.startUtcMs)))
+        })
+        val next = start(skipped).copy(id = "next", startUtcMs = skipped.startUtcMs + 2_000)
+        assertEquals(workout1.entries.map { it.exerciseRef }, next.entries.map { it.exerciseRef })
+        assertEquals(again.entries.map { it.supersetGroup }, next.entries.map { it.supersetGroup })
+        val bench = next.effectiveEntries().first().comparison(listOf(next, skipped, workout1), next)!!
+        assertEquals(workout1.id, bench.workoutId)
+        assertEquals(SetValues(20_000, 10), prefill(0, bench, null, emptyList()))
+        assertEquals(skipped.id, next.effectiveEntries()[1].comparison(listOf(next, skipped, workout1), next)!!.workoutId)
+        // Removing it during the training is what takes it out of the next one.
+        val removed = start(skipped.copy(entries = skipped.entries.drop(1)))
+        assertEquals(workout1.entries.drop(1).map { it.exerciseRef }, removed.entries.map { it.exerciseRef })
+        assertNull(removed.entries.first().supersetGroup)
+    }
+
+    @Test
     fun correctedExerciseAndSeparateBlocksSurviveSkippedExercisesAndFurtherEdits() {
         assertEquals("athlete:incline-dumbbell-press", start(workout2).entries.single().exerciseRef)
         val first = workout1.entries.first()
@@ -47,7 +67,7 @@ class RepeatTest {
             first, workout1.entries[1].copy(sets = emptyList()), workout2.entries.single(),
         ))
         val current = start(source)
-        assertEquals(listOf(null, null), current.entries.map { it.supersetGroup })
+        assertEquals(listOf(1, 1, null), current.entries.map { it.supersetGroup })
         val second = current.effectiveEntries().last()
         assertEquals(45_000L, second.comparison(listOf(source), current)!!.sets.first().values.loadMilli)
         val finished = current.copy(

@@ -36,13 +36,12 @@ fun TemplateItem.prescription(pulse: Boolean = false) = RoutineExercise(
 )
 
 /**
- * Use corrected values and the order of the training list, without exercises that were not done. Never turn
+ * Use corrected values and the order of the training list, with the exercises left without a set. Never turn
  * confirmations, measurements or identifiers into targets.
  */
 fun Activity.asRoutine(name: String, log: TrainingLog): Routine {
     val source = requireNotNull(workout)
-    val done = source.effectiveEntries().filter { e -> e.sets.any { it.counts } }.map { it.entry.id }.toSet()
-    val items = source.entries.zip(templateFrom(source, "", "", 0).items).filter { it.first.id in done }.associate { (entry, item) ->
+    val items = source.entries.zip(templateFrom(source, "", "", 0).items).associate { (entry, item) ->
         val pulse = log.spans.lastOrNull { it.workoutId == id && it.entryId == entry.id }?.pulse == true
         entry.id to item.prescription(pulse)
     }

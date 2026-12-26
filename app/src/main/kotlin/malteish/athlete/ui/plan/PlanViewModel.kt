@@ -436,7 +436,7 @@ class PlanViewModel @Inject constructor(
                 )
             }
             val fix = if (o.location && a.kind == KIND_ENDURANCE && a.outdoor == true) planDao.firstFix(a.id) else null
-            val exercises = a.workout?.effectiveEntries().orEmpty().map { e ->
+            val exercises = a.workout?.effectiveEntries().orEmpty().filter { e -> e.sets.any { it.counts } || (o.notes && !e.entry.note.isNullOrBlank()) }.map { e ->
                 val ex = catalogue[e.exerciseRef]
                 val unit = ex?.profile?.let(::loadUnit)
                 EvalExercise(

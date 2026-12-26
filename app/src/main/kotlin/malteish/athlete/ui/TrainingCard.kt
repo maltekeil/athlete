@@ -121,7 +121,7 @@ fun TrainingSection(
             val like = likeLabel(offer.activity.localDate, today)
             val name = offer.activity.workout?.let { sourceName(it, d, routines) }
             Offered(
-                stringResource(R.string.training_last), listOfNotNull(like, name).joinToString(" · "), offer.activity.names(catalogue, lang),
+                stringResource(R.string.training_last), listOfNotNull(like, name).joinToString(" · "), offer.activity.names(catalogue, lang, untouched = true),
                 stringResource(R.string.ux_attempt_start), free,
             ) { unified.repeat(offer.activity, name ?: like, open) }
         }
@@ -152,10 +152,10 @@ internal fun Routine.names(catalogue: Catalogue, lang: String): String = exercis
     step.exercise?.let { catalogue[it]?.name(lang) ?: it } ?: stringResource(movementName(step.sport.orEmpty()))
 }.joinToString(" · ")
 
-/** What was done, by name and in order. Empty if nothing was recorded. */
+/** What was done, by name and in order. Empty if nothing was recorded. [untouched] adds the exercises without a set. */
 @Composable
-internal fun Activity.names(catalogue: Catalogue, lang: String): String {
-    val done = workout?.effectiveEntries().orEmpty().filter { e -> e.sets.any { it.counts } }.associateBy { it.entry.id }
+internal fun Activity.names(catalogue: Catalogue, lang: String, untouched: Boolean = false): String {
+    val done = workout?.effectiveEntries().orEmpty().filter { e -> untouched || e.sets.any { it.counts } }.associateBy { it.entry.id }
     val moves = recordings.associateBy { it.id }
     return rows().mapNotNull { row ->
         when (row) {

@@ -1,20 +1,23 @@
 package malteish.athlete.strength
 
-/** The exercises done, in order and corrected. Skipped exercises cannot leave lone supersets. */
+/**
+ * All exercises of the training, in order and corrected, also those left without a set: only removing an exercise
+ * takes it out of the next round. Removed exercises cannot leave lone supersets.
+ */
 fun Workout.repeatEntries(): List<EffectiveEntry> {
     if (state != WorkoutState.FINISHED) return emptyList()
-    val performed = effectiveEntries().mapNotNull { e ->
-        val sets = e.sets.filter { it.counts }
-        if (sets.isEmpty()) null else e.copy(sets = sets)
-    }
-    val groups = normaliseSupersets(performed.map { it.entry.supersetGroup })
-    return performed.mapIndexed { i, e -> e.copy(entry = e.entry.copy(supersetGroup = groups[i])) }
+    val all = effectiveEntries().map { e -> e.copy(sets = e.sets.filter { it.counts }) }
+    val groups = normaliseSupersets(all.map { it.entry.supersetGroup })
+    return all.mapIndexed { i, e -> e.copy(entry = e.entry.copy(supersetGroup = groups[i])) }
 }
 
-/** Only an outline. No confirmations, ratings, notes or plan links are recorded for today. */
+/**
+ * Only an outline. No confirmations, ratings, notes or plan links are recorded for today. An exercise left without a
+ * set has no values to compare with, so it names no source and takes those of the last time it was done.
+ */
 fun Workout.entriesForRepeat(newId: () -> String): List<WorkoutEntry> =
     repeatEntries().map { e ->
-        WorkoutEntry(newId(), e.exerciseRef, e.entry.supersetGroup, sourceEntryId = e.entry.id)
+        WorkoutEntry(newId(), e.exerciseRef, e.entry.supersetGroup, sourceEntryId = e.entry.id.takeIf { _ -> e.sets.isNotEmpty() })
     }
 
 /** Match by entry, so two blocks of the same exercise stay separate even after removing a preceding block. */
@@ -29,7 +32,9 @@ fun EffectiveEntry.comparison(workouts: List<Workout>, current: Workout): LastTi
             return LastTime(source.id, source.localDate, original.sets.filter { it.counts }, original.entry.note, selected = true)
         }
     }
-    return lastTime(exerciseRef, workouts, current.id, current.startUtcMs)
+    // A round in which the exercise only got a note must not hide the values before it.
+    return lastTime(exerciseRef, workouts, current.id, current.startUtcMs, requireSets = true)
+        ?: lastTime(exerciseRef, workouts, current.id, current.startUtcMs)
 }
 
 /** Exhaustion and RIR describe what happened and must be entered anew. */
