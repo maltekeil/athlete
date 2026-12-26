@@ -73,8 +73,9 @@ enum class MaxSource {
 }
 
 /**
- * Named five-zone splits, published except for the conventional steps of [KARVONEN_HRR] (spec 3.9: "Fünf Trainingszonen gibt es nur über ein benanntes, veröffentlichtes
- * Teilungsschema, das der Nutzer wählt"). [cutsPercent] are the four inner boundaries, in percent of the anchor.
+ * Named five-zone splits (spec 3.9: "Fünf Trainingszonen gibt es nur über ein benanntes Teilungsschema, das der
+ * Nutzer wählt"), published except for the conventional steps of [KARVONEN_HRR]. [cutsPercent] are the four inner
+ * boundaries, in percent of the anchor.
  * Zone 1 includes everything below the first boundary and zone 5 everything above the last, so every value is in
  * exactly one zone. Stored by name; do not rename.
  */
