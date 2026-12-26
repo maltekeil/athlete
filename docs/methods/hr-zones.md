@@ -55,7 +55,7 @@ itself.
 | Percent of maximum | boundary = p · max | entered maximum, or the Tanaka estimate marked as estimate with its date |
 | none | no zones | – |
 
-**Five zones** only through a named, published scheme the user picks (spec 3.9):
+**Five zones** only through a named scheme (spec 3.9). All are published except the Karvonen steps, a convention:
 
 | Scheme | Anchor | Inner boundaries | Source |
 |---|---|---|---|

@@ -21,7 +21,7 @@
     <string name="zone_thresholds_hint">Two thresholds give three zones (Seiler and Kjerland), one threshold gives two. For five zones, choose heart-rate reserve or percent of maximum.</string>
     <string name="zone_t1">Threshold 1 (bpm)</string>
     <string name="zone_t2">Threshold 2 (bpm)</string>
-    <string name="zone_scheme">Published five-zone scheme</string>
+    <string name="zone_scheme">Five-zone scheme</string>
     <string name="zone_scheme_karvonen" formatted="false">Karvonen, 10% steps of reserve</string>
     <string name="zone_scheme_acsm_hrr">ACSM, heart-rate reserve</string>
     <string name="zone_scheme_acsm_hrmax">ACSM, percent of maximum</string>

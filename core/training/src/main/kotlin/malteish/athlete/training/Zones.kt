@@ -73,14 +73,14 @@ enum class MaxSource {
 }
 
 /**
- * Named, published five-zone splits (spec 3.9: "Fünf Trainingszonen gibt es nur über ein benanntes, veröffentlichtes
+ * Named five-zone splits, published except for the conventional steps of [KARVONEN_HRR] (spec 3.9: "Fünf Trainingszonen gibt es nur über ein benanntes, veröffentlichtes
  * Teilungsschema, das der Nutzer wählt"). [cutsPercent] are the four inner boundaries, in percent of the anchor.
  * Zone 1 includes everything below the first boundary and zone 5 everything above the last, so every value is in
  * exactly one zone. Stored by name; do not rename.
  */
 enum class FiveZoneScheme(val anchor: ZoneAnchor, val cutsPercent: List<Double>, val citation: String) {
     /** Five zones in ten-percent steps of the reserve. The steps are a common training convention, not a study result. */
-    KARVONEN_HRR(ZoneAnchor.HEART_RATE_RESERVE, listOf(60.0, 70.0, 80.0, 90.0), "Karvonen et al. 1957, Ann Med Exp Biol Fenn 35:307–315"),
+    KARVONEN_HRR(ZoneAnchor.HEART_RATE_RESERVE, listOf(60.0, 70.0, 80.0, 90.0), "Karvonen et al. 1957, Ann Med Exp Biol Fenn 35:307–315 (reserve formula; 10% steps by convention)"),
 
     /** ACSM intensity classes by %HRR: very light < 30, light 30–39, moderate 40–59, vigorous 60–89, near maximal ≥ 90. */
     ACSM_HRR(ZoneAnchor.HEART_RATE_RESERVE, listOf(30.0, 40.0, 60.0, 90.0), "Garber et al. 2011, Med Sci Sports Exerc 43(7):1334–1359, Table 5"),

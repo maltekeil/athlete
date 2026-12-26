@@ -155,8 +155,11 @@ class ZonesTest {
     }
 
     @Test
-    fun defaultSchemesBelongToTheirAnchor() {
-        ZoneAnchor.entries.forEach { a -> FiveZoneScheme.defaultFor(a)?.let { assertEquals(a, it.anchor) } }
+    fun preselectedSchemes() {
+        assertEquals(FiveZoneScheme.KARVONEN_HRR, FiveZoneScheme.defaultFor(ZoneAnchor.HEART_RATE_RESERVE))
+        assertEquals(FiveZoneScheme.EDWARDS_HRMAX, FiveZoneScheme.defaultFor(ZoneAnchor.PERCENT_MAX))
+        assertNull(FiveZoneScheme.defaultFor(ZoneAnchor.THRESHOLDS))
+        assertNull(FiveZoneScheme.defaultFor(ZoneAnchor.FRIEL_LTHR))
     }
 
     @Test
