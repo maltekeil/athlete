@@ -1,0 +1,89 @@
+# Test the history checker with synthetic data.
+# 1. Load the bundled validator.
+# 2. Write sample JSON to a temporary directory.
+# 3. Check diagnostics and exit codes.
+# Run from tools/history as a regular user with python3 -B -m unittest -v
+# Temporary files are removed automatically. Safe to repeat.
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import check_history
+
+
+class HistoryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        print("== 1/3 Load validator")
+        cls.validator, cls.zones = check_history.setup()
+
+    def setUp(self):
+        print("== 2/3 Prepare temporary input")
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.filename = Path(directory.name) / "history.json"
+        self.data = dict(format="athlete-history", schemaVersion=1, timeZone="Europe/Berlin", sessions=[])
+        self.entry = dict(id="j1", date="2024-02-29", note='A "quoted" note')
+        self.data["journal"] = [self.entry]
+
+    def check(self, seen=None):
+        self.filename.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
+        print("== 3/3 Check diagnostics")
+        document, positions, errors = check_history.read_document(self.filename)
+        issues, warnings = check_history.validate(
+            document, positions, self.validator, self.zones, {} if seen is None else seen
+        )
+        return "\n".join(errors + issues), warnings
+
+    def test_journal_and_duplicate_across_files(self):
+        seen = {}
+        self.assertEqual(self.check(seen), ("", set()))
+        self.filename = self.filename.with_name("second.json")
+        self.assertIn("first at", self.check(seen)[0])
+
+    def test_bad_dates_and_zone(self):
+        self.entry["endDate"] = "2024-01-01"
+        self.data["timeZone"] = "Europe/Missing"
+        self.data["sessions"] = [dict(id="j1", sport="other", date="2023-02-29")]
+        errors, _ = self.check()
+        for message in ("duplicate ID", "sportName", "endDate", "timeZone", "is not a 'date'"):
+            self.assertIn(message, errors)
+
+    def test_sport_fields(self):
+        self.data["sessions"] = [
+            dict(id="a", sport="strength", date="2020-01-01", distanceMeters=123),
+            dict(id="b", sport="cycling", date="2020-01-01", exercises=[]),
+        ]
+        errors, _ = self.check()
+        self.assertIn("$.sessions[0].distanceMeters: field not allowed", errors)
+        self.assertIn("$.sessions[1].exercises: field not allowed", errors)
+
+    def test_profile(self):
+        entry = dict(exercise="athlete:bench-press", sets=[dict(durationSeconds=5, load=dict(value=-0.1234, unit="kg"))])
+        self.data["sessions"] = [dict(id="a", sport="strength", date="2020-01-01", exercises=[entry])]
+        errors, _ = self.check()
+        for message in (".sets[0].reps", "negative load", "three decimal", "durationSeconds: not allowed"):
+            self.assertIn(message, errors)
+        entry.update(exercise="local:custom", sets=[dict(reps=10)])
+        errors, warnings = self.check()
+        self.assertFalse(errors)
+        self.assertTrue(warnings)
+
+    def test_invalid_shapes(self):
+        for value in (None, [], 5, "invalid", {}, [None, 42]):
+            self.data["journal"] = value
+            self.assertTrue(self.check()[0])
+
+    def test_cli(self):
+        for source, expected in [('{"a":1,\n "a":2}', ':2:2 $.a: duplicate key'), ('{\n}', '$.sessions'),
+                                 ('{\n "a":}', ':2:6 JSON syntax'), ('{"a":NaN}', '$.a: invalid JSON')]:
+            self.filename.write_text(source, encoding="utf-8")
+            print("== 3/3 Check CLI")
+            result = subprocess.run([sys.executable, check_history.__file__, self.filename],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn(expected, result.stdout)
