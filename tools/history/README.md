@@ -2,9 +2,9 @@
 
 [Deutsche Anleitung](ANLEITUNG.md) · [Katalog](KATALOG.md) · [Beispiel mit eigenen Übungen](beispiel.json)
 
-In Athlete, open **Profile → Data and backup → Training history and journal**. Choose a UTF-8 JSON file (maximum 8 MiB), check the counts, then tap **Import**. The app reads the file locally. Keep a backup before importing a large archive. Split larger files between sessions and keep the IDs stable.
+The [format specification](ANLEITUNG.md), [schema](athlete-history-v1.schema.json), exercise catalogue and checker describe Athlete history v1 independently of any app release. The checker reads files locally. A successful check does not establish compatibility with a specific importer.
 
-This example imports a run, a strength session without times and a journal entry covering two days.
+This example describes a run, a strength session without times and a journal entry covering two days.
 
 ```json
 {
@@ -23,12 +23,9 @@ This example imports a run, a strength session without times and a journal entry
 }
 ```
 
-See the [v1 schema](athlete-history-v1.schema.json) for all fields. Omit unknown values. Supply an empty sessions array for a journal-only file. Use a unique ID across both lists. From Athlete 0.28.0, define local exercises in an optional top-level `exercises` list. Give each a unique `local:` ref, name, profile and optional loadConvention (total by default, or per_side). All definitions are imported with the workouts. Matching definitions reuse existing exercises. Any difference in these fields rejects the file. A local reference without a definition must already exist on the device. Times use the session time zone when supplied, otherwise the file time zone. The app rejects ambiguous or nonexistent clock times during daylight saving changes and complete sessions ending in the future.
+See the [v1 schema](athlete-history-v1.schema.json) for all fields. Omit unknown values. Supply an empty sessions array for a journal-only file. Use a unique ID across both lists. Define local exercises in an optional top-level `exercises` list. Give each a unique `local:` ref, name, profile and optional loadConvention (total by default, or per_side). Include each local definition once per file for independent validation. The same ref must have the same definition across files.
 
-- With a start time and duration, sessions become manual workouts and update the training log and plan. Endurance defaults to indoor if outdoor is absent. Inline skating uses the Other category with inline_skating in the note. Original sport names and any strength indoor/outdoor flag also go in the note. Set confirmation times record import time.
-- Strength workouts count by date even without a start or duration. Known durations count independently. Missing durations and time-based load stay unknown. Reimport the unchanged source file to promote calendar-only strength sessions from 0.27.0.
-- Endurance sessions missing either time field appear only in the calendar. Journal entries appear every day through the inclusive end date. Neither affects totals. Use the month shortcuts to find old entries. Removing a calendar entry removes its entire range.
-- Repeating the same ID and source content skips the record, even after local edits. Changing the content under an imported ID rejects the entire file. To replace an entry, first remove it in Athlete. Different IDs are independent, even when dates and times match. Full backups include import identities and calendar entries.
+A strength session with a date counts as a workout even if the start or duration is missing. Omit unknown times. Never infer total duration by adding set durations. Set distances belong in individual sets. An aggregate distance without known splits can be preserved in the exercise note.
 
 ## Offline checker
 
@@ -45,6 +42,6 @@ On Windows use `py -m venv .venv` and `.venv\Scripts\python.exe`. Pass several f
 
 `history.json:48:13 $.sessions[2].exercises[0].sets[1].reps` identifies line 48, column 13, third session, first exercise, second set. Missing fields point to the containing object. Lines and columns start at 1, array indices at 0.
 
-Exit codes are 0 for no errors, 1 for invalid input and 2 for setup or file access failures. Warnings about local exercises do not fail validation. Built-in profiles reflect Athlete 0.28.0. Update the profile table when the app catalogue changes. The checker validates profiles defined in each file and compares definitions across files. It cannot verify definitions or conflicts on the phone. It does not import data.
+Exit codes are 0 for no errors, 1 for invalid input and 2 for setup or file access failures. Warnings about local exercises do not fail validation. Built-in profiles are listed in KATALOG.md. Update the profile table when the app catalogue changes. The checker validates profiles defined in each file and compares definitions across files. It cannot verify definitions or conflicts on the phone. It does not import data.
 
 Run tests with `python3 -B -m unittest -v` in the same environment.

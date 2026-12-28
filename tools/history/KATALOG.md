@@ -1,4 +1,4 @@
-# Eingebaute Übungen · Athlete 0.28.0
+# Eingebaute Übungen · athlete-history v1 · 28.12.2026
 
 Für eigene Übungen siehe [Anleitung](ANLEITUNG.md). Die Last bei `per_side` gilt für eine Seite.
 
