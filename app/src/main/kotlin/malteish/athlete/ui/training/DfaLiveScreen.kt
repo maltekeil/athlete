@@ -59,6 +59,7 @@ internal fun dfaStatus(measuring: Boolean, paused: Boolean, signal: Boolean, win
         windows.isEmpty() -> R.string.dfa_live_first
         // The signal is back, but the curve still ends before the pause or gap.
         current == null -> R.string.dfa_live_gap
+        current.quality == DfaQuality.CAUTION -> R.string.dfa_live_unsure
         alpha != null -> when {
             alpha > Dfa.FIRST -> R.string.dfa_below
             alpha > Dfa.SECOND -> R.string.dfa_between
@@ -72,7 +73,7 @@ internal fun dfaStatus(measuring: Boolean, paused: Boolean, signal: Boolean, win
     }
 }
 
-/** DFA α1 during any endurance recording: the present value, its place between the thresholds and the whole curve. */
+/** DFA α1 during any endurance recording: the present value, its position relative to the reference values and the whole curve. */
 @Composable
 internal fun LiveDfaPage(live: LiveState, now: Long, hr: Int?, vm: DfaViewModel = viewModel()) {
     val id = live.sessionId ?: return
@@ -89,14 +90,19 @@ internal fun LiveDfaPage(live: LiveState, now: Long, hr: Int?, vm: DfaViewModel 
     ) {
         MetricPair(
             current?.alpha?.takeIf { !hidden }?.let { String.format(locale, "%.2f", it) } ?: HIDDEN, stringResource(R.string.dfa_live),
-            hr?.toString() ?: "–", stringResource(R.string.live_hr),
+            hr?.toString() ?: "–", stringResource(R.string.dfa_hr_now),
         )
         if (!hidden) {
             Text(
                 stringResource(dfaStatus(live.measuring, paused, hr != null, loaded, current)), Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
             )
-            if (current?.quality == DfaQuality.CAUTION) Muted(stringResource(R.string.dfa_live_unsure))
+            current?.takeIf { it.alpha != null }?.meanBpm?.let { meanBpm ->
+                Text(
+                    stringResource(R.string.dfa_window_hr, meanBpm), Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                )
+            }
             if (windows.any { it.alpha != null }) {
                 DfaChart(windows, live.startUtcMs, 0L, windows.last().midMs + Dfa.WINDOW_MS / 2 - live.startUtcMs)
             }

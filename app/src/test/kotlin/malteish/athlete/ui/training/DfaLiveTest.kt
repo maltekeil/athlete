@@ -12,6 +12,18 @@ class DfaLiveTest {
         DfaWindow(60_000L, 240, artifacts, 120.0, alpha, quality)
 
     @Test
+    fun pulseUsesTheSameWindowCentresAndAnIndependentScale() {
+        val first = window(.9)
+        val later = window(.35, DfaQuality.CAUTION, 4.0).copy(midMs = 80_000L, meanBpm = 121.0)
+        val line = dfaPulseSeries(listOf(first, later), "bpm")
+        assertEquals(listOf(60_000L, 80_000L), line.points.map { it.x })
+        assertEquals(listOf(120.0, 121.0), line.points.map { it.y })
+        assertEquals(5_000L, line.maxGapX)
+        val scale = requireNotNull(line.rightAxis)
+        kotlin.test.assertTrue(scale.min <= 120 && scale.max >= 121 && scale.max - scale.min >= 10)
+    }
+
+    @Test
     fun theLastNumberDoesNotLingerAfterTheSignalIsGone() {
         val w = window(.8)
         assertEquals(w, currentDfa(listOf(w), 140_000L, activeSince = 0L))
@@ -32,8 +44,10 @@ class DfaLiveTest {
     }
 
     @Test
-    fun aLowerValueMeansHarderEffort() {
+    fun onlyReliableWindowsShowAReferenceRange() {
         fun status(w: DfaWindow) = dfaStatus(measuring = true, paused = false, signal = true, listOf(w), w)
+        assertEquals(R.string.dfa_live_unsure, status(window(.35, DfaQuality.CAUTION, 4.0)))
+        assertEquals(R.string.dfa_live_unsure, status(window(.9, DfaQuality.CAUTION, 3.0)))
         assertEquals(R.string.dfa_below, status(window(.9)))
         assertEquals(R.string.dfa_between, status(window(.6)))
         assertEquals(R.string.dfa_above, status(window(.4)))

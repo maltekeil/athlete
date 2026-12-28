@@ -48,10 +48,16 @@ The shared HRV eye hides the results, including the table.
 
 ## Live view
 
-Every endurance recording has a live page **DFA α1** with the present value, heart rate, position relative to the two
-guide lines and the curve since the start. Green is above 0.75, orange between the lines, red below 0.50. Words and
-labelled lines say the same. The page uses the windows, correction and quality rules above, on the grid of an analysis
-from the start of the recording. It shows no threshold estimate.
+The **DFA α1** page shows current heart rate separately from the mean heart rate calculated from the corrected
+intervals in the latest two-minute α1 window. Both live and test charts use 40% of the window height (260–460 dp).
+The left axis shows α1. The right axis shows mean pulse at the same window centres, with the same gaps.
+The pulse scale covers at least 10 bpm and stays fixed when zooming horizontally. The 1, 5 and 10 minute
+buttons initially show the period ending at the latest point. When zoomed, they keep the centre in view.
+Both curves pan and zoom together. Double-tap to reset.
+
+Green marks α1 above 0.75, orange above 0.50 through 0.75, and red at or below 0.50. These are reference values.
+For windows with 3–5% corrections, the live status flags uncertainty in place of the range. The page uses the
+same correction and quality rules as analysis from the start of the recording. It shows no threshold estimate.
 
 - A window is calculated once and then kept. It waits for 5 s of later beats and sees 60 s of earlier ones, because
   the correction compares each beat with its neighbours. An analysis of the finished recording sees all beats, so

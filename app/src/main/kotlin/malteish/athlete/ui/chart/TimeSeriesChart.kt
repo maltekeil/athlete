@@ -82,6 +82,12 @@ class ChartViewport(domain: XRange, private val minSpan: Long) {
         visible = visible.zoomed(factor, focus, domain, minSpan)
     }
 
+    fun showSpan(span: Long, centre: Long) {
+        val width = span.coerceIn(minOf(minSpan, domain.span), domain.span)
+        val start = centre - width / 2
+        visible = XRange(start, start + width).clampedTo(domain)
+    }
+
     fun pan(dx: Long) {
         visible = visible.panned(dx, domain)
     }
@@ -160,7 +166,8 @@ fun TimeSeriesChart(
         localSelection = localSelection?.let { s -> select(series, s.hits.firstNotNullOfOrNull { it }?.point?.x ?: s.x) }
     }
 
-    val layout = with(density) { PlotLayout(left = 44.dp.toPx(), top = 26.dp.toPx(), right = 8.dp.toPx(), bottom = 20.dp.toPx()) }
+    val rightInset = if (series.any { it.rightAxis != null }) 38.dp else 8.dp
+    val layout = with(density) { PlotLayout(left = 44.dp.toPx(), top = 26.dp.toPx(), right = rightInset.toPx(), bottom = 20.dp.toPx()) }
     fun xAt(px: Float): Long {
         val v = viewport.visible
         val w = (size.width - layout.left - layout.right).coerceAtLeast(1f)
@@ -229,14 +236,14 @@ fun TimeSeriesChart(
                         CustomAccessibilityAction(showAll) { viewport.reset(); true },
                     )
                 }
-                .pointerInput(viewport) {
+                .pointerInput(viewport, layout) {
                     detectTapGestures(
                         onDoubleTap = { viewport.reset() },
                         onTap = { tapAt(it) },
                         onLongPress = { tapAt(it) },
                     )
                 }
-                .pointerInput(viewport) {
+                .pointerInput(viewport, layout) {
                     // Pinch zooms; a sideways drag pans when zoomed. Vertical drags are left to the page scroll.
                     // A sideways drag is consumed even when there is nothing to pan, so it does not end as a tap.
                     awaitEachGesture {
@@ -319,7 +326,7 @@ fun TimeSeriesChart(
     }
 }
 
-private class PlotLayout(val left: Float, val top: Float, val right: Float, val bottom: Float)
+private data class PlotLayout(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
 private fun DrawScope.drawChart(
     series: List<ChartSeries>,
@@ -355,13 +362,16 @@ private fun DrawScope.drawChart(
         val idx = visibleIndices(s.points, from, to)
         reduceToColumns(s.points, idx, from, to, columns, s.maxGapX)
     }
-    val visibleCols = reduced.flatten().flatten().filter { it.x in from..to }
-    val all = visibleCols.ifEmpty { reduced.flatten().flatten() }
+    val rightIndex = series.indexOfFirst { it.rightAxis != null }
+    val rightScale = series.getOrNull(rightIndex)?.rightAxis
+    val primary = reduced.filterIndexed { index, _ -> index != rightIndex }.flatten().flatten()
+    val all = primary.filter { it.x in from..to }.ifEmpty { primary }
     // Zone limits stay in view at any zoom.
     val limits = zones.flatMap { listOf(it.from, it.to) }.filter { it.isFinite() }
     val scale = if (all.isEmpty() && limits.isEmpty()) yScale(0.0, 1.0)
         else yScale((all.map { it.min } + limits).min(), (all.map { it.max } + limits).max())
-    fun y(v: Double) = (bottom - (v - scale.min) / (scale.max - scale.min) * (bottom - top)).toFloat()
+    fun y(v: Double, axis: YScale = scale) =
+        (bottom - (v - axis.min) / (axis.max - axis.min) * (bottom - top)).toFloat()
 
     val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
     // An open-ended zone reaches the edge of the plot.
@@ -394,6 +404,15 @@ private fun DrawScope.drawChart(
         drawText(m, topLeft = Offset(left - m.size.width - 4.dp.toPx(), yy - m.size.height / 2f))
     }
     drawText(measurer, yUnit, Offset(0f, 0f), labelStyle)
+    if (rightScale != null) {
+        val style = labelStyle.copy(color = onSurface)
+        val unit = measurer.measure(series[rightIndex].label, style)
+        drawText(unit, topLeft = Offset(size.width - unit.size.width, 0f))
+        for (tick in rightScale.ticks) {
+            val label = measurer.measure(rightScale.label(tick, locale), style)
+            drawText(label, topLeft = Offset(right + 3.dp.toPx(), y(tick, rightScale) - label.size.height / 2f))
+        }
+    }
     // X ticks and labels, skipping any that would overlap.
     val maxTicks = (w / 72.dp.toPx()).toInt().coerceAtLeast(2)
     var lastEnd = Float.NEGATIVE_INFINITY
@@ -417,40 +436,42 @@ private fun DrawScope.drawChart(
                 SeriesEmphasis.SECONDARY -> secondary
                 SeriesEmphasis.MARKER -> marker
             }
+            val axis = if (si == rightIndex) rightScale ?: return@forEachIndexed else scale
+            fun lineY(value: Double) = y(value, axis)
             fun drawRuns(color: Color, width: Dp) = reduced[si].forEach { run ->
                 when (s.style) {
                     SeriesStyle.LINE -> {
                         if (run.size == 1 && s.dashed) {
                             // A goal starting today has just one point. Give it a visible dashed mark.
                             val centreX = x(run.single().x)
-                            val goalY = y(run.single().max)
+                            val goalY = lineY(run.single().max)
                             val halfWidth = 14.dp.toPx()
                             drawLine(color, Offset(centreX - halfWidth, goalY), Offset(centreX + halfWidth, goalY),
                                 2.dp.toPx(), pathEffect = dash)
                         } else if (run.size == 1) {
-                            drawCircle(color, 2.dp.toPx(), Offset(x(run[0].x), y(run[0].max)))
+                            drawCircle(color, 2.dp.toPx(), Offset(x(run[0].x), lineY(run[0].max)))
                         } else {
                             val path = Path()
                             run.forEachIndexed { i, c ->
-                                if (i == 0) path.moveTo(x(c.x), y(c.max)) else path.lineTo(x(c.x), y(c.max))
-                                if (c.min != c.max) path.lineTo(x(c.x), y(c.min))
+                                if (i == 0) path.moveTo(x(c.x), lineY(c.max)) else path.lineTo(x(c.x), lineY(c.max))
+                                if (c.min != c.max) path.lineTo(x(c.x), lineY(c.min))
                             }
                             drawPath(path, color, style = Stroke(width = width.toPx(), pathEffect = if (s.dashed) dash else null))
                         }
                     }
                     SeriesStyle.POINTS -> for (c in run) {
-                        val centre = Offset(x(c.x), y(c.max))
+                        val centre = Offset(x(c.x), lineY(c.max))
                         if (s.emphasis == SeriesEmphasis.MARKER) {
                             drawCircle(color, 3.5.dp.toPx(), centre, style = Stroke(1.5.dp.toPx()))
-                            if (c.min != c.max) drawCircle(color, 3.5.dp.toPx(), Offset(centre.x, y(c.min)), style = Stroke(1.5.dp.toPx()))
+                            if (c.min != c.max) drawCircle(color, 3.5.dp.toPx(), Offset(centre.x, lineY(c.min)), style = Stroke(1.5.dp.toPx()))
                         } else {
                             drawCircle(color, 2.5.dp.toPx(), centre)
-                            if (c.min != c.max) drawCircle(color, 2.5.dp.toPx(), Offset(centre.x, y(c.min)))
+                            if (c.min != c.max) drawCircle(color, 2.5.dp.toPx(), Offset(centre.x, lineY(c.min)))
                         }
                     }
                 }
             }
-            if (zones.isEmpty() || s.emphasis != SeriesEmphasis.PRIMARY) drawRuns(color, 1.5.dp)
+            if (si == rightIndex || zones.isEmpty() || s.emphasis != SeriesEmphasis.PRIMARY) drawRuns(color, 1.5.dp)
             else for (z in zones) clipRect(left - margin, zoneTop(z), right + margin, zoneBottom(z)) { drawRuns(z.color, 2.5.dp) }
         }
         // After all lines, so none covers a label.
@@ -467,7 +488,7 @@ private fun DrawScope.drawChart(
                 drawLine(muted, Offset(x(sel.x), top), Offset(x(sel.x), bottom), 1.dp.toPx())
             }
             sel.hits.filterNotNull().forEach { h ->
-                drawCircle(onSurface, 4.dp.toPx(), Offset(x(h.point.x), y(h.point.y)), style = Stroke(2.dp.toPx()))
+                drawCircle(onSurface, 4.dp.toPx(), Offset(x(h.point.x), y(h.point.y, if (h.seriesIndex == rightIndex) rightScale ?: scale else scale)), style = Stroke(2.dp.toPx()))
             }
         }
     }

@@ -36,8 +36,10 @@
     <string name="dfa_confirm">Ich habe die Belastung gleichmäßig gesteigert</string>
     <string name="dfa_pause">Dieser Abschnitt enthält eine Pause. Für eine Schätzung wähle eine durchgehende Rampe. Die Kurve ist weiter verfügbar.</string>
     <string name="dfa_calculate">Abschnitt auswerten</string>
+    <string name="dfa_chart_axes">Links α1 · rechts Ø Puls (2 min)</string>
+    <string name="dfa_zoom_minutes">%1$d min</string>
     <string name="dfa_chart">DFA α1 im Verlauf</string>
-    <string name="dfa_chart_hint">Jeder Wert fasst zwei Minuten zusammen. Grün liegt über 0,75 (LT1), Orange dazwischen, Rot unter 0,50 (LT2). Punkte zeigen unsichere Bereiche. Tippe auf die Kurve für Details.</string>
+    <string name="dfa_chart_hint">Jeder Punkt steht in der Mitte von zwei Minuten. Die Linien sind Richtwerte. Ringe markieren unsichere Werte. Tippe auf die Kurve für den mittleren Puls und die Signalqualität.</string>
     <string name="dfa_quality">Signalqualität</string>
     <string name="dfa_good">Verwertbar</string>
     <string name="dfa_caution" formatted="false">3–5 % korrigiert · nur Kurve</string>
@@ -64,10 +66,12 @@
     <string name="dfa_artifacts" formatted="false">Korrekturen (%)</string>
     <string name="dfa_live">DFA α1</string>
     <string name="dfa_live_chart">DFA α1 live im Verlauf</string>
-    <string name="dfa_below">Unter LT1 · locker</string>
-    <string name="dfa_between">Zwischen LT1 und LT2</string>
-    <string name="dfa_above">Über LT2 · hart</string>
-    <string name="dfa_live_unsure">Einige Schläge wurden korrigiert. Der Wert ist unsicher.</string>
+    <string name="dfa_hr_now">Puls jetzt (S/min)</string>
+    <string name="dfa_window_hr">Ø Puls im α1-Fenster (2 min) · %1$.0f S/min</string>
+    <string name="dfa_below">α1 über 0,75</string>
+    <string name="dfa_between">α1 über 0,50 bis 0,75</string>
+    <string name="dfa_above">α1 bis 0,50</string>
+    <string name="dfa_live_unsure">Unsicher · Schlagabstände korrigiert</string>
     <string name="dfa_live_off">Schalte im Menü oben rechts den Pulsgurt ein.</string>
     <string name="dfa_live_first">Mit Brustgurt erscheint der erste Wert nach gut zwei Minuten.</string>
     <string name="dfa_live_stale">Kein aktuelles Signal vom Brustgurt.</string>
@@ -75,7 +79,7 @@
     <string name="dfa_live_gap">Nach einer Pause oder Lücke braucht es wieder zwei Minuten am Stück.</string>
     <string name="dfa_live_short">Dafür ist dein Puls noch zu niedrig. Es braucht mindestens 100 Schläge pro Minute.</string>
     <string name="dfa_live_noisy">Zu viele Störungen. Feuchte den Gurt an oder zieh ihn fester.</string>
-    <string name="dfa_live_hint">Je härter die Belastung, desto niedriger der Wert: Grün ist unter LT1, Orange zwischen LT1 und LT2, Rot über LT2. Jeder Wert fasst zwei Minuten zusammen und steht in deren Mitte. 0,75 für LT1 und 0,50 für LT2 sind übliche Richtwerte. Deine Laktatschwellen können davon abweichen.</string>
+    <string name="dfa_live_hint">Jeder Punkt steht in der Mitte von zwei Minuten. Die Linien bei 0,75 und 0,50 sind Richtwerte. Deine persönlichen Schwellen können abweichen. Ringe markieren unsichere Werte.</string>
     <string name="dfa_zones_apply">Als Pulszonen übernehmen</string>
     <string name="dfa_zones_title">Pulszonen übernehmen?</string>
     <string name="dfa_zones_scope">%1$s, gültig ab heute, auch für heute schon beendete Trainings. Frühere Tage behalten ihre Zonen.</string>

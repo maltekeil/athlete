@@ -48,6 +48,8 @@ class ChartSeries(
     val dashed: Boolean = false,
     /** Writes [label] at the left end of the line, for fixed guides. */
     val showLabel: Boolean = false,
+    /** A companion line with its own scale, independent of the primary zones. */
+    val rightAxis: YScale? = null,
 )
 
 /** Shaded stretch of the x axis, e.g. paused time. */

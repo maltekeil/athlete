@@ -1,12 +1,17 @@
 package malteish.athlete.ui.training
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import malteish.athlete.R
@@ -35,6 +40,7 @@ import malteish.athlete.ui.chart.SeriesEmphasis
 import malteish.athlete.ui.chart.SeriesStyle
 import malteish.athlete.ui.chart.TimeSeriesChart
 import malteish.athlete.ui.chart.rememberChartViewport
+import malteish.athlete.ui.chart.yScale
 import malteish.athlete.ui.plan.TableCard
 
 @StringRes
@@ -122,14 +128,23 @@ private fun Estimate(title: String, e: DfaEstimate) {
     }
 }
 
-/** Also drawn live. The guides carry the names of the lactate thresholds they are meant to approximate. */
+/** Keep the pulse scale stable during time zoom and avoid magnifying sub-bpm fluctuations. */
+internal fun dfaPulseSeries(points: List<DfaWindow>, unit: String): ChartSeries {
+    val pulse = points.mapNotNull { window -> window.meanBpm?.let { ChartPoint(window.midMs, it) } }
+    val low = pulse.minOfOrNull { it.y } ?: 0.0
+    val high = pulse.maxOfOrNull { it.y } ?: 0.0
+    val padding = ((10.0 - (high - low)) / 2).coerceAtLeast(0.0)
+    return ChartSeries(unit, pulse, Dfa.STEP_MS, rightAxis = yScale(low - padding, high + padding))
+}
+
+/** Live and retrospective views use the same time axis for both measurements. */
 @Composable
 internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Long) {
     val locale = LocalConfiguration.current.locales[0]
     val labels = DfaQuality.entries.map { stringResource(it.label()) }
     val bpm = stringResource(R.string.unit_bpm)
     val points = remember(windows) { windows.filter { it.alpha != null } }
-    val series = remember(points, origin, from, to, locale) {
+    val series = remember(points, origin, from, to, locale, bpm) {
         fun guide(name: String, cut: Double) = ChartSeries(
             String.format(locale, "%s · %.2f", name, cut),
             listOf(ChartPoint(origin + from, cut), ChartPoint(origin + to, cut)),
@@ -137,7 +152,8 @@ internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Lo
         )
         listOf(
             ChartSeries("α1", points.map { ChartPoint(it.midMs, it.alpha!!) }, Dfa.STEP_MS),
-            guide("LT1", Dfa.FIRST), guide("LT2", Dfa.SECOND),
+            dfaPulseSeries(points, bpm),
+            guide("α1", Dfa.FIRST), guide("α1", Dfa.SECOND),
             ChartSeries(
                 labels[DfaQuality.CAUTION.ordinal],
                 points.filter { it.quality == DfaQuality.CAUTION }.map { ChartPoint(it.midMs, it.alpha!!) },
@@ -153,10 +169,15 @@ internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Lo
             ChartZone(Double.NEGATIVE_INFINITY, Dfa.SECOND, palette.chartHard),
         )
     }
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val chartHeight = with(LocalDensity.current) { windowHeight.toDp() * 0.40f }
+    val viewport = rememberChartViewport(origin + from, origin + to, 30_000L)
+    Muted(stringResource(R.string.dfa_chart_axes))
     TimeSeriesChart(
+        height = chartHeight.coerceIn(260.dp, 460.dp),
         zones = zones,
         series = series,
-        viewport = rememberChartViewport(origin + from, origin + to, 30_000L),
+        viewport = viewport,
         xAxis = ElapsedTimeAxis(origin),
         yUnit = "α1",
         description = stringResource(R.string.dfa_chart),
@@ -169,6 +190,19 @@ internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Lo
             )
         },
     )
+    Row {
+        for (minutes in listOf(1, 5, 10)) {
+            val span = minutes * 60_000L
+            TextButton(
+                enabled = viewport.domain.span >= span,
+                onClick = {
+                    val centre = if (viewport.isZoomed) viewport.visible.run { start + this.span / 2 }
+                        else (points.lastOrNull()?.midMs ?: viewport.domain.end) - span / 2
+                    viewport.showSpan(span, centre)
+                },
+            ) { Text(stringResource(R.string.dfa_zoom_minutes, minutes)) }
+        }
+    }
 }
 
 internal fun dfaTable(windows: List<DfaWindow>, origin: Long, from: Long, to: Long) = DataTable(

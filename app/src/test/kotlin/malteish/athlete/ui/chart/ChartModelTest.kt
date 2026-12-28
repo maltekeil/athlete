@@ -10,6 +10,19 @@ import org.junit.Test
 
 class ChartModelTest {
     @Test
+    fun timePresetsStayInsideTheSessionAndSurviveLiveUpdates() {
+        val viewport = ChartViewport(XRange(0, 600_000), 30_000)
+        viewport.showSpan(60_000, 540_000)
+        assertEquals(XRange(510_000, 570_000), viewport.visible)
+        viewport.updateDomain(XRange(0, 605_000))
+        assertEquals(XRange(510_000, 570_000), viewport.visible)
+        viewport.showSpan(300_000, 540_000)
+        assertEquals(XRange(305_000, 605_000), viewport.visible)
+        viewport.reset()
+        assertEquals(viewport.domain, viewport.visible)
+    }
+
+    @Test
     fun smallAndFractionalHealthTicksStayDistinctAndLocalized() {
         val tiny = yScale(0.0012, 0.0018)
         val labels = tiny.ticks.map { tiny.label(it, Locale.GERMANY) }
