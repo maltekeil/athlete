@@ -114,10 +114,11 @@ class AndroidHealth @Inject constructor(@param:ApplicationContext private val co
             }
         }
         return nutritionQuality(rows) { references ->
-            if (fetch.source.origin != Origins.CONNECTOR || !granted(Area.NUTRITION.permission)) return@nutritionQuality emptyMap()
-            val uri = Uri.Builder().scheme("content").authority(FieldQuality.AUTHORITY).appendPath(FieldQuality.PATH).build()
+            val authority = Origins.qualityAuthority(fetch.source.origin) ?: return@nutritionQuality emptyMap()
+            if (!granted(Area.NUTRITION.permission)) return@nutritionQuality emptyMap()
+            val uri = Uri.Builder().scheme("content").authority(authority).appendPath(FieldQuality.PATH).build()
             try {
-                if (context.packageManager.resolveContentProvider(FieldQuality.AUTHORITY, 0)?.packageName != Origins.CONNECTOR)
+                if (context.packageManager.resolveContentProvider(authority, 0)?.packageName != fetch.source.origin)
                     return@nutritionQuality emptyMap()
                 buildMap {
                     context.contentResolver.query(uri, null, null, references.toTypedArray(), null)?.use { cursor ->

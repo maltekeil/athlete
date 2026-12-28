@@ -75,7 +75,9 @@
     <string name="hc_intake_method">Die Punkte zeigen erfasste Tagesmengen. Der Schnitt berücksichtigt alle Tage mit einer Angabe für diesen Nährstoff, auch Teilsummen. Ab drei von sieben Tagen erscheint die Linie. Ein Tag ohne Angabe bleibt leer. Die Vollständigkeit des Tagebuchs ist unbekannt.</string>
     <string name="hc_no_food">Im Zeitraum fehlen Angaben zu diesem Nährstoff.</string>
     <string name="hc_day_open">Bisher erfasst · Tagesabschluss unbekannt</string>
-    <string name="hc_unknown_quality">Auch vorhandene Summen können unvollständig sein. Health Connect meldet fehlende Werte teils als 0. Nur bestätigte Nullen zählen. Im Waistline-Connector lässt sich dafür „Nullwerte in Athlete unterscheiden“ aktivieren.</string>
+    <string name="hc_manual_connector">Waistline Health Connect · manuell</string>
+    <string name="hc_waist_sync">In der separaten App Waistline Sync unter Einstellungen → Health Connect die Synchronisierung aktivieren. Verwende hier dieselbe Zeitzone und bei einem Wechsel dasselbe Startdatum.</string>
+    <string name="hc_unknown_quality">Auch vorhandene Summen können unvollständig sein. Health Connect meldet fehlende Werte teils als 0. Nur bestätigte Nullen zählen. In Waistline Sync oder im Connector lässt sich dafür „Nullwerte in Athlete unterscheiden“ aktivieren.</string>
     <string name="hc_period">Zeitraum</string>
     <string name="hc_week">Kalenderwoche</string>
     <string name="hc_custom_dates">Von … bis …</string>

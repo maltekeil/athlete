@@ -2,6 +2,10 @@
 
 Stand vom 24.12.2026 · Entwurf. v0.8 zieht die Morgenmessung aus Etappe 6 vor (3.11, 11). Der [Umsetzungsplan für die Trainingsfunktionen](training-umsetzungsplan.md) ergänzt die Bedienabläufe und Abnahmekriterien.
 
+**Ergänzung vom 19.12.2026** · Der [Ausbau für Bedienung, Körper, Ernährung und gemeinsame Daten](konzept/README.md) ist fachlich bestätigt. Abschnitt 3.12 beschreibt das Ziel. Die Umsetzung und die Abnahme am Gerät stehen aus.
+
+**Vorschlag vom 20.12.2026 zur Abnahme** · [Gemeinsame Auswertung über Health Connect und Originaldateien](konzept/health-connect.md). Die Erfassung könnte in den Fach-Apps bleiben. Der Vorschlag betrifft vor allem die Reihenfolge und die Bedienung in Abschnitt 3.12. Die vollständigen Importe, Rückexporte und Sicherungen bleiben vorgesehen.
+
 **Beschlossen:** Name „Athlete“, App-ID `malteish.athlete` (Nightly: `malteish.athlete.nightly`), Repository-Name `athlete`, MIT-Lizenz, natives Kotlin mit Compose, Kraft vor Planung, Karte über OsmAnd, Code und Entwicklerdoku auf Englisch, Vorrang für Training und Trainingspläne vor Erholungs- und HRV-Auswertung (Ausnahme: die Morgenmessung wird auf Wunsch vorgezogen und parallel zu Etappe 1 gebaut), dunkles Design als Standard, Anbindung des H10 über das Polar-SDK mit Speicherung der Rohdaten, Freitextnotizen statt strukturierter Beschwerde-Abfragen (die Morgenmessung hat zusätzlich eine einfache 5-Punkte-Skala zum Befinden, Beschluss vom 2026-12-13), RIR standardmäßig ausgeblendet, Import und Export von Kraftdaten ab Etappe 2, kein FIT.
 
 **Grundlagen:** sieben Rechercheberichte in [`docs/research/`](research/) und zwei unabhängige Reviewrunden in [`docs/review/`](review/). v0.4 arbeitet die 27 Befunde der ersten Runde ein, v0.5 die zwölf der Nachprüfung; die Zuordnung steht in [`01-antwort.md`](review/01-antwort.md) und [`02-antwort.md`](review/02-antwort.md).
@@ -271,11 +275,21 @@ Für Belastungstests gilt eine eigene Festlegung vom 24.12.2026. Das manuelle Sc
 - **DFA-α1 live** (Beschluss vom 26.12.2026): Jede Ausdaueraufzeichnung hat eine Live-Seite mit aktuellem Wert, Puls und Verlauf seit Beginn. Linien bei 0,75 (LT1) und 0,50 (LT2); die Kurve ist darüber grün, dazwischen orange, darunter rot, dazu steht die Lage in Worten. Ohne verwertbare Daten steht der Grund statt einer Zahl. Es gilt derselbe Rechenweg wie bei der Auswertung danach ([Methodenblatt](methods/dfa.md)).
 - **[Nicht]** Erholungs-Ampel, Schlafphasen, „Stress“-Werte, Vorhersage von Verletzung oder Krankheit, Diagnose von Rhythmusstörungen.
 
+### 3.12 Körper und Ernährung [Ausbau]
+
+Die folgende Fassung beschreibt den bestätigten Vollausbau. Für die erste Stufe liegt eine [Alternative mit externer Erfassung](konzept/health-connect.md) vor.
+
+- [Körper](konzept/koerper.md) umfasst Gewicht und Körperzusammensetzung, die Beurer BF720, eigene Messgrößen und Vorlagen mit einzelnen Versuchen je Messstelle, Seite und Verfahren. Caliper-Rohwerte bleiben einzeln erhalten. Für den Verlauf gilt voreingestellt der Median je Stelle und Sitzung. Für den gleitenden Wochenschnitt die vorhandenen Tagesmittel der letzten sieben lokalen Kalendertage einschließlich des gewählten Tages ab drei belegten Tagen gleich gewichten.
+- [Ernährung](konzept/ernaehrung.md) umfasst ein lokales Tagebuch mit eigenen Mahlzeitengruppen, Produkten, Barcode, Vorlagen, Rezepten, Nährwerten und Zielen. Gebuchte Produktstände bleiben nachvollziehbar. Die optionale Online-Suche erfolgt in einer getrennt installierbaren App.
+- [Gemeinsamer Tag und Auswertung](konzept/daten.md) verbinden die Bereiche über den lokalen Tag. Zeitachse und Auswahl sind gemeinsam, Einheiten und Datenabdeckung je Kennzahl erkennbar. Ein Körper- oder Ernährungseintrag erfüllt keine Trainingsvorgabe. Für die Weitergabe an Dritte beide Bereiche einzeln und ausdrücklich auswählen.
+
 ## 4. Import, Export, Backup
 
 | Format | Export | Import | Verlust |
 |---|---|---|---|
 | Vollbackup (ZIP: Manifest, JSONL je Datentyp, Binärserien, Einstellungen) | MVP | MVP | keiner; einziges Format mit vollständigem Rundlauf |
+| openScale 3.1.5, Datenbanksicherung [Ausbau] | ZIP, Schema 20 | vollständiger persönlicher Bestand | z. B. Versuchsstatus und Vorlagenhistorie |
+| Waistline 3.11.1, Datenbank-JSON [Ausbau] | `waistline_export.json`, Schema 34 | vollständiger persönlicher Bestand | z. B. mehrere Messungen pro Tagesfeld |
 | Plan (JSON, Snapshot und Patch) samt Katalogauszug | MVP | MVP | – |
 | Auswertungs-Zusammenfassung (Text/JSON) | MVP | – | Zusammenfassung |
 | Ausgewählte Tabellenzeilen (CSV) | MVP | – | Ausschnitt |
@@ -286,6 +300,7 @@ Für Belastungstests gilt eine eigene Festlegung vom 24.12.2026. Das manuelle Sc
 - **GPX:** Pausen und Lücken werden zu getrennten Streckenabschnitten, nie zu einer Verbindungslinie. Die über Empfangslücken geschätzte Distanz (Streckenfilter v2) steckt nur in der Zahl, nicht in der Geometrie; ein GPX-Programm, das die Linie nachmisst, kann deshalb eine kürzere Summe zeigen. Der Namensraum der Herzfrequenz-Erweiterung ist dokumentiert. Für die reine Kartenansicht gibt es eine Variante nur mit Standort.
 - **CSV:** Schema, Dezimalpunkt, Zeichensatz, Einheiten und Darstellung fehlender Werte sind dokumentiert.
 - **Katalogtexte:** Jeder weitergegebene Übungstext trägt die Quellen- und Lizenzangabe seiner Sprachfassung.
+- Im Ausbau sichert das Vollbackup beide neuen Bereiche einschließlich Einzelversuchen, Bildern, Produktfassungen, Korrekturen, Quell-IDs und Zuordnungen. Beide Rückexporte entstehen zusammen mit dem jeweiligen Import und sind ab der ersten Version des Bereichs nutzbar. Neue, geänderte und gelöschte Einträge berücksichtigen. Je Format reicht zunächst eine [repräsentative Funktionsprobe](konzept/daten.md#rückexporte-im-ersten-ausbau). Eine vollständige Prüfung aller Sonderfälle und späterer Zielversionen kann bis zum tatsächlichen Wechsel warten.
 - Zusätzliche Formate und GPX-Import sind vorerst zurückgestellt. Der GPX-Export und die oben genannten CSV-Exporte bleiben im Umfang.
 
 **Sicherung [MVP]**
@@ -430,7 +445,7 @@ Weitere Bedienregeln
 
 **Gestaltung**
 
-- Dunkel ist voreingestellt. Auf der Startseite stehen auch Hell und Pink zur Wahl.
+- Dunkel als Standard, dazu Hell und Pink. Das [gemeinsame Bedienkonzept](konzept/ui.md) gilt für den Intervall-Editor, alle bisherigen Ansichten und die neuen Bereiche Körper und Ernährung. Die drei Hauptreiter bleiben.
 - **Zusammengehörige Bedienelemente** stehen auf einer abgesetzten Kartenfläche mit rundum sichtbarem Rand. Gerade im dunklen Design müssen Anfang und Ende jeder Übung erkennbar sein. Der Rand hat mindestens 3:1 Kontrast zur Seite und zur Kartenfüllung.
 - Farbe trägt nie allein eine Bedeutung.
 - Flächen, Abstände und dezente Trenner gliedern die Seite. Wichtige Aktionen und ihr Zustand sind mit sichtbarer Beschriftung und Symbolen erkennbar. Text erreicht mindestens 7:1, Nebentext mindestens 4,5:1; Umrisse von Bedienelementen, Diagrammlinien, Markierungen und die Ränder schattierter Diagrammbereiche mindestens 3:1 auf jeder Fläche, auf der sie stehen. Ausgewählte Chips und der aktive Reiter sind hell gefüllt (mindestens 3:1 zur Umgebung), Chips tragen zusätzlich ein Häkchen. Ein Unit-Test prüft diese Werte für die gesamte Farbpalette.
@@ -446,6 +461,7 @@ Farben, Schriften und Detailgestaltung werden nach den Nutzungskonzepten festgel
 - **Protokoll:** Einheit (Typ, lokales Datum, Zeitzone, UTC-Zeit, Dauer, Belastungsempfinden, Termin- oder Wochenvorgaben-ID und angeheftete Soll-Fassung) → Kraftübung → Satz; Runden und Schritte; Benchmark-Ergebnis; Körpermaß; Notiz an Übung, Einheit und Tag. Korrekturen als eigene Schicht mit Verlauf.
 - **Zeitreihen:** zuerst fortlaufend gesicherte Einzelwerte, danach verlustfrei verdichtete Blöcke. Je Kanal sind Codec, Byte-Reihenfolge, Einheit, Skalierung, Darstellung fehlender Werte und Zeitbasis veröffentlicht. Pausen und Lücken bleiben im Inhalt erhalten. Der Speicherbedarf wird gemessen (inklusive Indizes und Sicherung), nicht geschätzt.
 - **Planung:** Plan (Revisionen, Änderungsprotokoll) → Phase → Woche → Termin; Plan → Wochenvorgabe (Anzahl pro Woche, Verweis auf eine Vorlage oder Sportart, Gültigkeit; Entscheidung 2026-12-13); Zuordnung Training → Termin oder Wochenvorgabe mit angehefteter Soll-Fassung; Ziel, Meilenstein, Ausweichziel; Einschränkung; Benchmark-Definition; Vorlage (Inhalt einer Einheit).
+- **Körper und Ernährung im Ausbau** umfassen Messereignisse, Messvorlagen und Versuche, versionierte Lebensmittel und Rezepte, Tagebuchpositionen, Zielstände, Anhänge sowie Herkunft und Beziehungen gemäß [Datenkonzept](konzept/daten.md).
 - **Profil:** Bereiche und Schwellen (datiert, je Sportart, mit Quelle), Sensoren, Einstellungen.
 - **Abgeleitet:** neu berechenbarer Zwischenspeicher. Jeder Wert kennt Eingangsrevisionen, Parameter, Algorithmus-Version und Gültigkeitszeitraum.
 - **IDs:** UUIDv7 als Identität; Sortierung und Revision haben eigene Felder. Der Zeitanteil einer exportierten UUID kann den Erstellzeitpunkt verraten.
@@ -465,7 +481,7 @@ Farben, Schriften und Detailgestaltung werden nach den Nutzungskonzepten festgel
 | Eine App oder mehrere | eine App mit einer Datenbank | – |
 
 - **Versionen:** Etappe 0 friert einen Versionskatalog erst ein, nachdem ein verkleinerter, signierter Release-Build und ein Migrationstest gelaufen sind. Veröffentlichte Versionsnummern allein sind kein getesteter Build.
-- **Fremdmaterial:** Nur freigegebene wger-Datensätze werden eingepackt, mit Quelle, Autor und Lizenzfassung je Text; bearbeitete Daten bleiben unter ihrer Lizenz zugänglich. Bei Übernahmen aus Apache-lizenziertem Code werden Datei und Revision geprüft, Lizenz- und NOTICE-Hinweise erhalten und Änderungen gekennzeichnet. Aus GPL-/AGPL-Projekten werden nur Ideen übernommen. Das gilt auch für Testdaten.
+- **Fremdmaterial:** Beim Übungskatalog nur freigegebene wger-Datensätze einpacken, mit Quelle, Autor und Lizenzfassung je Text. Bei Lebensmittelkatalogen Datenlizenz, Quellen, Bearbeitung und Weitergabe je Paket prüfen. Alle bearbeiteten Daten bleiben unter ihrer Lizenz zugänglich. Bei Übernahmen aus Apache-lizenziertem Code werden Datei und Revision geprüft, Lizenz- und NOTICE-Hinweise erhalten und Änderungen gekennzeichnet. Aus GPL-/AGPL-Projekten werden nur Ideen übernommen. Das gilt auch für Testdaten.
 - **Warum eine App:** Soll-Ist und Wochenumfänge brauchen Kraft- und Ausdauerdaten gemeinsam. Die Unix-Idee wird an den Rändern (Dateiformate, Intents) und innen über eigenständige Module umgesetzt.
 - **Modulschnitt:** reine Kotlin-Module ohne Android für Datenmodell, Berechnungen, Dateiformate, Planvertrag und Zeitreihen; darüber Android-Module für Sensoren, Aufzeichnung, Datenhaltung, Sicherung und Oberfläche.
 - **Tests:** Parser und Berechnungen gegen synthetische Referenzdaten und Handrechnungen (Referenzprogramme können denselben methodischen Fehler teilen). Emulator mit API 34 und Ziel-API für Rechte, Wiederherstellung und Oberfläche. Funk, Energie und Standort nur auf dem Gerät.
@@ -480,7 +496,7 @@ Farben, Schriften und Detailgestaltung werden nach den Nutzungskonzepten festgel
 
 ## 10. Abgrenzung
 
-Nicht Teil des Projekts: Cloud, Konten, soziale Funktionen, Plangenerierung und Coaching, medizinische Aussagen, Ampeln für Verletzung oder Erholung, Ernährungstracking, Smartwatch-App, eingebettete Karte mit Kartenmaterial.
+Nicht Teil des Projekts: Cloud, Konten, soziale Funktionen, Plangenerierung und Coaching, medizinische Aussagen, Ampeln für Verletzung oder Erholung, Smartwatch-App, eingebettete Karte mit Kartenmaterial.
 
 ## 11. Etappen
 

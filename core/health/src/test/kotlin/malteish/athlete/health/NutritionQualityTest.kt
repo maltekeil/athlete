@@ -38,4 +38,16 @@ class NutritionQualityTest {
             assertFalse(result.any { it.metric == "fat" || it.partial })
         }
     }
+
+    @Test fun automaticAndFileSenderHaveDistinctAuthoritiesAndCannotAddTheSameDayTwice() {
+        assertEquals(FieldQuality.AUTHORITY, Origins.qualityAuthority(Origins.CONNECTOR))
+        assertEquals("malteish.waistline.sync.quality", Origins.qualityAuthority(Origins.WAISTLINE_SYNC))
+        assertNull(Origins.qualityAuthority("malteish.waistline.sync.fake"))
+        val automatic = aggregated.map { it.copy(origin = Origins.WAISTLINE_SYNC) }
+        val rules = listOf(Source(Area.NUTRITION, BEGINNING, Origins.CONNECTOR, zone),
+            Source(Area.NUTRITION, date, Origins.WAISTLINE_SYNC, zone))
+        val rows = leadingReadings(aggregated + automatic, rules)
+        assertEquals(automatic, rows)
+        assertEquals(source, nutritionQuality(rows) { flags }.associate { it.metric to it.value })
+    }
 }

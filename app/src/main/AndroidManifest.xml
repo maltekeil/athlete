@@ -48,6 +48,7 @@
         <package android:name="com.health.openscale.sync" />
         <package android:name="com.health.openscale.sync.oss" />
         <package android:name="malteish.waistline.connector" />
+        <package android:name="malteish.waistline.sync" />
         <package android:name="com.maltekeil.trainlibre" />
         <package android:name="com.rfivesix.trainlibre" />
     </queries>

@@ -75,7 +75,9 @@
     <string name="hc_intake_method">Dots show recorded daily intake. The average includes all days reporting this nutrient, even partial totals. It appears from three of seven days. Missing values stay empty. Diary completeness is unknown.</string>
     <string name="hc_no_food">No values for this nutrient in the selected period.</string>
     <string name="hc_day_open">Logged so far · day completion unknown</string>
-    <string name="hc_unknown_quality">Totals can be incomplete. Health Connect sometimes returns 0 for missing fields. Only confirmed zeros count. You can enable “Identify explicit zeros in Athlete” in the Waistline connector.</string>
+    <string name="hc_manual_connector">Waistline Health Connect · manual</string>
+    <string name="hc_waist_sync">In the separate Waistline Sync app, enable sync under Settings → Health Connect. Use the same time zone here and the same start date when switching sources.</string>
+    <string name="hc_unknown_quality">Totals can be incomplete. Health Connect sometimes returns 0 for missing fields. Only confirmed zeros count. You can enable “Identify explicit zeros in Athlete” in Waistline Sync or the connector.</string>
     <string name="hc_period">Period</string>
     <string name="hc_week">Calendar week</string>
     <string name="hc_custom_dates">Date range</string>

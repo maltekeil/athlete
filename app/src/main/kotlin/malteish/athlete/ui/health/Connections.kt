@@ -42,7 +42,8 @@ internal fun Context.sourceName(origin: String?): String = when (origin) {
     null, Origins.OFF -> getString(R.string.hc_no_source)
     Origins.SCALE -> "openScale sync"
     Origins.SCALE_OSS -> "openScale sync (OSS)"
-    Origins.CONNECTOR -> "Waistline Health Connect"
+    Origins.WAISTLINE_SYNC -> "Waistline Sync"
+    Origins.CONNECTOR -> getString(R.string.hc_manual_connector)
     "com.maltekeil.trainlibre" -> "Train Libre MK"
     "com.rfivesix.trainlibre" -> "Train Libre"
     Origins.OPEN_SCALE -> getString(R.string.hc_scale_file)
@@ -136,7 +137,8 @@ internal fun SourceEditor(vm: HealthViewModel, area: Area, sources: List<Source>
     val options = remember(area) {
         if (area == Area.CUSTOM) listOf(Origins.LOCAL, Origins.OPEN_SCALE, Origins.WAISTLINE)
         else if (area.body) listOf(Origins.SCALE, Origins.SCALE_OSS).sortedByDescending { context.installed(it) }
-        else listOf(Origins.CONNECTOR, "com.maltekeil.trainlibre", "com.rfivesix.trainlibre")
+        else listOf(Origins.WAISTLINE_SYNC, Origins.CONNECTOR, "com.maltekeil.trainlibre", "com.rfivesix.trainlibre")
+            .sortedByDescending { context.installed(it) }
     }
     val files = when (area) {
         Area.NUTRITION -> listOf(Origins.WAISTLINE)
@@ -189,6 +191,9 @@ internal fun SourceEditor(vm: HealthViewModel, area: Area, sources: List<Source>
         options.forEach { id ->
             ChoiceChip(!other && origin == id, { origin = id; other = false }, { Text(context.sourceName(id)) })
         }
+    }
+    if (area == Area.NUTRITION && !other && origin == Origins.WAISTLINE_SYNC) {
+        Muted(stringResource(R.string.hc_waist_sync))
     }
     if (area != Area.CUSTOM) Disclosure(stringResource(R.string.hc_advanced), summary = if (other || origin in files) context.sourceName(origin) else null,
         initiallyExpanded = other || origin in files) {

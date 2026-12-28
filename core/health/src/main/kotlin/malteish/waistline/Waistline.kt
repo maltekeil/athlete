@@ -88,9 +88,14 @@ object Waistline {
 
     fun summarize(db: JsonObject): List<DiaryDay> {
         if (db["version"] != JsonPrimitive(34)) throw InvalidBackup("version")
+        db.list("meals")
+        return summarizeEntries(db)
+    }
+
+    /** Minimal projection of a consistent diary transaction. No settings, meal templates or files. */
+    fun summarizeEntries(db: JsonObject): List<DiaryDay> {
         val foods = products(db, "foodList")
         val recipes = products(db, "recipes")
-        db.list("meals")
         val dates = mutableSetOf<LocalDate>()
         val ids = mutableSetOf<Long>()
         return db.list("diary").mapIndexed { index, value ->

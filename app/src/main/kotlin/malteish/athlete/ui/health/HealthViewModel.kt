@@ -105,12 +105,18 @@ fun rememberHealth(
     var state by remember(areas, sources, period) { mutableStateOf(HealthSnapshot()) }
     LaunchedEffect(lifecycle, areas, sources, period, today, refresh) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            try {
-                vm.load(sources, areas, period, today) { state = it }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                state = state.copy(refreshing = false, issues = areas.associateWith { setOf(Problem.FAILED) })
+            val followDiary = Area.NUTRITION in areas && today in period &&
+                sources.at(Area.NUTRITION, today)?.origin == Origins.WAISTLINE_SYNC
+            while (isActive) {
+                try {
+                    vm.load(sources, areas, period, today) { state = it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    state = state.copy(refreshing = false, issues = areas.associateWith { setOf(Problem.FAILED) })
+                }
+                if (!followDiary) break
+                delay(60 * 60 * 1000L)
             }
         }
     }

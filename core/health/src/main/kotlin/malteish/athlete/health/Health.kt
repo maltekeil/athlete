@@ -31,12 +31,18 @@ object Origins {
     const val SCALE = "com.health.openscale.sync"
     const val SCALE_OSS = "com.health.openscale.sync.oss"
     const val CONNECTOR = "malteish.waistline.connector"
+    const val WAISTLINE_SYNC = "malteish.waistline.sync"
     const val WAISTLINE = "file:waistline"
     const val OPEN_SCALE = "file:openscale"
     const val LOCAL = "local:athlete"
     const val OFF = ""
     val packageName = Regex("""[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+""")
     fun healthConnect(origin: String) = origin.length <= 255 && packageName.matches(origin)
+
+    fun qualityAuthority(origin: String): String? = when (origin) {
+        CONNECTOR, WAISTLINE_SYNC -> "$origin.quality"
+        else -> null
+    }
 }
 
 val BEGINNING: LocalDate = LocalDate.of(1900, 1, 1)

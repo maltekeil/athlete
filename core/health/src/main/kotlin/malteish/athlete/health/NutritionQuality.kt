@@ -10,7 +10,7 @@ fun nutritionQuality(
     if (rows.isEmpty()) return emptyList()
     require(rows.all { it.area == Area.NUTRITION && it.origin == rows.first().origin && it.zone == rows.first().zone })
     val days = rows.groupBy { it.date }
-    val keys = if (rows.first().origin == Origins.CONNECTOR) days.mapValues { (date, daily) ->
+    val keys = if (Origins.qualityAuthority(rows.first().origin) != null) days.mapValues { (date, daily) ->
         FieldQuality.reference(date, daily.first().zone, daily.associate { it.metric to it.value })
     } else emptyMap()
     val replies = if (keys.isEmpty()) emptyMap() else lookup(keys.values.toSet())

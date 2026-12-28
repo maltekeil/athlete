@@ -44,9 +44,10 @@ sequence as a routine, schedule dates and [exchange routines](docs/formats/train
 The [Health Connect guide](docs/health-connect.md) (German) covers optional, read-only
 body measurements and nutrition, rolling seven-day means, the shared training day,
 personal targets, measurement trials and local exchange with openScale and Waistline.
-Each connection needs an explicit source and a separate Android permission. The independent
-[Waistline Health Connect sender](https://github.com/maltekeil/waistline-health-connect)
-accepts a database backup via Android's share sheet.
+Each connection needs an explicit source and a separate Android permission. The separate
+Waistline Sync test build writes daily nutrition to Health Connect after changes and checks again
+about hourly. The original [Waistline Health Connect 0.1.0](https://github.com/maltekeil/waistline-health-connect/releases/tag/v0.1.0)
+requires a manually shared backup for each update.
 The [daily CSV and measurement log](docs/formats/table-csv.md#health-tables) work offline.
 
 ## Install and update with Obtainium
