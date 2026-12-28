@@ -214,6 +214,7 @@ fun DataScreen(app: AppViewModel, navigator: Navigator) {
         NavigationRow(stringResource(R.string.hc_open_files), stringResource(R.string.hc_file_hint), R.drawable.ic_note) {
             navigator.push(Route.HealthFiles)
         }
+        HistoryImport(!busy && restore == RestoreUi.Idle, navigator)
         SectionCard(stringResource(R.string.backup_title)) {
             val ok = status.lastSuccessUtcMs
             if (ok == null) {

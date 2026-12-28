@@ -22,7 +22,7 @@ weekly volumes, plan vs actual and a table view with CSV export complete it, plu
 writes the plan. The app does not write plans or give training advice. Formats: [plan
 exchange](docs/formats/plan-format.md) (`core/plan`), [table CSV](docs/formats/table-csv.md), [evaluation
 export](docs/formats/evaluation-format.md), [strength data](docs/formats/strength-format.md)
-(`core/strength`), [raw
+(`core/strength`), [training history and journal](tools/history/README.md), [raw
 sensor data](docs/formats/raw-stream-format.md) (`core/recording`), [full backup](docs/formats/backup-format.md)
 (`core/backup`). Methods: [RR correction and HRV](docs/methods/rr-correction-and-hrv.md),
 [morning measurement](docs/methods/morning-measurement.md) (`core/hrv`).

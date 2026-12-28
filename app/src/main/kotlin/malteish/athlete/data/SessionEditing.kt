@@ -63,35 +63,8 @@ class SessionEditing @Inject constructor(
 ) {
     /** Stores a manual session; its distance, exertion and note are its first correction rows. Returns its id. */
     suspend fun createManual(entry: ManualSession, nowUtcMs: Long): String {
-        require(entry.problem(nowUtcMs) == null) { "invalid manual session" }
-        val start = entry.startUtcMs
-        val end = entry.endUtcMs
-        val id = Uuid7.generate(nowUtcMs)
-        val session = SessionEntity(
-            id = id,
-            sport = entry.sport.name,
-            outdoor = entry.outdoor,
-            state = SessionState.FINISHED.name,
-            startUtcMs = start,
-            endUtcMs = end,
-            timeZone = entry.zone.id,
-            localDate = entry.date.toString(),
-            lastSeq = 2,
-            lastPersistedUtcMs = end,
-            sensorId = null,
-            sensorName = null,
-            manual = true,
-        )
-        // elapsed_ns -1: no monotonic clock exists for times entered by hand.
-        val events = listOf(
-            SessionEventEntity(id, 1, EventType.START.name, start, -1, "manual"),
-            SessionEventEntity(id, 2, EventType.STOP.name, end, -1, "manual"),
-        )
-        val values = listOfNotNull(
-            entry.distanceM?.let { CorrectionField.DISTANCE_M to it },
-            entry.rpe?.let { CorrectionField.RPE to it },
-            entry.note?.takeIf { it.isNotEmpty() }?.let { CorrectionField.NOTE to it },
-        ).map { (field, value) -> SessionCorrectionEntity(Uuid7.generate(nowUtcMs), id, field.name, value, nowUtcMs, null) }
+        val (session, events, values) = manualRows(entry, nowUtcMs)
+        val id = session.id
         // A finished workout dated in a stored plan week updates that week in the same transaction (spec 3.4).
         weeks.insertManualSession(session, events, values)
         summaries.store(id)
@@ -124,4 +97,44 @@ class SessionEditing @Inject constructor(
         val s = dao.session(sessionId) ?: return@withContext
         if (s.state == SessionState.FINISHED.name) summaries.store(sessionId)
     }
+}
+
+
+internal data class ManualRows(
+    val session: SessionEntity,
+    val events: List<SessionEventEntity>,
+    val corrections: List<SessionCorrectionEntity>,
+)
+
+internal fun manualRows(entry: ManualSession, nowUtcMs: Long): ManualRows {
+    require(entry.problem(nowUtcMs) == null) { "invalid manual session" }
+    val start = entry.startUtcMs
+    val end = entry.endUtcMs
+    val id = Uuid7.generate(nowUtcMs)
+    val session = SessionEntity(
+        id = id,
+        sport = entry.sport.name,
+        outdoor = entry.outdoor,
+        state = SessionState.FINISHED.name,
+        startUtcMs = start,
+        endUtcMs = end,
+        timeZone = entry.zone.id,
+        localDate = entry.date.toString(),
+        lastSeq = 2,
+        lastPersistedUtcMs = end,
+        sensorId = null,
+        sensorName = null,
+        manual = true,
+    )
+    // elapsed_ns -1: no monotonic clock exists for times entered by hand.
+    val events = listOf(
+        SessionEventEntity(id, 1, EventType.START.name, start, -1, "manual"),
+        SessionEventEntity(id, 2, EventType.STOP.name, end, -1, "manual"),
+    )
+    val values = listOfNotNull(
+        entry.distanceM?.let { CorrectionField.DISTANCE_M to it },
+        entry.rpe?.let { CorrectionField.RPE to it },
+        entry.note?.takeIf { it.isNotEmpty() }?.let { CorrectionField.NOTE to it },
+    ).map { (field, value) -> SessionCorrectionEntity(Uuid7.generate(nowUtcMs), id, field.name, value, nowUtcMs, null) }
+    return ManualRows(session, events, values)
 }

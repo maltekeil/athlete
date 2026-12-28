@@ -588,7 +588,7 @@
     <string name="restore_recovery_retry">Erneut versuchen</string>
     <string name="restore_error_read">Das Lesen der Datei ist fehlgeschlagen.</string>
     <string name="restore_error_other">Ein unerwarteter Fehler ist aufgetreten.</string>
-    <string name="profile_data_open">Sicherung, Wiederherstellung</string>
+    <string name="profile_data_open">Trainingsimport, Sicherung, Wiederherstellung</string>
     <string name="morning_reason_artifacts">Mehr als %1$d %% der Abstände mussten korrigiert werden oder lagen in zu kurzen Abschnitten (%2$s %%), deshalb werden RMSSD und ln RMSSD nicht gezeigt. Der Ruhepuls hängt davon kaum ab und wird gezeigt, wenn die Messung vollständig ist und mindestens %3$d s am Stück vorliegen.</string>
     <string name="morning_resting_hr_only">Ruhepuls %1$s, HRV nicht gültig: %2$s</string>
     <string name="restore_pending_blocks_recording">Eine Wiederherstellung ist vorbereitet und wartet auf den Neustart der App. Starte die App zuerst neu; eine neue Aufzeichnung würde durch die wiederhergestellten Daten ersetzt.</string>

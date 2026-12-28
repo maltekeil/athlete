@@ -8,6 +8,7 @@ import androidx.sqlite.execSQL
 
 @Database(
     entities = [
+        HistoryRow::class,
         TrainingPart::class,
         TrainingSpan::class,
         RoutineRow::class,
@@ -57,6 +58,7 @@ import androidx.sqlite.execSQL
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun historyDao(): HistoryDao
     abstract fun unifiedDao(): UnifiedDao
     abstract fun installRecordDao(): InstallRecordDao
     abstract fun sessionDao(): SessionDao
@@ -70,7 +72,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dayDao(): DayDao
 
     companion object {
-        const val VERSION = 15
+        const val VERSION = 16
         const val FILE_NAME = "athlete.db"
 
         /** Version 1 had no launch counter. */
@@ -183,9 +185,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """CREATE TABLE history_import (
+                        id TEXT NOT NULL PRIMARY KEY, fingerprint TEXT NOT NULL, firstDay TEXT NOT NULL,
+                        lastDay TEXT NOT NULL, content TEXT, sessionId TEXT, workoutId TEXT,
+                        FOREIGN KEY(sessionId) REFERENCES session(id) ON DELETE CASCADE,
+                        FOREIGN KEY(workoutId) REFERENCES strength_workout(id) ON DELETE CASCADE
+                    )""",
+                )
+                connection.execSQL("CREATE INDEX index_history_import_sessionId ON history_import(sessionId)")
+                connection.execSQL("CREATE INDEX index_history_import_workoutId ON history_import(workoutId)")
+            }
+        }
+
         val MIGRATIONS = arrayOf<Migration>(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
-            MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
+            MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
         )
     }
 }

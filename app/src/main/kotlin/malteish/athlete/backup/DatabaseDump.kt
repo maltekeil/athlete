@@ -213,6 +213,15 @@ object DatabaseDump {
             it.step()
             it.getLong(0)
         }
+        if ("history_import" in names) {
+            val invalid = count(
+                """SELECT COUNT(*) FROM history_import WHERE firstDay > lastDay
+                    OR (content IS NOT NULL) + (sessionId IS NOT NULL) + (workoutId IS NOT NULL) <> 1
+                    OR sessionId NOT IN (SELECT id FROM session)
+                    OR workoutId NOT IN (SELECT id FROM strength_workout)""",
+            )
+            if (invalid > 0) return "history_import: $invalid invalid references or ranges"
+        }
         for (t in tables) {
             if ("session" in names && t.name != "session" && t.columns.any { it.name == "session_id" }) {
                 val orphans = count("SELECT COUNT(*) FROM `${t.name}` WHERE session_id NOT IN (SELECT id FROM session)")

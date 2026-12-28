@@ -303,6 +303,11 @@ class DatabaseDumpTest {
             val source = open("source.db")
             createFromSchema(source, AppDatabase.VERSION)
             fill(source, withV4 = true)
+            source.execSQL("INSERT INTO history_import VALUES ('run', 'abc', '2026-12-06', '2026-12-06', NULL, '$sid', NULL)")
+            source.execSQL(
+                """INSERT INTO history_import VALUES ('note', 'def', '2020-05-01', '2020-05-02',
+                    '{"date":"2020-05-01","endDate":"2020-05-02","id":"note","note":"Rest"}', NULL, NULL)""",
+            )
             val bytes = backup(source, passphrase)
 
             val extracted = File(tmp, "x").apply { deleteRecursively() }

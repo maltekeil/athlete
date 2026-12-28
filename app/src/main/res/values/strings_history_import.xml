@@ -1,0 +1,17 @@
+<resources>
+    <string name="history_file">Training history and journal</string>
+    <string name="history_hint">Choose an athlete-history v1 JSON file (up to 8 MiB). Entries without a start time or duration appear only in the calendar. They do not affect training totals.</string>
+    <string name="history_pick">Choose history file</string>
+    <string name="history_preview">Preview</string>
+    <string name="history_saved">Import complete</string>
+    <string name="history_counts">Workouts: %1$d\nCalendar only: %2$d\nJournal: %3$d\nAlready imported: %4$d</string>
+    <string name="history_invalid">Invalid history file at %1$s. Check the format, time and exercise catalogue.</string>
+    <string name="history_conflict">ID %1$s already has different data. Nothing was imported.</string>
+    <string name="history_failed">Could not read or save the file. Check access, file size and UTF-8 encoding.</string>
+    <string name="history_skating">Inline skating</string>
+    <string name="history_journal">Journal</string>
+    <string name="history_incomplete">Incomplete time data · calendar only</string>
+    <string name="history_indoor">Indoors</string>
+    <string name="history_outdoor">Outdoors</string>
+    <string name="history_remove">Remove the entire entry %1$s from the calendar?</string>
+</resources>

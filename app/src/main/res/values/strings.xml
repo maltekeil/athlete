@@ -590,7 +590,7 @@
     <string name="restore_recovery_retry">Retry recovery</string>
     <string name="restore_error_read">Reading the file failed.</string>
     <string name="restore_error_other">An unexpected error occurred.</string>
-    <string name="profile_data_open">Backup, restore</string>
+    <string name="profile_data_open">Training import, backup, restore</string>
     <string name="morning_reason_artifacts">More than %1$d %% of the intervals had to be corrected or lay in stretches too short to judge (%2$s %%), so RMSSD and ln RMSSD are not shown. The resting heart rate depends little on this and is shown if the measurement is complete with an uninterrupted stretch of at least %3$d s.</string>
     <string name="morning_resting_hr_only">resting HR %1$s, HRV not valid: %2$s</string>
     <string name="restore_pending_blocks_recording">A restore is prepared and waits for the app to restart. Restart the app first; a new recording would be replaced by the restored data.</string>

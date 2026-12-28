@@ -1,0 +1,17 @@
+<resources>
+    <string name="history_file">Trainingsverlauf und Tagebuch</string>
+    <string name="history_hint">JSON-Datei im Format athlete-history v1 wählen (bis 8 MiB). Einträge ohne Startzeit oder Dauer erscheinen nur im Kalender und zählen nicht zur Trainingsbilanz.</string>
+    <string name="history_pick">Verlaufsdatei auswählen</string>
+    <string name="history_preview">Vorschau</string>
+    <string name="history_saved">Import abgeschlossen</string>
+    <string name="history_counts">Trainings: %1$d\nNur im Kalender: %2$d\nTagebuch: %3$d\nBereits importiert: %4$d</string>
+    <string name="history_invalid">Ungültige Verlaufsdatei bei %1$s. Format, Uhrzeit und Übungskatalog prüfen.</string>
+    <string name="history_conflict">Für die ID %1$s sind andere Daten gespeichert. Nichts importiert.</string>
+    <string name="history_failed">Datei konnte nicht gelesen oder gespeichert werden. Zugriff, Dateigröße und UTF-8-Kodierung prüfen.</string>
+    <string name="history_skating">Inliner</string>
+    <string name="history_journal">Tagebuch</string>
+    <string name="history_incomplete">Zeitangaben unvollständig · nur im Kalender</string>
+    <string name="history_indoor">Drinnen</string>
+    <string name="history_outdoor">Draußen</string>
+    <string name="history_remove">Den gesamten Eintrag %1$s aus dem Kalender entfernen?</string>
+</resources>

@@ -84,6 +84,9 @@ fun CalendarScreen(vm: PlanViewModel, navigator: Navigator) {
     val activities by vm.activities.collectAsStateWithLifecycle()
     var month by rememberSaveable { mutableStateOf(YearMonth.from(vm.today()).toString()) }
     val ym = YearMonth.parse(month)
+    val history: malteish.athlete.ui.HistoryViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val archive by remember(ym, history) { history.archive.calendar(ym.atDay(1).toString(), ym.atEndOfMonth().toString()) }
+        .collectAsStateWithLifecycle(emptyList())
     val d = data ?: return
     val planned = d.plans.flatMap { p -> p.sessions.map { p to it } }.groupBy { it.second.localDate }
     val logged = activities.orEmpty().groupBy { it.localDate }
@@ -95,17 +98,20 @@ fun CalendarScreen(vm: PlanViewModel, navigator: Navigator) {
             Text(ym.format(DateTimeFormatter.ofPattern("LLLL yyyy")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { month = ym.plusMonths(1).toString() }) { Text(stringResource(R.string.plan_month_next)) }
         }
+        malteish.athlete.ui.HistoryMonths(history) { month = it }
         var any = false
         (1..ym.lengthOfMonth()).map { ym.atDay(it) }.forEach { day ->
             val p = planned[day.toString()].orEmpty()
             val l = logged[day].orEmpty()
             val scheduled = dueTemplates(routines, l, day).isNotEmpty()
-            if (!scheduled && p.isEmpty() && l.isEmpty()) return@forEach
+            val imported = archive.filter { day.toString() in it.firstDay..it.lastDay }
+            if (!scheduled && p.isEmpty() && l.isEmpty() && imported.isEmpty()) return@forEach
             any = true
             SectionCard(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(day)) {
                 if (day <= vm.today()) TextButton(onClick = { navigator.push(Route.HealthDay(day.toString())) }) {
                     Text(stringResource(R.string.hc_day))
                 }
+                imported.forEach { malteish.athlete.ui.CalendarHistory(it, history) }
                 if (scheduled) malteish.athlete.ui.strength.RoutineAppointments(navigator, routines, l, day)
                 p.forEach { (info, s) ->
                     val status = when (d.sessionStatus(info.planId, s.key)) {

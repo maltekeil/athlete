@@ -1,4 +1,33 @@
-# Athlete history checker
+# Training history and journal
+
+In Athlete, open **Profile → Data and backup → Training history and journal**. Choose a UTF-8 JSON file (maximum 8 MiB), check the counts, then tap **Import**. The app reads the file locally. Keep a backup before importing a large archive. Split larger files between sessions and keep the IDs stable.
+
+This example imports a run, a strength session without times and a journal entry covering two days.
+
+```json
+{
+  "format": "athlete-history",
+  "schemaVersion": 1,
+  "timeZone": "Europe/Berlin",
+  "sessions": [
+    {"id":"run-1", "date":"2020-05-01", "sport":"running", "startTime":"09:30:00", "durationSeconds":1800, "distanceMeters":5100, "outdoor":true},
+    {"id":"gym-1", "date":"2020-05-02", "sport":"strength", "exercises":[
+      {"exercise":"athlete:bench-press", "sets":[{"reps":8, "load":{"value":42.5,"unit":"kg"}}]}
+    ]}
+  ],
+  "journal": [
+    {"id":"note-1", "date":"2020-05-03", "endDate":"2020-05-04", "note":"Rest days"}
+  ]
+}
+```
+
+See the [v1 schema](athlete-history-v1.schema.json) for all fields. Omit unknown values. Supply an empty sessions array for a journal-only file. Use a unique ID across both lists. Local exercises must already exist on the device. Times use the session time zone when supplied, otherwise the file time zone. The app rejects ambiguous or nonexistent clock times during daylight saving changes and complete sessions ending in the future.
+
+- With a start time and duration, sessions become manual workouts and update the training log and plan. Endurance defaults to indoor if outdoor is absent. Inline skating uses the Other category with inline_skating in the note. Original sport names and any strength indoor/outdoor flag also go in the note. Set confirmation times record import time.
+- Without either time field, the session and its details appear only in the calendar. Journal entries appear every day through the inclusive end date. Neither affects totals. Use the month shortcuts to find old entries. Removing a calendar entry removes its entire range.
+- Repeating the same ID and source content skips the record, even after local edits. Changing the content under an imported ID rejects the entire file. To replace an entry, first remove it in Athlete. Different IDs are independent, even when dates and times match. Full backups include import identities and calendar entries.
+
+## Offline checker
 
 Check one or more UTF-8 Athlete history v1 documents offline. Keep the schema next to the checker.
 From this directory, with Python 3.10 or later and a user account, run the following commands.
