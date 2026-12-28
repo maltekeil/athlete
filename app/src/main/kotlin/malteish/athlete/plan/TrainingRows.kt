@@ -81,7 +81,9 @@ fun Activity.rows(): List<TrainingRow> =
 
 /** True for a training that recorded something, not one that was opened and closed again. */
 val Activity.performed: Boolean
-    get() = finished && (recordings.isNotEmpty() || workout?.effectiveEntries().orEmpty().any { e -> e.sets.any { it.counts } })
+    get() = finished && (recordings.isNotEmpty() ||
+        workout?.let { it.manual && (!it.startKnown || it.endUtcMs == null) } == true ||
+        workout?.effectiveEntries().orEmpty().any { e -> e.sets.any { it.counts } })
 
 /** The training offered for another round on Start, movements included. */
 fun lastTraining(activities: List<Activity>): Activity? = activities.filter { it.performed }.maxByOrNull { it.startUtcMs }

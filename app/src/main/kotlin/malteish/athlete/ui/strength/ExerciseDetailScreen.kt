@@ -218,7 +218,7 @@ private fun ProgressChart(days: List<ExerciseDay>, metric: ProgressMetric, unit:
             val hit = sel.hit(0) ?: return@TimeSeriesChart emptyList()
             val day = byX[hit.point.x]
             listOfNotNull(
-                day?.let { Format.dateTime(it.startUtcMs, zone) },
+                day?.let { if (it.startKnown) Format.dateTime(it.startUtcMs, zone) else it.localDate },
                 "$label: " + if (metric == ProgressMetric.TOP_LOAD) decimal((hit.point.y * 1000).toLong(), loc) + " " + unit else hit.point.y.toLong().toString() + if (unit.isNotEmpty()) " $unit" else "",
                 day?.let { "$workingLabel: ${it.workingSets}" },
             )

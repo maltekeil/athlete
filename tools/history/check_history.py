@@ -2,9 +2,9 @@
 # Validate Athlete history v1 files locally and locate errors in the original JSON.
 # 1. Load the bundled schema and time zones.
 # 2. Read each UTF-8 file and locate JSON values.
-# 3. Check structure, dates, exercise profiles and IDs across all files.
-# Run from the repository root as a regular user with Python 3.10+ and jsonschema 4.18+:
-# python3 tools/history/check_history.py history.json
+# 3. Check structure, dates, local definitions, exercise profiles and IDs across files.
+# From the extracted checker directory as a regular user with Python 3.10+ and requirements.txt installed:
+# python3 check_history.py beispiel.json
 # Read-only and safe to repeat. Exit 0 for valid data, 1 for invalid data, 2 for setup or I/O errors.
 
 import argparse
@@ -18,9 +18,11 @@ from decimal import Decimal
 from pathlib import Path
 
 SCHEMA_FILE = Path(__file__).with_name("athlete-history-v1.schema.json")
+MAX_LOAD_MILLI = 2_000_000_000  # Maximum absolute load in grams or thousandths of a level.
 MAX_LOAD_DECIMALS = 3  # Athlete stores thousandths of a weight unit.
 # BuiltinCatalogue.kt, grouped by the required measurement and optional fields.
 PROFILES = {
+    "machine_level": ("reps", {"load"}),
     "weight_reps": ("reps", {"load"}),
     "bodyweight_reps": ("reps", {"load"}),
     "reps": ("reps", set()),
@@ -148,15 +150,15 @@ def objects(value):
                 yield index, item
 
 
-def check_exercise(entry, path, report, warnings):
+def check_exercise(entry, path, report, warnings, profiles):
     reference = entry.get("exercise")
     if not isinstance(reference, str):
         return
-    profile = CATALOG.get(reference)
-    if reference.startswith("local:"):
+    profile = profiles.get(reference)
+    if not profile and reference.startswith("local:"):
         warnings.add(f"{field_path(path)}: local exercise {reference!r}, profile unchecked")
     elif not profile:
-        report(path + ("exercise",), f"unknown exercise {reference!r}, expected athlete: or local: reference")
+        report(path + ("exercise",), f"unknown exercise {reference!r}, use a catalog ID or define a local: exercise")
     for index, values in objects(entry.get("sets")):
         current = path + ("sets", index)
         if profile:
@@ -169,17 +171,22 @@ def check_exercise(entry, path, report, warnings):
         load = values.get("load")
         if not isinstance(load, dict):
             continue
-        if profile and load.get("unit") == "level":
+        if profile == "machine_level" and load.get("unit") != "level":
+            report(current + ("load", "unit"), "expected level")
+        elif profile and profile != "machine_level" and load.get("unit") == "level":
             report(current + ("load", "unit"), "expected kg or lb")
         amount = load.get("value")
         if isinstance(amount, (int, Decimal)):
             if profile and amount < 0 and profile != "bodyweight_reps":
                 report(current + ("load", "value"), "negative load requires a bodyweight exercise")
-            if Decimal(amount).as_tuple().exponent < -MAX_LOAD_DECIMALS:
+            if Decimal(amount).normalize().as_tuple().exponent < -MAX_LOAD_DECIMALS:
                 report(current + ("load", "value"), "at most three decimal places allowed")
+            factor = Decimal("453.59237") if load.get("unit") == "lb" else 1000
+            if abs(amount) * factor >= MAX_LOAD_MILLI + Decimal("0.5"):
+                report(current + ("load", "value"), "load exceeds the storage limit")
 
 
-def validate(document, positions, validator, zones, seen_ids):
+def validate(document, positions, validator, zones, seen_ids, seen_definitions=None):
     errors = []
     warnings = set()
 
@@ -221,6 +228,25 @@ def validate(document, positions, validator, zones, seen_ids):
 
     if isinstance(document, dict):
         check_zone(document, ())
+        # Each file is imported individually. Do not silently rely on another file for its profiles.
+        profiles = CATALOG.copy()
+        definitions = {} if seen_definitions is None else seen_definitions
+        for index, definition in objects(document.get("exercises")):
+            path = ("exercises", index, "ref")
+            reference = definition.get("ref")
+            profile = definition.get("profile")
+            if not isinstance(reference, str) or not reference.startswith("local:"):
+                continue
+            if not isinstance(profile, str) or profile not in PROFILES:
+                continue
+            signature = (definition.get("name"), profile, definition.get("loadConvention", "total"))
+            if reference in profiles:
+                report(path, f"duplicate exercise definition {reference!r}")
+            elif reference in definitions and definitions[reference] != signature:
+                report(path, f"conflicting exercise definition {reference!r}")
+            else:
+                definitions[reference] = signature
+                profiles[reference] = profile
         for section in ("sessions", "journal"):
             for index, item in objects(document.get(section)):
                 path = (section, index)
@@ -240,7 +266,7 @@ def validate(document, positions, validator, zones, seen_ids):
                 else:
                     check_zone(item, path)
                     for number, entry in objects(item.get("exercises")):
-                        check_exercise(entry, path + ("exercises", number), report, warnings)
+                        check_exercise(entry, path + ("exercises", number), report, warnings, profiles)
     return errors, warnings
 
 
@@ -259,6 +285,7 @@ def main():
         return 2
 
     seen_ids = {}
+    seen_definitions = {}
     total = 0
     status = 0
     for filename in arguments.files:
@@ -266,7 +293,7 @@ def main():
         try:
             document, positions, errors = read_document(filename)
             print(f"== 3/3 Validate {filename}")
-            problems, warnings = validate(document, positions, validator, zones, seen_ids)
+            problems, warnings = validate(document, positions, validator, zones, seen_ids, seen_definitions)
             errors.extend(problems)
             for warning in sorted(warnings):
                 print(f"Warning: {filename} {warning}")

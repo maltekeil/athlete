@@ -1,7 +1,7 @@
 # Test the history checker with synthetic data.
 # 1. Load the bundled validator.
 # 2. Write sample JSON to a temporary directory.
-# 3. Check diagnostics and exit codes.
+# 3. Check diagnostics, exercise definitions and exit codes.
 # Run from tools/history as a regular user with python3 -B -m unittest -v
 # Temporary files are removed automatically. Safe to repeat.
 
@@ -72,6 +72,33 @@ class HistoryTests(unittest.TestCase):
         errors, warnings = self.check()
         self.assertFalse(errors)
         self.assertTrue(warnings)
+
+    def test_local_profiles(self):
+        definition = dict(ref="local:hold", name="Hold", profile="time")
+        self.data["exercises"] = [definition]
+        entry = dict(exercise="local:hold", sets=[dict(durationSeconds=30)])
+        self.data["sessions"] = [dict(id="s", sport="strength", date="2020-01-01", exercises=[entry])]
+        self.assertEqual(self.check(), ("", set()))
+        entry["sets"] = [dict(reps=1, load=dict(value=2, unit="level"))]
+        self.assertIn("durationSeconds: required", self.check()[0])
+        definition["profile"] = "machine_level"
+        self.assertEqual(self.check(), ("", set()))
+        entry["sets"][0]["load"]["unit"] = "kg"
+        self.assertIn("expected level", self.check()[0])
+
+    def test_definition_conflicts(self):
+        definition = dict(ref="local:hold", name="Hold", profile="time")
+        self.data["exercises"] = [definition, definition]
+        self.assertIn("duplicate exercise definition", self.check()[0])
+        self.data["exercises"] = [definition]
+        self.check()
+        document, positions, _ = check_history.read_document(self.filename)
+        definitions = {"local:hold": ("Hold", "reps", "total")}
+        errors, _ = check_history.validate(document, positions, self.validator, self.zones, {}, definitions)
+        self.assertIn("conflicting exercise definition", errors[0])
+        for field, value in (("ref", "athlete:custom"), ("name", " "), ("profile", []), ("loadConvention", "both")):
+            self.data["exercises"] = [{**definition, field: value}]
+            self.assertTrue(self.check()[0])
 
     def test_invalid_shapes(self):
         for value in (None, [], 5, "invalid", {}, [None, 42]):

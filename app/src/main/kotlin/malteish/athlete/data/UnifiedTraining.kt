@@ -109,7 +109,7 @@ interface UnifiedDao {
     @Query("""
         SELECT MIN(otherStart) FROM (
             SELECT start_utc_ms AS otherStart FROM strength_workout
-            WHERE end_utc_ms > :end AND (:strength = 0 OR id != :id)
+            WHERE start_known = 1 AND end_utc_ms > :end AND (:strength = 0 OR id != :id)
             UNION ALL
             SELECT start_utc_ms FROM session
             WHERE end_utc_ms > :end AND (:strength = 1 OR id != :id)

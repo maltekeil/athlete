@@ -43,6 +43,7 @@ data class StrengthWorkoutEntity(
     val note: String?,
     @ColumnInfo(name = "body_weight_g") val bodyWeightG: Long?,
     @ColumnInfo(defaultValue = "0") val manual: Boolean = false,
+    @ColumnInfo(name = "start_known", defaultValue = "1") val startKnown: Boolean = true,
 )
 
 /** One exercise of a workout. */

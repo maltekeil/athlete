@@ -1,0 +1,37 @@
+{
+  "format": "athlete-history",
+  "schemaVersion": 1,
+  "timeZone": "Europe/Berlin",
+  "exercises": [
+    {"ref": "local:handstand", "name": "Handstand – Versuche", "profile": "reps"},
+    {"ref": "local:heben", "name": "Hüftheben", "profile": "weight_reps", "loadConvention": "total"},
+    {"ref": "local:gehen", "name": "Gehen", "profile": "distance_time"},
+    {"ref": "local:halten", "name": "Halten", "profile": "time"}
+  ],
+  "sessions": [
+    {
+      "id": "kraft-001",
+      "date": "2021-04-15",
+      "sport": "strength",
+      "exercises": [
+        {"exercise": "local:handstand", "sets": [{"reps": 3}, {"reps": 2}]},
+        {"exercise": "athlete:bench-press", "sets": [{"reps": 8, "load": {"value": 40, "unit": "kg"}}]},
+        {"exercise": "local:heben", "sets": [{"reps": 6, "load": {"value": 25, "unit": "kg"}}]},
+        {"exercise": "local:gehen", "sets": [{"distanceMeters": 300, "durationSeconds": 240}]},
+        {"exercise": "local:halten", "sets": [{"durationSeconds": 30}]}
+      ]
+    },
+    {
+      "id": "rad-001",
+      "date": "2021-04-16",
+      "sport": "cycling",
+      "startTime": "17:15:00",
+      "durationSeconds": 1800,
+      "distanceMeters": 8500,
+      "outdoor": true
+    }
+  ],
+  "journal": [
+    {"id": "notiz-001", "date": "2021-04-17", "endDate": "2021-04-18", "note": "Ruhetage"}
+  ]
+}

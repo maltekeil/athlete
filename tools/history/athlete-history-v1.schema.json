@@ -30,6 +30,12 @@
       "items": {
         "$ref": "#/$defs/journalEntry"
       }
+    },
+    "exercises": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/exerciseDefinition"
+      }
     }
   },
   "$defs": {
@@ -40,12 +46,14 @@
     "name": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 200
+      "maxLength": 200,
+      "pattern": "\\S"
     },
     "text": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 10000
+      "maxLength": 10000,
+      "pattern": "\\S"
     },
     "ref": {
       "type": "string",
@@ -284,6 +292,43 @@
         "note": {
           "$ref": "#/$defs/text",
           "pattern": "\\S"
+        }
+      }
+    },
+    "exerciseDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "name",
+        "profile"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "pattern": "^local:[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "name": {
+          "$ref": "#/$defs/name",
+          "pattern": "\\S"
+        },
+        "profile": {
+          "enum": [
+            "weight_reps",
+            "bodyweight_reps",
+            "reps",
+            "time",
+            "weight_time",
+            "distance_weight",
+            "distance_time",
+            "machine_level"
+          ]
+        },
+        "loadConvention": {
+          "enum": [
+            "total",
+            "per_side"
+          ]
         }
       }
     }

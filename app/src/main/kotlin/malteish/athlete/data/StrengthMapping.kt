@@ -108,6 +108,7 @@ fun StrengthRows.toData(): StrengthData {
             note = w.note,
             bodyWeightG = w.bodyWeightG,
             manual = w.manual,
+            startKnown = w.startKnown,
             entries = entriesByWorkout[w.id].orEmpty().sortedBy { it.position }.map { e ->
                 WorkoutEntry(
                     e.id, e.exerciseRef, e.supersetGroup, e.note,
@@ -132,7 +133,7 @@ fun StrengthRows.toData(): StrengthData {
     return StrengthData(exercises.mapNotNull { it.toExercise() }, templates, workouts)
 }
 
-fun Workout.toEntity() = StrengthWorkoutEntity(id, state.id, startUtcMs, endUtcMs, timeZone, localDate, templateId, note, bodyWeightG, manual)
+fun Workout.toEntity() = StrengthWorkoutEntity(id, state.id, startUtcMs, endUtcMs, timeZone, localDate, templateId, note, bodyWeightG, manual, startKnown)
 
 fun Template.toEntities(): Pair<StrengthTemplateEntity, List<StrengthTemplateItemEntity>> =
     StrengthTemplateEntity(id, name, note, createdUtcMs, archived) to items.mapIndexed { i, it ->

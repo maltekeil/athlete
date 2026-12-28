@@ -33,6 +33,9 @@ interface HistoryDao {
     @Query("SELECT fingerprint FROM history_import WHERE id = :id")
     suspend fun fingerprint(id: String): String?
 
+    @Query("SELECT EXISTS(SELECT 1 FROM history_import WHERE id = :id AND content IS NOT NULL)")
+    suspend fun isCalendarEntry(id: String): Boolean
+
     @Insert
     suspend fun insert(rows: List<HistoryRow>)
 

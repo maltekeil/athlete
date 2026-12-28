@@ -328,7 +328,7 @@ fun WorkoutSummaryLine(workout: malteish.athlete.strength.Workout, catalogue: ma
         Text(stringResource(R.string.training_strength), style = MaterialTheme.typography.titleSmall)
         Text(
             listOfNotNull(
-                Format.dateTime(workout.startUtcMs, zone),
+                if (workout.startKnown) Format.dateTime(workout.startUtcMs, zone) else workout.localDate,
                 workout.endUtcMs?.let { Format.duration(it - workout.startUtcMs) },
                 stringResource(R.string.strength_sets_count, entries.sumOf { e -> e.sets.count { it.isWorkingSet } }),
             ).joinToString(" · "),

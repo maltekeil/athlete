@@ -5,13 +5,13 @@ import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
 /** One counted set of one exercise with the workout it belongs to. */
-data class DatedSet(val workoutId: String, val localDate: String, val startUtcMs: Long, val entryNote: String?, val set: EffectiveSet)
+data class DatedSet(val workoutId: String, val localDate: String, val startUtcMs: Long, val entryNote: String?, val set: EffectiveSet, val startKnown: Boolean = true)
 
 /** All sets of [exerciseRef] (after corrections) over [workouts], oldest workout first. Withdrawn sets are left out. */
 fun setsOf(exerciseRef: String, workouts: List<Workout>): List<DatedSet> =
     workouts.sortedWith(compareBy({ it.startUtcMs }, { it.id })).flatMap { w ->
         w.effectiveEntries().filter { it.exerciseRef == exerciseRef }.flatMap { e ->
-            e.sets.filter { it.counts }.map { DatedSet(w.id, w.localDate, w.startUtcMs, e.entry.note, it) }
+            e.sets.filter { it.counts }.map { DatedSet(w.id, w.localDate, w.startUtcMs, e.entry.note, it, w.startKnown) }
         }
     }
 
@@ -123,6 +123,7 @@ data class ExerciseDay(
     val totalReps: Int?,
     val maxDurationS: Int?,
     val maxDistanceM: Int?,
+    val startKnown: Boolean = true,
 )
 
 fun progress(sets: List<DatedSet>): List<ExerciseDay> = sets.groupBy { it.workoutId }.values.map { day ->
@@ -132,6 +133,7 @@ fun progress(sets: List<DatedSet>): List<ExerciseDay> = sets.groupBy { it.workou
         workoutId = first.workoutId,
         localDate = first.localDate,
         startUtcMs = first.startUtcMs,
+        startKnown = first.startKnown,
         workingSets = day.count { it.set.isWorkingSet },
         topLoadMilli = counted.filter { it.set.lifted }.mapNotNull { it.set.values.loadMilli }.maxOrNull(),
         totalReps = counted.mapNotNull { it.set.values.reps }.takeIf { it.isNotEmpty() }?.sum(),

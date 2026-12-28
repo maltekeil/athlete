@@ -233,7 +233,7 @@ internal fun TrainingLine(a: Activity, catalogue: Catalogue, today: LocalDate, n
     val locale = LocalConfiguration.current.locales[0]
     val zone = runCatching { ZoneId.of(a.timeZone) }.getOrDefault(ZoneId.systemDefault())
     val info = listOfNotNull(
-        dayLabel(a.localDate, today) + if (details) ", " + Format.shortTime(a.startUtcMs, zone) else "",
+        dayLabel(a.localDate, today) + if (details && a.workout?.startKnown != false) ", " + Format.shortTime(a.startUtcMs, zone) else "",
         if (!a.finished) stringResource(R.string.plan_status_running) else a.exerciseMs.takeIf { it > 0 }?.let { minutesText(it) },
         a.distanceM?.takeIf { details && it > 0 }?.let { Format.distanceKm(it, locale) + " km" },
         a.avgHr?.takeIf { details }?.let { "${it.toInt()} bpm" },

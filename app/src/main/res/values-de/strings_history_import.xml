@@ -1,6 +1,8 @@
 <resources>
     <string name="history_file">Trainingsverlauf und Tagebuch</string>
-    <string name="history_hint">JSON-Datei im Format athlete-history v1 wählen (bis 8 MiB). Einträge ohne Startzeit oder Dauer erscheinen nur im Kalender und zählen nicht zur Trainingsbilanz.</string>
+    <string name="history_hint">JSON-Datei im Format athlete-history v1 wählen (bis 8 MiB). Bei Krafttraining reicht das Datum für die Statistik. Ausdauer ohne Startzeit oder Dauer erscheint nur im Kalender.</string>
+    <string name="history_new_exercises">Neue Übungen: %1$d</string>
+    <string name="history_upgrades">Davon bisher nur im Kalender: %1$d</string>
     <string name="history_pick">Verlaufsdatei auswählen</string>
     <string name="history_preview">Vorschau</string>
     <string name="history_saved">Import abgeschlossen</string>

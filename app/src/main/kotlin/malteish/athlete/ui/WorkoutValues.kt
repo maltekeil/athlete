@@ -116,7 +116,7 @@ internal fun workoutTotals(activity: Activity): DetailValues {
             seconds(activity.timing?.paused), seconds(activity.timing?.transition), sets.count { it.counts }.toString(),
             sets.count { it.isWorkingSet }.toString(), activity.rpe?.toString(), TableCsv.number(load?.au, 4),
             activity.rpeRatedUtcMs?.let { Instant.ofEpochMilli(it).toString() }, activity.manual.toString(), activity.note,
-            Instant.ofEpochMilli(activity.startUtcMs).toString(), activity.id,
+            if (activity.workout?.startKnown == false) null else Instant.ofEpochMilli(activity.startUtcMs).toString(), activity.id,
         )),
         filter = "one workout including movements, current durations and sets, subjective load = RPE × load_duration / 60",
     )
@@ -137,7 +137,7 @@ internal fun exerciseValues(exercise: Exercise, days: List<ExerciseDay>, metric:
             ValueColumn("start_utc", R.string.values_start), ValueColumn("workout_id", R.string.values_workout_id),
         ),
         days.asReversed().map { d ->
-            listOf(d.localDate, TableCsv.number(d.value(metric), 3), exercise.ref, Instant.ofEpochMilli(d.startUtcMs).toString(), d.workoutId)
+            listOf(d.localDate, TableCsv.number(d.value(metric), 3), exercise.ref, if (d.startKnown) Instant.ofEpochMilli(d.startUtcMs).toString() else null, d.workoutId)
         },
         filter = "current sets per workout, no withdrawals or warm-ups, zero reps excluded from top load, " +
             "drop parts excluded from working set count" + exercise.weightType()?.let { ", weight convention $it" }.orEmpty(),

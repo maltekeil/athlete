@@ -126,8 +126,12 @@ private fun workoutJson(w: Workout, catalogue: Catalogue): JsonObject {
     return buildJsonObject {
         put("id", w.id)
         put("state", w.state.id)
-        put("start", instant(w.startUtcMs))
-        w.endUtcMs?.let { put("end", instant(it)) }
+        if (w.startKnown) {
+            put("start", instant(w.startUtcMs))
+            w.endUtcMs?.let { put("end", instant(it)) }
+        } else {
+            w.loadDurationMs()?.let { put("durationSeconds", it / 1000) }
+        }
         put("timeZone", w.timeZone)
         put("localDate", w.localDate)
         w.templateId?.let { put("template", it) }
@@ -213,7 +217,7 @@ fun exportStrengthCsv(data: StrengthData, catalogue: Catalogue, language: String
             for (s in e.sets) {
                 val v = s.values
                 val row = listOf(
-                    w.id, w.localDate, instant(w.startUtcMs), w.timeZone, e.exerciseRef, exercise?.name(language),
+                    w.id, w.localDate, if (w.startKnown) instant(w.startUtcMs) else null, w.timeZone, e.exerciseRef, exercise?.name(language),
                     e.entry.supersetGroup?.toString(), (ei + 1).toString(), (s.position + 1).toString(),
                     v.loadMilli?.let(::formatMilli), v.loadMilli?.let { exercise?.profile?.let(::loadUnit) ?: "kg" },
                     v.reps?.toString(), v.durationS?.toString(), v.distanceM?.toString(), s.rir?.let(::formatRir),
@@ -250,7 +254,7 @@ private val TOP_FIELDS = listOf("format", "schemaVersion", "exported", "exercise
 private val EXERCISE_FIELDS = listOf("ref", "name", "profile", "loadConvention", "primaryMuscles", "secondaryMuscles", "equipment", "variantOf", "instructions", "archived", "created")
 private val TEMPLATE_FIELDS = listOf("id", "name", "note", "archived", "created", "exercises")
 private val ITEM_FIELDS = listOf("exercise", "superset", "sets", "load", "reps", "durationSeconds", "distanceMeters", "note")
-private val WORKOUT_FIELDS = listOf("id", "state", "start", "end", "timeZone", "localDate", "template", "note", "bodyWeight", "manual", "corrections", "exercises")
+private val WORKOUT_FIELDS = listOf("id", "state", "start", "end", "durationSeconds", "timeZone", "localDate", "template", "note", "bodyWeight", "manual", "corrections", "exercises")
 private val ENTRY_FIELDS = listOf("id", "exercise", "sourceEntry", "superset", "note", "sets", "corrections")
 private val SET_FIELDS = listOf("id", "confirmed", "load", "reps", "durationSeconds", "distanceMeters", "rir", "warmup", "drop", "failure", "addedLater", "corrections")
 private val CORRECTION_FIELDS = listOf("id", "field", "value", "created", "revoked")
@@ -527,15 +531,15 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
 
     r.array("/workouts", root["workouts"])?.forEachIndexed { i, el ->
         val p = "/workouts/$i"
-        val o = r.obj(p, el, WORKOUT_FIELDS, listOf("id", "start", "timeZone", "localDate")) ?: return@forEachIndexed
+        val o = r.obj(p, el, WORKOUT_FIELDS, listOf("id", "timeZone", "localDate")) ?: return@forEachIndexed
         val id = r.key("$p/id", o["id"])
         unique(seenWorkouts, id, "$p/id", o["id"])
         val state = o["state"]?.let { r.enumValue("$p/state", it, WorkoutState.entries.map { s -> s.id }) }?.let(WorkoutState::byId) ?: WorkoutState.FINISHED
-        val start = r.instant("$p/start", o["start"])
+        val start = o["start"]?.let { r.instant("$p/start", it) }
         val end = o["end"]?.let { r.instant("$p/end", it) }
         if (start != null && end != null && end < start) errors += PlanError("$p/end", ErrorCode.INVALID_VALUE, "The workout ends before it starts.", o["end"], expected = "a time at or after 'start'")
         val zone = r.string("$p/timeZone", o["timeZone"])?.also {
-            if (runCatching { ZoneId.of(it) }.isFailure || '/' !in it) errors += PlanError("$p/timeZone", ErrorCode.INVALID_VALUE, "Expected an IANA time zone.", o["timeZone"], expected = "IANA time zone such as Europe/Berlin")
+            if (runCatching { ZoneId.of(it) }.isFailure || it !in ZoneId.getAvailableZoneIds()) errors += PlanError("$p/timeZone", ErrorCode.INVALID_VALUE, "Expected an IANA time zone.", o["timeZone"], expected = "IANA time zone such as Europe/Berlin")
         }
         val date = r.string("$p/localDate", o["localDate"])?.also {
             if (runCatching { LocalDate.parse(it) }.isFailure) errors += PlanError("$p/localDate", ErrorCode.INVALID_VALUE, "Expected a date.", o["localDate"], expected = "date written as YYYY-MM-DD")
@@ -583,8 +587,17 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
             corrections += corrections("$ep/corrections", eo["corrections"], entryId, onEntry = true, profile = profile)
             if (entryId != null && ref != null) WorkoutEntry(entryId, ref, group, entryNote, sets, sourceEntryId) else null
         }.orEmpty()
-        if (id != null && start != null && zone != null && date != null) {
-            workouts += Workout(id, state, start, end, zone, date, templateId, note, bodyWeight, manual, entries, corrections)
+        if ("start" !in o && (!manual || state != WorkoutState.FINISHED || "end" in o)) {
+            errors += PlanError("$p/start", ErrorCode.INVALID_VALUE, "Only finished manual workouts without an end can omit start.", o["start"])
+        }
+        val seconds = r.int("$p/durationSeconds", o["durationSeconds"], 1, 86400)
+        if ("durationSeconds" in o && ("start" in o || seconds == null)) {
+            errors += PlanError("$p/durationSeconds", ErrorCode.INVALID_VALUE, "Use durationSeconds only without a start.", o["durationSeconds"])
+        }
+        if (id != null && zone != null && date != null) {
+            val anchor = start ?: runCatching { LocalDate.parse(date).atStartOfDay(ZoneId.of(zone)).toInstant().toEpochMilli() }.getOrNull()
+            if (anchor != null) workouts += Workout(id, state, anchor, end ?: seconds?.let { anchor + it * 1000L },
+                zone, date, templateId, note, bodyWeight, manual, entries, corrections, startKnown = start != null)
         }
     }
     if (errors.isNotEmpty()) return StrengthImport.Invalid(errors)

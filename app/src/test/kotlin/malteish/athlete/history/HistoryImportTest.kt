@@ -9,13 +9,19 @@ import kotlinx.coroutines.runBlocking
 import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.toData
 import malteish.athlete.plan.StoredWeekUpdater
-import malteish.athlete.strength.Catalogue
+import malteish.athlete.plan.PlanStore
+import malteish.athlete.plan.Activity
+import malteish.athlete.plan.performed
+import malteish.athlete.training.DayRepository
+import malteish.athlete.strength.*
 import org.junit.After
 import org.junit.Test
 
 class HistoryImportTest {
     private val db = Room.inMemoryDatabaseBuilder<AppDatabase>().setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
-    private val store = HistoryStore(db, StoredWeekUpdater(db))
+    private val weeks = StoredWeekUpdater(db)
+    private val plans = PlanStore(db.planDao(), db.strengthDao(), DayRepository(db.dayDao(), weeks), db, weeks)
+    private val store = HistoryStore(db, weeks, plans)
     private val run = """{"id":"run","sport":"running","date":"2020-05-01","startTime":"11:30:00","durationSeconds":3600,"distanceMeters":1234.5,"rpe":5,"outdoor":true}"""
     private val lift = """{"id":"lift","date":"2020-05-01","sport":"strength","startTime":"12:30:00","durationSeconds":600,"rpe":7,
         "exercises":[{"exercise":"athlete:bench-press","superset":1,"sets":[{"reps":8,"load":{"value":100,"unit":"lb"},"rir":2.5,"warmup":true},{"reps":6}]}]}"""
@@ -83,6 +89,85 @@ class HistoryImportTest {
         assertNull(db.sessionDao().session(preview.fresh[1].row.sessionId!!))
         assertTrue(db.strengthDao().workouts().isEmpty())
         assertNull(store.archive.fingerprint("lift"))
+    }
+
+    private val custom = """
+        {"format":"athlete-history","schemaVersion":1,"timeZone":"Europe/Berlin",
+         "exercises":[{"ref":"local:handstand","name":"Handstand","profile":"reps"}],
+         "sessions":[{"id":"gym","date":"2020-05-01","sport":"strength","rpe":6,
+             "exercises":[{"exercise":"local:handstand","sets":[{"reps":4},{"reps":3}]}]}]}
+    """.trimIndent()
+
+    @Test fun dateOnlyCountsWithoutInventingTimeAndRoundTrips() = runBlocking {
+        val batch = store.preview(custom)
+        assertEquals(1, batch.newExercises.size)
+        assertTrue(db.strengthDao().exercises().isEmpty())
+        store.save(batch)
+        val data = db.strengthDao().all().toData()
+        val catalogue = Catalogue(data.exercises)
+        val activity = Activity.build(emptyList(), emptyList(), data).single()
+        assertTrue(activity.performed)
+        assertNull(activity.loadDurationMs)
+        assertNull(activity.elapsedMs)
+        assertEquals(1, malteish.athlete.plan.trainingWeek(listOf(activity), activity.localDate).count)
+        val day = malteish.athlete.ui.strengthTrends(listOf(activity), catalogue, activity.localDate).single().days.single()
+        assertFalse(day.startKnown)
+        assertEquals(7, day.totalReps)
+        assertEquals(2, day.workingSets)
+        val json = exportStrength(data, catalogue, System.currentTimeMillis())
+        assertFalse(json.contains("\"start\""))
+        val imported = assertIs<StrengthImport.Ready>(importStrength(json, StrengthData(), System.currentTimeMillis()))
+        assertEquals(data.canonical(), imported.toAdd.canonical())
+        val duplicate = store.preview(custom)
+        assertEquals(1, duplicate.unchanged)
+        assertTrue(duplicate.newExercises.isEmpty())
+        assertTrue(store.archive.calendar("2020-05-01", "2020-05-01").first().isEmpty())
+    }
+
+    @Test fun localDefinitionsAreCheckedAgainBeforeWriting() = runBlocking {
+        val preview = store.preview(custom)
+        val other = custom.replace("Handstand", "Other").replace("\"gym\"", "\"other\"")
+        store.save(store.preview(other))
+        assertTrue(assertFailsWith<HistoryError> { store.save(preview) }.conflict)
+        assertTrue(assertFailsWith<HistoryError> { store.preview(custom) }.conflict)
+        assertNull(store.archive.fingerprint("gym"))
+        assertEquals(1, db.strengthDao().workouts().size)
+        assertEquals(1, db.strengthDao().exercises().size)
+    }
+
+    @Test fun upgradesLegacyCalendarRecordWithoutDuplication() = runBlocking {
+        val original = store.preview(custom).fresh.single()
+        store.archive.insert(listOf(original.row.copy(workoutId = null, content = "{}")))
+        val upgrade = store.preview(custom)
+        assertEquals(setOf("gym"), upgrade.upgrades)
+        store.save(upgrade)
+        assertFalse(store.archive.isCalendarEntry("gym"))
+        assertEquals(1, store.preview(custom).unchanged)
+        assertEquals(1, db.strengthDao().workouts().size)
+    }
+
+    @Test fun partialTimesAndMissingSets() = runBlocking {
+        val sessions = """{"id":"only-day","date":"2020-05-01","sport":"strength"},
+            {"id":"duration","date":"2020-05-02","sport":"strength","durationSeconds":3600},
+            {"id":"start","date":"2020-05-03","sport":"strength","startTime":"09:00:00"}"""
+        store.save(store.preview(file(sessions)))
+        val data = db.strengthDao().all().toData()
+        val activities = Activity.build(emptyList(), emptyList(), data)
+        assertEquals(3, activities.count { it.performed })
+        assertEquals(listOf(null, 3600000L, null), activities.map { it.loadDurationMs })
+        assertEquals(listOf(false, false, true), activities.map { it.workout?.startKnown })
+        val json = exportStrength(data, Catalogue(emptyList()), System.currentTimeMillis())
+        val imported = assertIs<StrengthImport.Ready>(importStrength(json, StrengthData(), System.currentTimeMillis()))
+        assertEquals(data.canonical(), imported.toAdd.canonical())
+    }
+
+    @Test fun rejectUnusableDefinitions() = runBlocking {
+        for (invalid in listOf(
+            custom.replace("local:", "athlete:"), custom.replace("\"profile\":\"reps\"", "\"profile\":\"time\""),
+            custom.replace("Handstand", " "), custom.replace("profile", "loadConvention"),
+            custom.replace("\"exercises\":[{\"ref\"", "\"exercises\":[{\"ref\":\"local:handstand\",\"name\":\"Handstand\",\"profile\":\"reps\"},{\"ref\""),
+        )) assertFailsWith<HistoryError> { store.preview(invalid) }
+        assertTrue(db.strengthDao().exercises().isEmpty())
     }
 
     @Test fun invalidInputs() {

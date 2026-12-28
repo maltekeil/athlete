@@ -1,6 +1,8 @@
 <resources>
     <string name="history_file">Training history and journal</string>
-    <string name="history_hint">Choose an athlete-history v1 JSON file (up to 8 MiB). Entries without a start time or duration appear only in the calendar. They do not affect training totals.</string>
+    <string name="history_hint">Choose an athlete-history v1 JSON file (up to 8 MiB). Strength workouts count with just a date. Endurance without a start time or duration appears only in the calendar.</string>
+    <string name="history_new_exercises">New exercises: %1$d</string>
+    <string name="history_upgrades">Previously calendar only: %1$d</string>
     <string name="history_pick">Choose history file</string>
     <string name="history_preview">Preview</string>
     <string name="history_saved">Import complete</string>

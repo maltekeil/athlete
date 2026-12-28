@@ -103,7 +103,8 @@ individual values until edited or discarded.
 |---|---|---|
 | `id` | yes | |
 | `state` | no | `finished` (default) or `active`. At most one workout is `active` in the app. |
-| `start` | yes | UTC start. |
+| `start` | conditional | UTC start. A finished manual workout with unknown start time omits both start and end. |
+| `durationSeconds` | no | Known duration without a start time, 1 to 86400 seconds. |
 | `end` | no | UTC end, not before `start`. |
 | `timeZone` | yes | IANA zone, e.g. `Europe/Berlin`. |
 | `localDate` | yes | Training day `YYYY-MM-DD` in `timeZone`. |

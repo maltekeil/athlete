@@ -49,7 +49,7 @@ private const val MAX_HISTORY_BYTES = 8 * 1024 * 1024
 internal sealed interface HistoryState {
     data object Idle : HistoryState
     data object Busy : HistoryState
-    data class Report(val workouts: Int, val incomplete: Int, val notes: Int, val unchanged: Int, val preview: HistoryBatch?) : HistoryState
+    data class Report(val workouts: Int, val incomplete: Int, val notes: Int, val unchanged: Int, val exercises: Int, val upgrades: Int, val preview: HistoryBatch?) : HistoryState
     data class Error(val message: Int, val field: String = "") : HistoryState
 }
 
@@ -71,7 +71,8 @@ class HistoryViewModel @Inject constructor(
             state = try {
                 val batch = withContext(Dispatchers.IO) { block() }
                 HistoryState.Report(batch.workouts, batch.incomplete, batch.journal, batch.unchanged,
-                    batch.takeIf { preview && it.fresh.isNotEmpty() })
+                    batch.newExercises.size, batch.upgrades.size,
+                    batch.takeIf { preview && (it.fresh.isNotEmpty() || it.newExercises.isNotEmpty()) })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HistoryError) {
@@ -118,7 +119,10 @@ fun HistoryImport(enabled: Boolean, navigator: Navigator, vm: HistoryViewModel =
             is HistoryState.Report -> {
                 Text(stringResource(if (state.preview == null) R.string.history_saved else R.string.history_preview))
                 Text(stringResource(R.string.history_counts, state.workouts, state.incomplete, state.notes, state.unchanged))
+                if (state.exercises > 0) Text(stringResource(R.string.history_new_exercises, state.exercises))
+                if (state.upgrades > 0) Text(stringResource(R.string.history_upgrades, state.upgrades))
                 if (state.preview != null) {
+                    if (state.exercises > 0) Muted(state.preview.newExercises.joinToString(limit = 12) { it.ref })
                     val partial = state.preview.fresh.filter { !it.journal && it.row.content != null }
                     if (partial.isNotEmpty()) Muted(partial.joinToString(limit = 12) { it.row.id })
                     Row {

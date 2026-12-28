@@ -59,6 +59,8 @@ data class Workout(
     val entries: List<WorkoutEntry> = emptyList(),
     /** The correction layer of this workout, see [StrengthCorrections]. */
     val corrections: List<StrengthCorrection> = emptyList(),
+    /** Without a clock time, startUtcMs is only the local day's sort key. An absent end means unknown duration. */
+    val startKnown: Boolean = true,
 )
 
 /** Fields that can be corrected afterwards. Stored by [id]; do not rename. */

@@ -124,7 +124,7 @@ internal fun loadSessions(
                 add(zone?.restBpm?.toString())
                 add(zone?.maxBpm?.toString())
             }
-            add(Instant.ofEpochMilli(a.startUtcMs).toString())
+            add(if (a.workout?.startKnown == false) null else Instant.ofEpochMilli(a.startUtcMs).toString())
             add(a.id)
         }
     }

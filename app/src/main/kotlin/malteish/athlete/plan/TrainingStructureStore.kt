@@ -77,6 +77,7 @@ internal class TrainingStructureStore(
             plans.quotas.pin(it.planId, it.quotaKey, LocalDate.parse(header.localDate), CountedBy.AUTOMATIC)?.copy(pinnedAtUtcMs = 0)
         }
         val problem = when {
+            !header.startKnown || header.endUtcMs == null -> StructureProblem.INVALID
             edited -> StructureProblem.TIME_EDIT
             end <= start || header.state != WorkoutState.FINISHED.id -> StructureProblem.INVALID
             runCatching { ZoneId.of(header.timeZone) }.isFailure -> StructureProblem.INVALID

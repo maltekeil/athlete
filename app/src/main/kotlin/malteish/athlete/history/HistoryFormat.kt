@@ -134,11 +134,27 @@ private fun Fields.entry(catalogue: Catalogue, now: Long): WorkoutEntry {
     return WorkoutEntry(Uuid7.generate(now), ref, integer("superset", 1..Int.MAX_VALUE), optional("note"), sets)
 }
 
-internal fun readHistory(text: String, catalogue: Catalogue, now: Long): List<HistoryItem> {
-    val root = Fields(parseDocument(text), "$", "format", "schemaVersion", "timeZone", "sessions", "journal")
+internal data class HistoryDocument(val items: List<HistoryItem>, val definitions: List<Exercise>)
+
+internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryDocument {
+    val root = Fields(parseDocument(text), "$", "format", "schemaVersion", "timeZone", "sessions", "journal", "exercises")
     if (root.string("format") != "athlete-history") root.fail("format")
     if (root.integer("schemaVersion", 1..1) == null) root.fail("schemaVersion")
     val defaultZone = root.zone()
+    val references = mutableSetOf<String>()
+    val definitions = root.obj["exercises"]?.let { root.array("exercises") }.orEmpty().mapIndexed { index, value ->
+        with(Fields(value, "$.exercises[$index]", "ref", "name", "profile", "loadConvention")) {
+            val ref = string("ref")
+            if (!ref.startsWith("local:") || !key.matches(ref.removePrefix("local:")) || !references.add(ref)) fail("ref")
+            Exercise(
+                ref, mapOf(Exercise.ANY_LANGUAGE to string("name", 200)),
+                profileById(string("profile")) ?: fail("profile"),
+                LoadConvention.byId(optional("loadConvention") ?: "total") ?: fail("loadConvention"),
+                custom = true, createdUtcMs = now,
+            )
+        }
+    }
+    val catalogue = Catalogue(existing.all + definitions)
     val seen = mutableSetOf<String>()
     val digest = MessageDigest.getInstance("SHA-256")
     fun Fields.row(zone: ZoneId?, end: LocalDate = date("date")): HistoryRow {
@@ -181,7 +197,7 @@ internal fun readHistory(text: String, catalogue: Catalogue, now: Long): List<Hi
                 }
             }.orEmpty()
             val row = row(zone)
-            if (start == null || duration == null) return@mapIndexed HistoryItem(row)
+            if (sport != "strength" && (start == null || duration == null)) return@mapIndexed HistoryItem(row)
             val kind = when (sport) {
                 "walking" -> Sport.WALKING
                 "cycling" -> Sport.CYCLING
@@ -195,15 +211,19 @@ internal fun readHistory(text: String, catalogue: Catalogue, now: Long): List<Hi
                 "outdoor=$outdoor".takeIf { sport == "strength" && "outdoor" in obj },
                 note,
             ).joinToString("\n").ifEmpty { null }
-            val manual = ManualSession(kind, outdoor, date, start, duration * 1000L, zone, distance, rpe, label)
-            if (manual.problem(now) != null) fail("startTime")
             if (sport == "strength") {
+                // Keep the day as the sort key. No clock time or zero-minute duration is reported for missing data.
+                val anchor = (start?.let { date.atTime(it).atZone(zone) } ?: date.atStartOfDay(zone)).toInstant().toEpochMilli()
+                val end = duration?.let { anchor + it * 1000L }
+                if ((end ?: anchor) > now + ManualSession.FUTURE_TOLERANCE_MS) fail("date")
                 val id = Uuid7.generate(now)
                 val rating = rpe?.let { StrengthCorrection(Uuid7.generate(now), id, StrengthField.RPE, it, now) }
-                val workout = Workout(id, WorkoutState.FINISHED, manual.startUtcMs, manual.endUtcMs, zone.id, date.toString(),
-                    note = label, manual = true, entries = entries, corrections = listOfNotNull(rating))
+                val workout = Workout(id, WorkoutState.FINISHED, anchor, end, zone.id, date.toString(),
+                    note = label, manual = true, startKnown = start != null, entries = entries, corrections = listOfNotNull(rating))
                 HistoryItem(row.copy(content = null, workoutId = id), strength = workout)
             } else {
+                val manual = ManualSession(kind, outdoor, date, requireNotNull(start), requireNotNull(duration) * 1000L, zone, distance, rpe, label)
+                if (manual.problem(now) != null) fail("startTime")
                 val rows = manualRows(manual, now)
                 HistoryItem(row.copy(content = null, sessionId = rows.session.id), endurance = rows)
             }
@@ -216,5 +236,5 @@ internal fun readHistory(text: String, catalogue: Catalogue, now: Long): List<Hi
         }
     }
     if (seen.isEmpty()) root.fail("sessions")
-    return sessions + journal
+    return HistoryDocument(sessions + journal, definitions)
 }

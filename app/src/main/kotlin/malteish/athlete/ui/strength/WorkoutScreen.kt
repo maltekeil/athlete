@@ -144,11 +144,11 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
         LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 SignalLabel(
-                    Signal.READY, name ?: stringResource(R.string.unified_summary), Format.dateTime(workout.startUtcMs, zone), prominent = true,
+                    Signal.READY, name ?: stringResource(R.string.unified_summary), if (workout.startKnown) Format.dateTime(workout.startUtcMs, zone) else workout.localDate, prominent = true,
                 )
                 if (workout.manual) Muted(stringResource(R.string.strength_manual_workout))
                 workout.endUtcMs?.let { MetricRow(stringResource(R.string.strength_duration), Format.duration(it - workout.startUtcMs)) }
-                malteish.athlete.ui.TrainingTimeEditor(workout.id, strength = true)
+                if (workout.startKnown && workout.endUtcMs != null) malteish.athlete.ui.TrainingTimeEditor(workout.id, strength = true)
             }
             if (activity != null && activity.performed) item {
                 OutlinedButton(
@@ -212,7 +212,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                 Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
                     OutlinedButton(onClick = { askTemplate = true }, enabled = activity?.performed == true, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_save_as_template)) }
                     TrainingAssignment(workout, planVm, navigator)
-                    malteish.athlete.ui.TrainingStructureEditor(workout.id, strength = true) { navigator.back() }
+                    if (workout.startKnown && workout.endUtcMs != null) malteish.athlete.ui.TrainingStructureEditor(workout.id, strength = true) { navigator.back() }
                     TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.strength_delete_workout), color = MaterialTheme.colorScheme.error) }
                 }
             }
