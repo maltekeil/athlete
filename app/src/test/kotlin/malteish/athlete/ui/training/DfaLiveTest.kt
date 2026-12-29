@@ -1,5 +1,6 @@
 package malteish.athlete.ui.training
 
+import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import malteish.athlete.R
@@ -21,6 +22,19 @@ class DfaLiveTest {
         assertEquals(5_000L, line.maxGapX)
         val scale = requireNotNull(line.rightAxis)
         kotlin.test.assertTrue(scale.min <= 120 && scale.max >= 121 && scale.max - scale.min >= 10)
+    }
+
+    @Test
+    fun uncertainWindowKeepsItsOwnMeanPulseAndCsvMidpoint() {
+        val origin = 12_345L
+        val w = window(.35, DfaQuality.CAUTION, 4.0).copy(midMs = origin + 180_000L, meanBpm = 163.68)
+        assertEquals("2:00–4:00", w.elapsedRange(origin))
+        assertEquals("163,7", w.meanPulseText(Locale.GERMAN))
+        assertEquals("163.7", w.meanPulseText(Locale.US))
+        assertNull(w.copy(meanBpm = null).meanPulseText(Locale.US))
+        assertEquals(R.string.dfa_live_unsure, dfaStatus(true, false, true, listOf(w), w))
+        val row = dfaTable(listOf(w), origin, 0L, 240_000L).rows.single()
+        assertEquals(listOf("180000", "0.35", "163.68", "240", "4", "CAUTION"), row)
     }
 
     @Test

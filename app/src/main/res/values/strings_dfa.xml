@@ -42,7 +42,7 @@
     <string name="dfa_chart_hint">Each point sits at the centre of two minutes. Lines show reference values. Rings mark uncertain values. Tap the curve for mean heart rate and signal quality.</string>
     <string name="dfa_quality">Signal quality</string>
     <string name="dfa_good">Usable</string>
-    <string name="dfa_caution" formatted="false">3–5 % changed · curve only</string>
+    <string name="dfa_caution" formatted="false">Uncertain · 3–5 % changed · curve only</string>
     <string name="dfa_noisy" formatted="false">Over 5 % changed · discarded</string>
     <string name="dfa_gap">Gap or lost contact</string>
     <string name="dfa_short">Fewer than 200 beat intervals</string>
@@ -61,18 +61,20 @@
     <string name="dfa_trend">Heart rate and α1 do not show a clear enough opposing trend.</string>
     <string name="dfa_curve_only">To see estimates, confirm that you steadily increased effort in an uninterrupted section.</string>
     <string name="dfa_windows">Window values and CSV</string>
-    <string name="dfa_method" formatted="false">Version 1 · 120 seconds every 5 seconds. The time shown is the window centre. NN counts corrected intervals. Windows with 3 % or more changes are excluded from the fit.</string>
-    <string name="dfa_midpoint">Centre</string>
+    <string name="dfa_method" formatted="false">Version 1 · 120 seconds every 5 seconds. Mean pulse covers the displayed time range. The CSV gives its midpoint. NN counts corrected intervals. Windows with 3 % or more changes are excluded from the fit.</string>
+    <string name="dfa_time_range">Time window</string>
+    <string name="dfa_mean_hr">Mean pulse (bpm)</string>
     <string name="dfa_artifacts" formatted="false">Changes (%)</string>
     <string name="dfa_live">DFA α1</string>
     <string name="dfa_live_chart">Live DFA α1 trend</string>
     <string name="dfa_hr_now">Pulse now (bpm)</string>
-    <string name="dfa_window_hr">α1 window %1$s · mean %2$.0f bpm</string>
+    <string name="dfa_window_hr">%1$s · Mean pulse %2$s bpm</string>
     <string name="dfa_window_corrections">%1$s %% of beat intervals corrected</string>
     <string name="dfa_stage_lines">Vertical dashed lines mark scheduled stage boundaries.</string>
     <string name="dfa_below">α1 above 0.75</string>
     <string name="dfa_between">α1 above 0.50 to 0.75</string>
     <string name="dfa_above">α1 at or below 0.50</string>
+    <string name="dfa_live_unsure_share">Uncertain · %1$s %% corrected</string>
     <string name="dfa_live_unsure">Uncertain · corrected beat intervals</string>
     <string name="dfa_live_off">Turn on the heart rate strap in the menu at the top right.</string>
     <string name="dfa_live_first">With a chest strap, the first value appears after a little over two minutes.</string>

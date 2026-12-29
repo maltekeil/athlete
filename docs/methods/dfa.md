@@ -42,7 +42,8 @@ The shared HRV eye hides the results, including the table.
    for display only. Do not join spans or interpolate missing curve points. Require one valid segment,
    118–122 s of corrected intervals, at least 200 corrected intervals and non-degenerate fluctuations.
    The 200-beat gate can exclude early low-intensity stages even with a good strap signal.
-4. The table and CSV contain the midpoint relative to start, α1, mean HR, NN count, percentage and quality.
+4. The table shows each full two-minute range relative to the recording start. The CSV keeps its midpoint
+   in milliseconds. Both give α1, mean HR, NN count, percentage and quality.
    The status states why a point was marked or omitted. Availability and the analysis are independent of
    stored zone settings.
 
@@ -56,7 +57,8 @@ buttons initially show the period ending at the latest point. When zoomed, they 
 Both curves pan and zoom together. Double-tap to reset.
 
 Green marks α1 above 0.75, orange above 0.50 through 0.75, and red at or below 0.50. These are reference values.
-For windows with 3–5% corrections, the live status flags uncertainty in place of the range. The page uses the
+For windows with 3–5% corrections, the live status displays uncertainty and the percentage corrected in
+place of the reference range. Live, chart selection and table show the same window mean to one decimal place. The page uses the
 same correction and quality rules as analysis from the start of the recording. It shows no threshold estimate.
 
 - A window is calculated once and then kept. It waits for 5 s of later beats and sees 60 s of earlier ones, because

@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.util.Locale
 import kotlin.math.roundToInt
 import malteish.athlete.R
 import malteish.athlete.hrv.Dfa
@@ -82,22 +83,22 @@ internal fun DfaOutput(result: DfaResult, recording: DfaRecording, from: Long, t
         Muted(stringResource(R.string.dfa_curve_only))
     }
     Disclosure(stringResource(R.string.dfa_windows)) {
-        Muted(stringResource(R.string.dfa_method))
         val table = remember(windows, origin, from, to) { dfaTable(windows, origin, from, to) }
         val labels = DfaQuality.entries.map { stringResource(it.label()) }
         val locale = LocalConfiguration.current.locales[0]
         TableCard(
             stringResource(R.string.dfa_chart), table, "dfa-alpha1.csv", viewModel(),
+            description = stringResource(R.string.dfa_method),
             headers = listOf(
-                stringResource(R.string.dfa_midpoint), "α1", stringResource(R.string.unit_bpm),
+                stringResource(R.string.dfa_time_range), "α1", stringResource(R.string.dfa_mean_hr),
                 "NN", stringResource(R.string.dfa_artifacts), stringResource(R.string.dfa_quality),
             ),
             cell = { i, c, v ->
                 val w = windows[i]
                 when (c) {
-                    0 -> Format.duration(w.midMs - origin)
+                    0 -> w.elapsedRange(origin)
                     1 -> w.alpha?.let { String.format(locale, "%.3f", it) }
-                    2 -> w.meanBpm?.let { String.format(locale, "%.1f", it) }
+                    2 -> w.meanPulseText(locale)
                     4 -> w.artifactPercent?.let { Format.share(it, locale) }
                     5 -> labels[w.quality.ordinal]
                     else -> v
@@ -136,6 +137,9 @@ internal fun dfaPulseSeries(points: List<DfaWindow>, unit: String): ChartSeries 
     val padding = ((10.0 - (high - low)) / 2).coerceAtLeast(0.0)
     return ChartSeries(unit, pulse, Dfa.STEP_MS, rightAxis = yScale(low - padding, high + padding))
 }
+
+internal fun DfaWindow.meanPulseText(locale: Locale): String? =
+    meanBpm?.let { String.format(locale, "%.1f", it) }
 
 internal fun DfaWindow.elapsedRange(origin: Long): String {
     val centre = midMs - origin
@@ -193,7 +197,7 @@ internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Lo
             val w = selection.hit(0)?.let { points.getOrNull(it.pointIndex) }
             if (w == null) emptyList() else listOfNotNull(
                 w.elapsedRange(origin),
-                String.format(locale, "α1 %.3f · Ø %.1f %s", w.alpha, w.meanBpm, bpm),
+                String.format(locale, "α1 %.3f · Ø %s %s", w.alpha, w.meanPulseText(locale) ?: "–", bpm),
                 w.artifactPercent?.let { String.format(locale, corrected, Format.share(it, locale)) },
                 labels[w.quality.ordinal],
             )

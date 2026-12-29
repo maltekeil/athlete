@@ -42,7 +42,7 @@
     <string name="dfa_chart_hint">Jeder Punkt steht in der Mitte von zwei Minuten. Die Linien sind Richtwerte. Ringe markieren unsichere Werte. Tippe auf die Kurve für den mittleren Puls und die Signalqualität.</string>
     <string name="dfa_quality">Signalqualität</string>
     <string name="dfa_good">Verwertbar</string>
-    <string name="dfa_caution" formatted="false">3–5 % korrigiert · nur Kurve</string>
+    <string name="dfa_caution" formatted="false">Unsicher · 3–5 % korrigiert · nur Kurve</string>
     <string name="dfa_noisy" formatted="false">Über 5 % korrigiert · verworfen</string>
     <string name="dfa_gap">Lücke oder Kontaktverlust</string>
     <string name="dfa_short">Weniger als 200 Schlagabstände</string>
@@ -61,18 +61,20 @@
     <string name="dfa_trend">Pulsanstieg und Abfall von α1 sind nicht eindeutig genug.</string>
     <string name="dfa_curve_only">Bestätige für die Schätzung, dass du die Belastung ohne Pause gleichmäßig gesteigert hast.</string>
     <string name="dfa_windows">Fensterwerte und CSV</string>
-    <string name="dfa_method" formatted="false">Version 1 · 120 Sekunden alle 5 Sekunden. Die Zeit markiert die Fenstermitte. NN zählt die Abstände nach Korrektur. Ab 3 % Änderungen bleibt ein Fenster aus der Schätzung ausgeschlossen.</string>
-    <string name="dfa_midpoint">Mitte</string>
+    <string name="dfa_method" formatted="false">Version 1 · 120 Sekunden alle 5 Sekunden. Der mittlere Puls gehört zum angezeigten Zeitfenster. Die CSV nennt dessen Mitte. NN zählt die Abstände nach Korrektur. Ab 3 % Änderungen bleibt ein Fenster aus der Schätzung ausgeschlossen.</string>
+    <string name="dfa_time_range">Zeitfenster</string>
+    <string name="dfa_mean_hr">Ø Puls (S/min)</string>
     <string name="dfa_artifacts" formatted="false">Korrekturen (%)</string>
     <string name="dfa_live">DFA α1</string>
     <string name="dfa_live_chart">DFA α1 live im Verlauf</string>
     <string name="dfa_hr_now">Puls jetzt (S/min)</string>
-    <string name="dfa_window_hr">α1-Fenster %1$s · Ø %2$.0f S/min</string>
+    <string name="dfa_window_hr">%1$s · Ø Puls %2$s S/min</string>
     <string name="dfa_window_corrections">%1$s %% der Schlagabstände korrigiert</string>
     <string name="dfa_stage_lines">Senkrechte gestrichelte Linien markieren die geplanten Stufengrenzen.</string>
     <string name="dfa_below">α1 über 0,75</string>
     <string name="dfa_between">α1 über 0,50 bis 0,75</string>
     <string name="dfa_above">α1 bis 0,50</string>
+    <string name="dfa_live_unsure_share">Unsicher · %1$s %% korrigiert</string>
     <string name="dfa_live_unsure">Unsicher · Schlagabstände korrigiert</string>
     <string name="dfa_live_off">Schalte im Menü oben rechts den Pulsgurt ein.</string>
     <string name="dfa_live_first">Mit Brustgurt erscheint der erste Wert nach gut zwei Minuten.</string>

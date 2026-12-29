@@ -28,6 +28,7 @@ import malteish.athlete.hrv.DfaQuality
 import malteish.athlete.hrv.DfaWindow
 import malteish.athlete.recording.LiveState
 import malteish.athlete.recording.SessionState
+import malteish.athlete.ui.Format
 import malteish.athlete.ui.GlossaryMetric
 import malteish.athlete.ui.HIDDEN
 import malteish.athlete.ui.HrvEye
@@ -93,11 +94,16 @@ internal fun LiveDfaPage(live: LiveState, now: Long, hr: Int?, vm: DfaViewModel 
             hr?.toString() ?: "–", stringResource(R.string.dfa_hr_now),
         )
         if (!hidden) {
+            val status = dfaStatus(live.measuring, paused, hr != null, loaded, current)
+            val corrected = current?.artifactPercent
             Text(
-                stringResource(dfaStatus(live.measuring, paused, hr != null, loaded, current)), Modifier.fillMaxWidth(),
+                if (status == R.string.dfa_live_unsure && corrected != null) {
+                    stringResource(R.string.dfa_live_unsure_share, Format.share(corrected, locale))
+                } else stringResource(status),
+                Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
             )
-            val meanBpm = current?.meanBpm
+            val meanBpm = current?.meanPulseText(locale)
             if (current?.alpha != null && meanBpm != null) {
                 Text(
                     stringResource(R.string.dfa_window_hr, current.elapsedRange(live.startUtcMs), meanBpm),
