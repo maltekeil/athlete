@@ -20,14 +20,23 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import malteish.athlete.recording.MachineSample
+import malteish.athlete.ui.report
 
 internal data class NearbyMachine(
     val address: String,
@@ -94,19 +103,89 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     private var trace: MachineTrace? = null
     private val previous = MutableStateFlow<List<Pair<MachineState, String>>>(emptyList())
     internal val history = previous.asStateFlow()
-    private val scans = MutableStateFlow<List<String>>(emptyList())
-    internal val scanReports = scans.asStateFlow()
+    private val archiveIo = Dispatchers.IO.limitedParallelism(1)
+    private val archiveScope = CoroutineScope(SupervisorJob() + archiveIo)
+    private val archiveFiles by lazy { TreadmillArchive(File(checkNotNull(context.noBackupFilesDir), "treadmill-logs")) }
+    private val saved = MutableStateFlow(false)
+    internal val hasTreadmillReports = saved.asStateFlow()
+    private val storageError = MutableStateFlow(false)
+    internal val treadmillStorageError = storageError.asStateFlow()
+    private var scanAttempt: TreadmillAttempt? = null
+    private var connectionAttempt: TreadmillAttempt? = null
+    private var shortcutConnection = false
+
+    init {
+        archiveScope.launch {
+            fun refresh() {
+                runCatching { archiveFiles.available(System.currentTimeMillis()) }
+                    .onSuccess { saved.value = it }.onFailure { storageError.value = true }
+            }
+            refresh()
+            saved.collectLatest { present ->
+                while (present) {
+                    delay(60_000)
+                    refresh()
+                }
+            }
+        }
+    }
+
+    private fun persist(attempt: TreadmillAttempt, report: String) {
+        archiveScope.launch {
+            runCatching { archiveFiles.write(attempt, report, System.currentTimeMillis()) }
+                .onSuccess { saved.value = it }.onFailure { storageError.value = true }
+        }
+    }
+
+    private fun checkpoint() {
+        scanAttempt?.let { persist(it, current.value.treadmillScanReport()) }
+        val attempt = connectionAttempt ?: return
+        persist(attempt, current.value.report() + currentTrace())
+    }
+
+    // The GATT callbacks, trace and snapshots stay on the main looper. Disk IO never runs there.
+    private val snapshot = Runnable { checkpoint() }
+
+    internal suspend fun savedTreadmillReports(): String {
+        checkpoint()
+        return withContext(archiveIo) {
+            archiveFiles.export(System.currentTimeMillis()).also { saved.value = it.isNotEmpty() }
+        }
+    }
+
+    internal fun activeManualReport(): String {
+        val state = current.value
+        return if (!shortcutConnection && state.selected != null && state.detailed) state.report() + currentTrace() else ""
+    }
+
     internal fun clearHistory() {
         previous.value = emptyList()
-        scans.value = emptyList()
     }
-    internal fun keepScan() {
-        val report = current.value.treadmillScanReport()
-        scans.value = (listOf(report) + scans.value).take(12)
+
+    internal fun clearReports() {
+        clearHistory()
+        scanAttempt = null
+        connectionAttempt = null
+        main.removeCallbacks(snapshot)
+        if (shortcutConnection) trace = null
+        archiveScope.launch {
+            runCatching { archiveFiles.clear() }.onSuccess {
+                saved.value = false
+                storageError.value = false
+            }.onFailure { storageError.value = true }
+        }
     }
+
     internal fun currentTrace() = trace?.render().orEmpty()
 
-    private fun log(event: String) = trace?.add(SystemClock.elapsedRealtime(), event)
+    private fun scheduleSnapshot() {
+        if ((scanAttempt != null || connectionAttempt != null) && !main.hasCallbacks(snapshot)) main.postDelayed(snapshot, 5_000)
+    }
+
+    private fun log(event: String) {
+        trace?.add(SystemClock.elapsedRealtime(), event)
+        scheduleSnapshot()
+    }
 
     // A missing callback leaves Android's GATT queue in an unknown state. Stop optional probes only.
     private val probeTimeout = Runnable {
@@ -130,6 +209,7 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
         main.removeCallbacks(release)
         if (!visible) {
             stopScan()
+            checkpoint()
             main.postDelayed(release, 5_000)
         }
     }
@@ -152,8 +232,9 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
         return false
     }
 
-    internal fun search() {
+    internal fun search(treadmill: Boolean = false) {
         disconnect()
+        if (treadmill) scanAttempt = TreadmillAttempt(scan = true)
         guarded(MachinePhase.SCAN_FAILED) {
             if (!available()) return@guarded
             val le = adapter?.bluetoothLeScanner ?: return@guarded fail(MachinePhase.OFF)
@@ -170,6 +251,7 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
                 }
             }
             current.value = MachineState(phase = MachinePhase.SCANNING)
+            scanAttempt?.let { persist(it, current.value.treadmillScanReport()) }
             scan = listener
             scanner = le
             main.postDelayed(stop, 12_000)
@@ -193,29 +275,46 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
         // Stable positions while tapping. Rank by profile and signal only at the end of the scan.
         val next = if (index < 0) rows + row else rows.toMutableList().apply { set(index, row) }
         current.value = current.value.copy(results = next)
+        scheduleSnapshot()
     }
 
-    internal fun stopScan() {
+    private fun closeScanner() {
         main.removeCallbacks(stop)
         val listener = scan ?: return
         scan = null
         runCatching { scanner?.stopScan(listener) }
         scanner = null
+    }
+
+    private fun finishScanReport() {
+        val attempt = scanAttempt ?: return
+        main.removeCallbacks(snapshot)
+        persist(attempt, current.value.treadmillScanReport())
+        scanAttempt = null
+    }
+
+    internal fun stopScan() {
+        if (scan == null) return
+        closeScanner()
         current.value = current.value.copy(
             phase = MachinePhase.FOUND,
             results = current.value.results.sortedWith(compareByDescending<NearbyMachine> { it.fitness }.thenByDescending { it.rssi }),
         )
+        finishScanReport()
     }
 
     @Suppress("DEPRECATION") // Also supports Android 14 and 15.
-    internal fun connect(device: NearbyMachine, detailed: Boolean = false) {
+    internal fun connect(device: NearbyMachine, detailed: Boolean = false, treadmill: Boolean = false) {
         if (!device.connectable) return
         stopScan()
         closeGatt()
         archive()
+        shortcutConnection = treadmill
+        connectionAttempt = if (treadmill) TreadmillAttempt(scan = false) else null
         trace = if (detailed) MachineTrace(SystemClock.elapsedRealtime()) else null
         log("connect")
         current.value = MachineState(phase = MachinePhase.CONNECTING, selected = device, results = current.value.results, detailed = detailed)
+        checkpoint()
         guarded(MachinePhase.CONNECTION_FAILED) {
             if (!available()) return@guarded
             connectionId++
@@ -308,6 +407,7 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
                 val sample = protocol.accept(value, ns / 1_000_000L)
                 val flagBytes = if (current.value.channel == MachineChannel.RUN_SENSOR) 1 else 2
                 val info = current.value.diagnostics.measurement(value, protocol.invalid, sample != null, flagBytes)
+                scheduleSnapshot()
                 trace?.frame(ns / 1_000_000L, value, when {
                     sample != null -> "sample"
                     protocol.invalid -> "invalid"
@@ -446,19 +546,28 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     }
 
     private fun fail(phase: MachinePhase, code: Int? = null) {
-        stopScan()
+        closeScanner()
         log("$phase $code")
         closeGatt()
         current.value = current.value.copy(phase = phase, code = code, reading = null)
+        finishScanReport()
+        checkpoint()
     }
 
     private fun archive() {
         val state = current.value
         if (state.selected == null) return
         log("end")
-        val summary = state.copy(results = emptyList(), reading = null,
-            selected = state.selected.copy(address = "", name = null))
-        previous.value = (listOf(summary to currentTrace()) + previous.value).take(3)
+        if (shortcutConnection) {
+            checkpoint()
+            main.removeCallbacks(snapshot)
+            connectionAttempt = null
+            shortcutConnection = false
+        } else {
+            val summary = state.copy(results = emptyList(), reading = null,
+                selected = state.selected.copy(address = "", name = null))
+            previous.value = (listOf(summary to currentTrace()) + previous.value).take(3)
+        }
         trace = null
     }
 

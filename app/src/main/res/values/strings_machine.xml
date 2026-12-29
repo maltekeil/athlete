@@ -63,9 +63,10 @@
     <string name="treadmill">Hack treadmill</string>
     <string name="treadmill_connect">Connect treadmill</string>
     <string name="treadmill_hint">Bluetooth trace on · switch off before choosing a device</string>
-    <string name="treadmill_report_hint">The last three attempts may include heart rate. Copy before closing the app.</string>
+    <string name="treadmill_report_hint">Only Hack treadmill keeps up to 12 scans and 3 connections locally for 24 hours, excluded from backups. They may include heart rate. Other connections are kept in memory until the app process ends.</string>
+    <string name="treadmill_storage_error">Local Bluetooth logs could not be reliably read, saved or deleted.</string>
     <string name="dfa_about">About the ramp test</string>
-    <string name="treadmill_auto">Test profile · Bluetooth trace · Start run</string>
+    <string name="treadmill_auto">Test profile · Local logs for 24 h · Start run</string>
     <string name="treadmill_choose">Tap your available treadmill. Athlete handles the rest.</string>
     <string name="treadmill_without">Start without treadmill data</string>
     <string name="treadmill_progress">Athlete connects and starts recording. Operate the treadmill as usual.</string>

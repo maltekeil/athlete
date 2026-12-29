@@ -59,12 +59,12 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
     var submitted by rememberSaveable { mutableStateOf(false) }
     val available = live.sessionId == null && morning.measurementId == null
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (available && !submitted) machine.search()
+        if (available && !submitted) machine.search(treadmill = true)
     }
     fun scan() {
         requested = true
         handled = false
-        if (FitnessMachine.permissions.all(context::granted)) machine.search()
+        if (FitnessMachine.permissions.all(context::granted)) machine.search(treadmill = true)
         else permission.launch(FitnessMachine.permissions)
     }
     fun record() {
@@ -93,8 +93,7 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
         if (!handled && phase in setOf(MachinePhase.FOUND, MachinePhase.SCAN_FAILED, MachinePhase.OFF,
                 MachinePhase.PERMISSION, MachinePhase.NO_ADAPTER)) {
             handled = true
-            machine.keepScan()
-            state.soleConsole()?.let { machine.connect(it, detailed = true) }
+            state.soleConsole()?.let { machine.connect(it, detailed = true, treadmill = true) }
             return@LaunchedEffect
         }
         when (action) {
@@ -127,7 +126,7 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
                     Muted(stringResource(R.string.treadmill_choose))
                     candidates.forEach { device ->
                         NavigationRow(device.displayName(), device.address.takeLast(5) + " · " + device.rssi + " dBm",
-                            R.drawable.ic_bluetooth_machine) { machine.connect(device, detailed = true) }
+                            R.drawable.ic_bluetooth_machine) { machine.connect(device, detailed = true, treadmill = true) }
                     }
                 } else if (choose) Muted(stringResource(R.string.machine_empty))
                 OutlinedButton(onClick = ::scan) { Text(stringResource(R.string.machine_scan)) }
@@ -137,7 +136,6 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
                 Button(onClick = { machine.disconnect(); record() }, enabled = data != null && !submitted) {
                     Text(stringResource(R.string.treadmill_without))
                 }
-                MachineReportShortcut(machine)
                 LifeFitnessQrPreview()
             }
             else -> {
@@ -147,36 +145,43 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
             }
         }
         Muted(stringResource(R.string.treadmill_info))
+        // Keep the result launcher registered even when pausing for the document picker resets the BLE state.
+        MachineReportShortcut(machine)
     }
 }
 
 @Composable
 internal fun MachineReportShortcut(machine: FitnessMachine) {
     val history by machine.history.collectAsStateWithLifecycle()
-    val scans by machine.scanReports.collectAsStateWithLifecycle()
-    if (history.isEmpty() && scans.isEmpty()) return
+    val saved by machine.hasTreadmillReports.collectAsStateWithLifecycle()
+    val storageError by machine.treadmillStorageError.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<Int?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) {
-            val active = machine.state.value.takeIf { it.selected != null && it.detailed }
-            val report = scans.joinToString("") + history.visitReport(true) +
-                (active?.let { it.report() + machine.currentTrace() } ?: "")
             scope.launch {
-                val ok = withContext(Dispatchers.IO) {
-                    runCatching {
+                val ok = runCatching {
+                    val report = listOf(machine.savedTreadmillReports(), history.visitReport(true), machine.activeManualReport())
+                        .filter { it.isNotEmpty() }.joinToString("\n---\n")
+                    check(report.isNotEmpty())
+                    withContext(Dispatchers.IO) {
                         checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) }
-                    }.isSuccess
-                }
+                    }
+                }.isSuccess
                 result = if (ok) R.string.strength_export_done else R.string.strength_export_failed
             }
         }
+    }
+    if (storageError) Text(stringResource(R.string.treadmill_storage_error))
+    if (history.isEmpty() && !saved && !storageError) {
+        result?.let { Text(stringResource(it)) }
+        return
     }
     OutlinedButton(onClick = { save.launch("Athlete-BLE-${System.currentTimeMillis()}.txt") }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.treadmill_export))
     }
     result?.let { Text(stringResource(it)) }
     Muted(stringResource(R.string.treadmill_report_hint))
-    TextButton(onClick = machine::clearHistory) { Text(stringResource(R.string.machine_forget)) }
+    TextButton(onClick = { result = null; machine.clearReports() }) { Text(stringResource(R.string.machine_forget)) }
 }

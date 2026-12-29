@@ -44,7 +44,7 @@ internal data class MachineDiagnostics(
     )
 }
 
-/** Per-process only. Keep the beginning and the most recent part of long tests at fixed memory cost. */
+/** Keep the beginning and the most recent part of long tests at fixed memory cost. */
 internal class MachineTrace(private val startMs: Long) {
     private val first = mutableListOf<String>()
     private val recent = ArrayDeque<String>()
@@ -88,7 +88,7 @@ internal fun MachineState.soleConsole(): NearbyMachine? {
 }
 
 internal fun MachineState.treadmillScanReport() = buildString {
-    appendLine("Scan $phase · devices=${results.size} FTMS=${results.count { it.ftms }}")
+    appendLine("Scan $phase · devices=${results.size} FTMS=${results.count { it.ftms }}" + (code?.let { " error=$it" } ?: ""))
     results.filter { it.ftms }.forEachIndexed { index, device ->
         appendLine("FTMS #${index + 1} rssi=${device.rssi} FE13=${bleUuid("fe13") in device.advertised}")
     }
