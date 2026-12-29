@@ -43,7 +43,7 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 
 ### 3.1 Ausdauer aufzeichnen
 
-- **[MVP]** Sportarten Laufen, Gehen/Wandern, Radfahren, freies Cardio; jeweils outdoor (mit Standort) oder indoor (ohne Standort, Distanz nachtragbar). Indoor fordert keine Standortfreigabe an.
+- **[MVP]** Sportarten Laufen, Gehen/Wandern, Radfahren, Inlineskaten, freies Cardio; jeweils outdoor (mit Standort) oder indoor (ohne Standort, Distanz nachtragbar). Indoor fordert keine Standortfreigabe an.
 - **[MVP]** Erfasst werden Herzfrequenz, RR-Intervalle, EKG und Beschleunigung des Gurts (siehe [5.1](#51-brustgurt)), Standortfixes, Luftdruck, Runden, Pausen, Schrittwechsel und Empfangslücken.
 - **[MVP]** Strukturierte Einheiten als Schrittfolge mit Dauer und Wiederholungen, angesagt per Sprache, Vibration und Anzeige. Jeder Schritt trägt eine Bewegungsart (Gehen, Laufen, …), damit Lauf- und Gehanteile getrennt zählbar sind. Damit sind Geh-Lauf-Intervalle abgedeckt. Zeitintervalle funktionieren auch indoor ohne Gurt und bei gesperrtem Display. **[Ausbau]** Schritte nach Distanz und Ziele nach HF-Bereich oder Tempo.
 - **[MVP]** Zusage bei Abbruch: Siehe [Abschnitt 5.2](#52-aufzeichnungsdienst-und-zusagen).
@@ -83,7 +83,7 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 
 Ein versehentlich gestopptes Training oder ein vergessener Satz ist der Normalfall.
 
-- **[MVP]** Vergangene Einheiten ohne Sensordaten manuell anlegen.
+- **[MVP]** Vergangene Einheiten ohne Sensordaten manuell anlegen. Bei Ausdauer genügen Sportart, Datum und Dauer für ein abgeschlossenes Training. Das gilt auch für den Verlaufsimport. Die angegebene Dauer zählt als Aktivzeit. Eine unbekannte Startzeit bleibt in Anzeige und Export leer. Ohne Uhrzeit gibt es keine Start- oder Stoppereignisse und keine zeitliche Überschneidungsprüfung. Ein expliziter Start um Mitternacht bleibt erhalten.
 - **[MVP]** Sätze, Distanz, Belastungsempfinden und Zuordnung zum Plan nachträglich ändern. Satzbestätigung ist sofort rücknehmbar.
 - **[MVP]** Bei einem vergessenen Ende die verstrichene Dauer einschließlich Pausen oder die Endzeit ändern. Die Vorschau zeigt altes und neues Ende. Aufgezeichnete Messwerte bleiben für die Wiederherstellung erhalten. Nur die wirksame Zeit zählt bei der Auswertung. [Regeln für Zeitkorrekturen](methods/training-time-edits.md)
 - Ein versehentlich beendetes Training lässt sich aus der Zusammenfassung fortsetzen. Es bleibt dieselbe Einheit; die Zeit dazwischen gilt als Pause.

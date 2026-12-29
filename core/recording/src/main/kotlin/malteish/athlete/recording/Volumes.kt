@@ -48,7 +48,7 @@ object Volumes {
     private fun bySport(sport: Sport, ms: Long): ActiveTime = when (sport) {
         Sport.RUNNING -> ActiveTime(ms, 0, ms)
         Sport.WALKING -> ActiveTime(0, ms, ms)
-        Sport.CYCLING, Sport.OTHER -> ActiveTime(0, 0, ms)
+        Sport.CYCLING, Sport.INLINE_SKATING, Sport.OTHER -> ActiveTime(0, 0, ms)
     }
 
     fun weekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))

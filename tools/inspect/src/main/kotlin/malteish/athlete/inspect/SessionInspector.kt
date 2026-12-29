@@ -21,7 +21,6 @@ import malteish.athlete.recording.TrackSummary
 import malteish.athlete.recording.covers
 import malteish.athlete.recording.haversineM
 import malteish.athlete.recording.hrStats
-import malteish.athlete.recording.totalMs
 
 /** Per-session results: grouped figures for the report, plus the per-fix filter decisions for the CSV dump. */
 class SessionResult(
@@ -109,7 +108,8 @@ class SessionInspector(
         "outdoor" to s.outdoor,
         "manual" to s.manual,
         "state" to s.stateName,
-        "start" to iso(s.startUtcMs),
+        "localDate" to s.row.str("local_date"),
+        "start" to iso(s.knownStartUtcMs),
         "end" to iso(s.endUtcMsStored),
         "timeZone" to s.row.str("time_zone"),
         "sensor" to s.row.str("sensor_name"),
@@ -131,7 +131,7 @@ class SessionInspector(
                 listOf("the process died and the app has not started recording since (the orphan check runs on the next start)", "backup taken while the recorder state was inconsistent"),
             )
         }
-        if (s.state == SessionState.FINISHED && s.endUtcMsStored == null) {
+        if (s.state == SessionState.FINISHED && s.endUtcMsStored == null && s.untimedDurationMs == null) {
             add(Severity.ERROR, Area.SESSION, "END_MISSING", null, "Finished session without an end time.")
         }
         if (s.endUtcMsStored != null && s.endUtcMsStored < s.startUtcMs) {
@@ -161,7 +161,7 @@ class SessionInspector(
                 listOf("events from two recorder instances interleaved", "an event lost while the next one was saved"),
             )
         }
-        if (s.events.firstOrNull()?.eventType != EventType.START) {
+        if (s.untimedDurationMs == null && s.events.firstOrNull()?.eventType != EventType.START) {
             add(Severity.WARNING, Area.SESSION, "START_MISSING", s.events.firstOrNull()?.utcMs, "The first event is ${s.events.firstOrNull()?.type ?: "missing"}, not START.")
         }
         if (state != null && s.state != null && state != s.state) {
@@ -175,7 +175,7 @@ class SessionInspector(
             val cont = s.eventsOf(EventType.CONTINUE).firstOrNull { it.seq > i.seq }
             linkedMapOf("interrupted" to s.rel(i.utcMs), "detail" to i.detail, "continued" to cont?.let { s.rel(it.utcMs) }, "gap" to cont?.let { dur(it.utcMs - i.utcMs) })
         }
-        val activeMs = s.active.totalMs()
+        val activeMs = s.activeMs
         val steps = s.eventsOf(EventType.STEP)
         val stepsWhilePaused = steps.count { !s.active.covers(it.utcMs) && !s.active.any { iv -> iv.endMs == it.utcMs } }
         return linkedMapOf(
@@ -184,8 +184,8 @@ class SessionInspector(
             "role" to s.part?.str("role"),
             "activeIntervals" to s.active.size,
             "active" to dur(activeMs),
-            "elapsed" to dur(s.endUtcMs - s.startUtcMs),
-            "paused" to dur(s.endUtcMs - s.startUtcMs - activeMs),
+            "elapsed" to dur(s.elapsedMs),
+            "paused" to dur(s.elapsedMs - activeMs),
             "pauses" to s.eventsOf(EventType.PAUSE).size,
             "interruptions" to interruptions,
             "continuations" to s.eventsOf(EventType.CONTINUE).size,
@@ -654,7 +654,7 @@ class SessionInspector(
         val out = LinkedHashMap<String, Any?>()
         val points = s.hr.map { it.point() }
         val st = hrStats(points, s.active)
-        val activeMs = s.active.totalMs()
+        val activeMs = s.activeMs
         out["samples"] = s.hr.size
         out["validInActiveTime"] = st.validCount
         out["coverage"] = if (activeMs > 0) "${fmt(100.0 * st.validMs / activeMs)} % of active time (${dur(st.validMs)} of ${dur(activeMs)})" else "no active time"
@@ -1017,15 +1017,15 @@ class SessionInspector(
             )
         }
         val st = hrStats(s.hr.map { it.point() }, s.active)
-        val track = if (!older && (s.outdoor || s.fixes.isNotEmpty())) storedTrack(filter) else null
+        val track = if (!older && ((s.outdoor && s.untimedDurationMs == null) || s.fixes.isNotEmpty())) storedTrack(filter) else null
         val machine = s.events.asReversed().firstNotNullOfOrNull {
             if (it.eventType == EventType.MACHINE_SAMPLE) MachineSample.decode(it.detail) else null
         }
         // Same formula as the app's SessionSummaries.summaryOf, with the build's current filter.
         val recomputed = linkedMapOf<String, Any?>(
-            "elapsed_ms" to (s.endUtcMs - s.startUtcMs).coerceAtLeast(0),
-            "active_ms" to s.active.totalMs(),
-            "distance_m" to corrections.movementDistanceM(track?.distanceM ?: machine?.distanceM, s.active.totalMs()),
+            "elapsed_ms" to s.elapsedMs.coerceAtLeast(0),
+            "active_ms" to s.activeMs,
+            "distance_m" to corrections.movementDistanceM(track?.distanceM ?: machine?.distanceM, s.activeMs),
             "avg_hr" to st.averageBpm,
             "max_hr" to st.maxBpm?.toLong(),
             "hr_valid_ms" to st.validMs,

@@ -30,6 +30,8 @@ data class SessionEntity(
     @ColumnInfo(defaultValue = "0") val manual: Boolean = false,
     /** Interval program in [malteish.athlete.recording.IntervalProgram.encode] form; null for a free session. */
     val program: String? = null,
+    /** Duration without clock times. When present, startUtcMs only orders the day and there is no end or event pair. */
+    @ColumnInfo(name = "untimed_duration_ms") val untimedDurationMs: Long? = null,
 )
 
 /** Start, pause, resume, stop, interruptions, clock anchors and sensor/GPS state changes, in [seq] order. */

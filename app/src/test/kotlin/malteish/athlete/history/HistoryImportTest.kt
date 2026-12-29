@@ -12,6 +12,8 @@ import malteish.athlete.plan.StoredWeekUpdater
 import malteish.athlete.plan.PlanStore
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.performed
+import malteish.athlete.plan.trainingWeek
+import malteish.athlete.recording.Sport
 import malteish.athlete.training.DayRepository
 import malteish.athlete.strength.*
 import org.junit.After
@@ -32,7 +34,7 @@ class HistoryImportTest {
     @After fun close() = db.close()
 
     @Test fun mixedFileAndReimport() = runBlocking {
-        val partial = """{"id":"skate","date":"2020-05-01","sport":"inline_skating","durationSeconds":3600}"""
+        val partial = """{"id":"skate","date":"2020-05-01","sport":"inline_skating","startTime":"09:00:00"}"""
         val source = file("$run,$lift,$partial", note)
         val preview = store.preview(source)
         assertEquals(2, preview.workouts)
@@ -56,11 +58,55 @@ class HistoryImportTest {
         val calendar = store.archive.calendar("2020-05-01", "2020-05-01").first()
         assertEquals(listOf("note", "skate"), calendar.map { it.id })
         assertContains(calendar.last().content!!, "inline_skating")
-        assertContains(calendar.last().content!!, "3600")
+        assertContains(calendar.last().content!!, "09:00:00")
         assertEquals(4, store.preview(source.replace("1234.5", "1234.50")).unchanged)
         assertEquals(4, store.save(preview).unchanged)
         db.sessionDao().deleteSession(session.id)
         assertEquals(1, store.preview(source).workouts)
+    }
+
+    @Test fun cyclingAndSkatingCountWithoutClockTimes() = runBlocking {
+        val ride = """{"id":"ride","date":"2020-05-01","sport":"cycling","durationSeconds":3600,"rpe":4,"distanceMeters":18000}"""
+        val skate = """{"id":"skate","date":"2020-05-01","sport":"inline_skating","durationSeconds":3600,"outdoor":true}"""
+        val source = file("$ride,$skate")
+        val legacy = store.preview(file(ride)).fresh.single().row
+        store.archive.insert(listOf(legacy.copy(sessionId = null, content = ride)))
+        val batch = store.preview(source)
+        assertEquals(setOf("ride"), batch.upgrades)
+        assertEquals(2, batch.workouts)
+        assertEquals(0, batch.incomplete)
+        store.save(batch)
+        assertEquals(2, store.save(batch).unchanged)
+        assertEquals(2, store.preview(source).unchanged)
+        assertFalse(store.archive.isCalendarEntry("ride"))
+
+        val plan = db.planDao()
+        val activities = Activity.build(plan.endurance(), plan.sessionCorrections(), null)
+        val week = trainingWeek(activities, java.time.LocalDate.parse("2020-05-01"))
+        assertEquals(2, week.count)
+        assertEquals(7200000L, week.totalMs)
+        for (a in activities) {
+            assertFalse(a.startKnown)
+            assertEquals(3600000L, a.time?.aerobicMs)
+            assertEquals(3600000L, a.loadDurationMs)
+            val dao = db.sessionDao()
+            assertEquals(3600000L, dao.summary(a.id)?.activeMs)
+            assertNull(dao.session(a.id)!!.endUtcMs)
+            assertTrue(dao.events(a.id).isEmpty())
+            assertTrue(dao.overlapping(a.startUtcMs - 1, a.startUtcMs + 1).isEmpty())
+        }
+        val bike = activities.single { it.sport == Sport.CYCLING }
+        assertEquals(4, bike.rpe)
+        assertEquals(18000.0, bike.distanceM)
+        assertNull(activities.single { it.sport == Sport.INLINE_SKATING }.distanceM)
+    }
+
+    @Test fun anExplicitMidnightIsStillAClockTime() = runBlocking {
+        store.save(store.preview(file(run.replace("11:30:00", "00:00:00"))))
+        val row = db.planDao().endurance().single()
+        assertTrue(row.startKnown)
+        assertEquals(row.startUtcMs + 3600000L, row.endUtcMs)
+        assertEquals(2, db.sessionDao().events(row.id).size)
     }
 
     @Test fun journalOnlyAndInclusiveRange() = runBlocking {

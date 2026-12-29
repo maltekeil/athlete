@@ -1,6 +1,6 @@
 <resources>
     <string name="history_file">Training history and journal</string>
-    <string name="history_hint">Choose an athlete-history v1 JSON file (up to 8 MiB). Strength workouts count with just a date. Endurance without a start time or duration appears only in the calendar.</string>
+    <string name="history_hint">Choose an athlete-history v1 JSON file (up to 8 MiB). Strength workouts count with just a date. Endurance counts with a date and duration. Without a duration it appears only in the calendar.</string>
     <string name="history_new_exercises">New exercises: %1$d</string>
     <string name="history_upgrades">Previously calendar only: %1$d</string>
     <string name="history_pick">Choose history file</string>
@@ -10,8 +10,10 @@
     <string name="history_invalid">Invalid history file at %1$s. Check the format, time and exercise catalogue.</string>
     <string name="history_conflict">ID %1$s already has different data. Nothing was imported.</string>
     <string name="history_failed">Could not read or save the file. Check access, file size and UTF-8 encoding.</string>
+    <string name="manual_time_unknown">Time unknown</string>
     <string name="history_skating">Inline skating</string>
     <string name="history_journal">Journal</string>
+    <string name="history_reimport">Calendar only · Import the original file again to include this workout in statistics.</string>
     <string name="history_incomplete">Incomplete time data · calendar only</string>
     <string name="history_indoor">Indoors</string>
     <string name="history_outdoor">Outdoors</string>

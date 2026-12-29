@@ -25,6 +25,7 @@ enum class Sport(val maxPlausibleSpeedMps: Double) {
     WALKING(6.0),
     CYCLING(30.0),
     OTHER(30.0),
+    INLINE_SKATING(30.0),
 }
 
 /**

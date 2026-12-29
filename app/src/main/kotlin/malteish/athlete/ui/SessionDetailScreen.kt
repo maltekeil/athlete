@@ -87,6 +87,9 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
     }
     val fromMemory = d.events.firstOrNull()?.detail == malteish.athlete.recording.H10_SOURCE
     val zone = runCatching { ZoneId.of(d.session.timeZone) }.getOrDefault(ZoneId.systemDefault())
+    val startKnown = d.session.untimedDurationMs == null
+    val dateLabel = if (startKnown) Format.dateTime(d.session.startUtcMs, zone)
+        else d.session.localDate + " · " + stringResource(R.string.manual_time_unknown)
     // One time axis for all session charts: zooming one zooms them all (spec 3.8).
     val viewport = rememberChartViewport(d.session.startUtcMs, chartEndMs(d), minSpan = MIN_VISIBLE_MS)
 
@@ -100,14 +103,14 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 style = MaterialTheme.typography.headlineSmall,
             )
             if (fromMemory) Muted(stringResource(R.string.h10_source))
-            Muted(Format.dateTime(d.session.startUtcMs, zone) + if (zone != ZoneId.systemDefault()) " (${zone.id})" else "")
+            Muted(dateLabel + if (zone != ZoneId.systemDefault()) " (${zone.id})" else "")
             when {
                 isLive -> SignalLabel(Signal.READY, stringResource(R.string.detail_live))
                 d.state == SessionState.INTERRUPTED -> SignalLabel(Signal.WARNING, stringResource(R.string.state_interrupted))
             }
             MetricRow(stringResource(R.string.metric_active), Format.duration(d.activeMs))
             if (d.elapsedMs != d.activeMs) MetricRow(stringResource(R.string.metric_elapsed), Format.duration(d.elapsedMs))
-            if (finished) TrainingTimeEditor(sessionId, strength = false)
+            if (finished && startKnown) TrainingTimeEditor(sessionId, strength = false)
             val recordedProgram = remember(d) {
                 d.session.program?.let { runCatching { malteish.athlete.recording.IntervalProgram.decode(it).recorded(d.events, d.endUtcMs) }.getOrNull() }
             }
@@ -242,7 +245,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 }
             } else Disclosure(stringResource(R.string.detail_raw)) { RawCounts(d) }
 
-            Disclosure(stringResource(R.string.detail_events)) {
+            if (d.events.isNotEmpty()) Disclosure(stringResource(R.string.detail_events)) {
                 d.events.filterNot {
                     it.type == EventType.MACHINE_SAMPLE.name || it.type == EventType.PRESSURE_SAMPLE.name ||
                         (it.type == EventType.STEP.name && it.detail?.startsWith(malteish.athlete.recording.DistanceMark.PREFIX) == true)
@@ -252,7 +255,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
             }
 
             if (!isLive && child == null) Disclosure(stringResource(R.string.ux_other_options), icon = R.drawable.ic_sliders) {
-                if (finished) TrainingStructureEditor(sessionId, strength = false, onDone = onDeleted)
+                if (finished && startKnown) TrainingStructureEditor(sessionId, strength = false, onDone = onDeleted)
                 TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             }
         }
@@ -272,7 +275,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 Text(
                     stringResource(
                         R.string.delete_text,
-                        Format.dateTime(d.session.startUtcMs, zone),
+                        dateLabel,
                         d.hrSampleCount,
                         d.fixCount,
                         Format.bytes(d.rawBytes, locale),

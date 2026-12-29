@@ -137,6 +137,16 @@ class InspectorTest {
     }
 
     @Test
+    fun manualDurationNeedsNoClockEvents() {
+        val report = inspect(Faults(extraSessionId = "untimed"), "untimed")
+        val data = report.sessions.single().data
+        assertNull(data.knownStartUtcMs)
+        assertEquals(3600000L, data.activeMs)
+        assertEquals(3600000L, data.elapsedMs)
+        assertTrue(report.codes(Severity.ERROR, Severity.WARNING).isEmpty(), report.describe())
+    }
+
+    @Test
     fun sessionFilterSelectsOneSession() {
         assertEquals(0, inspect(sessionId = "01900000-0000-7000-8000-00000000ffff").sessions.size)
         assertEquals(1, inspect(sessionId = SyntheticBackup.SESSION).sessions.size)

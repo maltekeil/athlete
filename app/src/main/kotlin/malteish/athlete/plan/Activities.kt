@@ -59,6 +59,7 @@ data class Activity(
     val movements: List<Activity> = emptyList(),
     val timing: TrainingTime? = null,
     val rowOrder: List<String> = emptyList(),
+    val startKnown: Boolean = workout?.startKnown ?: true,
 ) {
     val recordings: List<Activity> get() = if (kind == KIND_ENDURANCE) listOf(this) else movements
     val hasStrength: Boolean get() = workout != null && (movements.isEmpty() || workout.effectiveEntries().any { e -> e.sets.any { it.counts } } || (timing?.strength ?: 0) > 0)
@@ -120,7 +121,7 @@ data class Activity(
             Sport.RUNNING -> Movement.RUN
             Sport.WALKING -> Movement.WALK
             Sport.CYCLING -> Movement.BIKE
-            Sport.OTHER -> Movement.OTHER
+            Sport.INLINE_SKATING, Sport.OTHER -> Movement.OTHER
         }
 
         /** Endurance sessions (not the one still recording) and strength workouts, oldest first. */
@@ -144,7 +145,7 @@ data class Activity(
                     program = r.program?.let { runCatching { IntervalProgram.decode(it).recorded(events[r.id].orEmpty(), r.endUtcMs) }.getOrNull() },
                     activeMs = r.activeMs ?: if (r.manual && r.endUtcMs != null) r.endUtcMs - r.startUtcMs else null,
                     elapsedMs = r.elapsedMs, distanceM = distance, avgHr = r.avgHr, maxHr = r.maxHr,
-                    lastRecordedSequence = r.lastSeq,
+                    lastRecordedSequence = r.lastSeq, startKnown = r.startKnown,
                     rpe = layer.rpe(), rpeRatedUtcMs = layer.active(malteish.athlete.recording.CorrectionField.RPE)?.createdUtcMs, note = layer.note(),
                 )
             }

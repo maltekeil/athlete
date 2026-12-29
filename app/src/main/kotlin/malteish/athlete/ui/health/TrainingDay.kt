@@ -83,7 +83,7 @@ fun TrainingDayScreen(
             if (activities == null) Muted(stringResource(R.string.ux_loading))
             else if (logged.isEmpty()) Muted(stringResource(R.string.hc_no_activity))
             for (activity in logged.sortedBy { it.startUtcMs }) {
-                NavigationRow(activityText(activity), if (activity.workout?.startKnown == false) activity.localDate.toString() else Format.shortTime(activity.startUtcMs, ZoneId.of(activity.timeZone)),
+                NavigationRow(activityText(activity), if (!activity.startKnown) activity.localDate.toString() else Format.shortTime(activity.startUtcMs, ZoneId.of(activity.timeZone)),
                     R.drawable.ic_clock) { navigator.openActivity(activity) }
             }
             mornings.orEmpty().filter { it.localDate == day.toString() }.forEach { measurement ->

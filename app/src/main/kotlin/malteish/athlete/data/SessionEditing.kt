@@ -1,5 +1,6 @@
 package malteish.athlete.data
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -21,7 +22,7 @@ data class ManualSession(
     val sport: Sport,
     val outdoor: Boolean,
     val date: LocalDate,
-    val startTime: LocalTime,
+    val startTime: LocalTime?,
     val durationMs: Long,
     val zone: ZoneId,
     /** Already validated stored forms, see [CorrectionField.validate]; null when not entered. */
@@ -29,13 +30,14 @@ data class ManualSession(
     val rpe: String? = null,
     val note: String? = null,
 ) {
-    val startUtcMs: Long get() = date.atTime(startTime).atZone(zone).toInstant().toEpochMilli()
-    val endUtcMs: Long get() = startUtcMs + durationMs
+    val startUtcMs: Long? get() = startTime?.let { date.atTime(it).atZone(zone).toInstant().toEpochMilli() }
+    val endUtcMs: Long? get() = startUtcMs?.plus(durationMs)
 
     /** Why the entry cannot be saved, or null. */
     fun problem(nowUtcMs: Long): Problem? = when {
         durationMs <= 0 || durationMs > MAX_DURATION_MS -> Problem.DURATION
-        endUtcMs > nowUtcMs + FUTURE_TOLERANCE_MS -> Problem.IN_FUTURE
+        startTime == null && date > Instant.ofEpochMilli(nowUtcMs).atZone(zone).toLocalDate() -> Problem.IN_FUTURE
+        endUtcMs?.let { it > nowUtcMs + FUTURE_TOLERANCE_MS } == true -> Problem.IN_FUTURE
         else -> null
     }
 
@@ -108,7 +110,7 @@ internal data class ManualRows(
 
 internal fun manualRows(entry: ManualSession, nowUtcMs: Long): ManualRows {
     require(entry.problem(nowUtcMs) == null) { "invalid manual session" }
-    val start = entry.startUtcMs
+    val start = entry.startUtcMs ?: entry.date.atStartOfDay(entry.zone).toInstant().toEpochMilli()
     val end = entry.endUtcMs
     val id = Uuid7.generate(nowUtcMs)
     val session = SessionEntity(
@@ -120,14 +122,15 @@ internal fun manualRows(entry: ManualSession, nowUtcMs: Long): ManualRows {
         endUtcMs = end,
         timeZone = entry.zone.id,
         localDate = entry.date.toString(),
-        lastSeq = 2,
+        lastSeq = if (end == null) 0 else 2,
         lastPersistedUtcMs = end,
         sensorId = null,
         sensorName = null,
         manual = true,
+        untimedDurationMs = entry.durationMs.takeIf { end == null },
     )
     // elapsed_ns -1: no monotonic clock exists for times entered by hand.
-    val events = listOf(
+    val events = if (end == null) emptyList() else listOf(
         SessionEventEntity(id, 1, EventType.START.name, start, -1, "manual"),
         SessionEventEntity(id, 2, EventType.STOP.name, end, -1, "manual"),
     )

@@ -21,8 +21,18 @@ class ManualSessionTest {
     }
 
     @Test
+    fun unknownTimeValidatesTheLocalDayWithoutAssumingMidnight() {
+        val today = entry("2026-12-11", "00:00", 60).copy(startTime = null)
+        val now = requireNotNull(entry("2026-12-11", "00:05", 0).startUtcMs)
+        assertNull(today.startUtcMs)
+        assertNull(today.endUtcMs)
+        assertNull(today.problem(now))
+        assertEquals(ManualSession.Problem.IN_FUTURE, today.copy(date = today.date.plusDays(1)).problem(now))
+    }
+
+    @Test
     fun problems() {
-        val now = entry("2026-12-11", "12:00", 0).startUtcMs
+        val now = requireNotNull(entry("2026-12-11", "12:00", 0).startUtcMs)
         assertNull(entry("2026-12-11", "10:00", 60).problem(now))
         assertEquals(ManualSession.Problem.IN_FUTURE, entry("2026-12-11", "11:30", 60).problem(now))
         assertEquals(ManualSession.Problem.DURATION, entry("2026-12-11", "10:00", 0).problem(now))

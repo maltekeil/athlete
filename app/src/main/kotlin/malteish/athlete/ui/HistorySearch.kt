@@ -68,17 +68,17 @@ internal fun searchHistory(
         if (a.kind != KIND_ENDURANCE) {
             val route = Route.Workout(a.id)
             val title = routineNames[a.id] ?: a.workout?.templateId?.let(templateNames::get)
-            match("training:${a.id}", HistorySource.TRAINING, a.localDate, a.startUtcMs.takeIf { a.workout?.startKnown != false }, a.timeZone, title, a.note, route)
+            match("training:${a.id}", HistorySource.TRAINING, a.localDate, a.startUtcMs.takeIf { a.startKnown }, a.timeZone, title, a.note, route)
             for (entry in a.workout?.effectiveEntries().orEmpty()) {
                 // A note can stand on its own. Withdrawn sets alone are not evidence of an exercise.
                 if (entry.entry.note.isNullOrBlank() && entry.sets.none { it.counts }) continue
                 val name = catalogue[entry.exerciseRef]?.name(language) ?: entry.exerciseRef
-                match("exercise:${a.id}:${entry.entry.id}", HistorySource.EXERCISE, a.localDate, a.startUtcMs.takeIf { a.workout?.startKnown != false }, a.timeZone, name, entry.entry.note, route)
+                match("exercise:${a.id}:${entry.entry.id}", HistorySource.EXERCISE, a.localDate, a.startUtcMs.takeIf { a.startKnown }, a.timeZone, name, entry.entry.note, route)
             }
         }
         for (m in a.recordings) {
             match(
-                "movement:${m.id}", HistorySource.MOVEMENT, a.localDate, m.startUtcMs, m.timeZone,
+                "movement:${m.id}", HistorySource.MOVEMENT, a.localDate, m.startUtcMs.takeIf { m.startKnown }, m.timeZone,
                 m.movement?.let(movementNames::get), m.note, Route.Detail(m.id),
             )
         }

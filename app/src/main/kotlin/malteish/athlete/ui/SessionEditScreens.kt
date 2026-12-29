@@ -90,7 +90,7 @@ class ManualEntryViewModel @Inject constructor(
     fun now(): Long = engine.clock.nowUtcMs()
 
     suspend fun overlapping(entry: ManualSession): List<SessionEntity> = withContext(Dispatchers.IO) {
-        editing.overlapping(entry.startUtcMs, entry.endUtcMs)
+        entry.startUtcMs?.let { editing.overlapping(it, it + entry.durationMs) }.orEmpty()
     }
 
     suspend fun save(entry: ManualSession): String = withContext(Dispatchers.IO) { editing.createManual(entry, now()) }
@@ -151,6 +151,7 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
     var sport by rememberSaveable { mutableStateOf(Sport.RUNNING) }
     var outdoor by rememberSaveable { mutableStateOf(true) }
     var dateEpochDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
+    var timeKnown by rememberSaveable { mutableStateOf(true) }
     var minuteOfDay by rememberSaveable {
         mutableStateOf(Instant.ofEpochMilli(now).atZone(zone).toLocalTime().let { it.hour * 60 + it.minute }.let { (it - 60).coerceAtLeast(0) })
     }
@@ -171,7 +172,7 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
     val distanceInvalid = distanceKm.isNotBlank() && distanceStored == null
     val entry = durationMin.trim().toLongOrNull()?.let { min ->
         ManualSession(
-            sport = sport, outdoor = outdoor, date = date, startTime = time, durationMs = min * 60_000, zone = zone,
+            sport = sport, outdoor = outdoor, date = date, startTime = time.takeIf { timeKnown }, durationMs = min * 60_000, zone = zone,
             distanceM = distanceStored, rpe = rpe?.toString(), note = CorrectionField.NOTE.validate(note)?.takeIf { it.isNotEmpty() },
         )
     }
@@ -204,10 +205,11 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
                 OutlinedButton(onClick = { pickDate = true }) {
                     Text(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date))
                 }
-                OutlinedButton(onClick = { pickTime = true }) {
+                if (timeKnown) OutlinedButton(onClick = { pickTime = true }) {
                     Text(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time))
                 }
             }
+            ChoiceChip(selected = !timeKnown, onClick = { timeKnown = !timeKnown }, label = { Text(stringResource(R.string.manual_time_unknown)) })
             NumberField(stringResource(R.string.manual_duration_min), durationMin, Modifier.fillMaxWidth()) { durationMin = it }
             when (problem) {
                 ManualSession.Problem.DURATION -> Text(stringResource(R.string.manual_problem_duration), color = MaterialTheme.colorScheme.error)
@@ -373,7 +375,7 @@ fun SessionEditScreen(sessionId: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "${stringResource(Format.sportLabel(Sport.valueOf(s.sport)))} · ${Format.dateTime(s.startUtcMs, zone)}",
+                "${stringResource(Format.sportLabel(Sport.valueOf(s.sport)))} · ${if (s.untimedDurationMs != null) s.localDate else Format.dateTime(s.startUtcMs, zone)}",
                 style = MaterialTheme.typography.titleMedium,
             )
 

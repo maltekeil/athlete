@@ -176,10 +176,10 @@ object Csv {
         file(out, "csv/findings.csv", listOf("severity", "area", "code", "subject", "utc", "message", "possible_causes"), r.findings.asSequence().map {
             listOf(it.severity, it.area, it.code, it.subject, it.utcMs?.let(::iso), it.message, it.causes.joinToString("; "))
         })
-        file(out, "csv/sessions.csv", listOf("id", "folder", "sport", "outdoor", "manual", "state", "start", "end", "events", "hr_samples", "fixes", "workout_id", "pulse_only", "role"), r.sessions.asSequence().map { s ->
+        file(out, "csv/sessions.csv", listOf("id", "folder", "sport", "outdoor", "manual", "state", "start", "end", "events", "hr_samples", "fixes", "workout_id", "pulse_only", "role", "local_date", "untimed_duration_ms"), r.sessions.asSequence().map { s ->
             val d = s.data
-            listOf(d.id, SafeOutput.safeName(d.id), d.sportName, d.outdoor, d.manual, d.stateName, iso(d.startUtcMs), iso(d.endUtcMsStored), d.events.size, d.hr.size, d.fixes.size,
-                d.part?.str("workout_id"), d.part?.bool("pulse_only"), d.part?.str("role"))
+            listOf(d.id, SafeOutput.safeName(d.id), d.sportName, d.outdoor, d.manual, d.stateName, iso(d.knownStartUtcMs), iso(d.endUtcMsStored), d.events.size, d.hr.size, d.fixes.size,
+                d.part?.str("workout_id"), d.part?.bool("pulse_only"), d.part?.str("role"), d.row.str("local_date"), d.untimedDurationMs)
         })
         for (s in r.sessions) {
             val d = s.data

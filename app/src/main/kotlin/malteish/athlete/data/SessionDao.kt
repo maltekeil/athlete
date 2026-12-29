@@ -31,6 +31,7 @@ data class SessionListRow(
     val distanceM: Double?,
     val avgHr: Double?,
     val manual: Boolean = false,
+    val untimedDate: String? = null,
 )
 
 /** Kept as a constant so the query can be tested against the exported schema without Room. */
@@ -136,8 +137,8 @@ interface SessionDao {
     @Query(
         """
         SELECT s.id AS id, s.sport AS sport, s.outdoor AS outdoor, s.state AS state, s.start_utc_ms AS startUtcMs,
-               s.time_zone AS timeZone, m.active_ms AS activeMs, $SUMMARY_DISTANCE_SQL AS distanceM, m.avg_hr AS avgHr,
-               s.manual AS manual
+               s.time_zone AS timeZone, COALESCE(s.untimed_duration_ms, m.active_ms) AS activeMs, $SUMMARY_DISTANCE_SQL AS distanceM, m.avg_hr AS avgHr,
+               s.manual AS manual, CASE WHEN s.untimed_duration_ms IS NOT NULL THEN s.local_date END AS untimedDate
         FROM session s LEFT JOIN session_summary m ON m.session_id = s.id
         ORDER BY s.start_utc_ms DESC
         """,
@@ -355,7 +356,7 @@ interface SessionDao {
     @Query(
         """
         SELECT * FROM session
-        WHERE start_utc_ms < :endUtcMs AND COALESCE(end_utc_ms, last_persisted_utc_ms, start_utc_ms) > :startUtcMs
+        WHERE untimed_duration_ms IS NULL AND start_utc_ms < :endUtcMs AND COALESCE(end_utc_ms, last_persisted_utc_ms, start_utc_ms) > :startUtcMs
         ORDER BY start_utc_ms
         """,
     )
@@ -365,7 +366,7 @@ interface SessionDao {
     @Transaction
     suspend fun insertManual(session: SessionEntity, events: List<SessionEventEntity>, corrections: List<SessionCorrectionEntity>) {
         insertSession(session)
-        insertEvents(events)
+        if (events.isNotEmpty()) insertEvents(events)
         if (corrections.isNotEmpty()) insertCorrections(corrections)
     }
 

@@ -89,7 +89,7 @@ object SyntheticBackup {
     private val columns = mapOf(
         "strength_workout" to "id TEXT",
         "training_part" to "session_id TEXT,workout_id TEXT,pulse_only INTEGER,role TEXT",
-        "session" to "id TEXT,sport TEXT,outdoor INTEGER,state TEXT,start_utc_ms INTEGER,end_utc_ms INTEGER,time_zone TEXT,local_date TEXT,last_seq INTEGER,last_persisted_utc_ms INTEGER,sensor_id TEXT,sensor_name TEXT,manual INTEGER,program TEXT",
+        "session" to "id TEXT,sport TEXT,outdoor INTEGER,state TEXT,start_utc_ms INTEGER,end_utc_ms INTEGER,time_zone TEXT,local_date TEXT,last_seq INTEGER,last_persisted_utc_ms INTEGER,sensor_id TEXT,sensor_name TEXT,manual INTEGER,program TEXT,untimed_duration_ms INTEGER",
         "session_event" to "session_id TEXT,seq INTEGER,type TEXT,utc_ms INTEGER,elapsed_ns INTEGER,detail TEXT",
         "hr_sample" to "session_id TEXT,seq INTEGER,utc_ms INTEGER,elapsed_ns INTEGER,bpm INTEGER,rr_1024 BLOB,contact INTEGER",
         "location_fix" to "session_id TEXT,seq INTEGER,utc_ms INTEGER,elapsed_ns INTEGER,fix_time_utc_ms INTEGER,latitude REAL,longitude REAL,altitude_m REAL,msl_altitude_m REAL,horizontal_accuracy_m REAL,vertical_accuracy_m REAL,speed_mps REAL,speed_accuracy_mps REAL,bearing_deg REAL,provider TEXT",
@@ -253,9 +253,14 @@ object SyntheticBackup {
         val hr = tables.getValue("hr_sample").map { HrPoint(it["utc_ms"] as Long, it["bpm"] as Int, contact = true) }
         faults.extraSessionId?.let { id ->
             tables.getValue("session") += mapOf(
-                "id" to id, "sport" to "WALKING", "outdoor" to false, "state" to "FINISHED", "start_utc_ms" to T0 - 86_400_000, "end_utc_ms" to T0 - 86_000_000,
+                "id" to id, "sport" to "WALKING", "outdoor" to false, "state" to "FINISHED", "start_utc_ms" to T0 - 86_400_000, "end_utc_ms" to null, "untimed_duration_ms" to 3600000L,
                 "time_zone" to "UTC", "local_date" to "2025-12-05", "last_seq" to 0L, "last_persisted_utc_ms" to null,
                 "sensor_id" to null, "sensor_name" to null, "manual" to true, "program" to null,
+            )
+            tables.getValue("session_summary") += mapOf(
+                "session_id" to id, "algorithm_version" to faults.summaryVersion, "computed_utc_ms" to end,
+                "elapsed_ms" to 3600000L, "active_ms" to 3600000L, "distance_m" to null,
+                "avg_hr" to null, "max_hr" to null, "hr_valid_ms" to 0L,
             )
         }
         val st = hrStats(hr, active)

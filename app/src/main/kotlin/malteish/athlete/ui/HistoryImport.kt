@@ -167,7 +167,8 @@ internal fun CalendarHistory(row: HistoryRow, vm: HistoryViewModel) {
     Text(listOfNotNull(stringResource(title), value("sportName"), row.id).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
     if (row.firstDay != row.lastDay) Muted("${row.firstDay} – ${row.lastDay}")
     if (sport != null) {
-        Muted(stringResource(R.string.history_incomplete))
+        val canUpgrade = sport == "strength" || value("durationSeconds") != null
+        Muted(stringResource(if (canUpgrade) R.string.history_reimport else R.string.history_incomplete))
         Text(listOfNotNull(value("startTime"), value("timeZone"), value("durationSeconds")?.let { Format.duration(it.toLong() * 1000) },
             value("distanceMeters")?.let { "$it m" }, value("rpe")?.let { "RPE $it" },
             value("outdoor")?.let { stringResource(if (it == "true") R.string.history_outdoor else R.string.history_indoor) }).joinToString(" · "))

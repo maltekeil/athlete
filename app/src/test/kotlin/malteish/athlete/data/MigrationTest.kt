@@ -418,6 +418,20 @@ class MigrationTest {
     }
 
     @Test
+    fun migration17To18KeepsRealClockTimes() = withConnection { db ->
+        createFromSchema(db, version = 17)
+        db.execSQL("INSERT INTO session VALUES ('s','CYCLING',0,'FINISHED',0,3600000,'UTC','1970-01-01',2,3600000,NULL,NULL,1,NULL)")
+        AppDatabase.MIGRATION_17_18.migrate(db)
+        assertSchema(db, version = 18)
+        db.prepare("SELECT start_utc_ms, end_utc_ms, untimed_duration_ms FROM session").use { row ->
+            check(row.step())
+            assertEquals(0L, row.getLong(0))
+            assertEquals(3600000L, row.getLong(1))
+            check(row.isNull(2))
+        }
+    }
+
+    @Test
     fun fullChainFromVersion1() = withConnection { connection ->
         createFromSchema(connection, version = 1)
         AppDatabase.MIGRATIONS.forEach { it.migrate(connection) }

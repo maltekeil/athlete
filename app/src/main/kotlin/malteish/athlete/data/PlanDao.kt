@@ -42,12 +42,14 @@ data class EnduranceRow(
     val avgHr: Double?,
     val maxHr: Int?,
     val lastSeq: Long,
+    val startKnown: Boolean = true,
 )
 
 const val ENDURANCE_SQL = """
     SELECT s.id AS id, s.sport AS sport, s.outdoor AS outdoor, s.state AS state, s.start_utc_ms AS startUtcMs,
            s.end_utc_ms AS endUtcMs, s.time_zone AS timeZone, s.local_date AS localDate, s.manual AS manual,
-           s.program AS program, m.active_ms AS activeMs, m.elapsed_ms AS elapsedMs, $SUMMARY_DISTANCE_SQL AS distanceM,
+           s.program AS program, s.untimed_duration_ms IS NULL AS startKnown,
+           COALESCE(s.untimed_duration_ms, m.active_ms) AS activeMs, COALESCE(s.untimed_duration_ms, m.elapsed_ms) AS elapsedMs, $SUMMARY_DISTANCE_SQL AS distanceM,
            m.avg_hr AS avgHr, m.max_hr AS maxHr, s.last_seq AS lastSeq
     FROM session s LEFT JOIN session_summary m ON m.session_id = s.id
     ORDER BY s.start_utc_ms

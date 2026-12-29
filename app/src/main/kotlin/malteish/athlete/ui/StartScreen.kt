@@ -270,7 +270,7 @@ fun SessionSummaryLine(row: SessionListRow, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleSmall,
         )
         val parts = buildList {
-            add(Format.dateTime(row.startUtcMs, zone))
+            add(row.untimedDate ?: Format.dateTime(row.startUtcMs, zone))
             row.activeMs?.let { add(Format.duration(it)) }
             row.distanceM?.let { add(Format.distanceKm(it, locale) + " km") }
             row.avgHr?.let { add("Ø ${it.toInt()} bpm") }

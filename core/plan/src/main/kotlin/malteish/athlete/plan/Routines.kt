@@ -57,7 +57,7 @@ data class RoutineExercise(
             require(durationS == null || durationS in 0..86400)
             require(distanceM == null || distanceM in 0..1_000_000)
         } else {
-            require(sport in listOf("RUNNING", "WALKING", "CYCLING", "OTHER", "ROWING"))
+            require(sport in listOf("RUNNING", "WALKING", "CYCLING", "INLINE_SKATING", "OTHER", "ROWING"))
             require(!outdoor || sport != "ROWING")
             require(program == null || program.length in 1..32000)
             require(sets == null && group == null && loadMilli == null && reps == null && durationS == null && distanceM == null)

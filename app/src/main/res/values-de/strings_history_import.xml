@@ -1,6 +1,6 @@
 <resources>
     <string name="history_file">Trainingsverlauf und Tagebuch</string>
-    <string name="history_hint">JSON-Datei im Format athlete-history v1 wählen (bis 8 MiB). Bei Krafttraining reicht das Datum für die Statistik. Ausdauer ohne Startzeit oder Dauer erscheint nur im Kalender.</string>
+    <string name="history_hint">JSON-Datei im Format athlete-history v1 wählen (bis 8 MiB). Bei Krafttraining reicht das Datum für die Statistik. Für Ausdauer reichen Datum und Dauer. Ohne Dauer erscheint sie nur im Kalender.</string>
     <string name="history_new_exercises">Neue Übungen: %1$d</string>
     <string name="history_upgrades">Davon bisher nur im Kalender: %1$d</string>
     <string name="history_pick">Verlaufsdatei auswählen</string>
@@ -10,8 +10,10 @@
     <string name="history_invalid">Ungültige Verlaufsdatei bei %1$s. Format, Uhrzeit und Übungskatalog prüfen.</string>
     <string name="history_conflict">Für die ID %1$s sind andere Daten gespeichert. Nichts importiert.</string>
     <string name="history_failed">Datei konnte nicht gelesen oder gespeichert werden. Zugriff, Dateigröße und UTF-8-Kodierung prüfen.</string>
+    <string name="manual_time_unknown">Uhrzeit unbekannt</string>
     <string name="history_skating">Inliner</string>
     <string name="history_journal">Tagebuch</string>
+    <string name="history_reimport">Nur im Kalender · Importiere die ursprüngliche Datei erneut, damit das Training in der Statistik zählt.</string>
     <string name="history_incomplete">Zeitangaben unvollständig · nur im Kalender</string>
     <string name="history_indoor">Drinnen</string>
     <string name="history_outdoor">Draußen</string>

@@ -48,8 +48,8 @@ class HistoryStore @Inject constructor(private val db: AppDatabase, private val 
         val fresh = items.filter {
             when (archive.fingerprint(it.row.id)) {
                 null -> true
-                // 0.27 stored strength sessions with incomplete timing in the calendar only.
-                it.row.fingerprint -> it.strength != null && archive.isCalendarEntry(it.row.id) && upgrades.add(it.row.id)
+                // Older releases kept some workouts with missing clock times only in the calendar.
+                it.row.fingerprint -> (it.strength != null || it.endurance != null) && archive.isCalendarEntry(it.row.id) && upgrades.add(it.row.id)
                 else -> throw HistoryError(it.row.id, conflict = true)
             }
         }

@@ -74,7 +74,7 @@ private fun Activity.keyOf(step: Movement): String? = when (step) {
     Movement.WALK, Movement.HIKE -> Sport.WALKING.name
     Movement.BIKE -> Sport.CYCLING.name
     Movement.ROW -> ROWING
-    Movement.OTHER -> if (movement == ROWING) ROWING else Sport.OTHER.name
+    Movement.OTHER -> if (movement == ROWING || movement == Sport.INLINE_SKATING.name) movement else Sport.OTHER.name
     Movement.REST -> null
 }
 

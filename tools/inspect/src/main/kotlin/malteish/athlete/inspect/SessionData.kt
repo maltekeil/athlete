@@ -12,6 +12,7 @@ import malteish.athlete.recording.SessionStateMachine
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.TimedEvent
 import malteish.athlete.recording.activeSpans
+import malteish.athlete.recording.totalMs
 
 class Ev(val seq: Long, val type: String, val utcMs: Long, val elapsedNs: Long, val detail: String?) {
     /** Written afterwards on behalf of a dead process (INTERRUPTED, STOP after an interruption): no monotonic time. */
@@ -52,6 +53,8 @@ class SessionData(val id: String, val row: Row, val backup: LoadedBackup) {
     val stateName: String? = row.str("state")
     val state: SessionState? = runCatching { SessionState.valueOf(stateName!!) }.getOrNull()
     val startUtcMs: Long = row.long("start_utc_ms") ?: 0
+    val untimedDurationMs = row.long("untimed_duration_ms")?.takeIf { manual && it > 0 }
+    val knownStartUtcMs = startUtcMs.takeIf { untimedDurationMs == null }
     val endUtcMsStored: Long? = row.long("end_utc_ms")
     val lastSeq: Long? = row.long("last_seq")
     val lastPersistedUtcMs: Long? = row.long("last_persisted_utc_ms")
@@ -119,6 +122,8 @@ class SessionData(val id: String, val row: Row, val backup: LoadedBackup) {
      */
     val spans: List<ActiveSpan> = activeSpans(timed, openEndMs = if (live) endUtcMs else null)
     val active: List<Interval> = spans.map { it.interval }
+    val activeMs = untimedDurationMs ?: active.totalMs()
+    val elapsedMs = untimedDurationMs ?: (endUtcMs - startUtcMs)
 
     fun eventsOf(vararg types: EventType) = events.filter { it.eventType in types }
 

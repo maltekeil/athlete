@@ -25,6 +25,8 @@ This example describes a run, a strength session without times and a journal ent
 
 See the [v1 schema](athlete-history-v1.schema.json) for all fields. Omit unknown values. Supply an empty sessions array for a journal-only file. Use a unique ID across both lists. Define local exercises in an optional top-level `exercises` list. Give each a unique `local:` ref, name, profile and optional loadConvention (total by default, or per_side). Include each local definition once per file for independent validation. The same ref must have the same definition across files.
 
+For endurance, supply the known duration in seconds even if the start time is unknown. A one-hour ride uses `"sport":"cycling","durationSeconds":3600`. Use `inline_skating` for skating. Omit an unknown `startTime`. Midnight is an actual start time. Athlete 0.28.0 kept rides without start times in the calendar only. Reimport the unchanged file after updating to include those rides in statistics.
+
 A strength session with a date counts as a workout even if the start or duration is missing. Omit unknown times. Never infer total duration by adding set durations. Set distances belong in individual sets. An aggregate distance without known splits can be preserved in the exercise note.
 
 ## Offline checker

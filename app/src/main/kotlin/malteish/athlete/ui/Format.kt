@@ -79,6 +79,7 @@ object Format {
         Sport.RUNNING -> R.string.sport_running
         Sport.WALKING -> R.string.sport_walking
         Sport.CYCLING -> R.string.sport_cycling
+        Sport.INLINE_SKATING -> R.string.history_skating
         Sport.OTHER -> R.string.sport_other
     }
 }

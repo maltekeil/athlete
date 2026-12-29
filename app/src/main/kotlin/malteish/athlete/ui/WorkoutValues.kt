@@ -116,7 +116,7 @@ internal fun workoutTotals(activity: Activity): DetailValues {
             seconds(activity.timing?.paused), seconds(activity.timing?.transition), sets.count { it.counts }.toString(),
             sets.count { it.isWorkingSet }.toString(), activity.rpe?.toString(), TableCsv.number(load?.au, 4),
             activity.rpeRatedUtcMs?.let { Instant.ofEpochMilli(it).toString() }, activity.manual.toString(), activity.note,
-            if (activity.workout?.startKnown == false) null else Instant.ofEpochMilli(activity.startUtcMs).toString(), activity.id,
+            if (!activity.startKnown) null else Instant.ofEpochMilli(activity.startUtcMs).toString(), activity.id,
         )),
         filter = "one workout including movements, current durations and sets, subjective load = RPE × load_duration / 60",
     )

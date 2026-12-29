@@ -70,7 +70,7 @@ internal fun similarValues(list: List<Pair<Activity, SimilarHrResult>>, band: Hr
                     add(if (missing?.problem == SimilarHrProblem.NO_TRACK) null else (r.blocks[reason] ?: 0).toString())
                 }
             }
-            add(Instant.ofEpochMilli(a.startUtcMs).toString())
+            add(if (a.startKnown) Instant.ofEpochMilli(a.startUtcMs).toString() else null)
             add(a.id)
         }
     }

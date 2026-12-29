@@ -10,7 +10,7 @@ import malteish.athlete.strength.effectiveEntries
 const val ROWING = "ROWING"
 
 /** Movements that can be chosen next to the exercises of the catalogue; [ROWING] is recorded as another sport. */
-val MOVEMENTS: List<String> = listOf(Sport.RUNNING.name, Sport.WALKING.name, Sport.CYCLING.name, ROWING, Sport.OTHER.name)
+val MOVEMENTS: List<String> = listOf(Sport.RUNNING.name, Sport.WALKING.name, Sport.CYCLING.name, Sport.INLINE_SKATING.name, ROWING, Sport.OTHER.name)
 
 fun movementKey(sport: Sport, rowing: Boolean): String = if (rowing) ROWING else sport.name
 

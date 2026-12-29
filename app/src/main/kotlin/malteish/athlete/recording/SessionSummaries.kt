@@ -73,8 +73,8 @@ class SessionSummaries @Inject constructor(
             session = session,
             events = events.throughEnd(session) { it.utcMs },
             active = active,
-            activeMs = active.totalMs(),
-            elapsedMs = (end - session.startUtcMs).coerceAtLeast(0),
+            activeMs = session.untimedDurationMs ?: active.totalMs(),
+            elapsedMs = session.untimedDurationMs ?: (end - session.startUtcMs).coerceAtLeast(0),
             endUtcMs = end,
             hr = hr,
             hrStats = hrStats(hr, active),
@@ -160,14 +160,15 @@ class SessionSummaries @Inject constructor(
             val track = trackOf(session, fixes, spans)
             val hr = hrStats(hrRows.throughEnd(session) { it.utcMs }.map { it.toPoint() }, active)
             val layer = CorrectionLayer(corrections.mapNotNull { it.toCorrection() })
+            val activeMs = session.untimedDurationMs ?: active.totalMs()
             return SessionSummaryEntity(
                 sessionId = session.id,
                 algorithmVersion = ALGORITHM_VERSION,
                 computedUtcMs = computedUtcMs,
-                elapsedMs = (end - session.startUtcMs).coerceAtLeast(0),
-                activeMs = active.totalMs(),
+                elapsedMs = session.untimedDurationMs ?: (end - session.startUtcMs).coerceAtLeast(0),
+                activeMs = activeMs,
                 distanceM = layer.movementDistanceM(
-                    track?.distanceM ?: events.throughEnd(session) { it.utcMs }.lastMachineSample()?.distanceM, active.totalMs(),
+                    track?.distanceM ?: events.throughEnd(session) { it.utcMs }.lastMachineSample()?.distanceM, activeMs,
                 ),
                 avgHr = hr.averageBpm,
                 maxHr = hr.maxBpm,
@@ -186,7 +187,7 @@ class SessionSummaries @Inject constructor(
         }
 
         internal fun trackOf(session: SessionEntity, fixes: List<LocationFixEntity>, spans: List<ActiveSpan>): TrackSummary? =
-            if (session.outdoor || fixes.isNotEmpty()) {
+            if ((session.outdoor && session.untimedDurationMs == null) || fixes.isNotEmpty()) {
                 TrackBuilder.fromStored(Sport.valueOf(session.sport), fixes.map { it.toFix() }, spans).summary()
             } else {
                 null

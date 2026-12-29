@@ -197,16 +197,16 @@ internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryD
                 }
             }.orEmpty()
             val row = row(zone)
-            if (sport != "strength" && (start == null || duration == null)) return@mapIndexed HistoryItem(row)
+            if (sport != "strength" && duration == null) return@mapIndexed HistoryItem(row)
             val kind = when (sport) {
                 "walking" -> Sport.WALKING
                 "cycling" -> Sport.CYCLING
                 "running" -> Sport.RUNNING
+                "inline_skating" -> Sport.INLINE_SKATING
                 else -> Sport.OTHER
             }
-            // The native sport enum has no skating and strength has no indoor/outdoor field.
+            // Strength has no indoor/outdoor field.
             val label = listOfNotNull(
-                "inline_skating".takeIf { sport == "inline_skating" },
                 name,
                 "outdoor=$outdoor".takeIf { sport == "strength" && "outdoor" in obj },
                 note,
@@ -222,8 +222,8 @@ internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryD
                     note = label, manual = true, startKnown = start != null, entries = entries, corrections = listOfNotNull(rating))
                 HistoryItem(row.copy(content = null, workoutId = id), strength = workout)
             } else {
-                val manual = ManualSession(kind, outdoor, date, requireNotNull(start), requireNotNull(duration) * 1000L, zone, distance, rpe, label)
-                if (manual.problem(now) != null) fail("startTime")
+                val manual = ManualSession(kind, outdoor, date, start, requireNotNull(duration) * 1000L, zone, distance, rpe, label)
+                if (manual.problem(now) != null) fail(if (start == null) "date" else "startTime")
                 val rows = manualRows(manual, now)
                 HistoryItem(row.copy(content = null, sessionId = rows.session.id), endurance = rows)
             }
