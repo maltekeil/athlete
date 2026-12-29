@@ -1,0 +1,1069 @@
+<!doctype html>
+<!--
+Offline workout editor for Athlete history v1.
+1. Prepare the exercise catalogue and the input controls.
+2. Restore the local list and draft.
+3. Render the editor and handle changes.
+4. Validate workouts and export the list on request.
+Open tools/history/athlete-workouts.html directly in a modern browser as a regular user.
+Reopening is safe. Changes and removals affect this browser's local workspace.
+Export downloads a new JSON file. Nothing is sent to a server or written to Athlete.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Workouts nachtragen · Athlete</title>
+<style>
+:root {
+  --ink:#192624; --muted:#60716f; --line:#dce4e1; --green:#08775a; --mint:#e7f7f0; --red:#ac392d;
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink); background:#f4f7f6; accent-color:var(--green);
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+[hidden] {display:none!important}
+svg {width:19px;height:19px;flex-shrink:0;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,input,select,textarea {font:inherit;color:inherit;min-width:0}
+button {display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:transparent;
+  padding:0;border:0;border-radius:9px;font-weight:600;font-size:14px;line-height:1.3}
+button:hover {color:var(--green)}
+button:disabled {cursor:default}
+button:focus-visible,summary:focus-visible {outline:3px solid #45ba9c;outline-offset:3px}
+input:not([type=checkbox]),textarea,select,.field {
+  width:100%;height:44px;background:white;border:1px solid #cfdad6;border-radius:9px;padding:0 12px;outline:none;
+}
+input:focus,select:focus,textarea:focus,.field:focus-within {
+  border-color:var(--green)!important;box-shadow:0 0 0 3px #0f80611a
+}
+.field {display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px}
+.field input:not([type=checkbox]),.field select {border:none;box-shadow:none;padding:0;height:100%;color:var(--ink);font-size:15px}
+.field select {width:43px;flex-shrink:0;font-size:14px;color:var(--muted)}
+::placeholder {color:#84908e;opacity:1}
+textarea {resize:vertical;min-height:75px;padding:10px 12px;display:block}
+label,.label {display:block;font-weight:600;font-size:14px;margin-bottom:8px}
+label span,.optional {color:var(--muted);font-weight:400;font-size:13px;margin-left:4px}
+h1 {font-size:clamp(26px,3vw,34px);line-height:1.2;letter-spacing:-.043em;font-weight:730}
+h2 {font-size:20px;letter-spacing:-.03em;line-height:1.35}
+h3 {font-size:16px;letter-spacing:-.015em}
+small,.hint {font-size:13px;color:var(--muted)}
+.wrap {width:min(1140px,93%);margin:auto}
+header {background:white;border-bottom:1px solid var(--line)}
+.row,.between {display:flex;align-items:center;gap:10px}
+.between {justify-content:space-between}
+.bar {height:72px}
+.brand {font-weight:770;font-size:22px;letter-spacing:-.05em}
+.brand svg {width:36px;height:36px}
+.brand span,.help {border-left:1px solid var(--line);margin-left:8px;padding-left:18px;border-radius:0}
+.brand span {font-size:15px;color:var(--muted);letter-spacing:-.01em;font-weight:500}
+#storage {font-size:13px;color:var(--muted);gap:6px}
+#storage svg {color:var(--green);width:17px}
+.intro {margin:34px 0 24px}
+.subtle {color:var(--muted);font-weight:500}
+.subtle svg {width:17px}
+.layout {display:grid;grid-template-columns:minmax(0,1.95fr) minmax(335px,1fr);gap:24px;align-items:start;padding-bottom:60px}
+.card,dialog {background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 5px #172b2205,0 6px 20px #172b2203}
+.editor {padding:26px 28px;min-width:0}
+.space {display:grid;gap:22px}
+.sports {display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+.sports button {height:83px;flex-direction:column;gap:7px;position:relative;font-size:13px;font-weight:530;
+  border:1px solid var(--line);border-radius:11px;color:#42524f}
+.sports button:hover,.chip:hover,.outline:hover {border-color:#85bbaa;background:#f6fcf9;color:var(--green)}
+.sports button[aria-pressed=true] {border-color:#0a8c68;box-shadow:inset 0 0 0 .5px #0a8c68;background:var(--mint);color:var(--green);font-weight:680}
+.sports svg {height:28px;width:28px;stroke-width:1.65}
+.sports .selected {width:15px;height:15px;position:absolute;top:6px;right:6px;stroke:white;fill:var(--green)}
+.when {display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:14px}
+.date {padding:0 4px;gap:1px}
+.date input {text-align:center;min-width:128px}
+.icon {color:var(--muted);flex-shrink:0;width:32px;height:32px;border-radius:7px}
+.icon:hover {background:#eff5f3}
+.danger:hover {color:var(--red);background:#fff1ee}
+.section {border-top:1px solid var(--line);padding-top:20px}
+.section .between {margin-bottom:13px}
+.link {color:var(--green);font-weight:620;font-size:13px;gap:5px}
+.link svg,.chip svg {width:16px;height:16px}
+.link:hover {text-decoration:underline}
+.search {position:relative}
+.search .field {gap:11px}
+#results {position:absolute;z-index:3;top:calc(100% + 4px);width:100%;max-height:270px;overflow:auto;background:white;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 25px #182b2520;padding:4px}
+#results button {width:100%;justify-content:space-between;padding:10px;text-align:left;font-weight:520}
+#results button:is(:hover,.active) {background:var(--mint);color:var(--green)}
+.chips {display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.chip {background:#f6f8f7;border:1px solid #e6ebe9;border-radius:20px;padding:7px 11px;font-size:13px;color:#485854;font-weight:500;gap:4px}
+.chip svg {color:var(--green);width:14px;height:14px}
+.primary,.outline {min-height:45px;padding:10px 18px;font-weight:620}
+.primary {background:var(--green);color:white;box-shadow:0 1px 2px #09291e15}
+.primary:hover {background:#05654d;color:white}
+.primary:disabled {background:#e8eeeb;color:#71827c;box-shadow:none}
+.outline {border:1px solid var(--line)}
+#more {font-weight:560}
+#more[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#queue {position:sticky;top:20px;overflow:hidden}
+.queue-head {padding:22px 23px;border-bottom:1px solid var(--line)}
+.queue-head svg {color:var(--green);width:21px;height:21px}
+#count {border-radius:20px;background:var(--mint);color:var(--green);font-size:13px;font-weight:700;padding:3px 9px}
+.empty {text-align:center;display:grid;justify-items:center;padding:47px 30px 49px;gap:7px}
+.empty svg {width:162px;height:128px;margin-bottom:10px}
+.empty p {font-size:14px;max-width:245px;color:var(--muted);line-height:1.6}
+.queue-bottom {padding:20px 23px;border-top:1px solid var(--line);display:grid;gap:10px;text-align:center}
+.queue-bottom small {font-size:12px}
+#list {max-height:52vh;overflow:auto}
+.item {padding:13px 15px;gap:4px}
+.item+.item {border-top:1px solid var(--line)}
+.item.current {background:#f4fbf7}
+.edit {flex:1;justify-content:flex-start;text-align:left;gap:11px;padding:5px;line-height:1.5}
+.edit span {min-width:0;overflow-wrap:anywhere}
+.edit small {display:block;font-weight:400}
+.edit svg {background:var(--mint);width:39px;height:39px;padding:9px;border-radius:10px;color:var(--green)}
+.exercise {border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px;background:#f8faf9}
+.exercise .between {margin:0 0 9px}
+.exercise .row {gap:3px}
+.exercise h3 {overflow-wrap:anywhere}
+.exercise small {display:block}
+.set {display:grid;grid-template-columns:23px minmax(0,1fr) minmax(0,1fr) auto;gap:9px;align-items:center;margin:8px 0}
+.set .field {height:39px;padding:0 9px;gap:3px;font-size:13px}
+.set .field select {width:43px}
+.set .single {grid-column:span 2}
+.extras {display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.extras label {display:flex;align-items:center;gap:5px;font-size:13px;font-weight:450;margin:0}
+.extras input:not([type=checkbox]) {width:66px;height:35px}
+#editing {color:var(--green)}
+#error,#storage.warning,.warning {color:var(--red);font-size:14px}
+#toast {position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:white;
+  padding:12px 17px;border-radius:11px;z-index:4;font-size:14px;width:max-content;max-width:95%}
+#toast button {color:#9eebd4;margin-left:13px}
+dialog {width:min(475px,94%);padding:24px;color:inherit;max-height:90dvh}
+dialog::backdrop {background:#10241f59}
+dialog p {font-size:14px;color:#42534f}
+dialog .space {gap:16px;margin-top:16px}
+dialog .actions {display:flex;justify-content:flex-end;gap:10px}
+dialog .actions button {flex-grow:1}
+details summary {cursor:pointer;font-size:14px;font-weight:600}
+pre {white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7f6;border-radius:8px;max-height:210px;overflow:auto;font-size:12px;padding:12px}
+@media(max-width:1020px) {
+  .layout {gap:16px;grid-template-columns:minmax(0,1fr) 310px}
+  .editor {padding:21px}
+  .sports {gap:5px}
+  .sports button {font-size:12px}
+  .when {grid-template-columns:minmax(201px,1.4fr) 1fr 1fr;gap:9px}
+  .when label span {display:none}
+}
+@media(max-width:875px) {
+  .wrap {max-width:720px}
+  .layout {grid-template-columns:minmax(0,1fr)}
+  .empty {padding:12px 24px 23px}
+  .empty svg {height:85px;width:115px;margin:0}
+  #queue {position:static}
+  .bar {height:62px}
+  .intro {margin:24px 0 18px}
+  .queue-head,.queue-bottom {padding:17px 20px}
+}
+@media(max-width:610px) {
+  .brand span,.help span,#storage span,.zone-label {display:none}
+  .bar,.brand {gap:8px}
+  .help {padding-left:12px;margin-left:2px}
+  .intro {margin:19px 0 15px}
+  .editor {padding:17px 15px}
+  .space {gap:17px}
+  .sports {grid-template-columns:repeat(3,1fr);gap:7px}
+  .sports button {height:66px;gap:4px}
+  .sports svg {height:23px;width:23px}
+  .when {grid-template-columns:1fr 1fr;gap:12px}
+  .when>div:first-child {grid-column:1/-1}
+  .when label span {display:inline}
+  .date input[type=date] {text-align:left;padding:0 10px}
+  .chips {gap:6px}
+  .chip {padding:6px 9px;font-size:12px}
+  .section {padding-top:17px}
+  .section .between {gap:5px}
+  .section h2 {font-size:18px}
+  .exercise {padding:10px}
+  .set {grid-template-columns:15px minmax(0,1fr) minmax(0,1.15fr) auto;gap:5px}
+  .set .field {padding:0 6px;font-size:12px}
+  .set .icon {width:27px}
+  .field input:not([type=checkbox]),input:not([type=checkbox]),textarea,select {font-size:16px}
+  .editor-actions {flex-wrap:wrap;gap:15px}
+  .editor-actions .primary {width:100%}
+  #more {padding:3px 0}
+  #toast {bottom:10px}
+  .pair {grid-template-columns:1fr}
+  dialog {padding:18px}
+}
+@media(max-width:370px) {
+  .set {grid-template-columns:15px minmax(0,1fr) minmax(0,1.25fr)}
+  .set .row {grid-column:2/-1;justify-self:end}
+  .when label span {display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar between">
+    <div class="brand row">
+      <svg viewBox="0 0 108 108" aria-hidden="true">
+        <rect width="108" height="108" rx="24" fill="#15171A" stroke="none"/>
+        <path d="M38 74L54 34 70 74M45 61H63" stroke="#f2f3f5" stroke-width="7"/>
+      </svg>
+      Athlete <span>Workout-Import</span>
+    </div>
+    <div class="row">
+      <div id="storage" class="row" role="status"></div>
+      <button class="help" data-action="help" aria-label="Hilfe" data-icon="help"><span>Hilfe</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro between">
+    <h1>Workouts nachtragen</h1>
+    <button class="subtle" data-action="zone" id="zone"></button>
+  </div>
+  <div class="layout">
+    <section class="card editor space" aria-label="Workout erfassen">
+      <div id="editing" class="between" hidden>
+        <strong>Workout bearbeiten</strong>
+        <button class="link" data-action="reset">Abbrechen</button>
+      </div>
+      <div>
+        <div class="between" style="margin-bottom:14px">
+          <h2 id="sport-label">Sportart</h2>
+          <button class="subtle" data-action="reset" id="reset" hidden>Zurücksetzen</button>
+        </div>
+        <div id="sports" class="sports" role="group" aria-labelledby="sport-label"></div>
+      </div>
+      <div id="other" hidden>
+        <label for="sportName">Name der Sportart</label>
+        <input id="sportName" data-key="sportName" maxlength="200" placeholder="z. B. Schwimmen">
+      </div>
+      <div class="when">
+        <div>
+          <label for="date">Datum</label>
+          <div class="field date">
+            <button class="icon" data-action="prev" title="Einen Tag zurück" aria-label="Einen Tag zurück" data-icon="left"></button>
+            <input id="date" type="date" data-key="date" min="0001-01-01" required>
+            <button class="icon" data-action="next" title="Einen Tag weiter" aria-label="Einen Tag weiter" data-icon="right"></button>
+          </div>
+        </div>
+        <div>
+          <label for="startTime">Startzeit <span>optional</span></label>
+          <input id="startTime" type="time" data-key="startTime">
+        </div>
+        <div>
+          <label for="duration">Dauer <span>optional</span></label>
+          <div class="field"><input id="duration" data-key="duration" inputmode="decimal" placeholder="z. B. 45" title="Minuten oder Minuten:Sekunden">min</div>
+        </div>
+      </div>
+      <div class="pair" id="endurance" hidden>
+        <div>
+          <label for="distance">Distanz <span>optional</span></label>
+          <div class="field"><input id="distance" data-key="distance" inputmode="decimal" placeholder="z. B. 5,2">km</div>
+        </div>
+        <div>
+          <label for="outdoor">Ort <span>optional</span></label>
+          <select id="outdoor" data-key="outdoor">
+            <option value="">Keine Angabe</option><option value="yes">Draußen</option><option value="no">Drinnen</option>
+          </select>
+        </div>
+      </div>
+      <div class="section" id="strength">
+        <div class="between">
+          <h2>Übungen</h2>
+          <button class="link" data-icon="plus" data-action="custom">Eigene Übung</button>
+        </div>
+        <div id="exercises"></div>
+        <div class="search">
+          <div class="field">
+            <span data-icon="search"></span>
+            <input id="search" type="search" placeholder="Übung suchen …" aria-label="Übung suchen" autocomplete="off" role="combobox" aria-controls="results" aria-expanded="false">
+            <button class="icon" aria-label="Alle Übungen" data-icon="down" data-action="catalogue"></button>
+          </div>
+          <div id="results" role="listbox" hidden></div>
+        </div>
+        <div class="chips" id="quick"></div>
+      </div>
+      <div>
+        <label for="note">Notiz <span>optional</span></label>
+        <textarea id="note" data-key="note" maxlength="10000" placeholder="Anmerkungen zum Workout …"></textarea>
+      </div>
+      <div class="pair" id="extras" hidden>
+        <div>
+          <label for="rpe">Anstrengung (RPE)</label>
+          <select id="rpe" data-key="rpe"><option value="">Keine Angabe</option></select>
+        </div>
+        <div>
+          <label for="zoneField">Zeitzone</label>
+          <input id="zoneField" data-key="timeZone" list="zones" autocomplete="off">
+          <datalist id="zones"></datalist>
+        </div>
+      </div>
+      <p class="hint" id="omitted" hidden></p>
+      <p role="alert" id="error" hidden></p>
+      <div class="between editor-actions">
+        <button class="subtle" id="more" data-action="more" aria-controls="extras" aria-expanded="false" data-icon="sliders">Weitere Angaben <span data-icon="down"></span></button>
+        <button class="primary" data-action="save" id="save"></button>
+      </div>
+    </section>
+    <aside class="card" id="queue">
+      <div class="between queue-head">
+        <div class="row"><span data-icon="list"></span><h2>Importliste</h2><span id="count">0</span></div>
+        <button class="icon danger" id="clear" hidden title="Liste leeren" aria-label="Liste leeren" data-action="clear" data-icon="trash"></button>
+      </div>
+      <div id="empty" class="empty">
+        <svg viewBox="0 0 172 136" aria-hidden="true">
+          <path fill="#e7f6ef" stroke="none" d="M25 92C0 55 38 12 82 25c27 8 56-23 72 22 17 45-18 77-69 76-31 0-48-11-60-31Z"/>
+          <ellipse cx="86" cy="121" rx="53" ry="5" fill="#d2eae0" stroke="none"/>
+          <g transform="rotate(10 92 70)" stroke="#569986" stroke-width="2">
+            <rect x="61" y="23" width="69" height="92" rx="8" fill="#b9e8d7"/>
+            <path d="M120 43v49" stroke="#8acbb5"/>
+          </g>
+          <g transform="rotate(-9 78 68)" stroke="#24594c" stroke-width="2.2">
+            <rect x="42" y="20" width="73" height="96" rx="8" fill="#fff"/>
+            <path d="M68 16h4a7 7 0 0 1 14 0h4q4 0 4 4v7H64v-7q0-4 4-4Z" fill="#79d2ae"/>
+            <circle cx="79" cy="16" r="1" fill="#24594c"/>
+            <path d="m55 75 3 3 5-6m-8 17 3 3 5-6" stroke="#0a9668"/>
+            <path d="M71 75h30M71 89h24M55 103h34" stroke="#a3bfba" stroke-width="3"/>
+            <g stroke-width="2" fill="#63c6a2">
+              <path d="M56 50h46v4H56z"/>
+              <rect x="59" y="45" width="6" height="14" rx="2"/>
+              <rect x="65" y="41" width="6" height="22" rx="2"/>
+              <rect x="87" y="41" width="6" height="22" rx="2"/>
+              <rect x="93" y="45" width="6" height="14" rx="2"/>
+            </g>
+          </g>
+          <path stroke="#38a47d" stroke-width="2.6" d="M20 41v10m-5-5h10M146 80v14m-7-7h14m-18-72v8m-4-4h8"/>
+          <circle cx="24" cy="99" r="3" stroke="#8dccb5"/><circle cx="151" cy="55" r="2" fill="#8dccb5" stroke="none"/>
+        </svg>
+        <h3>Noch keine Workouts</h3>
+        <p>Füge dein erstes Workout hinzu, um es hier für den Export zu sammeln.</p>
+      </div>
+      <div id="list"></div>
+      <div class="queue-bottom">
+        <button class="primary" data-action="export" data-icon="download" id="export" disabled>Für Athlete exportieren</button>
+        <small>JSON · athlete-history v1</small>
+      </div>
+    </aside>
+  </div>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <div class="between">
+    <h2 id="dialogTitle"></h2>
+    <button class="icon" data-action="close" aria-label="Schließen" data-icon="close"></button>
+  </div>
+  <div id="body" class="space"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+
+// 1/4 Prepare the exercise catalogue and the input controls.
+console.info("== 1/4 Prepare catalogue and controls");
+const defaultZone = "Europe/Berlin";
+const storageKey = "athlete.workouts.v1";
+const maxBytes = 8 * 1024 * 1024; // Athlete's import limit in bytes.
+const undoMilliseconds = 9000;
+const sports = {
+  strength:"Kraft", running:"Laufen", cycling:"Radfahren", walking:"Gehen", inline_skating:"Inliner", other:"Sonstiges"
+};
+const profiles = {
+  weight_reps:["Gewicht und Wiederholungen","reps","load"],
+  bodyweight_reps:["Körpergewicht und Wiederholungen","reps","load"],
+  reps:["Wiederholungen","reps"],
+  time:["Zeit","durationSeconds"],
+  weight_time:["Gewicht und Zeit","durationSeconds","load"],
+  distance_weight:["Strecke und Gewicht","distanceMeters","load"],
+  distance_time:["Strecke und Zeit","distanceMeters","durationSeconds"],
+  machine_level:["Gerätestufe und Wiederholungen","reps","load"]
+};
+// Mirror KATALOG.md so the single file also works from file:// without fetching resources.
+const builtins = [
+  ["athlete:back-extension", "Rückenstrecken", "bodyweight_reps"],
+  ["athlete:barbell-row", "Langhantelrudern", "weight_reps"],
+  ["athlete:bench-press", "Bankdrücken", "weight_reps"],
+  ["athlete:biceps-curl", "Bizepscurl mit Kurzhanteln", "weight_reps", "per_side"],
+  ["athlete:bulgarian-split-squat", "Bulgarische Kniebeuge", "weight_reps", "per_side"],
+  ["athlete:calf-raise", "Wadenheben stehend", "weight_reps"],
+  ["athlete:chin-up", "Klimmzug im Untergriff", "bodyweight_reps"],
+  ["athlete:dead-hang", "Passives Hängen", "time"],
+  ["athlete:deadlift", "Kreuzheben", "weight_reps"],
+  ["athlete:dip", "Dip", "bodyweight_reps"],
+  ["athlete:dumbbell-shoulder-press", "Schulterdrücken mit Kurzhanteln", "weight_reps", "per_side"],
+  ["athlete:farmers-carry", "Farmer's Walk", "distance_weight", "per_side"],
+  ["athlete:front-squat", "Frontkniebeuge", "weight_reps"],
+  ["athlete:goblet-squat", "Goblet-Kniebeuge", "weight_reps"],
+  ["athlete:hanging-knee-raise", "Knieheben im Hang", "reps"],
+  ["athlete:hip-thrust", "Hüftstrecken an der Bank", "weight_reps"],
+  ["athlete:incline-dumbbell-press", "Schrägbankdrücken mit Kurzhanteln", "weight_reps", "per_side"],
+  ["athlete:inverted-row", "Rudern am Tisch oder Ring", "bodyweight_reps"],
+  ["athlete:kettlebell-swing", "Kettlebell-Swing", "weight_reps"],
+  ["athlete:lat-pulldown", "Latzug", "weight_reps"],
+  ["athlete:lateral-raise", "Seitheben", "weight_reps", "per_side"],
+  ["athlete:leg-press", "Beinpresse", "weight_reps"],
+  ["athlete:one-arm-dumbbell-row", "Einarmiges Kurzhantelrudern", "weight_reps", "per_side"],
+  ["athlete:overhead-press", "Schulterdrücken stehend", "weight_reps"],
+  ["athlete:plank", "Unterarmstütz", "time"],
+  ["athlete:pull-up", "Klimmzug", "bodyweight_reps"],
+  ["athlete:push-up", "Liegestütz", "bodyweight_reps"],
+  ["athlete:romanian-deadlift", "Rumänisches Kreuzheben", "weight_reps"],
+  ["athlete:rowing-machine", "Rudergerät", "distance_time"],
+  ["athlete:seated-cable-row", "Rudern am Kabelzug", "weight_reps"],
+  ["athlete:side-plank", "Seitstütz", "time"],
+  ["athlete:sled-push", "Schlitten schieben", "distance_weight"],
+  ["athlete:squat", "Kniebeuge mit Langhantel", "weight_reps"],
+  ["athlete:step-up", "Aufsteiger", "weight_reps", "per_side"],
+  ["athlete:triceps-pushdown", "Trizepsdrücken am Kabelzug", "weight_reps"],
+  ["athlete:walking-lunge", "Ausfallschritt gehend", "weight_reps", "per_side"],
+  ["athlete:weighted-plank", "Unterarmstütz mit Zusatzlast", "weight_time"],
+].map(([ref,name,profile,loadConvention="total"]) => ({ref,name,profile,loadConvention}));
+
+const paths = {
+  strength:"M5 5l14 14M2 7l5-5m10 20 5-5M4 10l6-6m4 16 6-6M2 3l1-1m18 20 1-1",
+  running:"M17 3.5a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 1 1 3.2 0ZM5 9l3-3 5 1 3 4 4-1M13 7l-4 7 6 2 2 6M8 16l-2 3H2",
+  cycling:"M8.5 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Zm14 0a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM16 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0ZM12 7l-4 4 4 3v4m0-11 4 4h3",
+  walking:"M15 4a1.7 1.7 0 1 1-3.4 0A1.7 1.7 0 1 1 15 4ZM6 13l1-4 5-2 3 4 4 1M12 7l-2 7 4 3 2 5m-6-8-2 5-3 3",
+  inline_skating:"M4 3h7v5l4 4 4 1q2 .5 2 3H4V3Zm0 4h7m-1 4 2-2m1 4 1-1M6.5 20a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Zm7 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Zm7 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Z",
+  other:"M2 12h5l3-9 4 18 3-9 5 0",
+  check:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7.5 12l3 3 6-6",
+  help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2",
+  globe:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2q-8 10 0 20 8-10 0-20",
+  left:"M15 6l-6 6 6 6",right:"M9 6l6 6-6 6",down:"M6 9l6 6 6-6",
+  plus:"M12 5v14M5 12h14",close:"M6 6l12 12M6 18 18 6",
+  search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+  sliders:"M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z",
+  list:"m3 6 2 2 4-4m3 3h9M3 13l2 2 4-4m3 3h9M3 20h5m4 0h9",
+  download:"M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4",
+  trash:"M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7",
+  copy:"M8 8h13v13H8zM4 16H3V3h13v1",
+  options:"M5 12h.2M12 12h.2m6.8 0h.2",
+  edit:"M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"
+};
+const byId = id => document.getElementById(id);
+const icon = (name,css="") => `<svg class="${css}" viewBox="0 0 24 24" aria-hidden="true"><path ${name==="options"?'stroke-width="3.5"':""} d="${paths[name]}"/></svg>`;
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
+const iconButton = (action,name,title) => `<button class="icon ${name==="trash"?"danger":""}" data-action="${action}" title="${title}" aria-label="${title}">${icon(name)}</button>`;
+document.querySelectorAll("[data-icon]").forEach(element => element.insertAdjacentHTML("afterbegin",icon(element.dataset.icon)));
+for (let rating = 0; rating <= 10; rating++) byId("rpe").add(new Option(String(rating),String(rating)));
+const zones = new Set([defaultZone,"UTC",...(Intl.supportedValuesOf?.("timeZone") ?? [])]);
+byId("zones").innerHTML = [...zones].sort().map(zone => `<option value="${zone}"></option>`).join("");
+
+// 2/4 Restore the local list and draft.
+console.info("== 2/4 Restore local workspace");
+function today(timeZone) {
+  return new Date().toLocaleDateString("sv-SE",{timeZone:zones.has(timeZone)?timeZone:defaultZone});
+}
+
+function blank(sport="strength",timeZone=defaultZone,date=today(timeZone)) {
+  return {date,sport,timeZone,exercises:[]};
+}
+
+let state = {draft:blank(),workouts:[],custom:[]};
+let lastSnapshot = null;
+let storageBlocked = false;
+try {
+  lastSnapshot = localStorage.getItem(storageKey);
+  if (lastSnapshot) state = JSON.parse(lastSnapshot);
+} catch {
+  storageBlocked = true;
+}
+let draft = state.draft;
+const catalogue = () => [...state.custom,...builtins];
+const lookup = ref => catalogue().find(entry => entry.ref===ref);
+let unsaved = false;
+
+function hasDraft() {
+  return Boolean(draft.id || draft.exercises.length || draft.note || draft.duration || draft.startTime ||
+    draft.distance || draft.sportName || draft.rpe || draft.outdoor || draft.copied);
+}
+
+function persist() {
+  byId("reset").hidden = Boolean(draft.id) || !hasDraft();
+  const omitted = [];
+  if (draft.sport!=="strength" && draft.exercises.length) omitted.push("Kraftübungen");
+  if (draft.sport==="strength" && (draft.distance || draft.outdoor)) omitted.push("Ausdauerangaben");
+  if (draft.sport!=="other" && draft.sportName) omitted.push("der eigene Sportname");
+  byId("omitted").hidden = !omitted.length;
+  byId("omitted").textContent = "Beim Speichern als „"+sports[draft.sport]+"“ entfallen folgende Angaben – "+omitted.join(", ")+".";
+  const status = byId("storage");
+  try {
+    if (storageBlocked || localStorage.getItem(storageKey)!==lastSnapshot) throw new Error();
+    const snapshot = JSON.stringify(state);
+    localStorage.setItem(storageKey,snapshot);
+    lastSnapshot = snapshot;
+    unsaved = false;
+    status.classList.remove("warning");
+    status.innerHTML = `${icon("check")}<span>Lokal gespeichert</span>`;
+    status.title = "In diesem Browser gespeichert";
+  } catch {
+    unsaved = true;
+    status.classList.add("warning");
+    status.textContent = "Nicht gespeichert";
+    status.title = "Speicher gesperrt, voll oder in einem anderen Tab geändert. Bitte exportieren.";
+  }
+}
+window.addEventListener("beforeunload",event => {
+  if (unsaved) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
+
+// 3/4 Render the editor and handle changes.
+console.info("== 3/4 Show workout editor");
+let toastTimer;
+let undo;
+function notify(message,restore) {
+  clearTimeout(toastTimer);
+  undo = restore;
+  const toast = byId("toast");
+  toast.innerHTML = escapeHtml(message)+(restore?'<button data-action="undo">Rückgängig</button>':"");
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+    undo = null;
+  },restore?undoMilliseconds:3000);
+}
+
+function showDialog(title,html) {
+  byId("dialogTitle").textContent = title;
+  byId("body").innerHTML = html;
+  byId("dialog").showModal();
+}
+
+function showMore(open) {
+  byId("extras").hidden = !open;
+  byId("more").setAttribute("aria-expanded",String(open));
+}
+
+function showZone() {
+  byId("zone").innerHTML = `${icon("globe")}<span class="zone-label">${escapeHtml(draft.timeZone)}</span>${icon("down")}`;
+  byId("zone").title = "Zeitzone ändern";
+  byId("zone").setAttribute("aria-label",`Zeitzone ändern, ${draft.timeZone}`);
+}
+
+function render() {
+  byId("error").hidden = true;
+  byId("editing").hidden = !draft.id;
+  byId("save").innerHTML = draft.id?`${icon("check")} Änderungen speichern`:`${icon("plus")} Workout hinzufügen`;
+  byId("sports").innerHTML = Object.entries(sports).map(([key,label]) =>
+    `<button data-action="sport" data-sport="${key}" aria-pressed="${draft.sport===key}">${icon(key)}${label}${draft.sport===key?icon("check","selected"):""}</button>`).join("");
+  byId("strength").hidden = draft.sport!=="strength";
+  byId("endurance").hidden = draft.sport==="strength";
+  byId("other").hidden = draft.sport!=="other";
+  document.querySelectorAll("[data-key]").forEach(field => field.value = draft[field.dataset.key] ?? "");
+  byId("date").max = today(draft.timeZone);
+  showZone();
+  renderExercises();
+  renderList();
+  persist();
+}
+
+function renderList() {
+  const workouts = state.workouts;
+  byId("empty").hidden = workouts.length>0;
+  byId("count").textContent = workouts.length;
+  byId("export").disabled = !workouts.length;
+  byId("clear").hidden = !workouts.length;
+  byId("list").innerHTML = workouts.map(workout => {
+    const date = new Date(workout.date+"T12:00Z").toLocaleDateString("de-DE",{timeZone:"UTC"});
+    const count = workout.exercises.reduce((total,entry) => total+entry.sets.length,0);
+    const details = [date,workout.startTime,count?count+(count===1?" Satz":" Sätze"):"",workout.duration?workout.duration+" min":"",workout.distance?workout.distance+" km":""];
+    return `<div class="row item ${workout.id===draft.id?"current":""}" data-id="${workout.id}">
+      <button class="edit" title="Bearbeiten" data-action="edit">${icon(workout.sport)}
+        <span>${escapeHtml(workout.sportName || sports[workout.sport])}<small>${escapeHtml(details.filter(Boolean).join(" · "))}</small></span>
+      </button>${iconButton("copy","copy","Workout kopieren")}${iconButton("delete","trash","Workout entfernen")}</div>`;
+  }).join("");
+}
+
+function renderExercises() {
+  byId("exercises").innerHTML = draft.exercises.map((entry,index) => {
+    const {name,profile,loadConvention} = lookup(entry.exercise);
+    const [label,required,optional] = profiles[profile];
+    let detail = profile==="bodyweight_reps"?"Zusatzgewicht, negativ bei Unterstützung":label;
+    if (optional==="load" && profile!=="machine_level") detail += loadConvention==="per_side"?" · pro Seite":" · gesamt";
+    return `<section class="exercise" data-index="${index}">
+      <div class="between">
+        <div><h3>${escapeHtml(name)}</h3><small>${detail}</small></div>
+        <div class="row">${iconButton("exerciseOptions","options","Übungsnotiz und Supersatz")}${iconButton("removeExercise","trash","Übung entfernen")}</div>
+      </div>
+      <div class="pair" data-details ${entry.note || entry.superset?"":"hidden"}>
+        <div><label for="en${index}">Übungsnotiz</label><textarea id="en${index}" maxlength="10000" data-value="note">${escapeHtml(entry.note)}</textarea></div>
+        <div><label for="es${index}">Supersatz-Nr.</label><input id="es${index}" inputmode="numeric" data-value="superset" value="${escapeHtml(entry.superset)}"></div>
+      </div>
+      ${entry.sets.map((set,position) => {
+        function measure(key) {
+          const level = profile==="machine_level";
+          const unit = {load:level?"Stufe":"Gewicht",reps:"Wdh.",durationSeconds:"Sek.",distanceMeters:"m"}[key];
+          const unitField = key==="load" && !level
+            ? `<select data-value="unit" aria-label="Gewichtseinheit"><option>kg</option><option ${set.unit==="lb"?"selected":""}>lb</option></select>` : unit;
+          return `<div class="field ${optional?"":"single"}">
+            <input data-value="${key}" aria-label="${unit} Satz ${position+1}" inputmode="${key==="load"?"decimal":"numeric"}" placeholder="${key===required?"–":"opt."}" value="${escapeHtml(set[key])}">${unitField}
+          </div>`;
+        }
+        return `<div data-position="${position}">
+          <div class="set">
+            <small>${position+1}.</small>${measure(required)}${optional?measure(optional):""}
+            <div class="row">${iconButton("setOptions","options","Satzdetails")}${iconButton("removeSet","close","Satz entfernen")}</div>
+          </div>
+          <div class="extras" ${set.warmup || set.drop || set.failure || set.rir?"":"hidden"}>
+            <label>RIR <input data-value="rir" inputmode="decimal" value="${escapeHtml(set.rir)}"></label>
+            ${Object.entries({warmup:"Aufwärmen",drop:"Dropsatz",failure:"Muskelversagen"}).map(([key,text]) =>
+              `<label><input type="checkbox" data-value="${key}" ${set[key]?"checked":""}>${text}</label>`).join("")}
+          </div>
+        </div>`;
+      }).join("")}
+      <button class="link" data-action="set" title="Letzten Satz übernehmen">${icon("plus")} Satz hinzufügen</button>
+    </section>`;
+  }).join("");
+  const recent = state.workouts.flatMap(workout => workout.exercises.map(entry => entry.exercise));
+  const popular = ["bench-press","squat","deadlift","pull-up"].map(key => "athlete:"+key);
+  const names = {"athlete:squat":"Kniebeuge"};
+  byId("quick").innerHTML = [...new Set([...recent,...popular])].slice(0,4).map(ref =>
+    `<button class="chip" data-action="add" data-ref="${ref}" title="${escapeHtml(lookup(ref).name)}">${icon("plus")}${escapeHtml(names[ref] || lookup(ref).name)}</button>`).join("");
+}
+
+const search = byId("search");
+const results = byId("results");
+let cursor = -1;
+function closeSearch() {
+  results.hidden = true;
+  search.setAttribute("aria-expanded","false");
+  search.removeAttribute("aria-activedescendant");
+}
+
+function highlight(index) {
+  cursor = index;
+  [...results.children].forEach((option,position) => {
+    option.classList.toggle("active",position===index);
+    option.setAttribute("aria-selected",String(position===index));
+  });
+  const selected = results.children[index];
+  search.setAttribute("aria-activedescendant",selected.id);
+  selected.scrollIntoView({block:"nearest"});
+}
+
+function findExercises() {
+  const query = search.value.toLowerCase().trim();
+  const matches = catalogue().filter(entry => (entry.name+" "+entry.ref).toLowerCase().includes(query))
+    .sort((first,second) => first.name.localeCompare(second.name,"de"));
+  results.innerHTML = matches.map((entry,index) =>
+    `<button id="choice${index}" tabindex="-1" role="option" data-action="add" data-ref="${entry.ref}">${escapeHtml(entry.name)}
+    <small>${profiles[entry.profile][0]}</small></button>`).join("")+
+    `<button id="newExercise" class="link" tabindex="-1" role="option" data-action="custom">Eigene Übung anlegen ${icon("plus")}</button>`;
+  search.setAttribute("aria-expanded","true");
+  results.hidden = false;
+  highlight(0);
+}
+search.addEventListener("focus",findExercises);
+search.addEventListener("input",findExercises);
+search.addEventListener("keydown",event => {
+  if (event.ctrlKey || event.metaKey) return;
+  if (event.key==="Escape") closeSearch();
+  if (event.key==="Tab") closeSearch();
+  if (event.key==="Enter" && !results.hidden) {
+    event.preventDefault();
+    results.children[cursor].click();
+  }
+  if (event.key==="ArrowDown" || event.key==="ArrowUp") {
+    event.preventDefault();
+    if (results.hidden) return findExercises();
+    highlight((cursor+(event.key==="ArrowDown"?1:-1)+results.children.length)%results.children.length);
+  }
+});
+
+function focusSet(index) {
+  const sets = document.querySelectorAll(`[data-index="${index}"] .set`);
+  sets[sets.length-1].querySelector("input").select();
+}
+
+function addExercise(ref) {
+  draft.exercises.push({exercise:ref,sets:[{}]});
+  closeSearch();
+  search.value = "";
+  render();
+  focusSet(draft.exercises.length-1);
+}
+
+function customExercise() {
+  const options = Object.entries(profiles).map(([key,[name]]) => `<option value="${key}">${name}</option>`).join("");
+  showDialog("Eigene Übung",`
+    <div><label for="name">Name</label><input id="name" maxlength="200" value="${escapeHtml(search.value.trim().slice(0,200))}" placeholder="z. B. Handstand"></div>
+    <div><label for="profile">Messwerte pro Satz</label><select id="profile">${options}</select></div>
+    <div id="convention"><label for="loadConvention">Gewicht</label><select id="loadConvention">
+      <option value="total">Gesamtgewicht</option><option value="per_side">Pro Seite</option></select></div>
+    <details><summary>Übungsreferenz</summary>
+      <p class="hint">Für eine bereits in Athlete angelegte Übung hier ihre Kennung eintragen. Name und Messprofil müssen übereinstimmen.</p>
+      <div class="field">local:<input aria-label="Kennung" id="reference" maxlength="64" placeholder="automatisch"></div>
+    </details>
+    <p id="customError" class="warning" role="alert" hidden></p>
+    <button class="primary" data-action="create">Übung hinzufügen</button>`);
+  byId("name").focus();
+  byId("profile").onchange = () => {
+    const profile = byId("profile").value;
+    byId("convention").hidden = profiles[profile][2]!=="load" || profile==="machine_level";
+  };
+}
+
+function createExercise() {
+  const name = byId("name").value.trim();
+  const key = byId("reference").value.trim() || crypto.randomUUID();
+  const ref = "local:"+key;
+  const profile = byId("profile").value;
+  const loadConvention = byId("convention").hidden?"total":byId("loadConvention").value;
+  const error = byId("customError");
+  error.hidden = false;
+  if (!name) return error.textContent = "Gib einen Namen ein.";
+  if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(key)) return error.textContent = "Kennung mit Kleinbuchstaben oder Ziffer beginnen. Erlaubt sind außerdem Punkt, Unterstrich und Bindestrich.";
+  if (lookup(ref)) return error.textContent = "Diese Kennung gibt es bereits. Wähle die vorhandene Übung über die Suche.";
+  if (state.custom.some(entry => entry.name.toLowerCase()===name.toLowerCase())) return error.textContent = "Du hast bereits eine Übung mit diesem Namen. Wähle sie über die Suche oder benenne die Variante genauer.";
+  state.custom.push({ref,name,profile,loadConvention});
+  byId("dialog").close();
+  addExercise(ref);
+}
+
+function changeDraft(next) {
+  draft = state.draft = next;
+  search.value = "";
+  closeSearch();
+  showMore(Boolean(draft.rpe));
+  render();
+}
+
+function openWorkout(workout,copy) {
+  const previous = draft;
+  const next = structuredClone(workout);
+  if (copy) {
+    delete next.id;
+    next.copied = true;
+  }
+  changeDraft(next);
+  byId("date").focus();
+  document.querySelector(".intro").scrollIntoView({block:"start"});
+  notify(copy?"Kopie erstellt. Datum anpassen.":"Workout zum Bearbeiten geöffnet.",() => changeDraft(previous));
+}
+
+function resetDraft() {
+  const previous = draft;
+  changeDraft(blank(draft.sport,draft.timeZone,draft.date));
+  notify("Entwurf zurückgesetzt.",() => changeDraft(previous));
+}
+
+function removeWorkouts(id) {
+  const previous = state.workouts;
+  const editedId = draft.id;
+  state.workouts = state.workouts.filter(workout => id && workout.id!==id);
+  if (!id || editedId===id) delete draft.id;
+  render();
+  notify(id?"Workout entfernt.":"Liste geleert.",() => {
+    state.workouts = previous;
+    if (editedId) draft.id = editedId;
+    render();
+  });
+}
+
+function stepDay(offset) {
+  const day = new Date((draft.date || today(draft.timeZone))+"T12:00Z");
+  day.setUTCDate(day.getUTCDate()+offset);
+  const date = day.toISOString().slice(0,10);
+  if (date<"0001-01-01" || date>today(draft.timeZone)) return;
+  byId("date").value = draft.date = date;
+  persist();
+}
+
+function showHelp() {
+  showDialog("So funktioniert der Import",`
+    <p><b>1. Workout eintragen</b><br>Wähle die Sportart und das Datum. Unbekannte Zeiten bleiben leer. Die Dauer kannst du in Minuten oder als Minuten:Sekunden eingeben.</p>
+    <p><b>2. Sätze erfassen</b><br>Suche eine Übung oder lege eine eigene an. Mit Enter wechselst du zum nächsten Satzwert. Am Ende übernimmt Enter wie „Satz hinzufügen“ den letzten Satz. Über die drei Punkte kannst du Details ergänzen. Für Krafttraining reicht auch ein Datum ohne Sätze.</p>
+    <p><b>3. Workouts sammeln</b><br>Mit „Workout hinzufügen“ oder Strg + Enter speicherst du einen Eintrag in der Importliste. Klicke ihn zum Bearbeiten an oder kopiere ihn für einen anderen Tag.</p>
+    <p><b>4. In Athlete einlesen</b><br>Lade die JSON-Datei herunter. Öffne in Athlete <b>Profil → Daten und Sicherung → Trainingsverlauf und Tagebuch</b>. Wähle die Datei und prüfe die Vorschau vor dem Import.</p>
+    <p>Die Liste bleibt bei dieser Datei im Browser. Sichere sie vor einem Browserwechsel oder dem Löschen von Browserdaten durch einen Export. Die JSON-Datei enthält deine Angaben im Klartext.</p>
+    <button class="outline" data-action="close">Schließen</button>`);
+}
+
+document.addEventListener("input",event => {
+  const field = event.target;
+  const {key,value} = field.dataset;
+  if (!key && !value) return;
+  byId("error").hidden = true;
+  if (key) draft[key] = field.value;
+  if (key==="timeZone") {
+    showZone();
+    byId("date").max = today(draft.timeZone);
+  }
+  if (value) {
+    const entry = draft.exercises[field.closest("[data-index]").dataset.index];
+    const row = field.closest("[data-position]");
+    const target = row?entry.sets[row.dataset.position]:entry;
+    target[value] = field.type==="checkbox"?field.checked:field.value;
+  }
+  persist();
+});
+
+document.addEventListener("keydown",event => {
+  if (byId("dialog").open) return;
+  if (event.key==="Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    saveWorkout();
+    return;
+  }
+  const row = event.target.closest(".set");
+  if (event.key==="Enter" && row && event.target.matches("input")) {
+    event.preventDefault();
+    const fields = [...row.closest(".exercise").querySelectorAll(".set input")];
+    const next = fields[fields.indexOf(event.target)+1];
+    if (next) next.select();
+    else row.closest(".exercise").querySelector("[data-action=set]").click();
+  }
+});
+
+document.addEventListener("click",event => {
+  const button = event.target.closest("button");
+  if (!event.target.closest(".search") || button?.dataset.action==="custom") closeSearch();
+  if (!button) return;
+  const action = button.dataset.action;
+  const exercise = button.closest("[data-index]");
+  const index = Number(exercise?.dataset.index);
+  const entry = draft.exercises[index];
+  const row = button.closest("[data-position]");
+  const position = Number(row?.dataset.position);
+  const id = button.closest("[data-id]")?.dataset.id;
+  const workout = id && state.workouts.find(item => item.id===id);
+  switch (action) {
+    case "sport":
+      draft.sport = button.dataset.sport;
+      render();
+      break;
+    case "prev": stepDay(-1); break;
+    case "next": stepDay(1); break;
+    case "more": showMore(byId("extras").hidden); break;
+    case "zone":
+      showMore(true);
+      byId("zoneField").select();
+      break;
+    case "help": showHelp(); break;
+    case "close": byId("dialog").close(); break;
+    case "catalogue":
+      if (results.hidden) {
+        search.focus();
+        findExercises();
+      } else closeSearch();
+      break;
+    case "custom": customExercise(); break;
+    case "create": createExercise(); break;
+    case "add": addExercise(button.dataset.ref); break;
+    case "set":
+      entry.sets.push({...entry.sets.at(-1)});
+      render();
+      focusSet(index);
+      break;
+    case "setOptions": row.querySelector(".extras").toggleAttribute("hidden"); break;
+    case "exerciseOptions": exercise.querySelector("[data-details]").toggleAttribute("hidden"); break;
+    case "removeSet":
+    case "removeExercise": {
+      const whole = action==="removeExercise" || entry.sets.length===1;
+      const list = whole?draft.exercises:entry.sets;
+      const offset = whole?index:position;
+      const [removed] = list.splice(offset,1);
+      render();
+      notify(whole?"Übung entfernt.":"Satz entfernt.",() => {
+        list.splice(offset,0,removed);
+        render();
+      });
+      break;
+    }
+    case "reset": resetDraft(); break;
+    case "save": saveWorkout(); break;
+    case "edit": openWorkout(workout,false); break;
+    case "copy": openWorkout(workout,true); break;
+    case "delete": removeWorkouts(id); break;
+    case "clear": removeWorkouts(); break;
+    case "undo":
+      undo?.();
+      undo = null;
+      byId("toast").hidden = true;
+      break;
+    case "export": previewExport(); break;
+    case "download": download(); break;
+  }
+});
+
+// 4/4 Validate workouts and export the list on request.
+console.info("== 4/4 Enable validation and export");
+function requireValue(condition,message) {
+  if (!condition) throw new Error(message);
+}
+
+function decimal(text,label,min,max,digits=0) {
+  const cleaned = String(text ?? "").trim().replace(",",".");
+  const amount = Number(cleaned);
+  const fraction = cleaned.split(".")[1] || "";
+  const limits = digits?`max. ${digits} Nachkommastellen`:"ganze Zahl";
+  requireValue(/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned) && amount>=min && amount<=max && fraction.length<=digits,
+    `${label} muss zwischen ${min} und ${max} liegen (${limits}).`);
+  return amount;
+}
+
+function durationSeconds(text) {
+  const parts = text.trim().split(":");
+  requireValue(parts.length<=2,"Gib die Dauer in Minuten oder als Minuten:Sekunden an.");
+  const seconds = parts.length===2
+    ? decimal(parts[0],"Minuten",0,1440)*60 + decimal(parts[1],"Sekunden",0,59)
+    : decimal(text,"Dauer in Minuten",0,1440,3)*60;
+  requireValue(seconds>=1 && seconds<=86400 && Math.abs(seconds-Math.round(seconds))<1e-8,
+    "Die Dauer muss 1 bis 86 400 ganze Sekunden ergeben. Du kannst Minuten:Sekunden eingeben.");
+  return Math.round(seconds);
+}
+
+// Sample the offsets around the local date, then round-trip each candidate.
+// A clock change can leave either no matching instant or two of them.
+function startInstant(date,time,zone) {
+  const wall = Date.parse(`${date}T${time}Z`);
+  const formatter = new Intl.DateTimeFormat("sv-SE",{
+    timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",
+    minute:"2-digit",second:"2-digit",hourCycle:"h23"
+  });
+  function localStamp(instant) {
+    const parts = Object.fromEntries(formatter.formatToParts(instant).map(part => [part.type,part.value]));
+    return Date.parse(`${parts.year.padStart(4,"0")}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`);
+  }
+  const offsets = new Set([wall-86400000,wall,wall+86400000].map(instant => localStamp(instant)-instant));
+  const matches = [...offsets].map(offset => wall-offset).filter(instant => localStamp(instant)===wall);
+  requireValue(matches.length===1,"Die Startzeit ist wegen der Zeitumstellung ungültig oder mehrdeutig. Bitte prüfen oder weglassen.");
+  return matches[0];
+}
+
+function exerciseData(entry) {
+  const {name,profile} = lookup(entry.exercise);
+  const [,required,optional] = profiles[profile];
+  const sets = entry.sets.map((row,index) => {
+    const set = {};
+    const label = `${name}, Satz ${index+1} – `;
+    if (required==="reps") set.reps = decimal(row.reps,label+"Wiederholungszahl",0,1000);
+    if (required==="distanceMeters") set.distanceMeters = decimal(row.distanceMeters,label+"Strecke in Metern",0,1000000);
+    if (required==="durationSeconds" || (optional==="durationSeconds" && row.durationSeconds)) {
+      set.durationSeconds = decimal(row.durationSeconds,label+"Zeit in Sekunden",0,86400);
+    }
+    if (optional==="load" && row.load) {
+      const unit = profile==="machine_level"?"level":row.unit || "kg";
+      const limit = unit==="lb"?4409245.243:2000000;
+      const value = decimal(row.load,label+(unit==="level"?"Stufe":"Last"),profile==="bodyweight_reps"?-limit:0,limit,3);
+      set.load = {value,unit};
+    }
+    if (row.rir) {
+      set.rir = decimal(row.rir,label+"RIR",0,10,1);
+      requireValue(Number.isInteger(set.rir*2),label+"RIR nur in halben Schritten angeben.");
+    }
+    for (const flag of ["warmup","drop","failure"]) if (row[flag]) set[flag] = true;
+    return set;
+  });
+  const result = {exercise:entry.exercise,sets};
+  if (entry.note?.trim()) result.note = entry.note.trim();
+  if (entry.superset) result.superset = decimal(entry.superset,name+" – Supersatz-Nr.",1,2147483647);
+  return result;
+}
+
+function sessionData(workout) {
+  const {id,date,sport,timeZone} = workout;
+  requireValue(zones.has(timeZone),"Wähle unter „Weitere Angaben“ eine Zeitzone aus der Liste.");
+  requireValue(/^\d{4}-\d{2}-\d{2}$/.test(date) && date>="0001-01-01" && date<=today(timeZone),"Gib ein gültiges Datum bis einschließlich heute ein.");
+  const result = {id,date,sport};
+  if (timeZone!==defaultZone) result.timeZone = timeZone;
+  if (workout.duration) result.durationSeconds = durationSeconds(workout.duration);
+  if (workout.startTime) result.startTime = workout.startTime+":00";
+  if (result.startTime || sport==="strength") {
+    const start = startInstant(date,result.startTime || "00:00:00",timeZone);
+    requireValue(start+(result.durationSeconds || 0)*1000<=Date.now()+60000,"Das Workout endet in der Zukunft. Bitte Datum, Startzeit und Dauer prüfen.");
+  }
+  if (workout.rpe) result.rpe = decimal(workout.rpe,"RPE",0,10);
+  if (workout.note?.trim()) result.note = workout.note.trim();
+  if (sport==="strength") {
+    if (workout.exercises.length) result.exercises = workout.exercises.map(exerciseData);
+  } else {
+    if (sport==="other") {
+      requireValue(workout.sportName?.trim(),"Gib den Namen der Sportart ein.");
+      result.sportName = workout.sportName.trim();
+    }
+    if (workout.distance) result.distanceMeters = Number((decimal(workout.distance,"Distanz in km",0,1000,6)*1000).toFixed(3));
+    if (workout.outdoor) result.outdoor = workout.outdoor==="yes";
+  }
+  return result;
+}
+
+function saveWorkout() {
+  const workout = structuredClone(draft);
+  delete workout.copied;
+  if (!workout.id) workout.id = crypto.randomUUID();
+  if (workout.sport==="strength") {
+    delete workout.distance;
+    delete workout.outdoor;
+  } else workout.exercises = [];
+  if (workout.sport!=="other") delete workout.sportName;
+  try {
+    requireValue(!byId("startTime").validity.badInput,"Bitte die Startzeit vollständig eingeben oder leeren.");
+    requireValue(draft.sport!=="strength" || !search.value.trim(),"Wähle die gesuchte Übung aus oder leere das Suchfeld.");
+    sessionData(workout);
+  } catch (error) {
+    byId("error").textContent = error.message;
+    byId("error").hidden = false;
+    byId("error").scrollIntoView({block:"nearest"});
+    return;
+  }
+  const index = state.workouts.findIndex(item => item.id===workout.id);
+  if (index<0) state.workouts.unshift(workout);
+  else state.workouts[index] = workout;
+  changeDraft(blank(workout.sport,workout.timeZone,workout.date));
+  byId("list").scrollTop = 0;
+  notify(index<0?"Workout hinzugefügt.":"Änderungen gespeichert.");
+  byId("date").focus();
+}
+
+function exportDocument() {
+  const sessions = state.workouts.map(sessionData).sort((first,second) => first.date.localeCompare(second.date));
+  const refs = new Set(sessions.flatMap(session => (session.exercises || []).map(entry => entry.exercise)));
+  const definitions = state.custom.filter(entry => refs.has(entry.ref));
+  const result = {format:"athlete-history",schemaVersion:1,timeZone:defaultZone,sessions};
+  if (definitions.length) result.exercises = definitions;
+  return result;
+}
+
+let downloadFile;
+function previewExport() {
+  try {
+    const data = exportDocument();
+    const count = data.sessions.length;
+    requireValue(count,"Füge zuerst ein Workout hinzu.");
+    const json = JSON.stringify(data,null,2);
+    const blob = new Blob([json],{type:"application/json"});
+    requireValue(blob.size<=maxBytes,"Diese Datei ist größer als 8 MiB. Teile die Liste vor dem Import auf.");
+    downloadFile = {blob,name:`athlete-${data.sessions[0].date}_${data.sessions.at(-1).date}.json`};
+    const endurance = data.sessions.filter(session => session.sport!=="strength");
+    showDialog("Export für Athlete",`
+      <p><b>${count} ${count===1?"Workout":"Workouts"}</b> · ${data.exercises?.length || 0} eigene Übungen<br>${downloadFile.name}</p>
+      ${hasDraft()?'<p class="warning">Nur die Importliste wird exportiert. Dein offener Entwurf ist nicht enthalten.</p>':""}
+      ${endurance.some(session => !session.durationSeconds)?'<p>Ausdauer ohne Dauer erscheint nur im Kalender.</p>':""}
+      ${endurance.some(session => !session.startTime && session.durationSeconds)?'<p>In Athlete 0.28.0 erscheint Ausdauer ohne Startzeit nur im Kalender.</p>':""}
+      <p>Öffne in Athlete <b>Profil → Daten und Sicherung → Trainingsverlauf und Tagebuch</b> und wähle die Datei aus.</p>
+      <p class="hint">Athlete überspringt unveränderte Workouts. Änderungen an bereits importierten Workouts führen zu einem ID-Konflikt. Korrigiere solche Einträge direkt in Athlete.</p>
+      <details><summary>JSON-Vorschau</summary><pre>${escapeHtml(json)}</pre></details>
+      <div class="actions"><button class="outline" data-action="close">Zurück</button>
+        <button class="primary" data-action="download">${icon("download")} JSON herunterladen</button></div>`);
+  } catch (error) {
+    showDialog("Export prüfen",`<p class="warning">${escapeHtml(error.message)}</p>`);
+  }
+}
+
+function download() {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(downloadFile.blob);
+  link.download = downloadFile.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href),30000);
+  byId("dialog").close();
+}
+
+render();
+</script>
+</body>
+</html>
