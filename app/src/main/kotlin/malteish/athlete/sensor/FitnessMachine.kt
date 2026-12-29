@@ -65,7 +65,7 @@ internal data class MachineState(
 internal data class MachineReading(val elapsedNs: Long, val connectionId: Long, val sample: MachineSample)
 
 /**
- * Independent of the Polar SDK. Only an explicit tap connects, and only a separate explicit guest action
+ * Independent of the Polar SDK. The treadmill shortcut or an explicit device selection connects. Only a guest action or the shortcut
  * enables the fixed LFOpen2 exchange. No FTMS control commands. All platform callbacks are serialized on the main looper.
  */
 @Singleton
@@ -94,7 +94,16 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     private var trace: MachineTrace? = null
     private val previous = MutableStateFlow<List<Pair<MachineState, String>>>(emptyList())
     internal val history = previous.asStateFlow()
-    internal fun clearHistory() { previous.value = emptyList() }
+    private val scans = MutableStateFlow<List<String>>(emptyList())
+    internal val scanReports = scans.asStateFlow()
+    internal fun clearHistory() {
+        previous.value = emptyList()
+        scans.value = emptyList()
+    }
+    internal fun keepScan() {
+        val report = current.value.treadmillScanReport()
+        scans.value = (listOf(report) + scans.value).take(12)
+    }
     internal fun currentTrace() = trace?.render().orEmpty()
 
     private fun log(event: String) = trace?.add(SystemClock.elapsedRealtime(), event)

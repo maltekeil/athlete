@@ -55,7 +55,7 @@ internal class MachineTrace(private val startMs: Long) {
         val line = "+${now - startMs}ms ${event.take(192)}"
         if (first.size < 40) first.add(line)
         else {
-            if (recent.size == 320) {
+            if (recent.size == 1440) {
                 recent.removeFirst()
                 dropped++
             }
@@ -77,4 +77,34 @@ internal class MachineTrace(private val startMs: Long) {
         if (dropped > 0) appendLine("… $dropped omitted …")
         recent.forEach { appendLine(it) }
     }
+}
+
+internal val NearbyMachine.ftms get() = connectable && MachineChannel.TREADMILL.service in advertised
+
+// Match the pair advertised in the studio. Never resolve a tie by signal strength.
+internal fun MachineState.soleConsole(): NearbyMachine? {
+    if (phase != MachinePhase.FOUND) return null
+    return results.filter { it.ftms }.singleOrNull()?.takeIf { it.rssi in -65..-1 && bleUuid("fe13") in it.advertised }
+}
+
+internal fun MachineState.treadmillScanReport() = buildString {
+    appendLine("Scan $phase · devices=${results.size} FTMS=${results.count { it.ftms }}")
+    results.filter { it.ftms }.forEachIndexed { index, device ->
+        appendLine("FTMS #${index + 1} rssi=${device.rssi} FE13=${bleUuid("fe13") in device.advertised}")
+    }
+}
+
+internal enum class TreadmillAction { WAIT, GUEST, RECORD, FALLBACK }
+
+internal fun MachineState.treadmillAction(): TreadmillAction = when {
+    selected == null -> TreadmillAction.WAIT
+    channel != null && channel != MachineChannel.TREADMILL -> TreadmillAction.FALLBACK
+    phase == MachinePhase.LIVE -> TreadmillAction.RECORD
+    phase == MachinePhase.WAITING -> when (guestStatus) {
+        GuestStatus.READY -> TreadmillAction.GUEST
+        GuestStatus.ACCEPTED, GuestStatus.DECLINED, GuestStatus.FAILED -> TreadmillAction.RECORD
+        else -> TreadmillAction.WAIT
+    }
+    phase in setOf(MachinePhase.CONNECTING, MachinePhase.DISCOVERING, MachinePhase.SUBSCRIBING) -> TreadmillAction.WAIT
+    else -> TreadmillAction.FALLBACK
 }

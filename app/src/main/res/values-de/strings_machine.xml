@@ -60,4 +60,15 @@
     <string name="machine_guest_accepted">Gastantwort erhalten. Ob Messwerte ankommen, zeigt der Empfangsstatus.</string>
     <string name="machine_guest_declined">Konsole hat die Anfrage abgelehnt.</string>
     <string name="machine_guest_failed">Gastversuch ohne Bestätigung. Für einen neuen Versuch erneut verbinden.</string>
+    <string name="treadmill">Hack Laufband</string>
+    <string name="treadmill_connect">Laufband verbinden</string>
+    <string name="treadmill_hint">Mit BLE-Mitschnitt · vor der Gerätewahl abschaltbar</string>
+    <string name="treadmill_report_hint">Die letzten drei Versuche können Pulsdaten enthalten. Vor dem Schließen der App kopieren.</string>
+    <string name="dfa_about">Hinweise zum Rampentest</string>
+    <string name="treadmill_auto">Testprofil · Mitschnitt · Lauf starten</string>
+    <string name="treadmill_choose">Tippe auf dein freies Laufband. Danach geht es automatisch weiter.</string>
+    <string name="treadmill_without">Ohne Laufbanddaten starten</string>
+    <string name="treadmill_progress">Athlete verbindet sich und startet die Aufnahme. Bediene das Band wie gewohnt.</string>
+    <string name="treadmill_info">Nur am eigenen freien Band im manuellen Modus. Bei Bedarf sendet Athlete einmal das erfundene Profil „Athlete Gast“ (35, männlich, 70 kg, 175 cm). Tempo und Steigung stellst du am Band ein.</string>
+    <string name="treadmill_export">Bluetooth-Protokolle exportieren</string>
 </resources>

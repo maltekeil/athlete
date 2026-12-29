@@ -47,6 +47,7 @@ import malteish.athlete.plan.lastTraining
 import malteish.athlete.plan.movement
 import malteish.athlete.plan.rows
 import malteish.athlete.plan.trainingWeek
+import malteish.athlete.recording.Sport
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.ui.plan.AppointmentRow
@@ -98,6 +99,18 @@ fun TrainingSection(
         ?: remember(all) { lastTraining(all) }?.let { Offer.Again(it) }
     val open = { id: String -> navigator.training(id) }
 
+    if (!moving) {
+        Button(
+            onClick = { navigator.push(Route.Movement(Sport.RUNNING.name, treadmill = true)) },
+            enabled = free && live.sessionId == null, modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.treadmill), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.treadmill_auto), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+    MachineReportShortcut(app.machine)
     if (running) {
         val start = active?.startUtcMs ?: live.startUtcMs
         Offered(
@@ -134,6 +147,9 @@ fun TrainingSection(
         OutlinedButton(onClick = { navigator.push(Route.StrengthStart) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
             Text(stringResource(R.string.training_templates))
         }
+    }
+    OutlinedButton(onClick = { navigator.push(Route.Tests) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Text(stringResource(R.string.tests_title))
     }
     val further = appointments.filter { running || it != planned }
     val furtherDated = due.filter { running || offer != Offer.Dated(it.routine) }

@@ -1,13 +1,15 @@
 # Life Fitness in Athlete
 
-## Kurzer Test am Laufband
+## Am eigenen freien Laufband
 
-1. Vor dem Training an einer freien Konsole **Trainingsgerät verbinden** öffnen, für eine Fehlersuche **BLE-Mitschnitt für diese Verbindung** einschalten und gezielt das eigene Gerät auswählen. Bei mehreren gleichnamigen Geräten zuerst die Zuordnung klären. Die Signalstärke allein reicht dafür nicht.
-2. Wenn die Messwerte ausbleiben und die Life-Fitness-Tasten erscheinen, optional **Testprofil senden** wählen. Nur an der eigenen freien Konsole im manuellen Modus testen. Falls die Konsole nachfragt, die Angaben prüfen. Bei Ablehnung normal weitertrainieren. Es gibt keinen automatischen zweiten Versuch.
-3. Das Training in Athlete und an der Konsole starten. Während des Trainings ist keine Bedienung der Diagnose nötig. Tempo und Steigung nur an der Konsole einstellen.
-4. Nach dem Beenden in **Profil → Letzte Bluetooth-Versuche** die Diagnose kopieren. Der normale Bericht enthält Paket- und Fehlerzähler, Statuscodes, Funktionsbits und die Dienstliste. **Diagnose mit Rohdaten kopieren** enthält zusätzlich Geräteinformationen und Stichproben mit potenziell persönlichen Messwerten wie Puls. Vor dem Teilen prüfen. Der Verlauf hält die letzten drei Versuche im Arbeitsspeicher bis zum Löschen oder Prozessende. Eine Kopie in der Android-Zwischenablage ist unabhängig davon.
+**Start → Hack Laufband**. Das Band im manuellen Modus selbst bedienen. Athlete sucht zwölf Sekunden lang, verbindet sich, protokolliert und startet den Indoor-Lauf. Android kann beim ersten Mal nach Berechtigungen fragen. Die Taste ist verfügbar, solange keine Aufnahme läuft.
 
-Bei erfolgreichem Empfang zeigt **Geräteverlauf · Tabelle und CSV** in der beendeten Bewegung die zeitbezogenen Werte. Für den Vergleich mit früheren Stufentests zählen die tatsächlich empfangenen Geschwindigkeiten und Steigungen. Geplante Wechsel im geführten DFA-Test beschreiben das Soll. Die App sendet keine Geschwindigkeits-, Steigungs-, Start- oder Stoppbefehle.
+- Bei mehreren möglichen Geräten das eigene Band antippen. Athlete wählt nur dann automatisch, wenn genau ein verbindbares FTMS-Gerät sichtbar ist, es auch FE13 ankündigt und sein Signal mindestens −65 dBm erreicht. Das sind Indizien, keine sichere Geräteidentifikation. Bei falscher Zuordnung zurückgehen.
+- Wenn die Konsole keine Werte sendet und die passenden Life-Fitness-Meldekanäle bereitstehen, versucht Athlete einmal das unten beschriebene erfundene Testprofil. Eine Rückfrage am Band kann erforderlich sein. Bei ausbleibenden Daten kann die Aufnahme ohne Tempo weiterlaufen.
+- Nach dem Training auf **Start → Bluetooth-Protokolle exportieren** tippen und die Textdatei speichern. Auch eine erfolglose Suche lässt sich exportieren. Die App hält bis zu zwölf Suchberichte und drei Verbindungsberichte im Arbeitsspeicher. Vor Prozessende exportieren. Die Datei kann eigene Pulswerte und Konsoleninformationen enthalten.
+- Für einen geführten Test direkt **Start → Tests → Neue Rampe aufnehmen** wählen. Bei Laufen drinnen steht dort **Laufband verbinden**. Die manuelle Verbindung sendet ein Gastprofil nur auf gesonderten Tipp. Die Auswertung liegt unter **Start → Tests → Aufnahme auswerten**.
+
+Der Suchbericht enthält die Geräteanzahl und für verbindbare FTMS-Geräte die Signalstärke und das FE13-Merkmal. Namen und Adressen der Umgebung bleiben draußen. Athlete verbindet sich jeweils mit einem Trainingsgerät. Bei erfolgreichem Empfang zeigt **Geräteverlauf · Tabelle und CSV** in der beendeten Bewegung die zeitbezogenen Werte. Die Stufenmarken im geführten DFA-Test beschreiben das Soll. Die App sendet keine Geschwindigkeits-, Steigungs-, Start- oder Stoppbefehle.
 
 ## Protokoll und Grenzen
 
@@ -22,4 +24,4 @@ Das Vorhandensein der beiden Dienste fb694b90 und fb694b91 deutet auf LFOpen2 hi
 
 ## Abschlusscode
 
-Unter **Life Fitness · Abschluss-QR** lässt sich ein Foto auswählen oder die URL einfügen. Die Vorschau liest lokal den Base64-Parameter r aus der beobachteten Form https://halo.fitness/q?t=c&amp;r=… und zeigt auch das vollständige JSON mit Kennungen. Zuordnung und Einheiten sind vorläufig. Der Link wird nicht aufgerufen. Es wird kein Training angelegt. Der [Hersteller](https://support.lifefitness.com/hc/en-us/articles/29866180846999-Life-Fitness-Connect-App-New-Connecting-to-Life-Fitness-Cardio-Equipment) unterscheidet Anmeldung zu Beginn und Zusammenfassung am Ende. Der bisher beobachtete Abschlusscode enthält keine Zeitreihe. Eine Zuordnung der Kennungen zu Gerät oder Sitzung ist offen.
+In der regulären Laufkonfiguration unter **Life Fitness · Abschluss-QR** lässt sich ein Foto auswählen oder die URL einfügen. Die Vorschau liest lokal den Base64-Parameter r aus der beobachteten Form https://halo.fitness/q?t=c&amp;r=… und zeigt auch das vollständige JSON mit Kennungen. Zuordnung und Einheiten sind vorläufig. Der Link wird nicht aufgerufen. Es wird kein Training angelegt. Der [Hersteller](https://support.lifefitness.com/hc/en-us/articles/29866180846999-Life-Fitness-Connect-App-New-Connecting-to-Life-Fitness-Cardio-Equipment) unterscheidet Anmeldung zu Beginn und Zusammenfassung am Ende. Der bisher beobachtete Abschlusscode enthält keine Zeitreihe. Eine Zuordnung der Kennungen zu Gerät oder Sitzung ist offen.

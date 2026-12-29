@@ -50,6 +50,7 @@ import malteish.athlete.ui.Format
 import malteish.athlete.ui.GlossaryMetric
 import malteish.athlete.ui.HrvEye
 import malteish.athlete.ui.HrvValues
+import malteish.athlete.ui.MachineEntry
 import malteish.athlete.ui.MetricHelp
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.NavigationRow
@@ -68,15 +69,16 @@ internal fun DfaTestEntry(navigator: Navigator, vm: DfaViewModel = viewModel()) 
         TextButton(onClick = { vm.hide(false) }) { Text(stringResource(R.string.tests_show, title)) }
         return
     }
-    Disclosure(title, summary = stringResource(R.string.dfa_paths)) {
+    Text(title, style = MaterialTheme.typography.titleMedium)
+    Disclosure(stringResource(R.string.dfa_new), summary = stringResource(R.string.dfa_schedule)) {
+        DfaStart(navigator, vm)
+    }
+    Disclosure(stringResource(R.string.dfa_history), summary = stringResource(R.string.dfa_required)) {
+        DfaHistory(vm)
+    }
+    Disclosure(stringResource(R.string.dfa_about)) {
         Muted(stringResource(R.string.dfa_intro))
         MetricHelp(GlossaryMetric.DFA)
-        Disclosure(stringResource(R.string.dfa_new), summary = stringResource(R.string.dfa_schedule)) {
-            DfaStart(navigator, vm)
-        }
-        Disclosure(stringResource(R.string.dfa_history), summary = stringResource(R.string.dfa_required)) {
-            DfaHistory(vm)
-        }
         TextButton(onClick = { vm.hide(true) }) { Text(stringResource(R.string.tests_hide)) }
     }
 }
@@ -103,17 +105,21 @@ private fun DfaStart(navigator: Navigator, vm: DfaViewModel, app: AppViewModel =
     Text(stringResource(R.string.dfa_schedule), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (type in listOf(Sport.RUNNING, Sport.CYCLING)) {
-            ChoiceChip(sport == type, { sport = type }, { Text(stringResource(Format.sportLabel(type))) })
+            ChoiceChip(sport == type, {
+                if (sport != type && live.sessionId == null) app.machine.disconnect()
+                sport = type
+            }, { Text(stringResource(Format.sportLabel(type))) })
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ChoiceChip(!outdoor, { outdoor = false }, { Text(stringResource(R.string.movement_indoor)) })
-        ChoiceChip(outdoor, { outdoor = true }, { Text(stringResource(R.string.movement_outdoor)) })
+        ChoiceChip(outdoor, { if (live.sessionId == null) app.machine.disconnect(); outdoor = true }, { Text(stringResource(R.string.movement_outdoor)) })
     }
     Muted(stringResource(if (sport == Sport.RUNNING) R.string.dfa_run else R.string.dfa_bike))
     Muted(stringResource(R.string.dfa_safety))
     val ready = streaming && hasRr && sensor.contact != false
     val busy = live.sessionId != null || morning.measurementId != null
+    if (!busy && !outdoor && sport == Sport.RUNNING) MachineEntry(app.machine, quick = true)
     when {
         busy -> SignalLabel(Signal.WAITING, stringResource(R.string.dfa_busy))
         !ready -> {

@@ -58,7 +58,7 @@ import malteish.athlete.sensor.hasLifeFitnessProfile
 import malteish.athlete.sensor.NearbyMachine
 
 @Composable
-internal fun MachineEntry(machine: FitnessMachine, live: LiveState? = null, onChoose: () -> Unit = {}) {
+internal fun MachineEntry(machine: FitnessMachine, live: LiveState? = null, quick: Boolean = false, onChoose: () -> Unit = {}) {
     val state by machine.state.collectAsStateWithLifecycle()
     var open by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
@@ -92,15 +92,23 @@ internal fun MachineEntry(machine: FitnessMachine, live: LiveState? = null, onCh
         }
     }
     NavigationRow(
-        title = selected?.displayName() ?: stringResource(R.string.machine_connect),
-        summary = if (selected == null) stringResource(R.string.machine_services) else state.status(),
+        title = selected?.displayName() ?: stringResource(if (quick) R.string.treadmill_connect else R.string.machine_connect),
+        summary = if (selected == null) stringResource(if (quick) R.string.treadmill_hint else R.string.machine_services) else state.status(),
         icon = R.drawable.ic_bluetooth_machine,
     ) {
         open = true
         if (state.selected == null && state.phase != MachinePhase.SCANNING) search()
     }
-    if (live == null) LifeFitnessQrPreview()
-    MachineHistory(machine)
+    if (quick) {
+        if (selected != null && !open) {
+            if (state.phase == MachinePhase.WAITING) Muted(stringResource(R.string.machine_wait_hint))
+            GuestControls(state, machine)
+            state.reading?.let { MachineMetrics(it) }
+        }
+    } else {
+        if (live == null) LifeFitnessQrPreview()
+        MachineHistory(machine)
+    }
     if (open) {
         Dialog(onDismissRequest = ::close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(modifier = Modifier.fillMaxSize()) {
@@ -111,9 +119,10 @@ internal fun MachineEntry(machine: FitnessMachine, live: LiveState? = null, onCh
                     }
                     HorizontalDivider()
                     if (selected == null) {
-                        MachineSearch(state, ::search, machine::stopScan) { device, detailed ->
+                        MachineSearch(state, ::search, machine::stopScan, quick) { device, detailed ->
                             onChoose()
                             machine.connect(device, detailed)
+                            if (quick) close()
                         }
                     } else {
                         MachineDetails(state, selected, machine, allowGuest = live == null) {
@@ -128,9 +137,9 @@ internal fun MachineEntry(machine: FitnessMachine, live: LiveState? = null, onCh
 }
 
 @Composable
-private fun MachineSearch(state: MachineState, search: () -> Unit, stop: () -> Unit, connect: (NearbyMachine, Boolean) -> Unit) {
+private fun MachineSearch(state: MachineState, search: () -> Unit, stop: () -> Unit, quick: Boolean, connect: (NearbyMachine, Boolean) -> Unit) {
     val context = LocalContext.current
-    var detailed by rememberSaveable { mutableStateOf(false) }
+    var detailed by rememberSaveable { mutableStateOf(quick) }
     val scanning = state.phase == MachinePhase.SCANNING
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(state.status(), style = MaterialTheme.typography.titleMedium)
@@ -240,10 +249,10 @@ private fun MachineDetails(state: MachineState, device: NearbyMachine, machine: 
 }
 
 @Composable
-private fun NearbyMachine.displayName() = name ?: stringResource(R.string.machine_unnamed, address.takeLast(5))
+internal fun NearbyMachine.displayName() = name ?: stringResource(R.string.machine_unnamed, address.takeLast(5))
 
 @Composable
-private fun MachineState.status(): String {
+internal fun MachineState.status(): String {
     val text = when (phase) {
         MachinePhase.IDLE -> R.string.machine_ready
         MachinePhase.SCANNING -> R.string.machine_scanning
