@@ -38,11 +38,28 @@ import malteish.athlete.recording.StartRequest
 import malteish.athlete.sensor.FitnessMachine
 import malteish.athlete.sensor.GuestStatus
 import malteish.athlete.sensor.MachinePhase
+import malteish.athlete.sensor.MachineState
+import malteish.athlete.sensor.NearbyMachine
 import malteish.athlete.sensor.TreadmillAction
 import malteish.athlete.sensor.ftms
 import malteish.athlete.sensor.soleConsole
 import malteish.athlete.sensor.treadmillAction
 import malteish.athlete.ui.strength.StrengthViewModel
+
+internal data class TreadmillScanResult(
+    val message: Int,
+    val choices: List<NearbyMachine> = emptyList(),
+    val automatic: NearbyMachine? = null,
+)
+
+internal fun MachineState.treadmillScanResult(): TreadmillScanResult? {
+    if (phase != MachinePhase.FOUND) return null
+    if (results.isEmpty()) return TreadmillScanResult(R.string.machine_empty)
+    soleConsole()?.let { return TreadmillScanResult(R.string.machine_connecting, automatic = it) }
+    val candidates = results.filter { it.ftms }
+    return if (candidates.isEmpty()) TreadmillScanResult(R.string.treadmill_no_match)
+    else TreadmillScanResult(R.string.treadmill_choose, choices = candidates)
+}
 
 @Composable
 internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: StrengthViewModel = viewModel()) {
@@ -84,6 +101,7 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
 
     val action = state.treadmillAction()
     val phase = state.phase
+    val scanResult = state.treadmillScanResult()
     LaunchedEffect(resumed, available, phase, action, state.guestStatus, data != null, submitted) {
         if (!resumed || !available || submitted) return@LaunchedEffect
         if (!requested) {
@@ -93,7 +111,7 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
         if (!handled && phase in setOf(MachinePhase.FOUND, MachinePhase.SCAN_FAILED, MachinePhase.OFF,
                 MachinePhase.PERMISSION, MachinePhase.NO_ADAPTER)) {
             handled = true
-            state.soleConsole()?.let { machine.connect(it, detailed = true, treadmill = true) }
+            scanResult?.automatic?.let { machine.connect(it, detailed = true, treadmill = true) }
             return@LaunchedEffect
         }
         when (action) {
@@ -109,9 +127,8 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeading(state.selected?.displayName() ?: stringResource(R.string.treadmill))
-        Text(state.status())
-        val choose = phase == MachinePhase.FOUND && state.soleConsole() == null
-        val retry = choose || action == TreadmillAction.FALLBACK || phase in setOf(
+        Text(if (scanResult == null) state.status() else stringResource(scanResult.message))
+        val retry = (scanResult != null && scanResult.automatic == null) || action == TreadmillAction.FALLBACK || phase in setOf(
             MachinePhase.IDLE, MachinePhase.OFF, MachinePhase.PERMISSION, MachinePhase.NO_ADAPTER, MachinePhase.SCAN_FAILED,
         )
         when {
@@ -121,14 +138,10 @@ internal fun TreadmillScreen(app: AppViewModel, navigator: Navigator, strength: 
                 OutlinedButton(onClick = { submitted = false; scan() }) { Text(stringResource(R.string.machine_scan)) }
             }
             retry -> {
-                val candidates = state.results.filter { it.ftms }
-                if (choose && candidates.isNotEmpty()) {
-                    Muted(stringResource(R.string.treadmill_choose))
-                    candidates.forEach { device ->
-                        NavigationRow(device.displayName(), device.address.takeLast(5) + " · " + device.rssi + " dBm",
-                            R.drawable.ic_bluetooth_machine) { machine.connect(device, detailed = true, treadmill = true) }
-                    }
-                } else if (choose) Muted(stringResource(R.string.machine_empty))
+                scanResult?.choices?.forEach { device ->
+                    NavigationRow(device.displayName(), device.address.takeLast(5) + " · " + device.rssi + " dBm",
+                        R.drawable.ic_bluetooth_machine) { machine.connect(device, detailed = true, treadmill = true) }
+                }
                 OutlinedButton(onClick = ::scan) { Text(stringResource(R.string.machine_scan)) }
                 if (phase == MachinePhase.PERMISSION) {
                     TextButton(onClick = { context.openAppSettings() }) { Text(stringResource(R.string.action_app_settings)) }

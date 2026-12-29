@@ -67,6 +67,7 @@
     <string name="treadmill_storage_error">Lokale Bluetooth-Protokolle konnten nicht zuverlässig gelesen, gespeichert oder gelöscht werden.</string>
     <string name="dfa_about">Hinweise zum Rampentest</string>
     <string name="treadmill_auto">Testprofil · Protokoll lokal für 24 h · Lauf starten</string>
+    <string name="treadmill_no_match">Bluetooth-Geräte gefunden, aber kein passendes Laufband. Prüfe, ob die Konsole aktiv ist.</string>
     <string name="treadmill_choose">Tippe auf dein freies Laufband. Danach geht es automatisch weiter.</string>
     <string name="treadmill_without">Ohne Laufbanddaten starten</string>
     <string name="treadmill_progress">Athlete verbindet sich und startet die Aufnahme. Bediene das Band wie gewohnt.</string>
