@@ -214,7 +214,7 @@ private inline fun <T> List<T>.throughEnd(session: SessionEntity, time: (T) -> L
     return filter { time(it) <= end }
 }
 
-private fun SessionEventEntity.machineSample() =
+internal fun SessionEventEntity.machineSample() =
     if (type == EventType.MACHINE_SAMPLE.name) MachineSample.decode(detail) else null
 
 internal fun List<SessionEventEntity>.lastMachineSample(): MachineSample? = asReversed().firstNotNullOfOrNull { it.machineSample() }

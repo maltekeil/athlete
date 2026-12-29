@@ -1,0 +1,13 @@
+<resources>
+    <string name="lf_qr_title">Life Fitness · Workout QR</string>
+    <string name="lf_qr_intro">Choose a photo of the QR code shown after your workout or paste its link. Athlete previews the summary locally without opening the link or saving a workout.</string>
+    <string name="lf_qr_photo">Choose QR photo</string>
+    <string name="lf_qr_link">Link from QR code</string>
+    <string name="lf_qr_invalid">Cannot read a Life Fitness workout summary. Check the link or choose a clearer photo.</string>
+    <string name="lf_qr_interpretation">Field names and units are provisional. Individual stages are unavailable here.</string>
+    <string name="lf_qr_time">Duration</string>
+    <string name="lf_qr_distance">Distance</string>
+    <string name="lf_qr_speed">Average speed</string>
+    <string name="lf_qr_pace">Average pace</string>
+    <string name="lf_qr_fields">All fields and identifiers (JSON)</string>
+</resources>

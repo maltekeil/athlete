@@ -1,0 +1,13 @@
+<resources>
+    <string name="h10_radio_title">H10 transmission settings</string>
+    <string name="h10_radio_summary">Bluetooth, ANT+ and GymLink</string>
+    <string name="h10_radio_hint">Each switch immediately changes one setting on your strap. Nearby receivers can pick up your pulse without pairing via public broadcast, ANT+ or GymLink. Two Bluetooth connections allow another device to connect. Only change settings outside recordings.</string>
+    <string name="h10_radio_public">Public heart rate broadcast (Bluetooth)</string>
+    <string name="h10_radio_dual">Two Bluetooth connections</string>
+    <string name="h10_radio_gym">GymLink (5 kHz)</string>
+    <string name="h10_radio_ant">ANT+</string>
+    <string name="h10_radio_read">Read settings from strap</string>
+    <string name="h10_radio_verified">Setting verified on the strap.</string>
+    <string name="h10_radio_unavailable">%1$s · unavailable</string>
+    <string name="h10_radio_failed">Cannot verify settings. Check the connection, finish any recording on the strap and read again. A change may already have taken effect.</string>
+</resources>

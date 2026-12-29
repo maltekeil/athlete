@@ -39,6 +39,12 @@ class H10Recorder @Inject constructor(
 ) {
     private val mutex = Mutex()
 
+    /** Keep radio changes separate from all memory transfers, including a recording started on another phone. */
+    internal suspend fun <T> whileIdle(id: String, action: suspend () -> T): T = mutex.withLock {
+        check(!device.slot(id).ongoing)
+        action()
+    }
+
     private fun setting(id: String) = "h10.start.$id"
 
     private suspend fun inspect(id: String): MemoryStatus {

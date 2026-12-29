@@ -82,3 +82,21 @@ attempts, even excluded trials. It states the selection rule and result alongsid
 the site, side, method, unit and optional device, time and note. Drafts, deleted sessions
 and previous versions are omitted. These CSV files are unencrypted. Both screens
 ask for confirmation before writing them through the Android document picker.
+
+## Machine samples
+
+A finished session with recorded equipment readings offers the `machine-samples` view.
+The rows follow recording order through the effective end, inclusive. Each valid `MACHINE_SAMPLE`
+event supplies one row. Distinct events can have the same timestamp. Unavailable measurements
+stay empty, and no rows are inserted during pauses or reception gaps.
+
+| Column | Meaning |
+| --- | --- |
+| `elapsed [ms]` | Milliseconds since the start of recording, including pauses. |
+| `speed [km/h]` | Received speed converted from metres per second. |
+| `grade [%]` | Reported incline, including negative values for a decline. |
+| `distance [m]` | Cumulative distance during active measurement. The recorder uses changes in the distance counter where available and integrates speed otherwise. |
+| `source` | `TREADMILL`, `BIKE` or `RUN_SENSOR`. No Bluetooth identifier. |
+| `time_utc` | ISO 8601 receipt instant on the session clock, suitable for aligning the readings with the RR export. |
+
+A Life Fitness QR preview is a separate, temporary summary. It never adds events to this table.

@@ -24,6 +24,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,8 +50,11 @@ import malteish.athlete.recording.MachineSource
 import malteish.athlete.recording.SessionState
 import malteish.athlete.recording.paceSecondsPerKm
 import malteish.athlete.sensor.FitnessMachine
+import malteish.athlete.sensor.GuestStatus
 import malteish.athlete.sensor.MachinePhase
 import malteish.athlete.sensor.MachineState
+import malteish.athlete.sensor.MachineProbe
+import malteish.athlete.sensor.hasLifeFitnessProfile
 import malteish.athlete.sensor.NearbyMachine
 
 @Composable
@@ -95,6 +99,8 @@ internal fun MachineEntry(machine: FitnessMachine, live: LiveState? = null, onCh
         open = true
         if (state.selected == null && state.phase != MachinePhase.SCANNING) search()
     }
+    if (live == null) LifeFitnessQrPreview()
+    MachineHistory(machine)
     if (open) {
         Dialog(onDismissRequest = ::close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(modifier = Modifier.fillMaxSize()) {
@@ -105,12 +111,12 @@ internal fun MachineEntry(machine: FitnessMachine, live: LiveState? = null, onCh
                     }
                     HorizontalDivider()
                     if (selected == null) {
-                        MachineSearch(state, ::search, machine::stopScan) { device ->
+                        MachineSearch(state, ::search, machine::stopScan) { device, detailed ->
                             onChoose()
-                            machine.connect(device)
+                            machine.connect(device, detailed)
                         }
                     } else {
-                        MachineDetails(state, selected, machine) {
+                        MachineDetails(state, selected, machine, allowGuest = live == null) {
                             machine.disconnect()
                             close()
                         }
@@ -122,13 +128,19 @@ internal fun MachineEntry(machine: FitnessMachine, live: LiveState? = null, onCh
 }
 
 @Composable
-private fun MachineSearch(state: MachineState, search: () -> Unit, stop: () -> Unit, connect: (NearbyMachine) -> Unit) {
+private fun MachineSearch(state: MachineState, search: () -> Unit, stop: () -> Unit, connect: (NearbyMachine, Boolean) -> Unit) {
     val context = LocalContext.current
+    var detailed by rememberSaveable { mutableStateOf(false) }
     val scanning = state.phase == MachinePhase.SCANNING
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(state.status(), style = MaterialTheme.typography.titleMedium)
         if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
         Muted(stringResource(R.string.machine_search_hint))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.machine_debug), Modifier.weight(1f))
+            Switch(checked = detailed, onCheckedChange = { detailed = it })
+        }
+        if (detailed) Muted(stringResource(R.string.machine_debug_note))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = if (scanning) stop else search) {
                 Text(stringResource(if (scanning) R.string.machine_stop_scan else R.string.machine_scan))
@@ -150,7 +162,7 @@ private fun MachineSearch(state: MachineState, search: () -> Unit, stop: () -> U
                 add(device.advertised.joinToString(" · ") { it.bluetoothLabel() }.ifEmpty { stringResource(R.string.machine_unadvertised) })
             }.joinToString("\n")
             if (device.connectable) {
-                NavigationRow(device.displayName(), summary, emphasized = device.fitness) { connect(device) }
+                NavigationRow(device.displayName(), summary, emphasized = device.fitness) { connect(device, detailed) }
             } else {
                 Column(Modifier.padding(16.dp)) {
                     Text(device.displayName(), style = MaterialTheme.typography.titleMedium)
@@ -164,7 +176,7 @@ private fun MachineSearch(state: MachineState, search: () -> Unit, stop: () -> U
 }
 
 @Composable
-private fun MachineDetails(state: MachineState, device: NearbyMachine, machine: FitnessMachine, disconnect: () -> Unit) {
+private fun MachineDetails(state: MachineState, device: NearbyMachine, machine: FitnessMachine, allowGuest: Boolean, disconnect: () -> Unit) {
     val context = LocalContext.current
     val signal = when (state.phase) {
         MachinePhase.LIVE -> Signal.READY
@@ -176,20 +188,33 @@ private fun MachineDetails(state: MachineState, device: NearbyMachine, machine: 
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SignalLabel(signal, device.displayName(), state.status())
                 if (state.phase == MachinePhase.WAITING) Muted(stringResource(R.string.machine_wait_hint))
+                if (state.services.hasLifeFitnessProfile()) {
+                    Text(stringResource(R.string.machine_life_fitness))
+                    if (allowGuest) GuestControls(state, machine)
+                }
                 state.reading?.let {
                     SectionCard(stringResource(R.string.machine_console)) { MachineMetrics(it) }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (signal == Signal.WARNING || state.phase == MachinePhase.WAITING) {
-                        Button(onClick = { machine.connect(device) }) { Text(stringResource(R.string.machine_retry)) }
+                        Button(onClick = { machine.connect(device, state.detailed) }) { Text(stringResource(R.string.machine_retry)) }
                     }
                     OutlinedButton(onClick = machine::showResults) { Text(stringResource(R.string.machine_others)) }
                     TextButton(onClick = disconnect) { Text(stringResource(R.string.machine_disconnect)) }
                 }
                 SectionHeading(stringResource(R.string.machine_services))
-                val report = state.report()
+                val diag = state.diagnostics
+                val info = listOf(MachineProbe.MANUFACTURER, MachineProbe.MODEL, MachineProbe.FIRMWARE)
+                    .mapNotNull { diag.replies[it] }.joinToString(" · ")
+                if (info.isNotBlank()) Text(info)
+                Muted(stringResource(R.string.machine_packets, state.packets, diag.fragments, diag.invalid))
+                if (state.detailed) {
+                    OutlinedButton(onClick = { context.copyMachineReport(state.report() + machine.currentTrace()) }) {
+                        Text(stringResource(R.string.machine_copy_raw))
+                    }
+                }
                 OutlinedButton(onClick = {
-                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Bluetooth", report))
+                    context.copyMachineReport(state.report())
                 }) { Text(stringResource(R.string.machine_copy)) }
                 Text(stringResource(R.string.machine_advertised), style = MaterialTheme.typography.titleSmall)
                 SelectionContainer {
@@ -286,5 +311,53 @@ internal fun MachineSummary(samples: List<MachineSample>) {
         samples.mapNotNull { it.watts }.maxOrNull()?.let { MetricRow(stringResource(R.string.machine_peak_w), "$it W") }
         last.energyKj?.let { MetricRow(stringResource(R.string.machine_energy), "${it.roundToInt()} kJ") }
         MetricRow(stringResource(R.string.machine_samples), samples.size.toString())
+    }
+}
+
+private fun android.content.Context.copyMachineReport(text: String) {
+    val clip = ClipData.newPlainText("Athlete BLE", text)
+    clip.description.extras = android.os.PersistableBundle().apply {
+        putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+    }
+    getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+}
+
+@Composable
+private fun GuestControls(state: MachineState, machine: FitnessMachine) {
+    if (state.phase !in listOf(MachinePhase.WAITING, MachinePhase.LIVE, MachinePhase.STALE, MachinePhase.INVALID_DATA)) return
+    when (state.guestStatus) {
+        GuestStatus.UNAVAILABLE -> return
+        GuestStatus.READY -> if (state.phase == MachinePhase.WAITING) {
+            Muted(stringResource(R.string.machine_guest_hint))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { machine.tryGuest(false) }) { Text(stringResource(R.string.machine_guest)) }
+                OutlinedButton(onClick = { machine.tryGuest(true) }) { Text(stringResource(R.string.machine_test)) }
+            }
+        }
+        GuestStatus.REQUESTED, GuestStatus.SENDING -> Muted(stringResource(R.string.machine_guest_wait))
+        GuestStatus.ACCEPTED -> Muted(stringResource(R.string.machine_guest_accepted))
+        GuestStatus.DECLINED -> Muted(stringResource(R.string.machine_guest_declined))
+        GuestStatus.FAILED -> Muted(stringResource(R.string.machine_guest_failed))
+    }
+}
+
+@Composable
+internal fun MachineHistory(machine: FitnessMachine) {
+    val context = LocalContext.current
+    val history by machine.history.collectAsStateWithLifecycle()
+    if (history.isNotEmpty()) {
+        Disclosure(stringResource(R.string.machine_history, history.size)) {
+            Muted(stringResource(R.string.machine_history_note))
+            OutlinedButton(onClick = { context.copyMachineReport(history.visitReport(false)) }) {
+                Text(stringResource(R.string.machine_copy))
+            }
+            if (history.any { it.second.isNotEmpty() }) {
+                Muted(stringResource(R.string.machine_debug_note))
+                OutlinedButton(onClick = { context.copyMachineReport(history.visitReport(true)) }) {
+                    Text(stringResource(R.string.machine_copy_raw))
+                }
+            }
+            TextButton(onClick = machine::clearHistory) { Text(stringResource(R.string.machine_forget)) }
+        }
     }
 }

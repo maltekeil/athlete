@@ -73,6 +73,7 @@ data class SensorStatus(
     /** Contact reported by the latest live heart-rate sample, if supported. */
     val contact: Boolean? = null,
     val memoryReady: Boolean = false,
+    val radioGeneration: Long = 0L,
 )
 
 /**

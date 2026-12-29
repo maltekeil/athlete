@@ -67,7 +67,9 @@
     <string name="dfa_live">DFA α1</string>
     <string name="dfa_live_chart">Live DFA α1 trend</string>
     <string name="dfa_hr_now">Pulse now (bpm)</string>
-    <string name="dfa_window_hr">Mean pulse in α1 window (2 min) · %1$.0f bpm</string>
+    <string name="dfa_window_hr">α1 window %1$s · mean %2$.0f bpm</string>
+    <string name="dfa_window_corrections">%1$s %% of beat intervals corrected</string>
+    <string name="dfa_stage_lines">Vertical dashed lines mark scheduled stage boundaries.</string>
     <string name="dfa_below">α1 above 0.75</string>
     <string name="dfa_between">α1 above 0.50 to 0.75</string>
     <string name="dfa_above">α1 at or below 0.50</string>

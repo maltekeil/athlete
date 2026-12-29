@@ -16,7 +16,7 @@
     <string name="machine_copy">Copy diagnostics</string>
     <string name="machine_advertised">Advertised during scan</string>
     <string name="machine_discovered">Services after connection (%1$d)</string>
-    <string name="machine_privacy">Athlete receives measurements without sending control commands. Copied diagnostics include services and status. Device names, addresses and readings are omitted.</string>
+    <string name="machine_privacy">Athlete receives measurements without changing speed or incline. Standard diagnostics include services and status. Device names, addresses and readings are omitted.</string>
     <string name="machine_unnamed">Unnamed · %1$s</string>
     <string name="machine_ready">Ready to scan</string>
     <string name="machine_scanning">Scanning for Bluetooth devices …</string>
@@ -45,4 +45,19 @@
     <string name="machine_peak_w">Peak power</string>
     <string name="machine_energy">Energy reported by machine</string>
     <string name="machine_samples">Measurements</string>
+    <string name="machine_history">Recent Bluetooth attempts (%1$d)</string>
+    <string name="machine_history_note">Up to three connections stay in memory until the app process ends. Newest first.</string>
+    <string name="machine_debug">BLE trace for this connection</string>
+    <string name="machine_debug_note">Includes device information and sampled raw packets, possibly including heart rate. Kept in memory only until copied.</string>
+    <string name="machine_copy_raw">Copy diagnostics with raw data</string>
+    <string name="machine_forget">Clear history</string>
+    <string name="machine_life_fitness">Life Fitness · LFOpen2 detected</string>
+    <string name="machine_packets">Samples %1$d · fragments %2$d · unreadable %3$d</string>
+    <string name="machine_guest_hint">Test only on your own idle console before exercise. Guest sends “Athlete Gast” and metric units. The test profile adds fictitious values (35 years, male, 70 kg, 175 cm). These can affect console calculations. Use manual mode only.</string>
+    <string name="machine_guest">Try guest</string>
+    <string name="machine_test">Send test profile</string>
+    <string name="machine_guest_wait">Waiting for the console. Check its screen for a prompt.</string>
+    <string name="machine_guest_accepted">Guest acknowledged. Check reception for actual measurements.</string>
+    <string name="machine_guest_declined">Console declined the request.</string>
+    <string name="machine_guest_failed">No guest acknowledgement. Reconnect for another attempt.</string>
 </resources>

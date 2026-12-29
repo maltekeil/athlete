@@ -97,9 +97,11 @@ internal fun LiveDfaPage(live: LiveState, now: Long, hr: Int?, vm: DfaViewModel 
                 stringResource(dfaStatus(live.measuring, paused, hr != null, loaded, current)), Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
             )
-            current?.takeIf { it.alpha != null }?.meanBpm?.let { meanBpm ->
+            val meanBpm = current?.meanBpm
+            if (current?.alpha != null && meanBpm != null) {
                 Text(
-                    stringResource(R.string.dfa_window_hr, meanBpm), Modifier.fillMaxWidth(),
+                    stringResource(R.string.dfa_window_hr, current.elapsedRange(live.startUtcMs), meanBpm),
+                    Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                 )
             }

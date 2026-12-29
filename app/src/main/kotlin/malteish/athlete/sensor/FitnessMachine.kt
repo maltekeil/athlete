@@ -56,13 +56,17 @@ internal data class MachineState(
     val code: Int? = null,
     val reading: MachineSample? = null,
     val packets: Long = 0,
+    val diagnostics: MachineDiagnostics = MachineDiagnostics(),
+    val detailed: Boolean = false,
+    val guestStatus: GuestStatus = GuestStatus.UNAVAILABLE,
+    val testProfile: Boolean = false,
 )
 
 internal data class MachineReading(val elapsedNs: Long, val connectionId: Long, val sample: MachineSample)
 
 /**
- * Independent of the Polar SDK. Only an explicit tap connects, and the sole GATT write subscribes
- * to a known measurement's CCCD. All platform callbacks are serialized on the main looper.
+ * Independent of the Polar SDK. Only an explicit tap connects, and only a separate explicit guest action
+ * enables the fixed LFOpen2 exchange. No FTMS control commands. All platform callbacks are serialized on the main looper.
  */
 @Singleton
 @SuppressLint("MissingPermission") // Checked on entry. Revocation is also handled at each platform call.
@@ -78,6 +82,29 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     private var scanner: BluetoothLeScanner? = null
     private var gatt: BluetoothGatt? = null
     private var decoder: MachineProtocol? = null
+    private var guest: LifeFitnessGuest? = null
+    private val subscribed = mutableSetOf<MachineProbe>()
+    private val guestTimeout = Runnable {
+        guest?.fail()
+        log("guest timeout")
+        guestStep(null)
+    }
+    private val pending = ArrayDeque<MachineProbe>()
+    private var inFlight: MachineProbe? = null
+    private var trace: MachineTrace? = null
+    private val previous = MutableStateFlow<List<Pair<MachineState, String>>>(emptyList())
+    internal val history = previous.asStateFlow()
+    internal fun clearHistory() { previous.value = emptyList() }
+    internal fun currentTrace() = trace?.render().orEmpty()
+
+    private fun log(event: String) = trace?.add(SystemClock.elapsedRealtime(), event)
+
+    // A missing callback leaves Android's GATT queue in an unknown state. Stop optional probes only.
+    private val probeTimeout = Runnable {
+        inFlight?.let { reply(it, "timeout") }
+        pending.clear()
+        inFlight = null
+    }
     private var connectionId = 0L
     private var preview = false
     private var recording = false
@@ -101,7 +128,7 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     internal fun setRecording(active: Boolean) {
         main.post {
             recording = active
-            if (!active) disconnect()
+            if (active) cancelGuest() else disconnect()
         }
     }
 
@@ -172,11 +199,14 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     }
 
     @Suppress("DEPRECATION") // Also supports Android 14 and 15.
-    internal fun connect(device: NearbyMachine) {
+    internal fun connect(device: NearbyMachine, detailed: Boolean = false) {
         if (!device.connectable) return
         stopScan()
         closeGatt()
-        current.value = MachineState(phase = MachinePhase.CONNECTING, selected = device, results = current.value.results)
+        archive()
+        trace = if (detailed) MachineTrace(SystemClock.elapsedRealtime()) else null
+        log("connect")
+        current.value = MachineState(phase = MachinePhase.CONNECTING, selected = device, results = current.value.results, detailed = detailed)
         guarded(MachinePhase.CONNECTION_FAILED) {
             if (!available()) return@guarded
             connectionId++
@@ -198,6 +228,7 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
                     status != BluetoothGatt.GATT_SUCCESS -> fail(MachinePhase.CONNECTION_FAILED, status)
                     newState == BluetoothProfile.STATE_DISCONNECTED -> fail(MachinePhase.DISCONNECTED)
                     newState == BluetoothProfile.STATE_CONNECTED -> guarded(MachinePhase.DISCOVERY_FAILED) {
+                        log("connected")
                         current.value = current.value.copy(phase = MachinePhase.DISCOVERING)
                         armTimeout()
                         if (!client.discoverServices()) fail(MachinePhase.DISCOVERY_FAILED)
@@ -217,27 +248,157 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
         override fun onDescriptorWrite(client: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             main.post {
                 if (client !== gatt || descriptor.uuid != cccd) return@post
-                main.removeCallbacks(timeout)
-                if (status != BluetoothGatt.GATT_SUCCESS) fail(MachinePhase.SUBSCRIBE_FAILED, status)
-                else if (current.value.phase == MachinePhase.SUBSCRIBING) current.value = current.value.copy(phase = MachinePhase.WAITING)
+                val field = descriptor.characteristic
+                if (field.matches(current.value.channel)) {
+                    main.removeCallbacks(timeout)
+                    if (status != BluetoothGatt.GATT_SUCCESS) return@post fail(MachinePhase.SUBSCRIBE_FAILED, status)
+                    log("measurement subscribed")
+                    if (current.value.phase == MachinePhase.SUBSCRIBING) current.value = current.value.copy(phase = MachinePhase.WAITING)
+                    pending.addAll(MachineProbe.entries.filter { it.service != lfControl || current.value.services.hasLifeFitnessProfile() })
+                    nextProbe(client)
+                } else {
+                    val probe = inFlight ?: return@post
+                    if (probe.notify && field.matches(probe)) finishProbe(client, probe, if (status == 0) "subscribed" else "error $status")
+                }
+            }
+        }
+
+        override fun onCharacteristicRead(client: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
+            main.post {
+                val probe = inFlight ?: return@post
+                if (client !== gatt || probe.notify || !characteristic.matches(probe)) return@post
+                finishProbe(client, probe, if (status == 0) probe.describe(value) else "error $status")
+            }
+        }
+
+        override fun onCharacteristicWrite(client: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+            main.post {
+                if (client !== gatt) return@post
+                val session = guest ?: return@post
+                val expected = session.pending ?: return@post
+                if (characteristic.service.uuid != expected.service || characteristic.uuid != expected.field) return@post
+                log("guest $expected status=$status")
+                guestStep(session.written(status == BluetoothGatt.GATT_SUCCESS))
             }
         }
 
         override fun onCharacteristicChanged(client: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
             val ns = SystemClock.elapsedRealtimeNanos()
             main.post {
-                if (client !== gatt || characteristic.uuid != current.value.channel?.data) return@post
+                if (client !== gatt) return@post
+                if (!characteristic.matches(current.value.channel)) {
+                    val probe = MachineProbe.entries.firstOrNull { it.notify && characteristic.matches(it) } ?: return@post
+                    reply(probe, probe.describe(value), event = true)
+                    if (probe.service == lfControl) guest?.let {
+                        if (value.firstOrNull()?.toInt() == 4) log("guest result=${value.getOrNull(1)?.toHexString()}")
+                        guestStep(it.event(value))
+                    }
+                    return@post
+                }
                 val protocol = decoder ?: return@post
                 val sample = protocol.accept(value, ns / 1_000_000L)
+                val flagBytes = if (current.value.channel == MachineChannel.RUN_SENSOR) 1 else 2
+                val info = current.value.diagnostics.measurement(value, protocol.invalid, sample != null, flagBytes)
+                trace?.frame(ns / 1_000_000L, value, when {
+                    sample != null -> "sample"
+                    protocol.invalid -> "invalid"
+                    else -> "fragment"
+                })
                 if (sample != null) {
-                    current.value = current.value.copy(phase = MachinePhase.LIVE, reading = sample, packets = current.value.packets + 1)
+                    current.value = current.value.copy(phase = MachinePhase.LIVE, reading = sample, packets = current.value.packets + 1, diagnostics = info)
                     main.removeCallbacks(stale)
                     main.postDelayed(stale, 5_000)
                     if (recording) stream.tryEmit(MachineReading(ns, connectionId, sample))
                 } else if (protocol.invalid) {
-                    current.value = current.value.copy(phase = MachinePhase.INVALID_DATA, reading = null)
-                }
+                    current.value = current.value.copy(phase = MachinePhase.INVALID_DATA, reading = null, diagnostics = info)
+                } else current.value = current.value.copy(diagnostics = info)
             }
+        }
+    }
+
+    private fun BluetoothGattCharacteristic.matches(channel: MachineChannel?) =
+        channel != null && uuid == channel.data && service.uuid == channel.service
+
+    private fun BluetoothGattCharacteristic.matches(probe: MachineProbe) = uuid == probe.field && service.uuid == probe.service
+
+    private fun reply(probe: MachineProbe, result: String, event: Boolean = false) {
+        log("$probe $result")
+        val info = current.value.diagnostics
+        current.value = current.value.copy(diagnostics = info.copy(
+            replies = info.replies + (probe to result),
+            statusChanges = info.statusChanges + if (event) 1 else 0,
+        ))
+    }
+
+    private fun finishProbe(client: BluetoothGatt, probe: MachineProbe, result: String) {
+        main.removeCallbacks(probeTimeout)
+        inFlight = null
+        if (probe.notify && result == "subscribed") subscribed.add(probe)
+        reply(probe, result)
+        nextProbe(client)
+    }
+
+    private fun nextProbe(client: BluetoothGatt) {
+        while (pending.isNotEmpty()) {
+            val probe = pending.removeFirst()
+            val started = runCatching {
+                val field = client.getService(probe.service)?.getCharacteristic(probe.field) ?: return@runCatching null
+                if (!probe.notify) {
+                    if (field.properties and BluetoothGattCharacteristic.PROPERTY_READ == 0) return@runCatching null
+                    client.readCharacteristic(field)
+                } else {
+                    if (field.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY == 0) return@runCatching null
+                    val descriptor = field.getDescriptor(cccd) ?: return@runCatching false
+                    client.setCharacteristicNotification(field, true) &&
+                        client.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS
+                }
+            }.getOrDefault(false) ?: continue
+            if (started) {
+                inFlight = probe
+                main.postDelayed(probeTimeout, 5000)
+                return
+            }
+            reply(probe, "unavailable")
+        }
+        if (current.value.channel == MachineChannel.TREADMILL &&
+            MachineProbe.LF_EVENT in subscribed && MachineProbe.LF_STATE in subscribed) {
+            current.value = current.value.copy(guestStatus = GuestStatus.READY)
+        }
+    }
+
+    /** Only available for the selected console after both vendor notification subscriptions succeed. */
+    internal fun tryGuest(testProfile: Boolean) {
+        if (recording || current.value.guestStatus != GuestStatus.READY || current.value.phase != MachinePhase.WAITING) return
+        val client = gatt ?: return
+        val session = LifeFitnessGuest(testProfile)
+        guest = session
+        current.value = current.value.copy(testProfile = testProfile)
+        log("guest testProfile=$testProfile")
+        val supported = runCatching {
+            GuestWrite.entries.filter { testProfile || !it.synthetic }.all { cmd ->
+                val field = client.getService(cmd.service)?.getCharacteristic(cmd.field)
+                field != null && field.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0
+            }
+        }.getOrDefault(false)
+        if (!supported) session.fail()
+        main.postDelayed(guestTimeout, 20_000)
+        guestStep(session.start())
+    }
+
+    private fun guestStep(cmd: GuestWrite?) {
+        val session = guest ?: return
+        if (cmd != null) {
+            val started = runCatching {
+                val client = checkNotNull(gatt)
+                val field = checkNotNull(client.getService(cmd.service)?.getCharacteristic(cmd.field))
+                client.writeCharacteristic(field, cmd.bytes(), BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
+            }.getOrDefault(false)
+            if (!started) session.fail()
+        }
+        if (session.status != GuestStatus.REQUESTED && session.status != GuestStatus.SENDING) main.removeCallbacks(guestTimeout)
+        if (current.value.guestStatus != session.status) {
+            log("guest ${session.status}")
+            current.value = current.value.copy(guestStatus = session.status)
         }
     }
 
@@ -246,6 +407,7 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
         val services = client.services.map { service ->
             GattService(service.uuid, service.characteristics.map { GattField(it.uuid, it.properties) })
         }
+        log("discovered ${services.size} services")
         current.value = current.value.copy(services = services)
         val (channel, field) = MachineChannel.entries.firstNotNullOfOrNull { ch ->
             client.getService(ch.service)?.getCharacteristic(ch.data)?.let { ch to it }
@@ -276,11 +438,36 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
 
     private fun fail(phase: MachinePhase, code: Int? = null) {
         stopScan()
+        log("$phase $code")
         closeGatt()
         current.value = current.value.copy(phase = phase, code = code, reading = null)
     }
 
+    private fun archive() {
+        val state = current.value
+        if (state.selected == null) return
+        log("end")
+        val summary = state.copy(results = emptyList(), reading = null,
+            selected = state.selected.copy(address = "", name = null))
+        previous.value = (listOf(summary to currentTrace()) + previous.value).take(3)
+        trace = null
+    }
+
+    private fun cancelGuest() {
+        main.removeCallbacks(guestTimeout)
+        guest?.let {
+            it.cancel()
+            guestStep(null)
+        }
+        guest = null
+    }
+
     private fun closeGatt() {
+        cancelGuest()
+        subscribed.clear()
+        main.removeCallbacks(probeTimeout)
+        inFlight = null
+        pending.clear()
         main.removeCallbacks(timeout)
         main.removeCallbacks(stale)
         decoder = null
@@ -293,6 +480,7 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     internal fun disconnect() {
         stopScan()
         closeGatt()
+        archive()
         current.value = MachineState()
     }
 

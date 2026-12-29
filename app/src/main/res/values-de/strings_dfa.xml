@@ -67,7 +67,9 @@
     <string name="dfa_live">DFA α1</string>
     <string name="dfa_live_chart">DFA α1 live im Verlauf</string>
     <string name="dfa_hr_now">Puls jetzt (S/min)</string>
-    <string name="dfa_window_hr">Ø Puls im α1-Fenster (2 min) · %1$.0f S/min</string>
+    <string name="dfa_window_hr">α1-Fenster %1$s · Ø %2$.0f S/min</string>
+    <string name="dfa_window_corrections">%1$s %% der Schlagabstände korrigiert</string>
+    <string name="dfa_stage_lines">Senkrechte gestrichelte Linien markieren die geplanten Stufengrenzen.</string>
     <string name="dfa_below">α1 über 0,75</string>
     <string name="dfa_between">α1 über 0,50 bis 0,75</string>
     <string name="dfa_above">α1 bis 0,50</string>

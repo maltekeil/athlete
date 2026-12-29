@@ -49,11 +49,23 @@ class DfaRampTest {
         val r = DfaRecording(s, spans, guided = true)
         assertEquals(660_000L, r.defaultFrom)
         assertEquals(1_620_000L, r.defaultTo)
+        // Absolute chart times include the 60-second pause and the 1-second session origin.
+        assertEquals((0..6).map { 781_000L + it * 120_000L }, r.stageMarkers(r.defaultFrom, r.defaultTo))
+        assertEquals(listOf(661_000L, 781_000L), r.stageMarkers(0L, 900_000L))
         val trimmed = DfaRecording(s.copy(endUtcMs = 901_000), spans, guided = true)
         assertEquals(900_000L, trimmed.defaultTo)
+        assertEquals(listOf(781_000L), trimmed.stageMarkers(trimmed.defaultFrom, trimmed.defaultTo))
         val historical = DfaRecording(s, spans, guided = false)
+        assertEquals(emptyList(), historical.stageMarkers(0, historical.elapsed))
         assertEquals(0L, historical.defaultFrom)
         assertEquals(1_999_000L, historical.defaultTo)
+    }
+
+    @Test
+    fun windowRangeShowsTheActualBeatIntervalEvenWhenThePulseHasAlreadyChanged() {
+        val window = DfaWindow(1_001_000L, 270, 3.2, 134.0, .35, DfaQuality.CAUTION)
+        assertEquals("15:40–17:40", window.elapsedRange(1000L))
+        assertEquals("59:00–1:01:00", window.copy(midMs = 3_601_000L).elapsedRange(1000L))
     }
 
     @Test

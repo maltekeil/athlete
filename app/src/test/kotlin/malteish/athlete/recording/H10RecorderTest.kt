@@ -54,6 +54,19 @@ class H10RecorderTest {
     fun close() = db.close()
 
     @Test
+    fun radioAccessDoesNotTouchAnOngoingStrapRecording() = runBlocking {
+        val ongoing = H10Slot(true, "foreign")
+        slot = ongoing
+        var opened = false
+        assertFailsWith<IllegalStateException> { recorder().whileIdle(id) { opened = true } }
+        assertEquals(false, opened)
+        assertEquals(ongoing, slot)
+        slot = empty
+        recorder().whileIdle(id) { opened = true }
+        assertTrue(opened)
+    }
+
+    @Test
     fun reconnectAfterLostStartAckAndRetryTransfer() = runBlocking {
         failStartAck = true
         assertFailsWith<IllegalStateException> { start() }

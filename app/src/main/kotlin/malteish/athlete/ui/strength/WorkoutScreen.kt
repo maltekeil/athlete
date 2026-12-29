@@ -72,7 +72,6 @@ import malteish.athlete.strength.WorkoutState
 import malteish.athlete.strength.comparison
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.parseMilli
-import malteish.athlete.strength.prefill
 import malteish.athlete.strength.rating
 import malteish.athlete.strength.rpe
 import malteish.athlete.training.SubjectiveLoads
@@ -175,7 +174,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                 val last = remember(d, id) { e.comparison(d.workouts, workout) }
                 // Supersets join what is on screen, not an exercise left out in between.
                 val previous = entries.getOrNull(entries.indexOf(e) - 1)
-                val draft = drafts[e.draftKey] ?: SetDraft.of(prefill(e.sets.count { it.counts }, last, null, e.sets), loc)
+                val draft = drafts[e.draftKey] ?: SetDraft.of(exercise.suggestedValues(last, null, e.sets), loc, exercise = exercise)
                 FinishedExercise(
                     card, e, previous, exercise, last, showRir, draft, inputOpen = addingLater == id,
                     onDraft = { drafts[e.draftKey] = it },
@@ -254,7 +253,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
     editing?.let { (e, s) ->
         catalogue[e.exerciseRef]?.let { exercise ->
             EditSetDialog(
-                stringResource(R.string.strength_edit_set, e.visibleNumber(s)), SetDraft.of(s.values, loc, s.rir, s.flags), exercise, showRir,
+                stringResource(R.string.strength_edit_set, e.visibleNumber(s)), SetDraft.of(s.values, loc, s.rir, s.flags, exercise), exercise, showRir,
                 onDismiss = { editing = null },
                 onDelete = { vm.withdraw(workout.id, s.set.id); editing = null },
                 onSave = { draft ->

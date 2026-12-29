@@ -84,6 +84,16 @@ internal object DfaRamp {
 internal data class DfaRecording(val session: SessionEntity, val active: List<Interval>, val guided: Boolean) {
     val start = session.startUtcMs
     val elapsed = (session.endUtcMs ?: start) - start
+    /** Scheduled boundaries on the chart clock. Manual ramps have no known stage times. */
+    fun stageMarkers(from: Long, to: Long): List<Long> {
+        if (!guided) return emptyList()
+        return (0..DfaRamp.STAGES).mapNotNull { stage ->
+            val seconds = DfaRamp.WARMUP + stage * DfaRamp.SECONDS
+            val offset = DfaRamp.elapsedAt(active, start, seconds) ?: return@mapNotNull null
+            if (offset > from && offset < minOf(to, elapsed)) start + offset else null
+        }
+    }
+
     val defaultFrom = if (guided) DfaRamp.elapsedAt(active, start, DfaRamp.WARMUP) ?: elapsed else 0L
     val defaultTo = minOf(
         elapsed,

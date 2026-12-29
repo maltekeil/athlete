@@ -4,6 +4,8 @@ import android.bluetooth.BluetoothGattCharacteristic
 import java.util.UUID
 import malteish.athlete.sensor.GattField
 import malteish.athlete.sensor.MachineState
+import malteish.athlete.sensor.MachineProbe
+import malteish.athlete.sensor.hasLifeFitnessProfile
 
 // Keep the SIG names next to the short UUID, and preserve vendor UUIDs verbatim.
 private val assigned = mapOf(
@@ -47,5 +49,22 @@ internal fun MachineState.report(): String = buildString {
         appendLine(service.uuid.bluetoothLabel())
         service.fields.forEach { appendLine("  " + it.line()) }
     }
-    channel?.let { appendLine("${it.data.bluetoothLabel()} · $packets samples") }
+    if (services.hasLifeFitnessProfile()) appendLine("Life Fitness · LFOpen2 services · guest=$guestStatus testProfile=$testProfile")
+    channel?.let {
+        appendLine("${it.data.bluetoothLabel()} · $packets samples")
+        with(diagnostics) {
+            appendLine("notifications=${packets + fragments + invalid} fragments=$fragments invalid=$invalid statusEvents=$statusChanges")
+            lastShape?.let { shape -> appendLine(shape) }
+            // Device Information strings are untrusted and may embed identifiers. Keep them out of standard reports.
+            for ((probe, result) in replies) {
+                if (probe.service == MachineProbe.MODEL.service) continue
+                appendLine("$probe $result")
+            }
+        }
+    }
+}
+
+/** One manually copied report for the whole visit, newest attempt first. */
+internal fun List<Pair<MachineState, String>>.visitReport(detailed: Boolean) = joinToString("\n---\n") { (state, trace) ->
+    state.report() + if (detailed) trace else ""
 }

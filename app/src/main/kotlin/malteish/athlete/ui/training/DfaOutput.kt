@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import malteish.athlete.R
-import malteish.athlete.data.SessionEntity
 import malteish.athlete.hrv.Dfa
 import malteish.athlete.hrv.DfaEstimate
 import malteish.athlete.hrv.DfaProblem
@@ -54,13 +53,14 @@ private fun DfaQuality.label() = when (this) {
 }
 
 @Composable
-internal fun DfaOutput(result: DfaResult, session: SessionEntity, origin: Long, from: Long, to: Long, ramp: Boolean) {
+internal fun DfaOutput(result: DfaResult, recording: DfaRecording, from: Long, to: Long, ramp: Boolean) {
+    val origin = recording.start
     val windows = result.windows
     val usable = windows.count { it.quality == DfaQuality.GOOD }
     val caution = windows.count { it.quality == DfaQuality.CAUTION }
     if (usable + caution > 0) {
         SectionHeading(stringResource(R.string.dfa_chart))
-        DfaChart(windows, origin, from, to)
+        DfaChart(windows, origin, from, to, recording.stageMarkers(from, to))
         Muted(stringResource(R.string.dfa_chart_hint))
     }
     SectionHeading(stringResource(R.string.dfa_quality))
@@ -77,7 +77,7 @@ internal fun DfaOutput(result: DfaResult, session: SessionEntity, origin: Long, 
         Muted(stringResource(R.string.dfa_uncertainty))
         Estimate(stringResource(R.string.dfa_hrvt1), result.first)
         Estimate(stringResource(R.string.dfa_hrvt2), result.second)
-        DfaZoneOffer(result.first.bpm?.roundToInt(), result.second.bpm?.roundToInt(), session)
+        DfaZoneOffer(result.first.bpm?.roundToInt(), result.second.bpm?.roundToInt(), recording.session)
     } else if (usable > 0) {
         Muted(stringResource(R.string.dfa_curve_only))
     }
@@ -137,9 +137,14 @@ internal fun dfaPulseSeries(points: List<DfaWindow>, unit: String): ChartSeries 
     return ChartSeries(unit, pulse, Dfa.STEP_MS, rightAxis = yScale(low - padding, high + padding))
 }
 
+internal fun DfaWindow.elapsedRange(origin: Long): String {
+    val centre = midMs - origin
+    return Format.duration(centre - Dfa.WINDOW_MS / 2) + "–" + Format.duration(centre + Dfa.WINDOW_MS / 2)
+}
+
 /** Live and retrospective views use the same time axis for both measurements. */
 @Composable
-internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Long) {
+internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Long, stages: List<Long> = emptyList()) {
     val locale = LocalConfiguration.current.locales[0]
     val labels = DfaQuality.entries.map { stringResource(it.label()) }
     val bpm = stringResource(R.string.unit_bpm)
@@ -172,10 +177,13 @@ internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Lo
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val chartHeight = with(LocalDensity.current) { windowHeight.toDp() * 0.40f }
     val viewport = rememberChartViewport(origin + from, origin + to, 30_000L)
+    val corrected = stringResource(R.string.dfa_window_corrections)
     Muted(stringResource(R.string.dfa_chart_axes))
+    if (stages.isNotEmpty()) Muted(stringResource(R.string.dfa_stage_lines))
     TimeSeriesChart(
         height = chartHeight.coerceIn(260.dp, 460.dp),
         zones = zones,
+        markers = stages,
         series = series,
         viewport = viewport,
         xAxis = ElapsedTimeAxis(origin),
@@ -183,9 +191,10 @@ internal fun DfaChart(windows: List<DfaWindow>, origin: Long, from: Long, to: Lo
         description = stringResource(R.string.dfa_chart),
         tooltip = { selection ->
             val w = selection.hit(0)?.let { points.getOrNull(it.pointIndex) }
-            if (w == null) emptyList() else listOf(
-                Format.duration(w.midMs - origin),
-                String.format(locale, "α1 %.3f · %.1f %s", w.alpha, w.meanBpm, bpm),
+            if (w == null) emptyList() else listOfNotNull(
+                w.elapsedRange(origin),
+                String.format(locale, "α1 %.3f · Ø %.1f %s", w.alpha, w.meanBpm, bpm),
+                w.artifactPercent?.let { String.format(locale, corrected, Format.share(it, locale)) },
                 labels[w.quality.ordinal],
             )
         },

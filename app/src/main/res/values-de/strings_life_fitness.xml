@@ -1,0 +1,13 @@
+<resources>
+    <string name="lf_qr_title">Life Fitness · Abschluss-QR</string>
+    <string name="lf_qr_intro">Wähle ein Foto des QR-Codes nach dem Training oder füge den Link ein. Athlete zeigt die Zusammenfassung lokal an, ohne den Link zu öffnen oder ein Training zu speichern.</string>
+    <string name="lf_qr_photo">QR-Foto auswählen</string>
+    <string name="lf_qr_link">Link aus dem QR-Code</string>
+    <string name="lf_qr_invalid">Kein lesbarer Life-Fitness-Abschlusscode. Prüfe den Link oder wähle ein schärferes Foto.</string>
+    <string name="lf_qr_interpretation">Die Zuordnung der Felder und Einheiten ist vorläufig. Einzelne Belastungsstufen sind hier nicht ablesbar.</string>
+    <string name="lf_qr_time">Dauer</string>
+    <string name="lf_qr_distance">Strecke</string>
+    <string name="lf_qr_speed">Ø Geschwindigkeit</string>
+    <string name="lf_qr_pace">Ø Pace</string>
+    <string name="lf_qr_fields">Alle Felder und Kennungen (JSON)</string>
+</resources>

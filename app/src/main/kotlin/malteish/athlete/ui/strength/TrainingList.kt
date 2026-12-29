@@ -101,7 +101,6 @@ import malteish.athlete.strength.lastLiveSet
 import malteish.athlete.strength.latestPerformed
 import malteish.athlete.strength.liveRecord
 import malteish.athlete.strength.loadUnit
-import malteish.athlete.strength.prefill
 import malteish.athlete.strength.prescriptions
 import malteish.athlete.strength.restMs
 import malteish.athlete.strength.setsOf
@@ -161,10 +160,11 @@ private class CardActions(
     val up: (() -> Unit)?, val down: (() -> Unit)?,
 )
 
-/**
- * The running training as one list: exercises as cards that fold independently, movements between them (spec 6). A
- * folded card confirms its next set with one tap, so a circuit of any size is one tap per exercise.
- */
+/** After a set has been logged, only an explicit circuit shortcut can confirm another from a folded card. */
+internal fun EffectiveEntry.foldedReceipt(quickSets: Boolean): EffectiveSet? =
+    if (quickSets) null else sets.lastOrNull { it.counts }
+
+/** Exercises fold independently, with movements between them (spec 6). */
 @Composable
 internal fun TrainingList(
     workout: Workout, d: StrengthData, vm: StrengthViewModel, unified: UnifiedViewModel, navigator: Navigator,
@@ -197,6 +197,7 @@ internal fun TrainingList(
     var changing by rememberSaveable { mutableStateOf<String?>(null) }
     var noting by rememberSaveable { mutableStateOf<String?>(null) }
     var options by rememberSaveable { mutableStateOf(false) }
+    var quickSets by rememberSaveable(id) { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Pair<EffectiveEntry, EffectiveSet>?>(null) }
     var ending by remember { mutableStateOf(false) }
     // The bottom shortcut is for the last folded card. Each open card has its own persistent undo.
@@ -234,12 +235,12 @@ internal fun TrainingList(
         }
     }
 
-    fun suggestedDraft(entry: EffectiveEntry): SetDraft {
+    fun suggestedDraft(entry: EffectiveEntry, exercise: Exercise): SetDraft {
         val n = entry.sets.count { it.counts }
         val last = comparisons[entry.entry.id]
         val item = prescriptions[entry.entry.id]?.let { source?.items?.getOrNull(it) }?.takeIf { it.exerciseRef == entry.exerciseRef }
         return SetDraft.of(
-            prefill(n, last, item, entry.sets), loc, flags = last.suggestedFlags(n),
+            exercise.suggestedValues(last, item, entry.sets), loc, flags = last.suggestedFlags(n), exercise = exercise,
         )
     }
 
@@ -265,7 +266,7 @@ internal fun TrainingList(
         vm.withdraw(id, set.set.id)
         // Only quick undo puts the values back into the input. Deleting an earlier set preserves the next draft.
         if (returnToInput) {
-            val restored = SetDraft.of(set.values, loc, set.rir, set.flags)
+            val restored = SetDraft.of(set.values, loc, set.rir, set.flags, catalogue[entry.exerciseRef])
             val key = entry.draftKey
             setInput(key, (inputs[key] ?: SetInput()).undo(set.set.id, restored))
         }
@@ -340,7 +341,7 @@ internal fun TrainingList(
                         }
                         val inputKey = entry.draftKey
                         val input = inputs[inputKey] ?: SetInput()
-                        val draft = input.rows.firstOrNull()?.draft ?: suggestedDraft(entry)
+                        val draft = input.rows.firstOrNull()?.draft ?: suggestedDraft(entry, exercise)
                         val counted = entry.sets.count { it.counts }
                         val previous = remember(d.workouts, entry.exerciseRef) { latestPerformed(entry.exerciseRef, d.workouts, workout) }
                         val name = exercise.name(lang)
@@ -349,7 +350,7 @@ internal fun TrainingList(
                         val linked = group != null && storedIndex > 0 && workout.entries[storedIndex - 1].supersetGroup == group
                         ExerciseCard(
                             entry, exercise, name, comparisons[row.entry], draft, showRir,
-                            open = row.entry in open, input = input, onInput = { setInput(inputKey, it) },
+                            open = row.entry in open, quickSets = quickSets, input = input, onInput = { setInput(inputKey, it) },
                             rest = entry.restMs(now), receipt = receipts[row.entry], position = position,
                             card = card,
                             actions = CardActions(
@@ -369,7 +370,7 @@ internal fun TrainingList(
                                 copy = previous?.takeIf { it.sets.size > counted }?.let { p ->
                                     {
                                         setInput(inputKey, SetInput(p.sets.drop(counted).map {
-                                            PendingSet(SetDraft.of(it.values, loc, flags = it.flags.copy(failure = false)), copied = true)
+                                            PendingSet(SetDraft.of(it.values, loc, flags = it.flags.copy(failure = false), exercise = exercise), copied = true)
                                         }))
                                         if (row.entry !in open) openIds = open + row.entry
                                     }
@@ -457,7 +458,7 @@ internal fun TrainingList(
     editing?.let { (entry, set) ->
         catalogue[entry.exerciseRef]?.let { exercise ->
             EditSetDialog(
-                stringResource(R.string.strength_edit_set, entry.visibleNumber(set)), SetDraft.of(set.values, loc, set.rir, set.flags), exercise, showRir,
+                stringResource(R.string.strength_edit_set, entry.visibleNumber(set)), SetDraft.of(set.values, loc, set.rir, set.flags, exercise), exercise, showRir,
                 onDismiss = { editing = null },
                 onDelete = { withdraw(entry, set, false); editing = null },
                 onSave = { draft ->
@@ -467,7 +468,10 @@ internal fun TrainingList(
             )
         }
     }
-    if (options) TrainingOptions(workout, catalogue, paused, running != null, vm, unified, planVm, navigator) { options = false }
+    if (options) TrainingOptions(
+        workout, catalogue, paused, running != null, vm, unified, planVm, navigator,
+        quickSets = quickSets, onQuickSets = { quickSets = it }, onDismiss = { options = false },
+    )
 }
 
 /** The recording a routine step asks for. */
@@ -524,13 +528,14 @@ internal fun MovementCard(
 
 @Composable
 private fun ExerciseCard(
-    entry: EffectiveEntry, exercise: Exercise, name: String, last: LastTime?, draft: SetDraft, showRir: Boolean, open: Boolean,
+    entry: EffectiveEntry, exercise: Exercise, name: String, last: LastTime?, draft: SetDraft, showRir: Boolean, open: Boolean, quickSets: Boolean,
     input: SetInput, onInput: (SetInput) -> Unit, rest: Long?,
     receipt: SetReceipt?, position: SetButtonPosition, card: TrainingCard, actions: CardActions,
 ) {
     val colors = MaterialTheme.colorScheme
     val number = entry.sets.count { it.counts } + 1
     val valid = draft.valid(exercise.profile)
+    val logged = entry.foldedReceipt(quickSets)
     val next = listOfNotNull(
         stringResource(R.string.strength_next_set, number),
         setText(draft.values(), exercise.profile).takeIf { valid && it.isNotEmpty() },
@@ -547,12 +552,24 @@ private fun ExerciseCard(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
-                if (!open) Text(next, style = MaterialTheme.typography.bodyMedium.tabular(), color = colors.onSurfaceVariant)
+                if (!open) {
+                    val summary = if (logged == null) next else stringResource(
+                        R.string.training_logged_set, number - 1, setText(logged.values, exercise.profile),
+                    )
+                    Text(summary, style = MaterialTheme.typography.bodyMedium.tabular(), color = colors.onSurfaceVariant)
+                }
                 entry.entry.supersetGroup?.let { Text(stringResource(R.string.strength_superset_label, it), style = MaterialTheme.typography.labelMedium) }
             }
             if (open) {
                 CardMenu(name, draft, last, actions)
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.padding(end = 8.dp).size(20.dp).rotate(-90f), tint = colors.onSurfaceVariant)
+            } else if (logged != null) {
+                IconButton(onClick = actions.toggle, modifier = Modifier.size(56.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_check), stringResource(R.string.ux_expand) + ", " + name,
+                        Modifier.size(20.dp), tint = colors.primary,
+                    )
+                }
             } else {
                 val label = if (valid) stringResource(R.string.ux_next_set, number) + ", " + name + ", " + setText(draft.values(), exercise.profile)
                 else stringResource(R.string.ux_expand) + ", " + name
@@ -666,7 +683,7 @@ private fun LoggedSets(entry: EffectiveEntry, exercise: Exercise, actions: CardA
 @Composable
 private fun TrainingOptions(
     workout: Workout, catalogue: Catalogue, paused: Boolean, moving: Boolean, vm: StrengthViewModel, unified: UnifiedViewModel,
-    planVm: PlanViewModel, navigator: Navigator, onDismiss: () -> Unit,
+    planVm: PlanViewModel, navigator: Navigator, quickSets: Boolean, onQuickSets: (Boolean) -> Unit, onDismiss: () -> Unit,
 ) {
     val log by unified.log.collectAsStateWithLifecycle()
     val live by unified.live.collectAsStateWithLifecycle()
@@ -687,6 +704,7 @@ private fun TrainingOptions(
                 ToggleRow(stringResource(R.string.training_pulse), enabled) { unified.setStrengthPulse(workout.id, it) }
                 if (enabled) live.startError?.let { Muted(it) }
             }
+            ToggleRow(stringResource(R.string.training_quick_sets), quickSets, onQuickSets)
             NoteField(workout.note.orEmpty(), stringResource(R.string.strength_workout_note)) { vm.setWorkoutNote(workout.id, it) }
             BodyWeightField(workout) { vm.setBodyWeight(workout.id, it) }
             TrainingAssignment(workout, planVm, navigator)

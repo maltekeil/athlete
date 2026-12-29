@@ -16,7 +16,7 @@
     <string name="machine_copy">Diagnose kopieren</string>
     <string name="machine_advertised">Beim Suchen angekündigt</string>
     <string name="machine_discovered">Dienste nach Verbindungsaufbau (%1$d)</string>
-    <string name="machine_privacy">Athlete liest Messwerte und sendet keine Steuerbefehle. Die kopierte Diagnose enthält Dienste und Status, keine Namen, Adressen oder Messwerte.</string>
+    <string name="machine_privacy">Athlete liest Messwerte und ändert weder Tempo noch Steigung. Die Standarddiagnose enthält Dienste und Status, keine Namen, Adressen oder Messwerte.</string>
     <string name="machine_unnamed">Unbenannt · %1$s</string>
     <string name="machine_ready">Bereit zur Suche</string>
     <string name="machine_scanning">Suche nach Bluetooth-Geräten …</string>
@@ -45,4 +45,19 @@
     <string name="machine_peak_w">Höchstleistung</string>
     <string name="machine_energy">Energie laut Gerät</string>
     <string name="machine_samples">Messwerte</string>
+    <string name="machine_history">Letzte Bluetooth-Versuche (%1$d)</string>
+    <string name="machine_history_note">Bis zu drei Verbindungen bleiben bis zum Ende des App-Prozesses im Speicher. Neueste zuerst.</string>
+    <string name="machine_debug">BLE-Mitschnitt für diese Verbindung</string>
+    <string name="machine_debug_note">Der Mitschnitt enthält Geräteinfos und Stichproben der Rohpakete, eventuell auch Puls. Nur im Arbeitsspeicher, bis du ihn kopierst.</string>
+    <string name="machine_copy_raw">Diagnose mit Rohdaten kopieren</string>
+    <string name="machine_forget">Verlauf löschen</string>
+    <string name="machine_life_fitness">Life Fitness · LFOpen2 erkannt</string>
+    <string name="machine_packets">Messwerte %1$d · Teilpakete %2$d · unlesbar %3$d</string>
+    <string name="machine_guest_hint">Nur an deiner freien Konsole vor dem Training testen. Gast sendet „Athlete Gast“ und metrische Einheiten. Das Testprofil sendet zusätzlich erfundene Werte (35 Jahre, männlich, 70 kg, 175 cm). Diese können die Konsolenberechnung beeinflussen. Ausschließlich manuellen Modus verwenden.</string>
+    <string name="machine_guest">Gast testen</string>
+    <string name="machine_test">Testprofil senden</string>
+    <string name="machine_guest_wait">Warte auf die Konsole. Achte auf eine Rückfrage am Bildschirm.</string>
+    <string name="machine_guest_accepted">Gastantwort erhalten. Ob Messwerte ankommen, zeigt der Empfangsstatus.</string>
+    <string name="machine_guest_declined">Konsole hat die Anfrage abgelehnt.</string>
+    <string name="machine_guest_failed">Gastversuch ohne Bestätigung. Für einen neuen Versuch erneut verbinden.</string>
 </resources>

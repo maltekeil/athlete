@@ -79,6 +79,10 @@
     <string name="templates_none">Noch keine Vorlagen. Ein beendetes Training lässt sich auf seiner Seite als Vorlage speichern.</string>
     <string name="training_add">+ Übung</string>
     <string name="training_copy_sets">Sätze vom letzten Mal übernehmen</string>
+    <string name="training_logged_set">Satz %1$d gespeichert · %2$s</string>
+    <string name="training_quick_sets">Zirkel: weitere Sätze zugeklappt bestätigen</string>
+    <string name="training_time_minutes">Zeit (min)</string>
+    <string name="training_time_switch">Zeit in %1$s eingeben</string>
     <string name="training_done">Fertig</string>
     <string name="training_empty">Füge eine Übung hinzu.</string>
     <string name="training_exercise_options">Optionen für %1$s</string>

@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import malteish.athlete.data.SensorDeviceDao
 import malteish.athlete.data.SensorDeviceEntity
 
@@ -95,6 +96,8 @@ class PolarHeartRateSensor @Inject constructor(
     private var connectRequested = false
     private var connected = false
     private var onlineStreamingReady = false
+    private var radioAddress: String? = null
+    private var radioGeneration = 0L
     private var hrWatchdog: Job? = null
 
     // Heart-rate callback state; the SDK calls it on the main thread.
@@ -223,6 +226,16 @@ class PolarHeartRateSensor @Inject constructor(
         api = it
     }
 
+    internal suspend fun radioSettings(id: String, generation: Long, change: RadioChange?) = withContext(confined) {
+        fun requireReady() {
+            check(connected && !recording && !measuring && radioGeneration == generation && hasPermissions())
+            check(remembered?.name?.isPolarH10() == true)
+            memory(id)
+        }
+        requireReady()
+        H10RadioGatt().run(context, checkNotNull(radioAddress), change, ::requireReady)
+    }
+
     private fun memory(id: String): PolarH10OfflineExerciseApi {
         val s = status.value
         check(s.device?.id == id && s.memoryReady && s.connection in setOf(SensorConnection.CONNECTED, SensorConnection.STREAMING))
@@ -291,8 +304,10 @@ class PolarHeartRateSensor @Inject constructor(
             scope.launch {
                 if (!isOurs(polarDeviceInfo.deviceId)) return@launch
                 connected = true
+                radioAddress = polarDeviceInfo.address
+                radioGeneration++
                 log("Connected")
-                _status.update { it.copy(connection = SensorConnection.CONNECTED, lastDisconnectReason = null, recoveryAction = null) }
+                _status.update { it.copy(connection = SensorConnection.CONNECTED, radioGeneration = radioGeneration, lastDisconnectReason = null, recoveryAction = null) }
             }
         }
 

@@ -43,6 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import malteish.athlete.R
 import malteish.athlete.sensor.PolarHeartRateSensor
 import malteish.athlete.sensor.SensorConnection
+import malteish.athlete.sensor.isPolarH10
 
 /** Profile (spec 6): sensors, permissions, storage, data, about. */
 @Composable
@@ -59,6 +60,7 @@ fun ProfileScreen(app: AppViewModel, navigator: Navigator) {
             listOfNotNull(status, battery).joinToString(" · "), R.drawable.ic_pulse, emphasized = true,
         ) { navigator.push(Route.Sensor) }
 
+        MachineHistory(app.machine)
         NavigationRow(stringResource(R.string.hc_sources), stringResource(R.string.hc_sources_hint),
             R.drawable.ic_sliders) { navigator.push(Route.HealthSources) }
 
@@ -171,6 +173,9 @@ fun SensorScreen() {
             scanError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
 
+        if (status.device?.name?.isPolarH10() == true) {
+            H10RadioPanel(status)
+        }
         Disclosure(stringResource(R.string.ux_sensor_help), icon = R.drawable.ic_book) {
             Text(stringResource(R.string.ux_guide_strap_body), style = MaterialTheme.typography.bodyMedium)
         }

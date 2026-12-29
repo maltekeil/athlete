@@ -255,7 +255,7 @@ private fun DfaRange(r: DfaRecording, vm: DfaViewModel) = key(r.session.id, r.el
         } else {
             key(r, from, to) {
                 DfaLoad({ vm.analyse(r, from, to) }) { result: DfaResult ->
-                    DfaOutput(result, r.session, r.start, from, to, ramp && continuous)
+                    DfaOutput(result, r, from, to, ramp && continuous)
                 }
             }
         }

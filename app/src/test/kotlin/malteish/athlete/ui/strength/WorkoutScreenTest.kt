@@ -1,11 +1,16 @@
 package malteish.athlete.ui.strength
 
+import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.EffectiveEntry
 import malteish.athlete.strength.EffectiveSet
+import malteish.athlete.strength.Exercise
+import malteish.athlete.strength.LastTime
+import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.LoggedSet
 import malteish.athlete.strength.SetFlags
 import malteish.athlete.strength.SetValues
@@ -13,6 +18,53 @@ import malteish.athlete.strength.WorkoutEntry
 import org.junit.Test
 
 class WorkoutScreenTest {
+    private val sauna = Exercise("local:sauna", mapOf("und" to "Sauna"), MeasurementProfile.TIME, LoadConvention.TOTAL)
+
+    private fun timedSet(id: String, seconds: Int): EffectiveSet {
+        val set = LoggedSet(id, SetValues(durationS = seconds), confirmedUtcMs = 0)
+        return EffectiveSet(set, 0, set.values, null, SetFlags(), false, emptySet())
+    }
+
+    @Test
+    fun saunaStartsAtFifteenMinutesThenRepeatsTodaysLastSavedDuration() {
+        val last = LastTime("old", "2026-01-01", listOf(timedSet("old", 720)), null)
+        val first = SetDraft.of(sauna.suggestedValues(last, null, emptyList()), Locale.GERMANY, exercise = sauna)
+        assertTrue(first.minutes)
+        assertEquals("15", first.duration)
+        assertEquals(900, first.values().durationS)
+        val shorter = first.stepDuration(-1).stepDuration(-1)
+        assertEquals(780, shorter.values().durationS)
+        assertEquals(840, shorter.stepDuration(1).values().durationS)
+        val today = listOf(timedSet("1", 780), timedSet("2", 780), timedSet("3", 600).copy(withdrawn = true))
+        assertEquals(780, sauna.suggestedValues(last, null, today)?.durationS)
+        assertEquals(720, sauna.copy(names = mapOf("und" to "Plank")).suggestedValues(last, null, today)?.durationS)
+        assertTrue(SetDraft.of(SetValues(durationS = 240), Locale.US, exercise = sauna).minutes)
+    }
+
+    @Test
+    fun minutesRoundTripWithoutTruncatingSecondsOrOverflowing() {
+        fun duration(seconds: Int) = SetDraft.of(SetValues(durationS = seconds), Locale.US)
+        assertFalse(duration(240).minutes)
+        assertTrue(duration(300).minutes)
+        assertEquals("5", duration(300).duration)
+        assertEquals("300", duration(300).withDurationUnit(false)?.duration)
+        assertEquals(305, duration(305).values().durationS)
+        assertEquals(null, duration(305).withDurationUnit(true))
+        assertEquals(310, duration(305).stepDuration(1).values().durationS)
+        assertFalse(duration(300).copy(duration = Int.MAX_VALUE.toString()).valid(MeasurementProfile.TIME))
+    }
+
+    @Test
+    fun foldedCardsShowLastLoggedValuesUnlessCircuitShortcutsAreEnabled() {
+        val first = timedSet("a", 900)
+        val second = timedSet("b", 780)
+        val entry = EffectiveEntry(WorkoutEntry("1", sauna.ref), sauna.ref, false, listOf(first, second))
+        assertEquals(second, entry.foldedReceipt(quickSets = false))
+        assertEquals(null, entry.foldedReceipt(quickSets = true))
+        assertEquals(first, entry.copy(sets = listOf(first, second.copy(withdrawn = true))).foldedReceipt(false))
+        assertEquals(null, entry.copy(sets = listOf(first.copy(withdrawn = true))).foldedReceipt(false))
+    }
+
     @Test
     fun enoughRoomForTheNextButtonWhenAPendingRowDisappearsAtTheEnd() {
         assertEquals(0, extraScrollSpace(120, contentEnd = 920, viewportEnd = 800))

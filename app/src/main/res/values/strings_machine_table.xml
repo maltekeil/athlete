@@ -1,0 +1,11 @@
+<resources>
+    <string name="machine_table_open">Machine readings · Table and CSV</string>
+    <string name="machine_table_hint">Time since recording started includes pauses. Distance counts active periods only. Missing readings stay blank. The CSV includes UTC timestamps.</string>
+    <string name="machine_table_elapsed">Elapsed</string>
+    <string name="machine_table_grade" formatted="false">Incline (%)</string>
+    <string name="machine_table_distance">Distance (m)</string>
+    <string name="machine_table_source">Source</string>
+    <string name="machine_table_treadmill">Treadmill</string>
+    <string name="machine_table_bike">Bike</string>
+    <string name="machine_table_sensor">Running sensor</string>
+</resources>

@@ -266,7 +266,7 @@ private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: 
     fun change(updated: RoutineExercise) { stepText = Routine("draft", listOf(updated)).encode() }
     val exercise = step.exercise?.let { catalogue[it] }
     val loc = locale()
-    var draft by remember { mutableStateOf(SetDraft.of(step.values(), loc)) }
+    var draft by remember { mutableStateOf(SetDraft.of(step.values(), loc, exercise = exercise)) }
     var sets by rememberSaveable { mutableStateOf(step.sets?.toString().orEmpty()) }
     val program = remember(step.program) { programSteps(step.program) }
     val valid = if (step.exercise == null) true

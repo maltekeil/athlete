@@ -212,7 +212,7 @@ fun TemplateEditScreen(id: String, vm: StrengthViewModel, navigator: Navigator) 
         val exercise = item?.let { catalogue[it.exerciseRef] }
         if (item != null && exercise != null) {
             EditSetDialog(
-                stringResource(R.string.strength_template_values), SetDraft.of(item.values, loc), exercise, showRir = false,
+                stringResource(R.string.strength_template_values), SetDraft.of(item.values, loc, exercise = exercise), exercise, showRir = false,
                 onDismiss = { editingItem = null },
                 onSave = { draft -> editingItem = null; items { it[i] = item.copy(values = draft.values()) } },
                 requireComplete = false,

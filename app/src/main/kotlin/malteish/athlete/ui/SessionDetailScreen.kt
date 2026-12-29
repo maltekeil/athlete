@@ -122,6 +122,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 RecordedStepRows(recordedProgram, d.activeMs)
             }
             MachineSummary(d.machineSamples)
+            if (finished && d.machineSamples.isNotEmpty()) MachineSampleTable(d)
             SessionEntriesCard(sessionId, child != null, d.activeMs, d.machineSamples.lastOrNull()?.distanceM)
 
             Disclosure(stringResource(R.string.detail_figures), icon = R.drawable.ic_pulse) {

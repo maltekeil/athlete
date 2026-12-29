@@ -79,6 +79,10 @@
     <string name="templates_none">No templates yet. A finished training can be saved as one on its page.</string>
     <string name="training_add">+ Exercise</string>
     <string name="training_copy_sets">Use the sets from last time</string>
+    <string name="training_logged_set">Set %1$d saved · %2$s</string>
+    <string name="training_quick_sets">Circuit: confirm additional sets on folded cards</string>
+    <string name="training_time_minutes">Time (min)</string>
+    <string name="training_time_switch">Enter time in %1$s</string>
     <string name="training_done">Done</string>
     <string name="training_empty">Add an exercise.</string>
     <string name="training_exercise_options">Options for %1$s</string>

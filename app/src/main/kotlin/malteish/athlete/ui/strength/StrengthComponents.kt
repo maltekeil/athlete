@@ -66,10 +66,12 @@ import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.EffectiveEntry
 import malteish.athlete.strength.EffectiveSet
 import malteish.athlete.strength.Exercise
+import malteish.athlete.strength.LastTime
 import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.Muscle
 import malteish.athlete.strength.SetFlags
 import malteish.athlete.strength.SetValues
+import malteish.athlete.strength.TemplateItem
 import malteish.athlete.strength.allowedFields
 import malteish.athlete.strength.formatMilli
 import malteish.athlete.strength.formatRir
@@ -78,6 +80,7 @@ import malteish.athlete.strength.newLocalRef
 import malteish.athlete.strength.normaliseRir
 import malteish.athlete.strength.ownInstruction
 import malteish.athlete.strength.parseMilli
+import malteish.athlete.strength.prefill
 import malteish.athlete.strength.problem
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
@@ -178,6 +181,15 @@ fun profileName(p: MeasurementProfile): String = stringResource(
     },
 )
 
+// Sauna is a user-defined time exercise, with no shared catalogue ID.
+private val Exercise.isSauna: Boolean
+    get() = profile == MeasurementProfile.TIME && names.values.any { it.trim().equals("Sauna", ignoreCase = true) }
+
+internal fun Exercise.suggestedValues(last: LastTime?, item: TemplateItem?, sets: List<EffectiveSet>): SetValues? {
+    if (isSauna) return SetValues(durationS = sets.lastOrNull { it.counts }?.values?.durationS ?: 15 * 60)
+    return prefill(sets.count { it.counts }, last, item, sets)
+}
+
 /** Text of the input row of one set; kept as text so a half-typed "42," is not lost. */
 data class SetDraft(
     val load: String = "",
@@ -186,11 +198,29 @@ data class SetDraft(
     val distance: String = "",
     val rir: String = "",
     val flags: SetFlags = SetFlags(),
+    // Store the unit with the draft so typing "1" then "5" never changes units between keystrokes.
+    val minutes: Boolean = false,
 ) {
+    private fun durationSeconds(): Int? {
+        val number = duration.trim().toIntOrNull() ?: return null
+        if (!minutes) return number
+        return number.takeIf { it in 0..Int.MAX_VALUE / 60 }?.times(60)
+    }
+
+    /** Switch only when an exact conversion is possible, including when editing an old set. */
+    fun withDurationUnit(inMinutes: Boolean): SetDraft? {
+        if (duration.isBlank()) return copy(minutes = inMinutes)
+        val seconds = durationSeconds() ?: return null
+        if (inMinutes && seconds % 60 != 0) return null
+        return copy(duration = (if (inMinutes) seconds / 60 else seconds).toString(), minutes = inMinutes)
+    }
+
+    fun stepDuration(direction: Int): SetDraft = copy(duration = stepInt(duration, if (minutes) direction else 5 * direction))
+
     fun values(): SetValues = SetValues(
         loadMilli = load.takeIf { it.isNotBlank() }?.let(::parseMilli),
         reps = reps.trim().toIntOrNull(),
-        durationS = duration.trim().toIntOrNull(),
+        durationS = durationSeconds(),
         distanceM = distance.trim().toIntOrNull(),
     )
 
@@ -200,7 +230,7 @@ data class SetDraft(
     fun valid(profile: MeasurementProfile, complete: Boolean = true): Boolean {
         if (load.isNotBlank() && parseMilli(load) == null) return false
         if (reps.isNotBlank() && reps.trim().toIntOrNull() == null) return false
-        if (duration.isNotBlank() && duration.trim().toIntOrNull() == null) return false
+        if (duration.isNotBlank() && durationSeconds() == null) return false
         if (distance.isNotBlank() && distance.trim().toIntOrNull() == null) return false
         if (rir.isNotBlank() && rirValue() == null) return false
         val p = problem(values(), profile) ?: return true
@@ -208,14 +238,18 @@ data class SetDraft(
     }
 
     companion object {
-        fun of(values: SetValues?, locale: Locale, rir: Double? = null, flags: SetFlags = SetFlags()) = SetDraft(
+        fun of(
+            values: SetValues?, locale: Locale, rir: Double? = null, flags: SetFlags = SetFlags(), exercise: Exercise? = null,
+        ) = SetDraft(
             load = values?.loadMilli?.let { decimal(it, locale) }.orEmpty(),
             reps = values?.reps?.toString().orEmpty(),
             duration = values?.durationS?.toString().orEmpty(),
             distance = values?.distanceM?.toString().orEmpty(),
             rir = rir?.let(::formatRir).orEmpty(),
             flags = flags,
-        )
+        ).let { draft ->
+            if (exercise?.isSauna == true || (values?.durationS ?: 0) >= 5 * 60) draft.withDurationUnit(true) ?: draft else draft
+        }
     }
 }
 
@@ -259,10 +293,16 @@ fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, kind: Boole
                 onValue = { onChange(draft.copy(reps = it)) })
         }
         if ("durationSeconds" in allowed) add { modifier ->
-            StepField(stringResource(R.string.strength_field_duration), draft.duration, KeyboardType.Number, modifier,
-                onMinus = { onChange(draft.copy(duration = stepInt(draft.duration, -5))) },
-                onPlus = { onChange(draft.copy(duration = stepInt(draft.duration, 5))) },
-                onValue = { onChange(draft.copy(duration = it)) })
+            val alternate = draft.withDurationUnit(!draft.minutes)
+            StepField(
+                stringResource(if (draft.minutes) R.string.training_time_minutes else R.string.strength_field_duration),
+                draft.duration, KeyboardType.Number, modifier,
+                alternateUnit = if (draft.minutes) "s" else "min",
+                switchUnit = if (alternate != null) ({ onChange(alternate) }) else null,
+                onMinus = { onChange(draft.stepDuration(-1)) },
+                onPlus = { onChange(draft.stepDuration(1)) },
+                onValue = { onChange(draft.copy(duration = it)) },
+            )
         }
         if ("distanceMeters" in allowed) add { modifier ->
             StepField(stringResource(R.string.strength_field_distance), draft.distance, KeyboardType.Number, modifier,
@@ -307,6 +347,7 @@ internal fun setKinds(flags: SetFlags): List<Triple<Int, Boolean, SetFlags>> = l
 @Composable
 private fun StepField(
     label: String, value: String, keyboard: KeyboardType, modifier: Modifier, emptyLoad: Boolean = false,
+    alternateUnit: String? = null, switchUnit: (() -> Unit)? = null,
     onMinus: () -> Unit, onPlus: () -> Unit, onValue: (String) -> Unit,
 ) {
     val less = stringResource(R.string.strength_step_less, label)
@@ -315,7 +356,15 @@ private fun StepField(
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f).clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+            if (alternateUnit != null) {
+                val description = stringResource(R.string.training_time_switch, alternateUnit)
+                TextButton(onClick = { switchUnit?.invoke() }, enabled = switchUnit != null) {
+                    Text(alternateUnit, Modifier.clearAndSetSemantics { contentDescription = description })
+                }
+            }
+        }
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerHigh)
                 .border(1.dp, if (focused) colors.primary else colors.outline, MaterialTheme.shapes.medium),

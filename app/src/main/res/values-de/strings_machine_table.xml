@@ -1,0 +1,11 @@
+<resources>
+    <string name="machine_table_open">Geräteverlauf · Tabelle und CSV</string>
+    <string name="machine_table_hint">Zeit seit Aufzeichnungsbeginn mit Pausen. Die Strecke zählt nur aktive Abschnitte. Fehlende Messwerte bleiben leer. Die CSV enthält UTC-Zeitstempel.</string>
+    <string name="machine_table_elapsed">Seit Start</string>
+    <string name="machine_table_grade" formatted="false">Steigung (%)</string>
+    <string name="machine_table_distance">Strecke (m)</string>
+    <string name="machine_table_source">Quelle</string>
+    <string name="machine_table_treadmill">Laufband</string>
+    <string name="machine_table_bike">Fahrrad</string>
+    <string name="machine_table_sensor">Laufsensor</string>
+</resources>
