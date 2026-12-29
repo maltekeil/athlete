@@ -72,5 +72,6 @@
     <string name="treadmill_without">Ohne Laufbanddaten starten</string>
     <string name="treadmill_progress">Athlete verbindet sich und startet die Aufnahme. Bediene das Band wie gewohnt.</string>
     <string name="treadmill_info">Nur am eigenen freien Band im manuellen Modus. Bei Bedarf sendet Athlete einmal das erfundene Profil „Athlete Gast“ (35, männlich, 70 kg, 175 cm). Tempo und Steigung stellst du am Band ein.</string>
+    <string name="treadmill_writing">Bluetooth-Protokolle werden geschrieben…</string>
     <string name="treadmill_export">Bluetooth-Protokolle exportieren</string>
 </resources>

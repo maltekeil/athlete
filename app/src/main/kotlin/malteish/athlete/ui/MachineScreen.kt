@@ -354,6 +354,7 @@ private fun GuestControls(state: MachineState, machine: FitnessMachine) {
 internal fun MachineHistory(machine: FitnessMachine) {
     val context = LocalContext.current
     val history by machine.history.collectAsStateWithLifecycle()
+    val status by machine.reportStatus.collectAsStateWithLifecycle()
     if (history.isNotEmpty()) {
         Disclosure(stringResource(R.string.machine_history, history.size)) {
             Muted(stringResource(R.string.machine_history_note))
@@ -366,7 +367,7 @@ internal fun MachineHistory(machine: FitnessMachine) {
                     Text(stringResource(R.string.machine_copy_raw))
                 }
             }
-            TextButton(onClick = machine::clearHistory) { Text(stringResource(R.string.machine_forget)) }
+            TextButton(onClick = machine::clearHistory, enabled = !status.busy) { Text(stringResource(R.string.machine_forget)) }
         }
     }
 }

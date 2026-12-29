@@ -72,5 +72,6 @@
     <string name="treadmill_without">Start without treadmill data</string>
     <string name="treadmill_progress">Athlete connects and starts recording. Operate the treadmill as usual.</string>
     <string name="treadmill_info">Use only at your own free treadmill in manual mode. If needed, Athlete sends a fictional Athlete Gast profile once (35, male, 70 kg, 175 cm). Set speed and incline on the treadmill.</string>
+    <string name="treadmill_writing">Writing Bluetooth logs…</string>
     <string name="treadmill_export">Export Bluetooth logs</string>
 </resources>

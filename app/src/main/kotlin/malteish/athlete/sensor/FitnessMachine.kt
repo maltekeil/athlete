@@ -16,6 +16,7 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -34,9 +35,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import malteish.athlete.recording.MachineSample
 import malteish.athlete.ui.report
+import malteish.athlete.ui.visitReport
 
 internal data class NearbyMachine(
     val address: String,
@@ -105,6 +106,8 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     internal val history = previous.asStateFlow()
     private val archiveIo = Dispatchers.IO.limitedParallelism(1)
     private val archiveScope = CoroutineScope(SupervisorJob() + archiveIo)
+    private val reports = TreadmillReportFiles(archiveScope)
+    internal val reportStatus = reports.status
     private val archiveFiles by lazy { TreadmillArchive(File(checkNotNull(context.noBackupFilesDir), "treadmill-logs")) }
     private val saved = MutableStateFlow(false)
     internal val hasTreadmillReports = saved.asStateFlow()
@@ -146,35 +149,43 @@ class FitnessMachine @Inject constructor(@param:ApplicationContext private val c
     // The GATT callbacks, trace and snapshots stay on the main looper. Disk IO never runs there.
     private val snapshot = Runnable { checkpoint() }
 
-    internal suspend fun savedTreadmillReports(): String {
-        checkpoint()
-        return withContext(archiveIo) {
-            archiveFiles.export(System.currentTimeMillis()).also { saved.value = it.isNotEmpty() }
-        }
-    }
+    internal fun prepareReportPicker() = reports.preparePicker()
 
-    internal fun activeManualReport(): String {
+    internal fun exportReports(destination: Uri) {
+        if (reportStatus.value.busy) return
+        checkpoint()
+        val history = previous.value
         val state = current.value
-        return if (!shortcutConnection && state.selected != null && state.detailed) state.report() + currentTrace() else ""
+        val manual = if (!shortcutConnection && state.selected != null && state.detailed) state.report() + currentTrace() else ""
+        reports.export(
+            report = {
+                val stored = archiveFiles.export(System.currentTimeMillis())
+                saved.value = stored.isNotEmpty()
+                listOf(stored, history.visitReport(true), manual).filter { it.isNotEmpty() }.joinToString("\n---\n")
+            },
+            open = { checkNotNull(context.contentResolver.openOutputStream(destination, "wt")) },
+        )
     }
 
     internal fun clearHistory() {
-        previous.value = emptyList()
+        if (!reportStatus.value.busy) previous.value = emptyList()
     }
 
-    internal fun clearReports() {
-        clearHistory()
-        scanAttempt = null
-        connectionAttempt = null
-        main.removeCallbacks(snapshot)
-        if (shortcutConnection) trace = null
-        archiveScope.launch {
+    internal fun clearReports() = reports.clear(
+        reset = {
+            previous.value = emptyList()
+            scanAttempt = null
+            connectionAttempt = null
+            main.removeCallbacks(snapshot)
+            if (shortcutConnection) trace = null
+        },
+        delete = {
             runCatching { archiveFiles.clear() }.onSuccess {
                 saved.value = false
                 storageError.value = false
             }.onFailure { storageError.value = true }
-        }
-    }
+        },
+    )
 
     internal fun currentTrace() = trace?.render().orEmpty()
 

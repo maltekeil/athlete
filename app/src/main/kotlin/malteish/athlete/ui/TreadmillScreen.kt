@@ -18,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,10 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import malteish.athlete.R
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.StartRequest
@@ -40,6 +36,7 @@ import malteish.athlete.sensor.GuestStatus
 import malteish.athlete.sensor.MachinePhase
 import malteish.athlete.sensor.MachineState
 import malteish.athlete.sensor.NearbyMachine
+import malteish.athlete.sensor.ReportStatus
 import malteish.athlete.sensor.TreadmillAction
 import malteish.athlete.sensor.ftms
 import malteish.athlete.sensor.soleConsole
@@ -168,33 +165,36 @@ internal fun MachineReportShortcut(machine: FitnessMachine) {
     val history by machine.history.collectAsStateWithLifecycle()
     val saved by machine.hasTreadmillReports.collectAsStateWithLifecycle()
     val storageError by machine.treadmillStorageError.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var result by remember { mutableStateOf<Int?>(null) }
+    val status by machine.reportStatus.collectAsStateWithLifecycle()
+    var choosing by rememberSaveable { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val ok = runCatching {
-                    val report = listOf(machine.savedTreadmillReports(), history.visitReport(true), machine.activeManualReport())
-                        .filter { it.isNotEmpty() }.joinToString("\n---\n")
-                    check(report.isNotEmpty())
-                    withContext(Dispatchers.IO) {
-                        checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) }
-                    }
-                }.isSuccess
-                result = if (ok) R.string.strength_export_done else R.string.strength_export_failed
-            }
-        }
+        choosing = false
+        if (uri != null) machine.exportReports(uri)
     }
     if (storageError) Text(stringResource(R.string.treadmill_storage_error))
-    if (history.isEmpty() && !saved && !storageError) {
-        result?.let { Text(stringResource(it)) }
-        return
+    val available = history.isNotEmpty() || saved || storageError
+    val enabled = !choosing && !status.busy
+    if (available) {
+        OutlinedButton(
+            onClick = {
+                if (!choosing && machine.prepareReportPicker()) {
+                    choosing = true
+                    save.launch("Athlete-BLE-${System.currentTimeMillis()}.txt")
+                }
+            },
+            enabled = enabled, modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.treadmill_export)) }
     }
-    OutlinedButton(onClick = { save.launch("Athlete-BLE-${System.currentTimeMillis()}.txt") }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.treadmill_export))
+    if (!choosing) when (status) {
+        ReportStatus.WRITING -> Text(stringResource(R.string.treadmill_writing))
+        ReportStatus.WRITTEN -> Text(stringResource(R.string.strength_export_done))
+        ReportStatus.FAILED -> Text(stringResource(R.string.strength_export_failed))
+        else -> Unit
     }
-    result?.let { Text(stringResource(it)) }
-    Muted(stringResource(R.string.treadmill_report_hint))
-    TextButton(onClick = { result = null; machine.clearReports() }) { Text(stringResource(R.string.machine_forget)) }
+    if (available) {
+        Muted(stringResource(R.string.treadmill_report_hint))
+        TextButton(onClick = { if (!choosing) machine.clearReports() }, enabled = enabled) {
+            Text(stringResource(R.string.machine_forget))
+        }
+    }
 }
