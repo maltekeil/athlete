@@ -85,6 +85,6 @@ class LifeFitnessGuestTest {
         val text = trace.render()
         assertTrue(text.startsWith("+0ms event"))
         assertTrue(text.endsWith("+1999ms event\n"))
-        assertTrue("1640 omitted" in text)
+        assertTrue("520 omitted" in text)
     }
 }
