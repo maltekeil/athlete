@@ -1,0 +1,15 @@
+<resources>
+    <string name="treadmill_compare">Laufbandtests vergleichen</string>
+    <string name="treadmill_summary">Gemessenes Tempo, Steigung und Puls</string>
+    <string name="treadmill_empty">Du brauchst zwei abgeschlossene Aufnahmen mit Tempowerten vom Laufband.</string>
+    <string name="treadmill_a">A · %1$s · durchgezogen</string>
+    <string name="treadmill_b">B · %1$s · gestrichelt</string>
+    <string name="treadmill_error">Vergleich konnte nicht geladen werden. Öffne ihn erneut oder wähle eine andere Aufnahme.</string>
+    <string name="treadmill_explain">Zeit ab dem jeweiligen Aufnahmestart inklusive Pausen. Tippen und Zoomen gilt für alle drei Diagramme. Die Messwerte sind pro Sekunde gemittelt. Ein Strich bedeutet, dass ein Wert fehlt.</string>
+    <string name="treadmill_speed">Tempo</string>
+    <string name="treadmill_grade">Steigung</string>
+    <string name="treadmill_missing">%1$s · keine Messwerte</string>
+    <string name="treadmill_windows">Mittelwerte je zwei Minuten</string>
+    <string name="treadmill_coverage">%1$s · gemeinsame Sekunden</string>
+    <string name="treadmill_window_hint">Feste Abschnitte ab Start bis zum Ende der kürzeren Aufnahme. Die tatsächlichen Stufen können abweichen. Je Messgröße zählen nur Sekunden mit Werten in beiden Läufen. Ganz leere Abschnitte entfallen.</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="treadmill_compare">Compare treadmill runs</string>
+    <string name="treadmill_summary">Recorded speed, incline and heart rate</string>
+    <string name="treadmill_empty">You need two completed recordings with speed samples from the treadmill.</string>
+    <string name="treadmill_a">A · %1$s · solid</string>
+    <string name="treadmill_b">B · %1$s · dashed</string>
+    <string name="treadmill_error">Cannot load the comparison. Reopen it or choose another recording.</string>
+    <string name="treadmill_explain">Time since each recording started, including pauses. Tap or zoom to compare all three charts. Values are one-second averages of measurements. A dash means no reading.</string>
+    <string name="treadmill_speed">Speed</string>
+    <string name="treadmill_grade">Incline</string>
+    <string name="treadmill_missing">%1$s · no readings</string>
+    <string name="treadmill_windows">Two-minute averages</string>
+    <string name="treadmill_coverage">%1$s · shared seconds</string>
+    <string name="treadmill_window_hint">Fixed periods from the start until the shorter recording ends. Actual stages may differ. Each metric uses only seconds with readings in both runs. Completely empty periods are omitted.</string>
+</resources>

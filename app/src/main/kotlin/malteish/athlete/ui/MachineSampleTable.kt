@@ -43,6 +43,9 @@ internal fun machineSampleTable(events: List<SessionEventEntity>, startMs: Long,
 
 @Composable
 internal fun MachineSampleTable(details: SessionDetails) {
+    if (details.machineSamples.any { it.source == MachineSource.TREADMILL && it.speedMps != null }) {
+        TreadmillComparison(details)
+    }
     Disclosure(stringResource(R.string.machine_table_open)) {
         // A time correction must immediately remove both the old rows and their export action.
         key(details) {

@@ -151,6 +151,14 @@ interface SessionDao {
         ORDER BY s.start_utc_ms DESC""")
     fun observeRrSessions(): Flow<List<SessionEntity>>
 
+    /** MachineSample v1 puts the data source before the first measurement. Ignore truncated tails. */
+    @Query("""SELECT s.* FROM session s WHERE s.state = 'FINISHED' AND s.id != :currentId
+        AND EXISTS (SELECT 1 FROM session_event e WHERE e.session_id = s.id
+                    AND e.type = 'MACHINE_SAMPLE' AND e.detail GLOB '1|TREADMILL|[0-9]*'
+                    AND e.utc_ms >= s.start_utc_ms AND e.utc_ms < s.end_utc_ms)
+        ORDER BY s.start_utc_ms DESC, s.id""")
+    fun observeOtherTreadmillRuns(currentId: String): Flow<List<SessionEntity>>
+
     @Query("""SELECT * FROM hr_sample WHERE session_id = :id AND utc_ms >= :start AND utc_ms < :end
         ORDER BY seq""")
     suspend fun dfaSamples(id: String, start: Long, end: Long): List<HrSampleEntity>
