@@ -200,6 +200,7 @@ data class SetDraft(
     val flags: SetFlags = SetFlags(),
     // Store the unit with the draft so typing "1" then "5" never changes units between keystrokes.
     val minutes: Boolean = false,
+    private val fixedDurationUnit: Boolean = false,
 ) {
     private fun durationSeconds(): Int? {
         val number = duration.trim().toIntOrNull() ?: return null
@@ -208,14 +209,32 @@ data class SetDraft(
     }
 
     /** Switch only when an exact conversion is possible, including when editing an old set. */
-    fun withDurationUnit(inMinutes: Boolean): SetDraft? {
+    fun withDurationUnit(inMinutes: Boolean): SetDraft? =
+        convertDuration(inMinutes)?.copy(fixedDurationUnit = true)
+
+    private fun convertDuration(inMinutes: Boolean): SetDraft? {
         if (duration.isBlank()) return copy(minutes = inMinutes)
         val seconds = durationSeconds() ?: return null
         if (inMinutes && seconds % 60 != 0) return null
         return copy(duration = (if (inMinutes) seconds / 60 else seconds).toString(), minutes = inMinutes)
     }
 
-    fun stepDuration(direction: Int): SetDraft = copy(duration = stepInt(duration, if (minutes) direction else 5 * direction))
+    fun stepDuration(direction: Int): SetDraft {
+        val current = autoMinutes()
+        val seconds = durationSeconds() ?: if (duration.isBlank()) 0 else return this
+        // The two sides of the boundary are 295 s and 5 min, in either direction.
+        val belowThreshold = !fixedDurationUnit && seconds == MINUTE_THRESHOLD && direction < 0
+        val minuteStep = current.minutes && !belowThreshold
+        val next = (seconds + direction * (if (minuteStep) 60L else 5L)).coerceAtLeast(0)
+        if (next > Int.MAX_VALUE) return this
+        if (minuteStep) return current.copy(duration = (next / 60).toString())
+        return copy(duration = next.toString(), minutes = false).autoMinutes()
+    }
+
+    private fun autoMinutes(): SetDraft {
+        if (minutes || fixedDurationUnit || (durationSeconds() ?: 0) < MINUTE_THRESHOLD) return this
+        return convertDuration(true) ?: this
+    }
 
     fun values(): SetValues = SetValues(
         loadMilli = load.takeIf { it.isNotBlank() }?.let(::parseMilli),
@@ -238,6 +257,8 @@ data class SetDraft(
     }
 
     companion object {
+        private const val MINUTE_THRESHOLD = 5 * 60
+
         fun of(
             values: SetValues?, locale: Locale, rir: Double? = null, flags: SetFlags = SetFlags(), exercise: Exercise? = null,
         ) = SetDraft(
@@ -248,7 +269,7 @@ data class SetDraft(
             rir = rir?.let(::formatRir).orEmpty(),
             flags = flags,
         ).let { draft ->
-            if (exercise?.isSauna == true || (values?.durationS ?: 0) >= 5 * 60) draft.withDurationUnit(true) ?: draft else draft
+            if (exercise?.isSauna == true) draft.withDurationUnit(true) ?: draft else draft.autoMinutes()
         }
     }
 }

@@ -55,6 +55,52 @@ class WorkoutScreenTest {
     }
 
     @Test
+    fun durationButtonsCrossFiveMinutesInBothDirections() {
+        val short = SetDraft.of(SetValues(durationS = 295), Locale.GERMANY)
+        val five = short.stepDuration(1)
+        assertTrue(five.minutes)
+        assertEquals("5", five.duration)
+        assertEquals(300, five.values().durationS)
+        val six = five.stepDuration(1)
+        assertEquals("6", six.duration)
+        assertEquals(360, six.values().durationS)
+        assertEquals(five, six.stepDuration(-1))
+        assertEquals(short, five.stepDuration(-1))
+        assertEquals(short, SetDraft.of(SetValues(durationS = 300), Locale.US).stepDuration(-1))
+    }
+
+    @Test
+    fun durationButtonsRespectChosenUnitsAndSaunaBelowFiveMinutes() {
+        val five = SetDraft.of(SetValues(durationS = 300), Locale.US)
+        val seconds = checkNotNull(five.withDurationUnit(false))
+        assertEquals(305, seconds.stepDuration(1).values().durationS)
+        assertEquals(seconds, seconds.stepDuration(-1).stepDuration(1))
+        val minutes = checkNotNull(seconds.withDurationUnit(true))
+        val saunaFive = SetDraft.of(SetValues(durationS = 300), Locale.US, exercise = sauna)
+        for (draft in listOf(minutes, saunaFive)) {
+            val four = draft.stepDuration(-1)
+            assertTrue(four.minutes)
+            assertEquals(240, four.values().durationS)
+            assertEquals(180, four.stepDuration(-1).values().durationS)
+        }
+    }
+
+    @Test
+    fun typingPreservesUnitsAndStepDoesNotRoundOrOverflow() {
+        val typed = SetDraft(duration = "3").copy(duration = "30").copy(duration = "300")
+        assertFalse(typed.minutes)
+        assertEquals(300, typed.values().durationS)
+        assertEquals(360, typed.stepDuration(1).values().durationS)
+        val remainder = typed.copy(duration = "301")
+        assertEquals(306, remainder.stepDuration(1).values().durationS)
+        assertEquals(296, remainder.stepDuration(-1).values().durationS)
+        val max = typed.copy(duration = Int.MAX_VALUE.toString())
+        assertEquals(max, max.stepDuration(1))
+        val inMinutes = SetDraft.of(SetValues(durationS = 300), Locale.US).copy(duration = "1")
+        assertEquals(120, inMinutes.stepDuration(1).values().durationS)
+    }
+
+    @Test
     fun foldedCardsShowLastLoggedValuesUnlessCircuitShortcutsAreEnabled() {
         val first = timedSet("a", 900)
         val second = timedSet("b", 780)
