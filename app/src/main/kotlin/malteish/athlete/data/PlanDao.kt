@@ -43,13 +43,17 @@ data class EnduranceRow(
     val maxHr: Int?,
     val lastSeq: Long,
     val startKnown: Boolean = true,
+    /** [ActivityType.ref], or null for a built-in sport. */
+    val activity: String? = null,
 )
 
 const val ENDURANCE_SQL = """
     SELECT s.id AS id, s.sport AS sport, s.outdoor AS outdoor, s.state AS state, s.start_utc_ms AS startUtcMs,
            s.end_utc_ms AS endUtcMs, s.time_zone AS timeZone, s.local_date AS localDate, s.manual AS manual,
            s.program AS program, s.untimed_duration_ms IS NULL AS startKnown,
-           COALESCE(s.untimed_duration_ms, m.active_ms) AS activeMs, COALESCE(s.untimed_duration_ms, m.elapsed_ms) AS elapsedMs, $SUMMARY_DISTANCE_SQL AS distanceM,
+           s.activity AS activity,
+           CASE WHEN s.untimed_duration_ms = 0 THEN NULL ELSE COALESCE(s.untimed_duration_ms, m.active_ms) END AS activeMs,
+           CASE WHEN s.untimed_duration_ms = 0 THEN NULL ELSE COALESCE(s.untimed_duration_ms, m.elapsed_ms) END AS elapsedMs, $SUMMARY_DISTANCE_SQL AS distanceM,
            m.avg_hr AS avgHr, m.max_hr AS maxHr, s.last_seq AS lastSeq
     FROM session s LEFT JOIN session_summary m ON m.session_id = s.id
     ORDER BY s.start_utc_ms
@@ -71,13 +75,17 @@ data class ActivityRow(
     val finished: Boolean = true,
 )
 
+/** Named activities that are no training stay out, and so does a workout of nothing but named activities. */
 const val ACTIVITY_ROWS_SQL = """
     SELECT id, 'endurance' AS kind, local_date AS localDate, sport AS sport, CAST(NULL AS TEXT) AS templateId, start_utc_ms AS startUtcMs,
            (state = 'FINISHED') AS finished FROM session WHERE id NOT IN (SELECT session_id FROM training_part)
+      AND (activity IS NULL OR activity NOT IN (SELECT ref FROM activity_type WHERE training = 0))
     UNION ALL
     SELECT id, 'strength' AS kind, local_date AS localDate, CAST(NULL AS TEXT) AS sport, template_id AS templateId, start_utc_ms AS startUtcMs,
            (state = 'finished') AS finished FROM strength_workout w
-    WHERE NOT EXISTS (SELECT 1 FROM training_part p WHERE p.workout_id=w.id AND p.pulse_only=0)
+    WHERE (NOT EXISTS (SELECT 1 FROM training_part p WHERE p.workout_id=w.id AND p.pulse_only=0)
+           AND (NOT EXISTS (SELECT 1 FROM strength_entry e WHERE e.workout_id=w.id)
+             OR EXISTS (SELECT 1 FROM strength_entry e WHERE e.workout_id=w.id AND e.exercise_ref NOT IN (SELECT ref FROM activity_type))))
        OR EXISTS (SELECT 1 FROM plan_link l WHERE l.activity_kind='strength' AND l.activity_id=w.id AND l.revoked_utc_ms IS NULL)
 """
 
@@ -111,8 +119,15 @@ interface PlanDao {
     suspend fun orders(): List<SettingEntity>
 
     fun observeLog(): Flow<TrainingLog> = kotlinx.coroutines.flow.combine(
-        observeParts(), observeSpans(), observePartEvents(), observeOrders().distinctUntilChanged().map { it.trainingOrders() }, ::TrainingLog,
+        observeParts(), observeSpans(), observePartEvents(), observeOrders().distinctUntilChanged().map { it.trainingOrders() },
+        observeActivityTypes(), ::TrainingLog,
     )
+
+    @Query("SELECT * FROM activity_type")
+    fun observeActivityTypes(): Flow<List<ActivityType>>
+
+    @Query("SELECT * FROM activity_type")
+    suspend fun activityTypes(): List<ActivityType>
 
     @Query("SELECT * FROM training_part")
     suspend fun parts(): List<TrainingPart>
@@ -142,7 +157,7 @@ interface PlanDao {
      */
     @Transaction
     suspend fun enduranceSnapshot(): EnduranceSnapshot =
-        EnduranceSnapshot(endurance(), sessionCorrections(), TrainingLog(parts(), spans(), partEvents(), orders().trainingOrders()))
+        EnduranceSnapshot(endurance(), sessionCorrections(), TrainingLog(parts(), spans(), partEvents(), orders().trainingOrders(), activityTypes()))
 
     /** First location fix of a session, for the evaluation export's optional start point. */
     @Query("""SELECT f.* FROM location_fix f JOIN session s ON s.id=f.session_id

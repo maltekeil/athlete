@@ -36,6 +36,12 @@
       "items": {
         "$ref": "#/$defs/exerciseDefinition"
       }
+    },
+    "activities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/activityDefinition"
+      }
     }
   },
   "$defs": {
@@ -329,6 +335,22 @@
             "total",
             "per_side"
           ]
+        }
+      }
+    },
+    "activityDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "description": "An own activity, matched to sportName by name. Listed only to set the switch, true by default.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "countsAsTraining": {
+          "type": "boolean"
         }
       }
     }

@@ -11,6 +11,7 @@ import malteish.athlete.data.toData
 import malteish.athlete.plan.StoredWeekUpdater
 import malteish.athlete.plan.PlanStore
 import malteish.athlete.plan.Activity
+import malteish.athlete.plan.movement
 import malteish.athlete.plan.performed
 import malteish.athlete.plan.trainingWeek
 import malteish.athlete.recording.Sport
@@ -99,6 +100,90 @@ class HistoryImportTest {
         assertEquals(4, bike.rpe)
         assertEquals(18000.0, bike.distanceM)
         assertNull(activities.single { it.sport == Sport.INLINE_SKATING }.distanceM)
+    }
+
+    private val varied = """{"format":"athlete-history","schemaVersion":1,"timeZone":"Europe/Berlin",
+        "exercises":[{"ref":"local:sauna","name":"Sauna","profile":"time"}],
+        "activities":[{"name":"Eisbaden","countsAsTraining":false},{"name":"Sauna","countsAsTraining":false}],
+        "sessions":[
+          {"id":"climb","date":"2020-05-01","sport":"other","sportName":"Klettern","note":"Am Fels"},
+          {"id":"swim","date":"2020-05-01","sport":"other","sportName":"Schwimmen","durationSeconds":1800,"rpe":4},
+          {"id":"ice","date":"2020-05-01","sport":"other","sportName":"Eisbaden","durationSeconds":60,"rpe":9},
+          {"id":"warm","date":"2020-05-02","sport":"strength","exercises":[{"exercise":"local:sauna","sets":[{"durationSeconds":900}]}]},
+          {"id":"gym","date":"2020-05-02","sport":"strength","exercises":[
+            {"exercise":"athlete:bench-press","sets":[{"reps":5,"load":{"value":60,"unit":"kg"}}]},
+            {"exercise":"local:sauna","sets":[{"durationSeconds":900}]}]}]}"""
+
+    private suspend fun allActivities() = db.planDao().enduranceSnapshot().let {
+        Activity.build(it.endurance, it.corrections, db.strengthDao().all().toData(), it.log)
+    }
+
+    @Test fun namedActivitiesCountByTheirSwitchAndNeedNoDuration() = runBlocking {
+        val preview = store.preview(varied)
+        assertEquals(listOf("Eisbaden", "Sauna", "Klettern", "Schwimmen"), preview.activities.map { it.name })
+        assertEquals(5, preview.workouts)
+        assertEquals(0, preview.incomplete)
+        store.save(preview)
+        assertTrue(store.preview(varied).run { fresh.isEmpty() && activities.isEmpty() })
+
+        val all = allActivities()
+        assertEquals(5, all.count { it.performed })
+        fun named(ref: String) = all.single { it.activity == ref }
+        val climb = named("local:klettern")
+        assertEquals("Am Fels", climb.note)
+        assertTrue(climb.untimed)
+        assertNull(climb.loadDurationMs)
+        assertEquals("local:klettern", climb.movement)
+        assertFalse(named("local:eisbaden").training)
+
+        val warm = all.single { it.workout?.entries?.size == 1 }
+        val gym = all.single { it.workout?.entries?.size == 2 }
+        assertFalse(warm.hasStrength || warm.training)
+        assertTrue(gym.hasStrength && gym.training)
+
+        val day = java.time.LocalDate.parse("2020-05-02")
+        val week = trainingWeek(all, day)
+        assertEquals(setOf(climb.id, named("local:schwimmen").id, gym.id), week.trainings.map { it.id }.toSet())
+        assertEquals(1800000L, week.totalMs)
+        // Counts toward weekly quotas: neither the ice bath nor the sauna on its own.
+        assertEquals(week.trainings.map { it.id }.toSet(), db.planDao().activities().map { it.id }.toSet())
+        val load = malteish.athlete.ui.training.loadSources(all, malteish.athlete.ui.training.LoadSeries.SUBJECTIVE, emptyMap())
+        assertFalse(load.any { it.activity.activity == "local:eisbaden" || it.activity.id == warm.id })
+
+        val catalogue = Catalogue(db.strengthDao().all().toData().exercises)
+        val period = malteish.athlete.ui.ComparisonPeriod(day.minusDays(6), day)
+        val totals = malteish.athlete.ui.periodTotals(period, all, catalogue).values
+        assertEquals(3.0, totals.getValue(malteish.athlete.ui.PeriodMetric.TRAININGS).total)
+        assertEquals(1.0, totals.getValue(malteish.athlete.ui.PeriodMetric.WITH_STRENGTH).total)
+        assertEquals(1.0, totals.getValue(malteish.athlete.ui.PeriodMetric.WORKING_SETS).total)
+        // The climb without a duration does not hide the time of the swim.
+        assertEquals(malteish.athlete.ui.PeriodValue(30.0, 1, 2), totals.getValue(malteish.athlete.ui.PeriodMetric.OTHER_CARDIO))
+        assertFalse(malteish.athlete.ui.strengthTrends(all, catalogue, day).any { it.exercise.ref == "local:sauna" })
+        assertEquals("local:schwimmen", malteish.athlete.ui.movementTrend(all, day)?.key)
+    }
+
+    @Test fun aStoredActivityKeepsItsSwitchAndName() = runBlocking {
+        db.activityTypeDao().save(malteish.athlete.data.ActivityType("local:baden", "eisbaden", training = true, createdUtcMs = 1))
+        val preview = store.preview(varied)
+        assertFalse("Eisbaden" in preview.activities.map { it.name })
+        // Named by hand between preview and saving: check again instead of storing it twice.
+        db.activityTypeDao().save(malteish.athlete.data.ActivityType("local:wand", "Klettern", createdUtcMs = 1))
+        assertTrue(assertFailsWith<HistoryError> { store.save(preview) }.conflict)
+        store.save(store.preview(varied))
+        val all = allActivities()
+        assertTrue(all.single { it.activity == "local:baden" }.training)
+        assertEquals(1, all.count { it.activity == "local:wand" })
+    }
+
+    @Test fun anEntryWithoutDurationLeavesTheCalendarOnReimport() = runBlocking {
+        val source = file("""{"id":"climb","date":"2020-05-01","sport":"other","sportName":"Klettern"}""")
+        val item = store.preview(source).fresh.single().row
+        store.archive.insert(listOf(item.copy(sessionId = null, content = "{}")))
+        val upgrade = store.preview(source)
+        assertEquals(setOf("climb"), upgrade.upgrades)
+        store.save(upgrade)
+        assertFalse(store.archive.isCalendarEntry("climb"))
+        assertEquals(1, allActivities().size)
     }
 
     @Test fun anExplicitMidnightIsStillAClockTime() = runBlocking {
@@ -294,7 +379,8 @@ class HistoryImportTest {
     @Test fun csvIdenticalRowsStaySeparate() = runBlocking {
         val text = "Datum;Übung;Kategorie\n" + "2020-05-06;Radfahren;Ausdauer\n".repeat(2)
         val preview = store.preview(store.csv(text))
-        assertEquals(2, preview.incomplete)
+        assertEquals(2, preview.workouts)
+        assertEquals(0, preview.incomplete)
         store.save(preview)
         assertEquals(2, store.preview(store.csv(text)).unchanged)
     }

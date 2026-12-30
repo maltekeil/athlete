@@ -99,7 +99,16 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "${stringResource(Format.sportLabel(d.sport))} · ${stringResource(if (fromMemory) R.string.h10_title else if (d.session.outdoor) R.string.env_outdoor else R.string.env_indoor)}",
+                listOfNotNull(
+                    sportTitle(d.session.sport, d.session.activity),
+                    // Imports without a place are stored like indoor, so only a known place is named for entries made by hand.
+                    when {
+                        fromMemory -> R.string.h10_title
+                        d.session.outdoor -> R.string.env_outdoor
+                        d.session.manual -> null
+                        else -> R.string.env_indoor
+                    }?.let { stringResource(it) },
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.headlineSmall,
             )
             if (fromMemory) Muted(stringResource(R.string.h10_source))
@@ -108,7 +117,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
                 isLive -> SignalLabel(Signal.READY, stringResource(R.string.detail_live))
                 d.state == SessionState.INTERRUPTED -> SignalLabel(Signal.WARNING, stringResource(R.string.state_interrupted))
             }
-            MetricRow(stringResource(R.string.metric_active), Format.duration(d.activeMs))
+            MetricRow(stringResource(R.string.metric_active), if (d.session.durationKnown) Format.duration(d.activeMs) else stringResource(R.string.activity_no_duration))
             if (d.elapsedMs != d.activeMs) MetricRow(stringResource(R.string.metric_elapsed), Format.duration(d.elapsedMs))
             if (finished && startKnown) TrainingTimeEditor(sessionId, strength = false)
             val recordedProgram = remember(d) {
@@ -128,7 +137,7 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
             if (finished && d.machineSamples.isNotEmpty()) MachineSampleTable(d)
             SessionEntriesCard(sessionId, child != null, d.activeMs, d.machineSamples.lastOrNull()?.distanceM)
 
-            Disclosure(stringResource(R.string.detail_figures), icon = R.drawable.ic_pulse) {
+            if (d.session.durationKnown) Disclosure(stringResource(R.string.detail_figures), icon = R.drawable.ic_pulse) {
                 MetricRow(
                     stringResource(R.string.metric_active), Format.duration(d.activeMs),
                     stringResource(R.string.origin_calculated), stringResource(R.string.explain_active),

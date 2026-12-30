@@ -78,6 +78,8 @@ import malteish.athlete.plan.RoutineExercise
 import malteish.athlete.plan.TrainingRow
 import malteish.athlete.plan.movement
 import malteish.athlete.plan.movementKey
+import malteish.athlete.plan.movementSport
+import malteish.athlete.plan.ownActivity
 import malteish.athlete.plan.recentExercises
 import malteish.athlete.plan.toMove
 import malteish.athlete.plan.toTemplate
@@ -113,7 +115,7 @@ import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.dayLabel
-import malteish.athlete.ui.movementName
+import malteish.athlete.ui.movementTitle
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.rememberKeepAboveKeyboard
 import malteish.athlete.ui.rememberMovementStart
@@ -319,7 +321,7 @@ internal fun TrainingList(
                         )
                         else if (done != null) DoneMovement(done, card) { navigator.push(Route.Detail(done.id)) }
                         else RunningMovement(
-                            card, stringResource(movementName(movementKey(capture.sport, running?.rowing == true))),
+                            card, movementTitle(movementKey(capture.sport, running?.rowing == true, capture.activity?.ref)),
                             Format.duration(capture.activeMs(now)), onOpen = { navigator.push(Route.Live) },
                         ) { unified.stop(id, finish = false) {} }
                     }
@@ -476,13 +478,14 @@ internal fun TrainingList(
 
 /** The recording a routine step asks for. */
 private fun RoutineExercise.request(owner: String, step: Int) = StartRequest(
-    if (sport == ROWING) Sport.OTHER else Sport.valueOf(requireNotNull(sport)), outdoor, program?.let { IntervalProgram.decode(it) },
+    movementSport(requireNotNull(sport)), outdoor, program?.let { IntervalProgram.decode(it) },
     unified = true, workoutId = owner, pulse = pulse, role = role, rowing = sport == ROWING, step = step,
+    activity = ownActivity(requireNotNull(sport)),
 )
 
 @Composable
 private fun DoneMovement(movement: Activity, card: TrainingCard, onOpen: () -> Unit) = MovementCard(
-    card, stringResource(movementName(requireNotNull(movement.movement))),
+    card, movementTitle(requireNotNull(movement.movement)),
     if (movement.finished) movementText(movement) else stringResource(R.string.state_interrupted), onOpen,
 ) {
     if (movement.finished) {
@@ -501,7 +504,7 @@ private fun PlannedMovement(card: TrainingCard, step: RoutineExercise, enabled: 
     val program = remember(step.program) { step.program?.let { text -> runCatching { IntervalProgram.decode(text) }.getOrNull() } }
     val place = if (step.sport == ROWING) null else stringResource(if (step.outdoor) R.string.movement_outdoor else R.string.movement_indoor)
     MovementCard(
-        card, stringResource(movementName(requireNotNull(step.sport))),
+        card, movementTitle(requireNotNull(step.sport)),
         listOfNotNull(place, program?.let { malteish.athlete.ui.programExtent(it) }, step.note).joinToString(" · "), if (enabled) onOpen else null,
     ) { Button(onClick = onStart, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ux_attempt_start)) } }
 }

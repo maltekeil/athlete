@@ -46,5 +46,8 @@ object DataModule {
     fun trainingDao(database: AppDatabase): TrainingDao = database.trainingDao()
 
     @Provides
+    fun activityTypeDao(database: AppDatabase): ActivityTypeDao = database.activityTypeDao()
+
+    @Provides
     fun dayDao(database: AppDatabase): DayDao = database.dayDao()
 }

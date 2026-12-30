@@ -32,6 +32,8 @@ data class SessionListRow(
     val avgHr: Double?,
     val manual: Boolean = false,
     val untimedDate: String? = null,
+    /** [ActivityType.ref], or null for a built-in sport. */
+    val activity: String? = null,
 )
 
 /** Kept as a constant so the query can be tested against the exported schema without Room. */
@@ -137,7 +139,8 @@ interface SessionDao {
     @Query(
         """
         SELECT s.id AS id, s.sport AS sport, s.outdoor AS outdoor, s.state AS state, s.start_utc_ms AS startUtcMs,
-               s.time_zone AS timeZone, COALESCE(s.untimed_duration_ms, m.active_ms) AS activeMs, $SUMMARY_DISTANCE_SQL AS distanceM, m.avg_hr AS avgHr,
+               s.time_zone AS timeZone, s.activity AS activity,
+               CASE WHEN s.untimed_duration_ms = 0 THEN NULL ELSE COALESCE(s.untimed_duration_ms, m.active_ms) END AS activeMs, $SUMMARY_DISTANCE_SQL AS distanceM, m.avg_hr AS avgHr,
                s.manual AS manual, CASE WHEN s.untimed_duration_ms IS NOT NULL THEN s.local_date END AS untimedDate
         FROM session s LEFT JOIN session_summary m ON m.session_id = s.id
         ORDER BY s.start_utc_ms DESC

@@ -405,6 +405,8 @@ class MigrationTest {
         db.execSQL("INSERT INTO hr_sample VALUES ('same',2,100,1,100,x'4000',1)")
         AppDatabase.MIGRATION_14_15.migrate(db)
         assertSchema(db, version = 15)
+        // The query belongs to the current version.
+        AppDatabase.MIGRATIONS.filter { it.startVersion >= 15 }.forEach { it.migrate(db) }
         db.prepare(ACTIVITY_ROWS_SQL).use { rows ->
             assertEquals(setOf("endurance", "strength"), buildSet {
                 while (rows.step()) { assertEquals("same", rows.getText(0)); add(rows.getText(1)) }
@@ -429,6 +431,22 @@ class MigrationTest {
             assertEquals(3600000L, row.getLong(1))
             check(row.isNull(2))
         }
+    }
+
+    @Test
+    fun migration18To19KeepsSessionsAsTheirSport() = withConnection { db ->
+        createFromSchema(db, version = 18)
+        db.execSQL("INSERT INTO session VALUES ('s','OTHER',0,'FINISHED',0,NULL,'UTC','1970-01-01',0,NULL,NULL,NULL,1,NULL,60000)")
+        AppDatabase.MIGRATION_18_19.migrate(db)
+        assertSchema(db, version = 19)
+        db.prepare("SELECT sport, untimed_duration_ms, activity FROM session").use { row ->
+            check(row.step())
+            assertEquals("OTHER", row.getText(0))
+            assertEquals(60000L, row.getLong(1))
+            check(row.isNull(2))
+        }
+        db.execSQL("INSERT INTO activity_type (ref, name, created_utc_ms) VALUES ('local:a', 'A', 1)")
+        db.prepare("SELECT training FROM activity_type").use { row -> check(row.step()); assertEquals(1L, row.getLong(0)) }
     }
 
     @Test

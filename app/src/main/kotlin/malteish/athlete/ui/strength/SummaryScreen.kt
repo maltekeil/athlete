@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import malteish.athlete.ui.movementTitle
 import malteish.athlete.plan.performed
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,7 +49,6 @@ import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.Tab
 import malteish.athlete.ui.dayLabel
-import malteish.athlete.ui.movementName
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.tabular
 
@@ -121,7 +121,7 @@ fun SummaryScreen(
                         is TrainingRow.Moved -> moves[row.session]?.let { move ->
                             val last = remember(all, move) { previousMovement(all, move) }
                             SummaryRow(
-                                stringResource(movementName(move.movement.orEmpty())), movementText(move),
+                                movementTitle(move.movement.orEmpty()), movementText(move),
                                 last?.let { dayLabel(it.localDate) + ": " + movementText(it) },
                                 Modifier.clickable(role = Role.Button) { navigator.push(Route.Detail(move.id)) },
                             )

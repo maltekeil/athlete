@@ -23,19 +23,23 @@ data class ManualSession(
     val outdoor: Boolean,
     val date: LocalDate,
     val startTime: LocalTime?,
-    val durationMs: Long,
+    /** Null if not known. An entry without a duration has no clock time either. */
+    val durationMs: Long?,
     val zone: ZoneId,
     /** Already validated stored forms, see [CorrectionField.validate]; null when not entered. */
     val distanceM: String? = null,
     val rpe: String? = null,
     val note: String? = null,
+    /** [ActivityType.ref] of an activity the user named; [sport] is then OTHER. */
+    val activity: String? = null,
 ) {
     val startUtcMs: Long? get() = startTime?.let { date.atTime(it).atZone(zone).toInstant().toEpochMilli() }
-    val endUtcMs: Long? get() = startUtcMs?.plus(durationMs)
+    val endUtcMs: Long? get() = durationMs?.let { startUtcMs?.plus(it) }
 
     /** Why the entry cannot be saved, or null. */
     fun problem(nowUtcMs: Long): Problem? = when {
-        durationMs <= 0 || durationMs > MAX_DURATION_MS -> Problem.DURATION
+        durationMs == null && startTime != null -> Problem.DURATION
+        durationMs != null && (durationMs <= 0 || durationMs > MAX_DURATION_MS) -> Problem.DURATION
         startTime == null && date > Instant.ofEpochMilli(nowUtcMs).atZone(zone).toLocalDate() -> Problem.IN_FUTURE
         endUtcMs?.let { it > nowUtcMs + FUTURE_TOLERANCE_MS } == true -> Problem.IN_FUTURE
         else -> null
@@ -127,7 +131,8 @@ internal fun manualRows(entry: ManualSession, nowUtcMs: Long): ManualRows {
         sensorId = null,
         sensorName = null,
         manual = true,
-        untimedDurationMs = entry.durationMs.takeIf { end == null },
+        untimedDurationMs = if (end == null) entry.durationMs ?: 0 else null,
+        activity = entry.activity,
     )
     // elapsed_ns -1: no monotonic clock exists for times entered by hand.
     val events = if (end == null) emptyList() else listOf(

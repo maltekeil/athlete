@@ -39,6 +39,15 @@ class HistoryTests(unittest.TestCase):
         )
         return "\n".join(errors + issues), warnings
 
+    def test_activities(self):
+        session = dict(id="a1", date="2024-02-29", sport="other", sportName="Climbing")
+        self.data.update(sessions=[session], activities=[dict(name="Climbing"), dict(name="Ice bath", countsAsTraining=False)])
+        self.assertEqual(("", set()), self.check())
+        self.data["activities"] += [dict(name="climbing "), dict(name="Sauna", countsAsTraining="no")]
+        found, _ = self.check()
+        self.assertIn("duplicate activity", found)
+        self.assertIn("countsAsTraining", found)
+
     def test_journal_and_duplicate_across_files(self):
         seen = {}
         self.assertEqual(self.check(seen), ("", set()))

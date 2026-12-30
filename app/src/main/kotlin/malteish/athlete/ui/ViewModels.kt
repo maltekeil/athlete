@@ -31,6 +31,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import malteish.athlete.backup.BackupManager
 import malteish.athlete.data.AppDatabase
+import malteish.athlete.data.ActivityType
+import malteish.athlete.data.ActivityTypeDao
 import malteish.athlete.data.InstallRecordDao
 import malteish.athlete.data.SessionDao
 import malteish.athlete.data.SessionEntity
@@ -67,7 +69,12 @@ class AppViewModel @Inject constructor(
     private val backups: BackupManager,
     morning: MorningEngine,
     private val hrvVisibility: HrvVisibility,
+    activityTypes: ActivityTypeDao,
 ) : ViewModel() {
+    /** The activities the user named, by reference and in order of their names. */
+    val activityTypes: StateFlow<Map<String, ActivityType>> = activityTypes.observe().map { types -> types.associateBy { it.ref } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     val live = engine.live
     val machine = engine.machine
 

@@ -73,6 +73,8 @@ import malteish.athlete.data.SessionDao
 import malteish.athlete.data.SessionEditing
 import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.toCorrection
+import malteish.athlete.plan.movementSport
+import malteish.athlete.plan.ownActivity
 import malteish.athlete.recording.CorrectionField
 import malteish.athlete.recording.CorrectionLayer
 import malteish.athlete.recording.RecordingEngine
@@ -90,7 +92,7 @@ class ManualEntryViewModel @Inject constructor(
     fun now(): Long = engine.clock.nowUtcMs()
 
     suspend fun overlapping(entry: ManualSession): List<SessionEntity> = withContext(Dispatchers.IO) {
-        entry.startUtcMs?.let { editing.overlapping(it, it + entry.durationMs) }.orEmpty()
+        entry.startUtcMs?.let { start -> entry.endUtcMs?.let { editing.overlapping(start, it) } }.orEmpty()
     }
 
     suspend fun save(entry: ManualSession): String = withContext(Dispatchers.IO) { editing.createManual(entry, now()) }
@@ -148,7 +150,10 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
     val now = vm.now()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
 
-    var sport by rememberSaveable { mutableStateOf(Sport.RUNNING) }
+    var movement by rememberSaveable { mutableStateOf(Sport.RUNNING.name) }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val types = LocalActivityTypes.current
     var outdoor by rememberSaveable { mutableStateOf(true) }
     var dateEpochDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
     var timeKnown by rememberSaveable { mutableStateOf(true) }
@@ -170,12 +175,14 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
         km.replace(',', '.').toDoubleOrNull()?.let { CorrectionField.DISTANCE_M.validate((it * 1000).toString()) }
     }
     val distanceInvalid = distanceKm.isNotBlank() && distanceStored == null
-    val entry = durationMin.trim().toLongOrNull()?.let { min ->
-        ManualSession(
-            sport = sport, outdoor = outdoor, date = date, startTime = time.takeIf { timeKnown }, durationMs = min * 60_000, zone = zone,
-            distanceM = distanceStored, rpe = rpe?.toString(), note = CorrectionField.NOTE.validate(note)?.takeIf { it.isNotEmpty() },
-        )
-    }
+    // Without a duration only the day is stored: a start alone would look like a measured time.
+    val durationKnown = durationMin.isNotBlank()
+    val minutes = durationMin.trim().toLongOrNull()
+    val entry = if (durationKnown && minutes == null) null else ManualSession(
+        sport = movementSport(movement), outdoor = outdoor, date = date, startTime = time.takeIf { timeKnown && durationKnown },
+        durationMs = minutes?.let { it * 60_000 }, zone = zone, distanceM = distanceStored, rpe = rpe?.toString(),
+        note = CorrectionField.NOTE.validate(note)?.takeIf { it.isNotEmpty() }, activity = ownActivity(movement),
+    )
     val problem = if (entry == null) ManualSession.Problem.DURATION else entry.problem(now)
 
     fun save(e: ManualSession) {
@@ -190,9 +197,13 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(stringResource(R.string.manual_what)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Sport.entries.forEach { s ->
-                    ChoiceChip(selected = sport == s, onClick = { sport = s }, label = { Text(stringResource(Format.sportLabel(s))) })
+                (Sport.entries.map { it.name } + types.keys).forEach { key ->
+                    ChoiceChip(selected = movement == key, onClick = { movement = key }, label = { Text(movementTitle(key)) })
                 }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { naming = true }) { Text(stringResource(R.string.activity_new)) }
+                if (movement in types) TextButton(onClick = { editing = true }) { Text(stringResource(R.string.activity_edit)) }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceChip(selected = outdoor, onClick = { outdoor = true }, label = { Text(stringResource(R.string.env_outdoor)) })
@@ -205,12 +216,13 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
                 OutlinedButton(onClick = { pickDate = true }) {
                     Text(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date))
                 }
-                if (timeKnown) OutlinedButton(onClick = { pickTime = true }) {
+                if (timeKnown && durationKnown) OutlinedButton(onClick = { pickTime = true }) {
                     Text(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time))
                 }
             }
-            ChoiceChip(selected = !timeKnown, onClick = { timeKnown = !timeKnown }, label = { Text(stringResource(R.string.manual_time_unknown)) })
+            if (durationKnown) ChoiceChip(selected = !timeKnown, onClick = { timeKnown = !timeKnown }, label = { Text(stringResource(R.string.manual_time_unknown)) })
             NumberField(stringResource(R.string.manual_duration_min), durationMin, Modifier.fillMaxWidth()) { durationMin = it }
+            if (!durationKnown) Muted(stringResource(R.string.manual_no_duration))
             when (problem) {
                 ManualSession.Problem.DURATION -> Text(stringResource(R.string.manual_problem_duration), color = MaterialTheme.colorScheme.error)
                 ManualSession.Problem.IN_FUTURE -> Text(stringResource(R.string.manual_problem_future), color = MaterialTheme.colorScheme.error)
@@ -242,6 +254,11 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
         Muted(stringResource(R.string.manual_explain))
     }
 
+    if (naming || editing) ActivityTypeDialog(types[movement].takeIf { editing }, onDismiss = { naming = false; editing = false }) {
+        movement = it
+        naming = false
+        editing = false
+    }
     if (pickDate) {
         val state = rememberDatePickerState(
             initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
@@ -375,7 +392,7 @@ fun SessionEditScreen(sessionId: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "${stringResource(Format.sportLabel(Sport.valueOf(s.sport)))} · ${if (s.untimedDurationMs != null) s.localDate else Format.dateTime(s.startUtcMs, zone)}",
+                "${sportTitle(s.sport, s.activity)} · ${if (s.untimedDurationMs != null) s.localDate else Format.dateTime(s.startUtcMs, zone)}",
                 style = MaterialTheme.typography.titleMedium,
             )
 

@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import malteish.athlete.R
 import malteish.athlete.plan.ROWING
+import malteish.athlete.plan.movementSport
+import malteish.athlete.plan.ownActivity
 import malteish.athlete.recording.IntervalProgram
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.StartRequest
@@ -49,7 +51,7 @@ fun EnduranceStartScreen(
     if (data == null || key == null) { Muted(stringResource(R.string.ux_loading), Modifier.padding(16.dp)); return }
     if (guided != null && guided.id != owner) { Muted(stringResource(R.string.unified_busy), Modifier.padding(16.dp)); return }
     val rowing = key == ROWING
-    val sport = if (rowing) Sport.OTHER else Sport.valueOf(key)
+    val sport = movementSport(key)
     val live by app.live.collectAsStateWithLifecycle()
     val morning by app.morningLive.collectAsStateWithLifecycle()
     val sensor by app.sensorStatus.collectAsStateWithLifecycle()
@@ -58,6 +60,7 @@ fun EnduranceStartScreen(
     var setupText by rememberSaveable { mutableStateOf<String?>(null) }
     var choiceText by rememberSaveable { mutableStateOf<String?>(null) }
     var remembered by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (setupText == null) {
             val stored = app.loadIntervalSetup().takeIf { it.program() != null } ?: IntervalSetup()
@@ -79,7 +82,7 @@ fun EnduranceStartScreen(
     val planned = remember(item?.program) { item?.program?.let { IntervalProgram.decode(it) } }
     val program = if (choice.intervals && setupText != null) setup.program() else null
     val outdoor = choice.outdoor && !rowing
-    val name = stringResource(movementName(key))
+    val name = movementTitle(key)
 
     fun onStart() {
         if (choice.intervals && program == null) return
@@ -87,7 +90,7 @@ fun EnduranceStartScreen(
         if (choice.intervals) app.saveIntervalSetup(setup)
         start.start(StartRequest(
             sport, outdoor, if (choice.intervals) program else planned, unified = true, workoutId = owner,
-            pulse = choice.pulse, role = item?.role ?: "main", rowing = rowing, step = guided?.step,
+            pulse = choice.pulse, role = item?.role ?: "main", rowing = rowing, step = guided?.step, activity = ownActivity(key),
         ))
     }
 
@@ -124,6 +127,10 @@ fun EnduranceStartScreen(
                 if (it && live.sessionId == null) app.machine.disconnect()
                 choose(choice.copy(outdoor = it))
             }
+        }
+        LocalActivityTypes.current[key]?.let { type ->
+            TextButton(onClick = { editing = true }) { Text(stringResource(R.string.activity_edit)) }
+            if (editing) ActivityTypeDialog(type, onDismiss = { editing = false }) { editing = false }
         }
         SectionHeading(stringResource(R.string.movement_course))
         ChoicePair(

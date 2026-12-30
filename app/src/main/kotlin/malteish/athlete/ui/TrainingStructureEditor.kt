@@ -195,8 +195,8 @@ private fun TrainingLine(source: StructureSource) {
     Column {
         Text(Format.dateTime(source.start, zone) + " · " + Format.duration(source.end - source.start))
         Text(contentLabel(source.counted.size, source.moves.size))
-        val sports = source.moves.map { if (it.part?.rowing == true) ROWING else it.row.sport }.distinct()
-        if (sports.isNotEmpty()) Text(sports.map { stringResource(movementName(it)) }.joinToString(" · "))
+        val sports = source.moves.map { if (it.part?.rowing == true) ROWING else it.row.activity ?: it.row.sport }.distinct()
+        if (sports.isNotEmpty()) Text(sports.map { movementTitle(it) }.joinToString(" · "))
         source.planName?.let { Text(stringResource(R.string.structure_plan, it)) }
     }
 }

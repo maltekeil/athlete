@@ -33,7 +33,7 @@ internal enum class TrainingMinutes(val label: Int) {
     AEROBIC(R.string.hc_aerobic_minutes), STRENGTH(R.string.hc_strength_minutes);
 
     fun calculate(activities: List<Activity>): Double? {
-        val durations = activities.filter { it.finished }.mapNotNull { item ->
+        val durations = activities.filter { it.finished && it.training }.mapNotNull { item ->
             val split = item.time?.takeIf { item.activeMs != null }
             when (this) {
                 ALL -> item.loadDurationMs

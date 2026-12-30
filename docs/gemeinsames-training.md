@@ -27,6 +27,14 @@ Der erste gültige Gewichtseintrag einer Übungsvariante setzt den Ausgangswert.
 
 Hast du bislang höchstens drei Sätze mit 90 kg × 3 geschafft, gibt es ab dem vierten solchen Satz Konfetti. Steigerst du dein Höchstgewicht auf 95 kg, zählt schon der erste Satz als Gewichtsrekord. Jeder weitere Arbeitssatz mit diesem neuen Gewicht löst wieder Konfetti aus. Aufwärmsätze, Drop-Teile, Versuche ohne erfolgreiche Wiederholung und gelöschte Sätze zählen dabei nicht.
 
+## Eigene Aktivitäten ab 0.33.0
+
+Klettern, Schwimmen, Eisbaden, Sauna, Bauarbeit: Mit **Neue Aktivität** gibst du allem einen eigenen Namen, in der Übungsauswahl oder unter **Einheit nachtragen**. Danach steht die Aktivität neben Laufen und Radfahren zur Wahl und heißt überall so, auch in Kalender, Suche und Auswertung.
+
+- **Zählt als Training** entscheidet je Aktivität. Ausgeschaltet bleibt sie in Kalender und Verlauf, erhöht aber weder Trainingszahl noch Belastung oder Wochenziele. Mit **Aktivität bearbeiten** änderst du Name und Schalter, das gilt auch für frühere Einträge. Bereits abgeschlossene Planwochen behalten ihren Stand.
+- **Die Dauer ist freiwillig.** Lass das Feld beim Nachtragen leer, wenn du sie nicht kennst. Der Eintrag zählt als Einheit und fehlt nur in Zeitsummen. Gespeichert wird dann nur der Tag.
+- **Kraft** ist ein Training nur mit Kraftübungen. Heißt eine Aktivität wie eine eigene Übung, etwa **Sauna**, gehören beide zusammen. Nach dem Krafttraining bleibt die Sauna Teil dieses Trainings, allein macht sie keins daraus.
+
 ## Live-Anzeige und Trainingsgeräte ab 0.15.0
 
 In der Einstellung einer Bewegung unter **Trainingsgerät verbinden** eine Konsole auswählen. Athlete wechselt zu **Drinnen**. Die Vorschau zeigt die aktuellen Werte der Konsole. Die App liest FTMS-Laufbänder und Indoor-Bikes sowie Laufsensoren mit RSC. Athlete verändert weder Tempo noch Steigung. Für passende Life-Fitness-Konsolen gibt es einen getrennten [Gastversuch und eine Bluetooth-Diagnose](methods/life-fitness.md). Die Verbindung ist auch während einer laufenden Indoor-Bewegung möglich. Der Brustgurt bleibt die Quelle für den Puls.

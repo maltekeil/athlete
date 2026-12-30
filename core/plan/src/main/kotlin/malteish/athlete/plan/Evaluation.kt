@@ -67,6 +67,9 @@ data class EvalActivity(
     val timeZone: String,
     val startUtcMs: Long,
     val sport: String? = null,
+    /** Name of an activity the user named; [sport] is then `other`. */
+    val activity: String? = null,
+    val countsAsTraining: Boolean = true,
     val outdoor: Boolean? = null,
     val manual: Boolean = false,
     val activeSeconds: Long? = null,
@@ -214,6 +217,8 @@ object Evaluation {
         a.role?.let { out["role"] = JsonPrimitive(it) }
         if (a.sections.isNotEmpty()) out["sections"] = JsonArray(a.sections.map { activity(it, o) })
         a.sport?.let { out["sport"] = JsonPrimitive(it) }
+        a.activity?.let { out["activity"] = JsonPrimitive(it) }
+        if (!a.countsAsTraining) out["countsAsTraining"] = JsonPrimitive(false)
         a.outdoor?.let { out["outdoor"] = JsonPrimitive(it) }
         if (a.manual) out["enteredAfterwards"] = JsonPrimitive(true)
         if (o.metrics) {

@@ -2,10 +2,12 @@ package malteish.athlete.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import java.time.LocalDate
+import malteish.athlete.data.ActivityType
 import malteish.athlete.plan.ROWING
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -87,6 +89,16 @@ object Format {
 @StringRes
 fun movementName(key: String): Int =
     if (key == ROWING) R.string.unified_row else Sport.entries.firstOrNull { it.name == key }?.let(Format::sportLabel) ?: R.string.sport_other
+
+/** The activities the user named, by reference, for every screen below. */
+val LocalActivityTypes = compositionLocalOf<Map<String, ActivityType>> { emptyMap() }
+
+/** The name of a movement key ([malteish.athlete.plan.movementKey]), whether built in or named by the user. */
+@Composable
+fun movementTitle(key: String): String = LocalActivityTypes.current[key]?.name ?: stringResource(movementName(key))
+
+@Composable
+fun sportTitle(sport: String, activity: String?): String = movementTitle(activity ?: sport)
 
 /** A day as people say it: "Heute", "Gestern", "Montag", then "21.12." and with the year once it differs. */
 @Composable

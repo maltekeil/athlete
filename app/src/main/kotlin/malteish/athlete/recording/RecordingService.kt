@@ -81,6 +81,7 @@ class RecordingService : Service() {
                     rowing = intent.getBooleanExtra("rowing", false),
                     step = intent.getIntExtra("step", -1).takeIf { it >= 0 },
                     routineId = intent.getStringExtra("routine"),
+                    activity = intent.getStringExtra("activity"),
                 )
                 if (enterForeground(request.outdoor)) {
                     startsInFlight++
@@ -204,7 +205,8 @@ class RecordingService : Service() {
         val paused = live.state == SessionState.PAUSED
         val title = getString(
             if (paused) R.string.notification_paused else R.string.notification_recording,
-            getString(if (live.part?.pulseOnly == true) R.string.unified_pulse else if (live.part?.rowing == true) R.string.unified_row else Format.sportLabel(live.sport)),
+            live.activity?.name
+                ?: getString(if (live.part?.pulseOnly == true) R.string.unified_pulse else if (live.part?.rowing == true) R.string.unified_row else Format.sportLabel(live.sport)),
         )
         val parts = mutableListOf<String>()
         if (live.persistLate) parts += getString(R.string.notification_persist_late)
@@ -349,6 +351,7 @@ class RecordingService : Service() {
                 .putExtra("rowing", request.rowing)
                 .putExtra("step", request.step ?: -1)
                 .putExtra("routine", request.routineId)
+                .putExtra("activity", request.activity)
             try {
                 context.startForegroundService(intent)
             } catch (e: RuntimeException) {

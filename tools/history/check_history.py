@@ -247,6 +247,13 @@ def validate(document, positions, validator, zones, seen_ids, seen_definitions=N
             else:
                 definitions[reference] = signature
                 profiles[reference] = profile
+        names = set()
+        for index, activity in objects(document.get("activities")):
+            name = activity.get("name")
+            if isinstance(name, str):
+                if name.strip().lower() in names:
+                    report(("activities", index, "name"), f"duplicate activity {name!r}")
+                names.add(name.strip().lower())
         for section in ("sessions", "journal"):
             for index, item in objects(document.get(section)):
                 path = (section, index)

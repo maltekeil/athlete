@@ -6,10 +6,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.serialization.json.*
+import malteish.athlete.data.ActivityType
 import malteish.athlete.data.HistoryRow
 import malteish.athlete.data.ManualRows
 import malteish.athlete.data.ManualSession
 import malteish.athlete.data.manualRows
+import malteish.athlete.data.newActivityType
+import malteish.athlete.data.ownNames
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.Uuid7
 import malteish.athlete.strength.*
@@ -134,10 +137,11 @@ private fun Fields.entry(catalogue: Catalogue, now: Long): WorkoutEntry {
     return WorkoutEntry(Uuid7.generate(now), ref, integer("superset", 1..Int.MAX_VALUE), optional("note"), sets)
 }
 
-internal data class HistoryDocument(val items: List<HistoryItem>, val definitions: List<Exercise>)
+internal data class HistoryDocument(val items: List<HistoryItem>, val definitions: List<Exercise>, val activities: List<ActivityType>)
 
-internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryDocument {
-    val root = Fields(parseDocument(text), "$", "format", "schemaVersion", "timeZone", "sessions", "journal", "exercises")
+/** [types] are the activities already stored; one of the same name is used as it is, whatever the file says about it. */
+internal fun readHistory(text: String, existing: Catalogue, now: Long, types: List<ActivityType> = emptyList()): HistoryDocument {
+    val root = Fields(parseDocument(text), "$", "format", "schemaVersion", "timeZone", "sessions", "journal", "exercises", "activities")
     if (root.string("format") != "athlete-history") root.fail("format")
     if (root.integer("schemaVersion", 1..1) == null) root.fail("schemaVersion")
     val defaultZone = root.zone()
@@ -155,6 +159,18 @@ internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryD
         }
     }
     val catalogue = Catalogue(existing.all + definitions)
+    val byName = types.associateByTo(linkedMapOf()) { it.name.lowercase() }
+    fun activity(name: String, training: Boolean = true) = byName.getOrPut(name.trim().lowercase()) {
+        newActivityType(name, training, catalogue.all.ownNames(), byName.values.map { it.ref }.toSet(), now)
+    }
+    val listed = mutableSetOf<String>()
+    root.obj["activities"]?.let { root.array("activities") }.orEmpty().forEachIndexed { index, value ->
+        with(Fields(value, "$.activities[$index]", "name", "countsAsTraining")) {
+            val name = string("name", 200)
+            if (!listed.add(name.trim().lowercase())) fail("name")
+            activity(name, "countsAsTraining" !in obj || flag("countsAsTraining"))
+        }
+    }
     val seen = mutableSetOf<String>()
     val digest = MessageDigest.getInstance("SHA-256")
     fun Fields.row(zone: ZoneId?, end: LocalDate = date("date")): HistoryRow {
@@ -197,7 +213,8 @@ internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryD
                 }
             }.orEmpty()
             val row = row(zone)
-            if (sport != "strength" && duration == null) return@mapIndexed HistoryItem(row)
+            // A start without an end is no measured time and would be lost, so such an entry stays as written.
+            if (sport != "strength" && duration == null && start != null) return@mapIndexed HistoryItem(row)
             val kind = when (sport) {
                 "walking" -> Sport.WALKING
                 "cycling" -> Sport.CYCLING
@@ -207,7 +224,7 @@ internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryD
             }
             // Strength has no indoor/outdoor field.
             val label = listOfNotNull(
-                name,
+                name.takeIf { sport != "other" },
                 "outdoor=$outdoor".takeIf { sport == "strength" && "outdoor" in obj },
                 note,
             ).joinToString("\n").ifEmpty { null }
@@ -222,7 +239,8 @@ internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryD
                     note = label, manual = true, startKnown = start != null, entries = entries, corrections = listOfNotNull(rating))
                 HistoryItem(row.copy(content = null, workoutId = id), strength = workout)
             } else {
-                val manual = ManualSession(kind, outdoor, date, start, requireNotNull(duration) * 1000L, zone, distance, rpe, label)
+                val manual = ManualSession(kind, outdoor, date, start, duration?.let { it * 1000L }, zone, distance, rpe, label,
+                    activity = if (sport == "other") activity(requireNotNull(name)).ref else null)
                 if (manual.problem(now) != null) fail(if (start == null) "date" else "startTime")
                 val rows = manualRows(manual, now)
                 HistoryItem(row.copy(content = null, sessionId = rows.session.id), endurance = rows)
@@ -236,5 +254,5 @@ internal fun readHistory(text: String, existing: Catalogue, now: Long): HistoryD
         }
     }
     if (seen.isEmpty()) root.fail("sessions")
-    return HistoryDocument(sessions + journal, definitions)
+    return HistoryDocument(sessions + journal, definitions, byName.values - types.toSet())
 }

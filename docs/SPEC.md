@@ -42,6 +42,7 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 ### 3.1 Ausdauer aufzeichnen
 
 - **[MVP]** Sportarten Laufen, Gehen/Wandern, Radfahren, Inlineskaten, freies Cardio; jeweils outdoor (mit Standort) oder indoor (ohne Standort, Distanz nachtragbar). Indoor fordert keine Standortfreigabe an.
+- **[MVP]** **Eigene Aktivitäten** (Entscheidung 2026-12-30): Was sonst zum Leben gehört, etwa Klettern, Schwimmen, Sauna oder Bauarbeit, bekommt einen eigenen Namen und steht gleichberechtigt neben den eingebauten Sportarten, in Auswahl, Aufzeichnung, Nachtrag, Kalender, Suche und Auswertung. Der Schalter **Zählt als Training** gilt je Aktivität. Ist er aus, bleibt der Eintrag in Kalender und Verlauf, geht aber nicht in Trainingszahl, Belastung, Ziele und Wochenvorgaben ein. Trägt eine eigene Übung denselben Namen, sind beide dieselbe Aktivität: Ihre Sätze gelten nicht als Kraft. Ein Training zählt nur dann als Kraft, wenn es andere Übungen enthält oder gar keine Übungen notiert sind.
 - **[MVP]** Erfasst werden Herzfrequenz, RR-Intervalle, EKG und Beschleunigung des Gurts (siehe [5.1](#51-brustgurt)), Standortfixes, Luftdruck, Runden, Pausen, Schrittwechsel und Empfangslücken.
 - **[MVP]** Strukturierte Einheiten als Schrittfolge mit Dauer und Wiederholungen, angesagt per Sprache, Vibration und Anzeige. Jeder Schritt trägt eine Bewegungsart (Gehen, Laufen, …), damit Lauf- und Gehanteile getrennt zählbar sind. Damit sind Geh-Lauf-Intervalle abgedeckt. Zeitintervalle funktionieren auch indoor ohne Gurt und bei gesperrtem Display. **[Ausbau]** Schritte nach Distanz und Ziele nach HF-Bereich oder Tempo.
 - **[MVP]** Zusage bei Abbruch: Siehe [Abschnitt 5.2](#52-aufzeichnungsdienst-und-zusagen).
@@ -81,7 +82,7 @@ Zielsystem: Pixel 8 Pro mit GrapheneOS, Polar H10. Andere Android-Geräte sollen
 
 Ein versehentlich gestopptes Training oder ein vergessener Satz ist der Normalfall.
 
-- **[MVP]** Vergangene Einheiten ohne Sensordaten manuell anlegen. Bei Ausdauer genügen Sportart, Datum und Dauer für ein abgeschlossenes Training. Das gilt auch für den Verlaufsimport. Die angegebene Dauer zählt als Aktivzeit. Eine unbekannte Startzeit bleibt in Anzeige und Export leer. Ohne Uhrzeit gibt es keine Start- oder Stoppereignisse und keine zeitliche Überschneidungsprüfung. Ein expliziter Start um Mitternacht bleibt erhalten.
+- **[MVP]** Vergangene Einheiten ohne Sensordaten manuell anlegen. Bei Ausdauer genügen Sportart oder eigene Aktivität und Datum für ein abgeschlossenes Training. Die Dauer ist freiwillig (Entscheidung 2026-12-30). Ohne sie zählt der Eintrag als Einheit und fehlt nur in Zeitsummen, eine Uhrzeit wird dann nicht gespeichert. Das gilt auch für den Verlaufsimport. Die angegebene Dauer zählt als Aktivzeit. Eine unbekannte Startzeit bleibt in Anzeige und Export leer. Ohne Uhrzeit gibt es keine Start- oder Stoppereignisse und keine zeitliche Überschneidungsprüfung. Ein expliziter Start um Mitternacht bleibt erhalten.
 - **[MVP]** Sätze, Distanz, Belastungsempfinden und Zuordnung zum Plan nachträglich ändern. Satzbestätigung ist sofort rücknehmbar.
 - **[MVP]** Bei einem vergessenen Ende die verstrichene Dauer einschließlich Pausen oder die Endzeit ändern. Die Vorschau zeigt altes und neues Ende. Aufgezeichnete Messwerte bleiben für die Wiederherstellung erhalten. Nur die wirksame Zeit zählt bei der Auswertung. [Regeln für Zeitkorrekturen](methods/training-time-edits.md)
 - Ein versehentlich beendetes Training lässt sich aus der Zusammenfassung fortsetzen. Es bleibt dieselbe Einheit; die Zeit dazwischen gilt als Pause.
@@ -456,7 +457,7 @@ Farben, Schriften und Detailgestaltung werden nach den Nutzungskonzepten festgel
 
 ## 7. Datenmodell (Überblick)
 
-- **Katalog:** Übung (Messprofil, Lastkonvention, Muskeln), Variante, Fähigkeit, Sportart. Je Text und Sprache: Quelle, Autor, Lizenzfassung, Link, Bearbeitungsvermerk.
+- **Katalog:** Übung (Messprofil, Lastkonvention, Muskeln), Variante, Fähigkeit, Sportart, eigene Aktivität (Name, zählt als Training). Je Text und Sprache: Quelle, Autor, Lizenzfassung, Link, Bearbeitungsvermerk.
 - **Protokoll:** Einheit (Typ, lokales Datum, Zeitzone, UTC-Zeit, Dauer, Belastungsempfinden, Termin- oder Wochenvorgaben-ID und angeheftete Soll-Fassung) → Kraftübung → Satz; Runden und Schritte; Benchmark-Ergebnis; Körpermaß; Notiz an Übung, Einheit und Tag. Korrekturen als eigene Schicht mit Verlauf.
 - **Zeitreihen:** zuerst fortlaufend gesicherte Einzelwerte, danach verlustfrei verdichtete Blöcke. Je Kanal sind Codec, Byte-Reihenfolge, Einheit, Skalierung, Darstellung fehlender Werte und Zeitbasis veröffentlicht. Pausen und Lücken bleiben im Inhalt erhalten. Der Speicherbedarf wird gemessen (inklusive Indizes und Sicherung), nicht geschätzt.
 - **Planung:** Plan (Revisionen, Änderungsprotokoll) → Phase → Woche → Termin; Plan → Wochenvorgabe (Anzahl pro Woche, Verweis auf eine Vorlage oder Sportart, Gültigkeit; Entscheidung 2026-12-13); Zuordnung Training → Termin oder Wochenvorgabe mit angehefteter Soll-Fassung; Ziel, Meilenstein, Ausweichziel; Einschränkung; Benchmark-Definition; Vorlage (Inhalt einer Einheit).
