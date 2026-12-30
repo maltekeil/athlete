@@ -1,10 +1,8 @@
 # Athlete – Spezifikation v0.8 (Entwurf zur gemeinsamen Verfeinerung)
 
-Stand vom 24.12.2026 · Entwurf. v0.8 zieht die Morgenmessung aus Etappe 6 vor (3.11, 11). Der [Umsetzungsplan für die Trainingsfunktionen](training-umsetzungsplan.md) ergänzt die Bedienabläufe und Abnahmekriterien.
+Stand vom 30.12.2026 · Entwurf. v0.8 zieht die Morgenmessung aus Etappe 6 vor (3.11, 11). Der [Umsetzungsplan für die Trainingsfunktionen](training-umsetzungsplan.md) ergänzt die Bedienabläufe und Abnahmekriterien.
 
-**Ergänzung vom 19.12.2026** · Der [Ausbau für Bedienung, Körper, Ernährung und gemeinsame Daten](konzept/README.md) ist fachlich bestätigt. Abschnitt 3.12 beschreibt das Ziel. Die Umsetzung und die Abnahme am Gerät stehen aus.
-
-**Vorschlag vom 20.12.2026 zur Abnahme** · [Gemeinsame Auswertung über Health Connect und Originaldateien](konzept/health-connect.md). Die Erfassung könnte in den Fach-Apps bleiben. Der Vorschlag betrifft vor allem die Reihenfolge und die Bedienung in Abschnitt 3.12. Die vollständigen Importe, Rückexporte und Sicherungen bleiben vorgesehen.
+Der [Ausbau für Bedienung, Körper und Ernährung](konzept/README.md) ist in Abschnitt 3.12 beschrieben. Die [Anleitung zu Health Connect und Dateien](health-connect.md) dokumentiert die verfügbaren Funktionen.
 
 **Beschlossen:** Name „Athlete“, App-ID `malteish.athlete` (Nightly: `malteish.athlete.nightly`), Repository-Name `athlete`, MIT-Lizenz, natives Kotlin mit Compose, Kraft vor Planung, Karte über OsmAnd, Code und Entwicklerdoku auf Englisch, Vorrang für Training und Trainingspläne vor Erholungs- und HRV-Auswertung (Ausnahme: die Morgenmessung wird auf Wunsch vorgezogen und parallel zu Etappe 1 gebaut), dunkles Design als Standard, Anbindung des H10 über das Polar-SDK mit Speicherung der Rohdaten, Freitextnotizen statt strukturierter Beschwerde-Abfragen (die Morgenmessung hat zusätzlich eine einfache 5-Punkte-Skala zum Befinden, Beschluss vom 2026-12-13), RIR standardmäßig ausgeblendet, Import und Export von Kraftdaten ab Etappe 2, kein FIT.
 
@@ -277,7 +275,7 @@ Für Belastungstests gilt eine eigene Festlegung vom 24.12.2026. Das manuelle Sc
 
 ### 3.12 Körper und Ernährung [Ausbau]
 
-Die folgende Fassung beschreibt den bestätigten Vollausbau. Für die erste Stufe liegt eine [Alternative mit externer Erfassung](konzept/health-connect.md) vor.
+Die folgenden Anforderungen beschreiben den Vollausbau. Für die gemeinsame Auswertung stehen [Health Connect und Dateiübernahme](konzept/health-connect.md) zur Verfügung.
 
 - [Körper](konzept/koerper.md) umfasst Gewicht und Körperzusammensetzung, die Beurer BF720, eigene Messgrößen und Vorlagen mit einzelnen Versuchen je Messstelle, Seite und Verfahren. Caliper-Rohwerte bleiben einzeln erhalten. Für den Verlauf gilt voreingestellt der Median je Stelle und Sitzung. Für den gleitenden Wochenschnitt die vorhandenen Tagesmittel der letzten sieben lokalen Kalendertage einschließlich des gewählten Tages ab drei belegten Tagen gleich gewichten.
 - [Ernährung](konzept/ernaehrung.md) umfasst ein lokales Tagebuch mit eigenen Mahlzeitengruppen, Produkten, Barcode, Vorlagen, Rezepten, Nährwerten und Zielen. Gebuchte Produktstände bleiben nachvollziehbar. Die optionale Online-Suche erfolgt in einer getrennt installierbaren App.
@@ -288,8 +286,8 @@ Die folgende Fassung beschreibt den bestätigten Vollausbau. Für die erste Stuf
 | Format | Export | Import | Verlust |
 |---|---|---|---|
 | Vollbackup (ZIP: Manifest, JSONL je Datentyp, Binärserien, Einstellungen) | MVP | MVP | keiner; einziges Format mit vollständigem Rundlauf |
-| openScale 3.1.5, Datenbanksicherung [Ausbau] | ZIP, Schema 20 | vollständiger persönlicher Bestand | z. B. Versuchsstatus und Vorlagenhistorie |
-| Waistline 3.11.1, Datenbank-JSON [Ausbau] | `waistline_export.json`, Schema 34 | vollständiger persönlicher Bestand | z. B. mehrere Messungen pro Tagesfeld |
+| openScale 3.1.5 | Datenbank-ZIP, Schema 20 | ein Profil mit zugehörigen Bildern | Auswahl des Profils und der eigenen Versuche beachten |
+| Waistline 3.11.1 | JSON mit Details oder Tages-CSV | Datenbank-JSON, Schema 34 | Tageswerte enthalten keine Einzelbuchungen. Zugangsdaten sind ausgeschlossen. |
 | Plan (JSON, Snapshot und Patch) samt Katalogauszug | MVP | MVP | – |
 | Auswertungs-Zusammenfassung (Text/JSON) | MVP | – | Zusammenfassung |
 | Ausgewählte Tabellenzeilen (CSV) | MVP | – | Ausschnitt |
@@ -300,7 +298,7 @@ Die folgende Fassung beschreibt den bestätigten Vollausbau. Für die erste Stuf
 - **GPX:** Pausen und Lücken werden zu getrennten Streckenabschnitten, nie zu einer Verbindungslinie. Die über Empfangslücken geschätzte Distanz (Streckenfilter v2) steckt nur in der Zahl, nicht in der Geometrie; ein GPX-Programm, das die Linie nachmisst, kann deshalb eine kürzere Summe zeigen. Der Namensraum der Herzfrequenz-Erweiterung ist dokumentiert. Für die reine Kartenansicht gibt es eine Variante nur mit Standort.
 - **CSV:** Schema, Dezimalpunkt, Zeichensatz, Einheiten und Darstellung fehlender Werte sind dokumentiert.
 - **Katalogtexte:** Jeder weitergegebene Übungstext trägt die Quellen- und Lizenzangabe seiner Sprachfassung.
-- Im Ausbau sichert das Vollbackup beide neuen Bereiche einschließlich Einzelversuchen, Bildern, Produktfassungen, Korrekturen, Quell-IDs und Zuordnungen. Beide Rückexporte entstehen zusammen mit dem jeweiligen Import und sind ab der ersten Version des Bereichs nutzbar. Neue, geänderte und gelöschte Einträge berücksichtigen. Je Format reicht zunächst eine [repräsentative Funktionsprobe](konzept/daten.md#rückexporte-im-ersten-ausbau). Eine vollständige Prüfung aller Sonderfälle und späterer Zielversionen kann bis zum tatsächlichen Wechsel warten.
+- Das [Vollbackup](formats/backup-format.md#health-data-from-database-version-14) erhält die Daten und Zuordnungen in Athlete. Für die [Rückgabe an openScale und Waistline](konzept/daten.md#rückgabe-an-die-quell-app) ist der übernommene Detailbestand maßgeblich. Ein erneuter Detailimport ersetzt nach Bestätigung auch lokale Bearbeitungen.
 - Zusätzliche Formate und GPX-Import sind vorerst zurückgestellt. Der GPX-Export und die oben genannten CSV-Exporte bleiben im Umfang.
 
 **Sicherung [MVP]**
@@ -446,7 +444,7 @@ Weitere Bedienregeln
 
 **Gestaltung**
 
-- Dunkel als Standard, dazu Hell und Pink. Das [gemeinsame Bedienkonzept](konzept/ui.md) gilt für den Intervall-Editor, alle bisherigen Ansichten und die neuen Bereiche Körper und Ernährung. Die drei Hauptreiter bleiben.
+- Dunkel als Standard, dazu Hell und Pink. Das [gemeinsame Bedienkonzept](konzept/ui.md) gilt für den Intervall-Editor, die Trainingsansichten und die Bereiche Körper und Ernährung. Die drei Hauptreiter bleiben.
 - **Zusammengehörige Bedienelemente** stehen auf einer abgesetzten Kartenfläche mit rundum sichtbarem Rand. Gerade im dunklen Design müssen Anfang und Ende jeder Übung erkennbar sein. Der Rand hat mindestens 3:1 Kontrast zur Seite und zur Kartenfüllung.
 - Farbe trägt nie allein eine Bedeutung.
 - Flächen, Abstände und dezente Trenner gliedern die Seite. Wichtige Aktionen und ihr Zustand sind mit sichtbarer Beschriftung und Symbolen erkennbar. Text erreicht mindestens 7:1, Nebentext mindestens 4,5:1; Umrisse von Bedienelementen, Diagrammlinien, Markierungen und die Ränder schattierter Diagrammbereiche mindestens 3:1 auf jeder Fläche, auf der sie stehen. Ausgewählte Chips und der aktive Reiter sind hell gefüllt (mindestens 3:1 zur Umgebung), Chips tragen zusätzlich ein Häkchen. Ein Unit-Test prüft diese Werte für die gesamte Farbpalette.

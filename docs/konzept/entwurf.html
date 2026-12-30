@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athlete · Bedienentwurf</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#444b52);font:15px/1.4 var(--font-sans,system-ui,sans-serif)}
+main{max-width:834px;margin:auto}
+button,select,input{font:inherit;color:inherit;background:transparent;border:0;margin:0;padding:0;min-width:0}
+button,select{cursor:pointer}
+button{min-height:48px}
+button:disabled{opacity:.5;cursor:default}
+button:hover:enabled{filter:brightness(1.09)}
+button:focus-visible,select:focus-visible,input:focus-visible,svg:focus-visible{outline:3px solid var(--ring,#468de3);outline-offset:-3px}
+svg{display:block;flex:none}
+[hidden]{display:none!important}
+nav,.tabs,.between,.row,.inline{display:flex;align-items:center}
+nav,.between,.row{justify-content:space-between}
+nav{flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs,.inline{gap:7px;flex-wrap:wrap}
+.tabs button,nav select{padding:7px 12px;border-radius:20px;min-height:38px;font-weight:550;font-size:14px;border:1px solid var(--border,#bfc7cf)}
+.tabs [aria-pressed=true]{color:var(--primary-foreground,#fff);background:var(--primary,#273646);border-color:transparent}
+nav select{padding-right:7px;color:var(--foreground,#30363d);background:var(--background,white)}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mobile{display:none}
+.screen{
+ --bg:#0B0C0E;--base:#15171a;--elev:#22262b;--line:#363a41;--text:#f2f3f5;--dim:#b8bdc5;--on:#0b0c0e;
+ --action:#73edb6;--run:#bdc8ff;--back:#1c2334;--walk:#8ab4f8;--dot:#b8bdc5;--warm:#e0c3fc;
+ display:flex;flex-direction:column;gap:12px;border-radius:var(--radius,22px);background:var(--bg);color:var(--text);padding:16px;
+ font-family:Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere;line-height:1.35;
+}
+[data-theme=light] .screen{
+ --bg:#f9fbfd;--base:#eef3f7;--elev:#dce2e9;--line:#bfccda;--text:#121c28;--dim:#394858;--on:#fff;
+ --action:#005939;--run:#244490;--back:#e5edff;--walk:#235ca1;--dot:#596673;--warm:#63339b
+}
+[data-theme=pink] .screen{
+ --bg:#fff7fb;--base:#ffeaf4;--elev:#fbd3e7;--line:#eeb2d2;--text:#330d25;--dim:#592741;--on:#fff;
+ --action:#9f005b;--run:#6b258c;--back:#f4e1ff;--walk:#632eaa;--dot:#83435e;--warm:#9b2446
+}
+.screen select,.screen input:not([type=checkbox]){background:var(--elev);padding:9px 10px;border-radius:10px;width:100%;min-height:48px;border:1px solid var(--dim)}
+.screen input[type=checkbox]{accent-color:var(--action);width:19px;height:19px}
+.screen .top{font-size:20px;font-weight:600;min-height:48px;letter-spacing:-.4px}
+.screen .top .inline{gap:10px}
+.screen svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.screen .icon{min-width:48px;display:grid;place-items:center;color:var(--dim);border-radius:24px}
+.screen .icon:hover,.row:is(button):hover{background:var(--elev)}
+.screen small,.minor{font-size:13px;font-weight:400;color:var(--dim)}
+.screen small{display:block;margin-top:3px}
+.screen b{font-weight:600}
+.screen p{margin:0}
+.screen .value{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:clamp(38px,6.6vw,48px);font-weight:550;letter-spacing:-1.6px;line-height:1.15}
+.value span{font-size:15px;letter-spacing:0;font-weight:450;color:var(--dim)}
+.summary{padding:4px 2px 6px}
+.summary button{width:100%;text-align:left}
+#strip{display:flex;align-items:end;height:37px;gap:2px;margin:12px 0 9px}
+#strip i{height:100%;background:var(--run);border-radius:3px}
+#strip .short{height:51%;background:var(--walk)}
+#strip .edge{height:32%;background:var(--dot)}
+.stack{display:flex;flex-direction:column;gap:8px}
+.box{background:var(--base);padding:13px 15px;border-radius:19px}
+.row{width:100%;text-align:left;gap:8px;min-height:59px;font-size:16px;padding:8px 10px;border-radius:13px}
+.row .end{color:var(--text);font-size:18px;font-weight:550;gap:4px}
+.row .end svg{color:var(--dim);width:17px}
+.row .inline,.top .inline{flex-wrap:nowrap}
+#repeat{background:var(--back);padding:4px 6px 6px}
+#repeat>.between{padding:5px 8px;flex-wrap:wrap;gap:5px}
+#repeat .row{padding-block:6px}
+.stepper{display:flex;align-items:center;background:var(--bg);border-radius:27px}
+.stepper button{width:48px;font-size:22px;color:var(--run);border-radius:25px}
+.stepper button:nth-child(2){font-size:18px;font-weight:600;color:var(--text)}
+.marker{display:inline-block;width:10px;height:18px;background:var(--run);border-radius:3px;flex:none;margin-right:5px}
+.marker.walk{background:var(--walk);height:12px}.marker.warm{background:var(--dot);height:7px}
+.line{border-top:1px solid var(--line);margin:0 10px}
+.action,.secondary{width:100%;border-radius:27px;min-height:52px;font-weight:650;font-size:16px;text-align:center;padding:9px 14px}
+.action{background:var(--action);color:var(--on)}
+.secondary{background:var(--elev);color:var(--text)}
+.low{margin-top:auto}
+#voice{cursor:pointer}
+#voice summary{padding:12px 0;color:var(--dim);font-size:14px;cursor:pointer}
+#voice p{padding:0 4px 12px}
+#details,#portion{gap:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{font-size:14px}
+label select,label input{margin-top:5px}
+#details .secondary{font-size:14px}
+#chart{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair;stroke:none;overflow:visible}
+#chart text{fill:var(--dim);font-size:12px;letter-spacing:0}
+.legend{gap:14px;font-size:13px;color:var(--dim);padding:0 0 4px}
+.legend i{display:inline-block;background:var(--action);width:19px;height:3px;border-radius:4px;vertical-align:middle;margin-right:4px}
+.legend .raw{width:7px;height:7px;border-radius:50%;background:var(--dot)}
+#reading{padding:10px 6px}
+#reading div{text-align:center}
+.tablewrap{max-height:300px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:8px 4px}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--base)}
+#weights button{min-height:48px}
+#subtext{min-height:36px}
+#day .row{padding:10px 3px}
+#day .row time{font-size:13px;color:var(--dim);margin-right:6px}
+#day .row>b{white-space:nowrap;font-size:15px}
+#day .box .between{gap:10px;flex-wrap:wrap}
+#portion .row{padding:10px 0}
+.note{font-size:13px;color:var(--muted-foreground,#69757e);line-height:1.45;margin:10px 0 0}
+#compare{grid-column:1/-1}
+#compare .box{padding:10px 12px}
+#compare .key{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;justify-content:space-between}
+#compare .key strong{color:var(--action);font-size:17px;font-weight:600}
+#compare .key strong.run{color:var(--run)}
+#compare .key strong.food{color:var(--warm)}
+#trends{cursor:crosshair;touch-action:pan-y}
+#trends .box{margin-bottom:10px}
+#trends svg{height:92px;width:100%;stroke:none}
+.series{position:relative;padding-left:44px;margin-top:8px}
+.series small{position:absolute;left:0;top:-3px;margin:0;font-size:12px}
+.series small+small{top:auto;bottom:-2px}
+.axis{margin-left:44px;font-size:12px;color:var(--dim)}
+#compare .top{flex-wrap:wrap}
+#sites{grid-column:1/-1}
+#sites .top{gap:4px;flex-wrap:wrap}
+.measurement{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.measurement .stack{min-width:0}
+.site-list{padding:5px}
+.site-list .row{padding:13px 10px;min-height:74px}
+.site-list .row[aria-pressed=true]{background:var(--back);color:var(--run)}
+.site-list .row>span:last-child{white-space:nowrap;flex:none;font-weight:600}
+.site-list .row[aria-pressed=true] small{color:inherit}
+.steps{display:flex;gap:4px;margin:6px 0}
+.steps span{height:5px;background:var(--line);border-radius:8px;flex:1}
+.steps .measured{background:var(--action)}
+#sites summary{color:var(--action);font-weight:550;padding:14px 6px;cursor:pointer}
+#sites form label{display:block;color:var(--dim);font-size:14px}
+#sites form :is(input,select){margin-top:5px;color:var(--text);font-size:16px}
+#sites .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:8px}
+#sites .fields button{min-height:48px}
+#sites .trial{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:52px;padding:4px 0}
+#sites .trial+.trial{border-top:1px solid var(--line)}
+#sites .trial b{margin-left:auto;font-size:17px}
+#sites .trial:has(:not(:checked)[type=checkbox]) b{color:var(--dim);text-decoration:line-through}
+#sites .trial span{font-size:14px;color:var(--dim)}
+#siteReading{color:var(--action)}
+#siteTitle{font-size:18px}
+#sites .metric{padding-block:3px 7px}
+#sites .warn{color:var(--warm);font-size:14px}
+@media(max-width:639px){
+ .views,.measurement{grid-template-columns:minmax(0,1fr)}
+ .site-list .row{padding-block:9px;min-height:60px}
+ #sites .top{min-height:36px}
+ .mobile{display:contents}.desktop{display:none}
+ nav{gap:5px;justify-content:flex-start}
+ .tabs button,nav select{font-size:13px;padding:7px 9px}
+ nav select{margin-left:auto}
+ .screen{border-radius:18px}
+}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M12 6V2M9 2h6m2.8 6.2 2-2M12 10v4l3 1"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1.1 7M4 4v6h6"/></symbol>
+<symbol id="weight" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8q5-4 10 0M12 11l2-4"/></symbol>
+<symbol id="meal" viewBox="0 0 24 24"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M19 3c-3 2-4 5-4 10h4M19 3v18"/></symbol>
+<symbol id="today" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 11h18m-14 4h3"/></symbol>
+<symbol id="done" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
+</defs>
+</svg>
+<main data-theme="dark">
+<nav aria-label="Ansicht des Entwurfs">
+ <div class="tabs desktop"><button data-pair="0">Intervalle &amp; Gewicht</button><button data-pair="1">Ernährung &amp; Tag</button><button data-pair="2">Vergleich</button><button data-pair="3">Messstellen</button></div>
+ <div class="tabs mobile"><button data-page="0">Intervalle</button><button data-page="1">Gewicht</button><button data-page="2">Essen</button><button data-page="3">Tag</button><button data-page="4">Vergleich</button><button data-page="5">Messstellen</button></div>
+ <select id="theme" aria-label="Farbschema"><option value="dark">Dunkel</option><option value="light">Hell</option><option value="pink">Pink</option></select>
+</nav>
+<div class="views">
+<section class="screen" id="interval" aria-label="Intervallprogramm">
+ <div class="top between"><div class="inline"><svg><use href="#clock"/></svg><span id="ititle">Intervalle</span></div><button id="restart" class="icon" aria-label="Standard wiederherstellen" title="Standard wiederherstellen"><svg><use href="#reset"/></svg></button></div>
+ <div class="summary">
+  <button id="duration" aria-expanded="false" aria-controls="breakdown" aria-label="Dauer je Bewegung anzeigen">
+   <span class="between"><span class="value" id="total"></span><span class="minor" id="count" aria-live="polite"></span></span>
+   <span id="strip" aria-hidden="true"></span>
+   <span id="phase" class="minor"></span>
+  </button>
+  <div id="breakdown" class="box minor" hidden></div>
+ </div>
+ <div id="program" class="stack">
+  <button class="row" data-part="0"></button>
+  <div class="box" id="repeat">
+   <div class="between"><div><b>Runden</b><small id="each"></small></div>
+   <div class="stepper"><button id="less" aria-label="Eine Runde weniger">−</button><button id="rounds" aria-label="Rundenzahl eingeben">8</button><button id="more" aria-label="Eine Runde mehr">+</button></div></div>
+   <div class="line"></div>
+   <button class="row" data-part="1"></button>
+   <div class="line"></div>
+   <button class="row" data-part="2"></button>
+  </div>
+  <button class="row" data-part="3"></button>
+ </div>
+ <form id="details" class="stack box" hidden>
+  <b id="partTitle"></b>
+  <label id="moveLabel">Bewegung<select id="move"><option>Laufen</option><option>Gehen</option><option>Wandern</option><option>Rad</option><option>Rudern</option><option>Ruhe</option><option>Sonstiges</option></select></label>
+  <div class="fields">
+   <label><span id="unit">Minuten</span><input id="minutes" type="number" min="0" max="600" step="1" required></label>
+   <label id="secondsLabel">Sekunden<input id="seconds" type="number" min="0" max="59" step="1" required></label>
+  </div>
+  <div class="fields" id="adjust"><button type="button" class="secondary" id="earlier">−15 s</button><button type="button" class="secondary" id="later">+15 s</button></div>
+  <button type="button" class="secondary" id="disablePart">Abschnitt ausschalten</button>
+  <p class="minor" id="invalid" role="status"></p>
+  <div class="fields"><button type="button" id="cancel" class="secondary">Abbrechen</button><button id="finish" class="action">Fertig</button></div>
+ </form>
+ <div id="preview" class="box stack" hidden><b>Laufen · Drinnen</b><span id="chosen"></span><small>Programm übernommen. Der Start der Aufzeichnung bleibt in dieser Vorschau deaktiviert.</small></div>
+ <details id="voice"><summary>Ansagen, Ton und Vibration</summary><p class="minor">Offline-Stimme bereit. Eine Pause hält die Schrittuhr an. Nach dem letzten Schritt läuft die Aufzeichnung weiter.</p></details>
+ <button class="action low" id="apply">Übernehmen</button>
+</section>
+<section class="screen" id="weights" aria-label="Körpergewicht">
+ <div class="top between"><div class="inline"><svg><use href="#weight"/></svg>Gewicht</div><span class="minor">28 Tage</span></div>
+ <div class="summary stack">
+  <p class="value" id="average" aria-live="polite"></p>
+  <p class="minor" id="window"></p>
+ </div>
+ <div id="plot" class="stack">
+  <div class="inline legend"><span><i></i>7-Tage-Schnitt</span><span><i class="raw"></i>Tageswert</span></div>
+  <svg id="chart" viewBox="0 0 300 196" role="slider" tabindex="0" aria-label="Tag im Gewichtsverlauf" aria-valuemin="1" aria-valuemax="28"></svg>
+ </div>
+ <div id="data" class="tablewrap" hidden><table><thead><tr><th>Datum</th><th>Tag · kg</th><th>Ø · kg</th><th>Tage</th></tr></thead><tbody id="history"></tbody></table></div>
+ <div class="box between" id="reading"><button class="icon" aria-label="Vortag" id="prev"><svg style="transform:rotate(180deg)"><use href="#arrow"/></svg></button><div><b id="date"></b><small id="raw"></small></div><button class="icon" aria-label="Folgetag" id="next"><svg><use href="#arrow"/></svg></button></div>
+ <p class="minor" id="subtext"></p>
+ <button id="toggleTable" class="secondary low">Tabelle öffnen</button>
+</section>
+<section class="screen" id="food" aria-label="Mahlzeit eintragen" hidden>
+ <div class="top between"><div class="inline"><svg><use href="#meal"/></svg>Essen eintragen</div></div>
+ <form id="portion" class="stack">
+  <p class="minor">Samstag, 19. Dezember · Mittagessen</p>
+  <label>Zuletzt verwendet<select id="dish"><option>Reis mit Gemüse</option><option>Skyr mit Haferflocken</option><option>Brot mit Hummus</option></select></label>
+  <div class="box stack">
+   <div class="between"><b>Menge</b><span id="grams" class="minor"></span></div>
+   <div class="between"><button class="icon" id="smaller" type="button" aria-label="Eine halbe Portion weniger">−</button><span class="value" id="quantity"></span><button class="icon" id="bigger" type="button" aria-label="Eine halbe Portion mehr">+</button></div>
+  </div>
+  <div id="nutrients"></div>
+  <details><summary>Grundlage der Berechnung</summary><p class="minor" id="basis"></p></details>
+  <button class="action" id="log">Zum Mittagessen hinzufügen</button>
+  <p role="status" id="logged" class="minor"></p>
+ </form>
+</section>
+<section class="screen" id="day" aria-label="Tagesübersicht" hidden>
+ <div class="top between"><div class="inline"><svg><use href="#today"/></svg>Mein Tag</div><span class="minor">19. Dez.</span></div>
+ <div class="box stack">
+  <div class="between"><b>Ernährung</b><span class="minor" id="status"></span></div>
+  <div class="value" id="energy" aria-live="polite"></div>
+  <p id="macros" class="minor"></p>
+ </div>
+ <div id="timeline"></div>
+ <label class="inline"><input id="complete" type="checkbox">Essen für heute vollständig erfasst</label>
+ <button class="secondary low" id="undo" disabled>Eintrag rückgängig machen</button>
+</section>
+<section class="screen" id="compare" aria-label="Gemeinsame Auswertung" hidden>
+ <div class="top between"><div class="inline"><svg><use href="#today"/></svg>Vergleich</div><span class="minor">22. Nov. – 19. Dez.</span></div>
+ <div class="box between">
+  <button class="icon" aria-label="Im Vergleich einen Tag zurück" id="before"><svg style="transform:rotate(180deg)"><use href="#arrow"/></svg></button>
+  <b id="activeDay" aria-live="polite"></b>
+  <button class="icon" aria-label="Im Vergleich einen Tag weiter" id="after"><svg><use href="#arrow"/></svg></button>
+ </div>
+ <div id="trends" role="slider" aria-label="Gemeinsames Datum für alle drei Diagramme" tabindex="0" aria-valuemin="1" aria-valuemax="28">
+  <div class="box"><div class="key"><b>Gewicht · 7-Tage-Schnitt</b><strong id="w"></strong></div><div class="series"><small>80,0</small><small>77,5</small><svg aria-hidden="true" id="weightSeries"></svg></div></div>
+  <div class="box"><div class="key"><b>Laufzeit · pro Tag</b><strong id="r" class="run"></strong></div><div class="series"><small>40</small><small>0</small><svg aria-hidden="true" id="runSeries"></svg></div></div>
+  <div class="box"><div class="key"><b>Energie · erfasst</b><strong id="e" class="food"></strong></div><div class="series"><small id="ceiling">3.000</small><small>0</small><svg aria-hidden="true" id="foodSeries"></svg></div>
+  <div class="axis between"><span>22.11.</span><span>01.12.</span><span>10.12.</span><span>19.12.</span></div></div>
+ </div>
+ <p class="minor">Wähle ein Datum in einem Diagramm. Die Markierung gilt für alle drei Reihen. Die Laufzeit zählt nur Laufabschnitte. Umrisse zeigen offene Ernährungstage, Lücken fehlende Einträge.</p>
+</section>
+<section class="screen" id="sites" aria-label="Hautfalten mit dem Caliper erfassen" hidden>
+ <div class="top between"><div class="inline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v11l4 4v-8M3 8h19M7 5v3m4-3v3m4-3v3m4-3v3m-6 3v8l4-4v-4"/></svg>Hautfalten</div><span class="minor">19. Dez. · Caliper</span></div>
+ <div class="measurement">
+  <div class="stack">
+   <div><div class="between"><b>Messstellen</b><span id="siteCount" class="minor"></span></div><div class="steps" aria-hidden="true" id="steps"></div></div>
+   <div id="siteList" class="box site-list" role="group" aria-label="Messstelle wählen"></div>
+   <details id="addSite">
+    <summary>Eigene Messstelle anlegen</summary>
+    <form class="stack" id="siteForm">
+     <label>Name der Messstelle<input id="siteName" required maxlength="45" autocomplete="off" placeholder="z. B. Wade"></label>
+     <div class="fields"><label>Körperseite<select id="side"><option>links</option><option>rechts</option><option value="">ohne Seite</option></select></label>
+      <button class="secondary">Anlegen</button></div>
+     <p class="warn" role="alert" id="siteError" hidden></p>
+    </form>
+   </details>
+  </div>
+  <div class="stack">
+   <div class="box">
+    <b id="siteTitle"></b>
+    <div class="metric" aria-live="polite" aria-atomic="true">
+     <div class="value"><b id="siteReading"></b><span>mm</span></div>
+     <span id="selection" class="minor"></span>
+    </div>
+    <div id="trials" role="group" aria-label="Versuche für den Verlauf auswählen"></div>
+   </div>
+   <form id="trialForm" class="fields">
+    <label for="trial">Messwert in mm<input inputmode="decimal" id="trial" maxlength="9" placeholder="0,0" autocomplete="off" required></label>
+    <button class="action" id="addTrial">Hinzufügen</button>
+   </form>
+   <p role="alert" class="warn" id="trialError" hidden></p>
+   <p class="minor">Das Häkchen bestimmt, welche Werte in den Verlauf eingehen. Alle Versuche bleiben erhalten.</p>
+  </div>
+ </div>
+</section>
+</div>
+<p class="note">Interaktiver Entwurf mit Beispieldaten. Änderungen bleiben bis zum Neuladen in dieser Ansicht.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const all = selector => [...document.querySelectorAll(selector)];
+const fmt = (n,dec=1) => n==null ? '–' : n.toLocaleString('de-DE',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const narrow = matchMedia('(max-width:639px)');
+let current=0;
+let ready=false;
+function show(i){
+ current=i;
+ const pair=i===5?3:Math.floor(i/2);
+ all('.screen').forEach((el,k)=>el.hidden=(narrow.matches||i>=4)?k!==i:k>=4||Math.floor(k/2)!==pair);
+ if(i===4&&ready)compare();
+ all('[data-page]').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ all('[data-pair]').forEach((b,k)=>b.setAttribute('aria-pressed',k===pair));
+}
+all('[data-page]').forEach((b,k)=>b.onclick=()=>show(k));
+all('[data-pair]').forEach((b,k)=>b.onclick=()=>show(k===3?5:k*2));
+narrow.addEventListener('change',()=>show(current));
+$('theme').onchange=()=>document.querySelector('main').dataset.theme=$('theme').value;
+show(0);
+
+const pad=n=>String(n).padStart(2,'0');
+const time=n=>(n>=3600?Math.floor(n/3600)+':'+pad(Math.floor(n/60)%60):Math.floor(n/60))+':'+pad(n%60);
+const initial=()=>({rounds:8,duration:[300,60,90,300],movement:['Gehen','Laufen','Gehen','Gehen']});
+let program=initial(),editing=null,applied=false,focusOn;
+const titles=['Aufwärmen','Schritt 1','Schritt 2','Auslaufen','Runden'];
+function display(p=program){
+ const [w,a,b,c]=p.duration, n=p.rounds;
+ const segments=[[w,0],...Array.from({length:n},()=>[[a,1],[b,2]]).flat(),[c,3]].filter(([s])=>s>0);
+ const total=w+(a+b)*n+c;
+ $('total').innerHTML=time(total)+' <span>gesamt</span>';
+ $('count').textContent=segments.length+(segments.length===1?' Schritt':' Schritte');
+ const blocks=n>15?[[w,0],[(a+b)*n,1],[c,3]].filter(([s])=>s>0):segments;
+ $('strip').innerHTML=blocks.map(([s,i])=>'<i class="'+['edge','','short','edge'][i]+'" style="flex:'+s+'"></i>').join('');
+ $('phase').textContent=n+' × ('+[1,2].filter(i=>p.duration[i]>0).map(i=>time(p.duration[i])+' '+p.movement[i]).join(' + ')+')';
+ const totals=new Map();
+ segments.forEach(([s,i])=>totals.set(p.movement[i],s+(totals.get(p.movement[i])||0)));
+ $('breakdown').textContent=[...totals].map(([key,v])=>key+' '+time(v)).join(' · ');
+ $('rounds').textContent=n;
+ $('rounds').setAttribute('aria-label',n+' Runden ändern');
+ $('each').textContent='je '+time(a+b);
+ $('more').disabled=n===100;$('less').disabled=n===1;
+ $('chosen').textContent=time(total)+' · '+$('phase').textContent;
+ all('[data-part]').forEach((button,i)=>{
+  const inner=i===1||i===2;
+  const marker=inner?(i===2?'walk':''):'warm';
+  button.innerHTML='<span class="inline"><i class="marker '+marker+'"></i><span>'+(inner?p.movement[i]:titles[i]+'<small>Gehen</small>')+'</span></span>'+
+   '<span class="inline end">'+(p.duration[i]?time(p.duration[i]):'Aus')+'<svg><use href="#arrow"/></svg></span>';
+ });
+}
+function switchState(){
+ $('ititle').textContent=applied?'Ausdauer':'Intervalle';
+ $('preview').hidden=!applied;
+ $('program').hidden=applied||editing!==null;
+ $('details').hidden=editing===null;
+ $('voice').hidden=$('apply').hidden=editing!==null;
+ $('apply').textContent=applied?'Intervalle bearbeiten':'Übernehmen';
+ display();
+}
+function edit(i,el){
+ focusOn=el;editing=i;
+ const inner=i===1||i===2, count=i===4;
+ $('partTitle').textContent=titles[i];
+ $('unit').textContent=count?'Anzahl':'Minuten';
+ $('moveLabel').hidden=$('secondsLabel').hidden=$('adjust').hidden=!inner;
+ $('disablePart').hidden=count;
+ $('move').value=program.movement[i]||'Gehen';
+ $('minutes').min=count?1:0;
+ $('minutes').max=count?100:600;
+ $('minutes').value=count?program.rounds:Math.floor(program.duration[i]/60);
+ $('seconds').value=inner?program.duration[i]%60:0;
+ $('seconds').disabled=!inner;
+ switchState();validate();$('minutes').focus();
+}
+function validate(){
+ if(editing===null)return;
+ const i=editing,p=structuredClone(program);
+ let msg='';
+ if(i===4)p.rounds=+$('minutes').value;
+ else{
+  p.duration[i]=+$('minutes').value*60 + +$('seconds').value;
+  p.movement[i]=$('move').value;
+ }
+ if(!$('minutes').validity.valid||!$('seconds').validity.valid)msg=i===4?'1 bis 100 ganze Runden eingeben.':'0–600 ganze Minuten und 0–59 ganze Sekunden eingeben.';
+ else if(p.duration[i]>36000)msg='Maximal 600 Minuten.';
+ else if(!p.duration[1]&&!p.duration[2])msg='Gib für mindestens einen Schritt eine Dauer ein.';
+ $('invalid').textContent=msg;
+ $('finish').disabled=!!msg;
+ if(!msg)display(p);
+ return msg?null:p;
+}
+function adjust(delta){
+ const t=delta==null?0:Math.min(36000,Math.max(0,Number($('minutes').value)*60+Number($('seconds').value)+delta));
+ $('minutes').value=Math.floor(t/60);$('seconds').value=t%60;validate();
+}
+function closeEdit(){editing=null;switchState();focusOn.focus()}
+$('details').oninput=validate;
+$('details').onsubmit=e=>{e.preventDefault();const p=validate();if(p){program=p;closeEdit()}};
+$('cancel').onclick=closeEdit;
+$('details').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closeEdit()}};
+$('earlier').onclick=()=>adjust(-15);
+$('later').onclick=()=>adjust(15);
+$('disablePart').onclick=()=>adjust(null);
+all('[data-part]').forEach((btn,i)=>btn.onclick=()=>edit(i,btn));
+$('rounds').onclick=()=>edit(4,$('rounds'));
+$('more').onclick=()=>{program.rounds++;display()};
+$('less').onclick=()=>{program.rounds--;display()};
+$('duration').onclick=()=>{$('breakdown').hidden=!$('breakdown').hidden;$('duration').setAttribute('aria-expanded',!$('breakdown').hidden)};
+$('restart').onclick=()=>{program=initial();editing=null;applied=false;switchState()};
+$('apply').onclick=()=>{applied=!applied;switchState()};
+display();
+
+// Synthetic daily measurements. Six preceding days allow complete windows from the first point.
+const values=[79.1,79.7,79.5,79.8,79.2,79.4,
+ 79.1,79.7,79.2,79.4,78.9,79.1,78.8,79.3,78.7,79.0,null,78.6,78.3,78.5,
+ 78.8,78.4,78.9,78.7,78.4,78.6,78.1,78.3,null,78.1,77.9,78.4,77.8,78.2];
+const date=(i,month=false)=>new Date(Date.UTC(2026,10,22+i)).toLocaleDateString('de-DE',{day:'2-digit',month:month?'short':'2-digit',timeZone:'UTC'});
+const points=values.slice(6).map((value,i)=>{
+ const v=values.slice(i,i+7).filter(x=>x!=null);
+ return {value,days:v.length,avg:v.length<3?null:v.reduce((a,b)=>a+b)/v.length};
+});
+let index=27;
+const x=i=>36+9.5*i, y=v=>9+(80-v)*65;
+const chart=$('chart');
+function selectDay(at){
+ index=Math.min(27,Math.max(0,at));
+ if(ready)compare();
+ const p=points[index];
+ $('average').innerHTML=fmt(p.avg,2)+' <span>kg · 7-Tage-Schnitt</span>';
+ $('window').textContent=date(index-6,true)+' – '+date(index,true)+' · '+p.days+' von 7 Tagen';
+ $('date').textContent=date(index,true);
+ $('raw').textContent=p.value==null?'Keine Messung':fmt(p.value)+' kg · 07:12';
+ $('subtext').textContent='Jeder Messtag zählt einmal. Der Schnitt erscheint ab drei Messtagen in sieben Kalendertagen.';
+ $('prev').disabled=index===0;$('next').disabled=index===27;
+ chart.setAttribute('aria-valuenow',index+1);
+ chart.setAttribute('aria-valuetext',date(index,true)+', '+$('raw').textContent+', Mittel '+fmt(p.avg,2)+' Kilogramm');
+ const grid=[80,79.5,79,78.5,78].map(v=>'<text x="0" y="'+(y(v)+4)+'">'+fmt(v)+'</text><path d="M36 '+y(v)+' H293" stroke="var(--line)" stroke-width="1"/>').join('');
+ const ticks=[0,9,18,27].map(i=>'<text x="'+x(i)+'" y="191" text-anchor="'+(i===27?'end':i===0?'start':'middle')+'">'+date(i)+'</text>').join('');
+ const dots=points.map((d,i)=>d.value==null?'':'<circle cx="'+x(i)+'" cy="'+y(d.value)+'" r="3" fill="var(--dot)"/>').join('');
+ let path='';
+ points.forEach(({avg},i)=>{if(avg!=null)path+=(points[i-1]?.avg==null?'M':'L')+x(i)+' '+y(avg)+' '});
+ chart.innerHTML=grid+ticks+dots+'<path d="'+path+'" stroke="var(--action)" stroke-width="3"/>'+
+  '<path d="M'+x(index)+' 7 V164" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4"/>'+
+  (p.avg==null?'':'<circle cx="'+x(index)+'" cy="'+y(p.avg)+'" r="5" stroke="var(--action)" fill="var(--bg)" stroke-width="3"/>');
+}
+$('history').innerHTML=points.map((p,i)=>'<tr><td>'+date(i)+'</td><td>'+fmt(p.value)+'</td><td>'+fmt(p.avg,2)+'</td><td>'+p.days+'/7</td></tr>').reverse().join('');
+function pick(e){const r=chart.getBoundingClientRect();selectDay(Math.round(((e.clientX-r.left)*300/r.width-36)/9.5))}
+chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);pick(e)};
+chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))pick(e)};
+chart.onkeydown=e=>{
+ const to={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:27}[e.key];
+ if(to!==undefined){e.preventDefault();selectDay(to)}
+};
+$('next').onclick=()=>selectDay(index+1);
+$('prev').onclick=()=>selectDay(index-1);
+$('toggleTable').onclick=()=>{
+ $('plot').hidden=!$('plot').hidden;$('data').hidden=!$('plot').hidden;
+ $('toggleTable').textContent=$('plot').hidden?'Diagramm öffnen':'Tabelle öffnen';
+};
+selectDay(27);
+
+// Portions are illustrative and have no association with a product database.
+const foods=[[350,432,15,66,12],[250,322,25,42,6],[130,265,9,37,9]];
+const nutrients=['Energie','Eiweiß','Kohlenhydrate','Fett'];
+const entries=[];
+let amount=1;
+function portion(){
+ const [g,kcal,protein,carbs,fat]=foods[$('dish').selectedIndex];
+ const num=fmt(amount,amount%1?1:0);
+ $('grams').textContent=fmt(amount*g,0)+' g';
+ $('quantity').innerHTML=num+' <span>'+(amount===1?'Portion':'Portionen')+'</span>';
+ $('bigger').disabled=amount>=10;$('smaller').disabled=amount<=.5;
+ $('nutrients').innerHTML=[kcal,protein,carbs,fat].map((v,i)=>'<div class="row">'+nutrients[i]+'<b>'+fmt(v*amount,(v*amount)%1?1:0)+(i?' g':' kcal')+'</b></div>').join('<div class="line"></div>');
+ $('basis').textContent='Lokale Vorlage · '+g+' g je Portion mit '+kcal+' kcal. Alle Werte werden mit '+num+' multipliziert.';
+ $('logged').textContent='';
+}
+function day(){
+ const totals=entries.reduce((a,b)=>a.map((v,i)=>v+b.values[i]),[560,32,72,16]);
+ $('energy').innerHTML=fmt(totals[0],totals[0]%1?1:0)+' <span>kcal erfasst</span>';
+ $('macros').textContent=totals.slice(1).map((v,i)=>fmt(v,v%1?1:0)+' g '+nutrients[i+1]).join(' · ');
+ $('status').textContent=$('complete').checked?'Vollständig':'Noch offen';
+ const lunch=entries.reduce((s,e)=>s+e.values[0],0);
+ const events=[['07:05','Morgenmessung','Messung brauchbar',''],['07:12','Gewicht','Waage · 7-Tage-Schnitt '+fmt(points[27].avg,2)+' kg','78,2 kg'],['08:30','Frühstück','Müsli mit Joghurt','560 kcal'],['11:00','Laufen','Intervalle · 8 Runden','30:00']];
+ if(entries.length)events.push(['12:45','Mittagessen',entries.map(e=>e.name).join(', '),fmt(lunch,lunch%1?1:0)+' kcal']);
+ $('timeline').innerHTML=events.map(([at,title,source,val])=>'<div class="row"><span class="inline"><time>'+at+'</time><span>'+title+'<small>'+source+'</small></span></span><b>'+val+'</b></div>').join('<div class="line"></div>');
+ $('undo').disabled=!entries.length;
+ if(ready)compare();
+}
+$('dish').onchange=()=>{amount=1;portion()};
+$('bigger').onclick=()=>{amount+=.5;portion()};
+$('smaller').onclick=()=>{amount-=.5;portion()};
+$('portion').onsubmit=e=>{
+ e.preventDefault();
+ const s=$('dish');
+ entries.push({name:s.value,values:foods[s.selectedIndex].slice(1).map(x=>x*amount)});
+ $('logged').textContent=s.value+' zum Tag hinzugefügt.';
+ $('complete').checked=false;day();selectDay(27);show(3);
+};
+$('undo').onclick=()=>{entries.pop();$('complete').checked=false;$('logged').textContent='Letzten Eintrag zurückgenommen.';day();selectDay(27)};
+$('complete').onchange=day;
+portion();day();
+
+// Running time counts the running segments only. The 30-minute workout on 19 December includes 8 minutes of running.
+const runs=[15,null,null,27,null,null,20,null,null,22,null,34,null,null,12,null,16,null,null,26,null,null,20,null,15,null,null,8];
+const foodDays=[2140,1870,2260,null,2010,2370,2080,2110,1130,2240,null,2310,1850,2200,2400,2290,1980,1460,2080,2330,2020,null,2020,2320,1800,1890,2110,560];
+const incomplete=new Set([8,17,27]);
+function compare(){
+ const p=points[index];
+ foodDays[27]=entries.reduce((s,e)=>s+e.values[0],560);
+ if($('complete').checked)incomplete.delete(27);else incomplete.add(27);
+ const cap=Math.max(3000,Math.ceil(foodDays[27]/500)*500);
+ $('ceiling').textContent=fmt(cap,0);
+ $('activeDay').textContent=date(index,true);
+ $('before').disabled=index===0;$('after').disabled=index===27;
+ $('w').textContent=fmt(p.avg,2)+' kg · '+p.days+'/7 Tage';
+ $('r').textContent=runs[index]==null?'Kein Lauf erfasst':runs[index]+' min';
+ const f=foodDays[index];
+ $('e').textContent=f==null?'Kein Eintrag':fmt(f,f%1?1:0)+' kcal · '+(incomplete.has(index)?'offen':'vollständig');
+ const frame='<path d="M0 1 H280 M0 91 H280 M0 46 H280" stroke="var(--line)" stroke-width="1"/>';
+ const marker='<path d="M'+(index*10+5)+' 0 v92" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>';
+ const draw=(id,content)=>{
+  $(id).setAttribute('viewBox','0 0 280 92');$(id).setAttribute('preserveAspectRatio','none');
+  $(id).innerHTML=frame+content+marker;
+ };
+ const metric=(v,max,min=0)=>91-90*(v-min)/(max-min);
+ const line=points.map(({avg},i)=>avg==null?'':(points[i-1]?.avg==null?'M':'L')+(i*10+5)+' '+metric(avg,80,77.5)).join(' ');
+ draw('weightSeries','<path d="'+line+'" stroke="var(--action)" stroke-width="3" vector-effect="non-scaling-stroke"/>');
+ function bars(data,max,accent,open=new Set()){
+  return data.map((v,i)=>{
+   if(v==null)return '';
+   const height=metric(v,max),color='var(--'+accent+')';
+   return '<rect x="'+(10*i+2)+'" y="'+height+'" width="6" height="'+(91-height)+'" rx="1" fill="'+(open.has(i)?'none':color)+'" stroke="'+color+'" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
+  }).join('');
+ }
+ draw('runSeries',bars(runs,40,'run'));draw('foodSeries',bars(foodDays,cap,'warm',incomplete));
+ $('trends').setAttribute('aria-valuenow',index+1);
+ $('trends').setAttribute('aria-valuetext',['activeDay','w','r','e'].map(id=>$(id).textContent).join(', '));
+}
+$('before').onclick=()=>selectDay(index-1);
+$('after').onclick=()=>selectDay(index+1);
+$('trends').onkeydown=chart.onkeydown;
+function chooseDate(e){
+ const bounds=$('weightSeries').getBoundingClientRect();
+ selectDay(Math.floor(28*(e.clientX-bounds.left)/bounds.width));
+}
+$('trends').onpointerdown=e=>{$('trends').setPointerCapture(e.pointerId);chooseDate(e)};
+$('trends').onpointermove=e=>{if($('trends').hasPointerCapture(e.pointerId))chooseDate(e)};
+ready=true;compare();
+
+const sites=[
+ ['Trizeps',[10,11,10.5]],['Bauch',[16,15,15.5]],['Unter dem Schulterblatt',[]],['Oberschenkel',[12.5]]
+].map(([name,numbers])=>({name,side:'rechts',trials:numbers.map(value=>({value,used:true}))}));
+let siteIndex=0;
+const millimeters=n=>n.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:4});
+function selectedValue(site){
+ const included=site.trials.filter(t=>t.used).map(t=>t.value).sort((a,b)=>a-b);
+ const n=included.length;
+ return n?(included[Math.floor((n-1)/2)]+included[Math.floor(n/2)])/2:null;
+}
+function element(tag,content){
+ const node=document.createElement(tag);
+ if(content!=null)node.textContent=content;
+ return node;
+}
+function chooseSite(index){
+ siteIndex=index;
+ $('trial').value='';
+ $('trialError').hidden=true;
+ updateSites();
+}
+function updateSites(){
+ const site=sites[siteIndex];
+ const values=sites.map(selectedValue);
+ $('siteCount').textContent=values.filter(v=>v!=null).length+' von '+sites.length+' erfasst';
+ $('steps').replaceChildren(...values.map(v=>{
+  const bar=element('span');
+  if(v!=null)bar.className='measured';
+  return bar;
+ }));
+ while($('siteList').childElementCount<sites.length){
+  const i=$('siteList').childElementCount;
+  const button=element('button');
+  button.className='row';
+  button.onclick=()=>chooseSite(i);
+  $('siteList').append(button);
+ }
+ sites.forEach((s,i)=>{
+  const button=$('siteList').children[i];
+  button.setAttribute('aria-pressed',i===siteIndex);
+  const label=element('span',s.name);
+  const amount=s.trials.length;
+  const count=amount===0?'ausgelassen':amount===1?'1 Versuch':amount+' Versuche';
+  label.append(element('small',[s.side,count].filter(Boolean).join(' · ')));
+  button.replaceChildren(label,element('span',values[i]==null?'–':millimeters(values[i])+' mm'));
+ });
+ $('siteTitle').textContent=[site.name,site.side].filter(Boolean).join(' · ');
+ $('siteReading').textContent=values[siteIndex]==null?'–':millimeters(values[siteIndex]);
+ const used=site.trials.filter(t=>t.used).length;
+ $('selection').textContent=used>1?'Median aus '+used+' Versuchen':used===1?'Einzelwert für den Verlauf':site.trials.length?'Kein Versuch ausgewählt':'Noch keine Messung';
+ $('trials').replaceChildren(...site.trials.map((trial,i)=>{
+  const label=element('label');
+  label.className='trial';
+  const toggle=element('input');
+  toggle.type='checkbox';
+  toggle.checked=trial.used;
+  toggle.onchange=()=>{
+   trial.used=toggle.checked;
+   updateSites();
+   $('trials').querySelectorAll('input')[i].focus({preventScroll:true});
+  };
+  label.append(toggle,element('span','Versuch '+(i+1)),element('b',millimeters(trial.value)+' mm'));
+  return label;
+ }));
+}
+$('trialForm').onsubmit=event=>{
+ event.preventDefault();
+ const entry=$('trial').value.trim().replace(',','.');
+ if(!/^(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$/.test(entry)||Number(entry)<=0){
+  $('trialError').hidden=false;
+  $('trialError').textContent='Gib einen positiven Wert mit bis zu drei Nachkommastellen ein.';
+  $('trial').focus();
+  return;
+ }
+ sites[siteIndex].trials.push({value:Number(entry),used:true});
+ chooseSite(siteIndex);
+ $('trial').focus();
+};
+$('siteForm').onsubmit=event=>{
+ event.preventDefault();
+ const name=$('siteName').value.trim().replace(/\s+/g,' '),side=$('side').value;
+ if(!name||sites.some(s=>s.name.toLocaleLowerCase('de')===name.toLocaleLowerCase('de')&&s.side===side)){
+  $('siteError').textContent=name?'Diese Messstelle gibt es bereits.':'Gib eine Messstelle ein.';
+  $('siteError').hidden=false;
+  $('siteName').focus();
+  return;
+ }
+ sites.push({name,side,trials:[]});
+ $('siteForm').reset();
+ $('siteError').hidden=true;
+ $('addSite').open=false;
+ chooseSite(sites.length-1);
+ $('trial').focus();
+};
+updateSites();
+if(location.hash==='#messstellen')show(5);
+</script>
+</body>
+</html>
