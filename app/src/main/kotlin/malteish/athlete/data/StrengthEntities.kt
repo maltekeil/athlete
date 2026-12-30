@@ -28,6 +28,8 @@ data class StrengthExerciseEntity(
     val instructions: String?,
     @ColumnInfo(name = "created_utc_ms") val createdUtcMs: Long,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    /** [malteish.athlete.strength.ExerciseCategory] id. */
+    @ColumnInfo(defaultValue = "strength") val category: String = "strength",
 )
 
 @Entity(tableName = "strength_workout", indices = [Index("start_utc_ms")])

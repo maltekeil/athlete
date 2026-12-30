@@ -129,6 +129,9 @@ class StrengthViewModel @Inject constructor(
     fun deleteTemplate(id: String) = launch { repository.deleteTemplate(id) }
 
     fun saveExercise(exercise: Exercise) = launch { repository.saveExercise(exercise) }
+
+    /** Moves all logged with [from] to [to]; [onDone] gets false if a plan still schedules [from]. */
+    fun mergeExercise(from: Exercise, to: Exercise, onDone: (Boolean) -> Unit) = launch { onDone(repository.mergeExercise(from, to)) }
     fun createdNow(): Long = repository.newExerciseCreatedUtcMs()
 
     fun setShowRir(on: Boolean) = launch { repository.setShowRir(on) }

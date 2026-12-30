@@ -46,6 +46,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import malteish.athlete.R
 import malteish.athlete.strength.Catalogue
+import malteish.athlete.strength.ExerciseCategory
 import malteish.athlete.strength.Template
 import malteish.athlete.strength.TemplateItem
 import malteish.athlete.strength.Workout
@@ -95,6 +96,8 @@ fun CatalogueScreen(vm: StrengthViewModel, navigator: Navigator) {
     var query by rememberSaveable { mutableStateOf("") }
     var creating by rememberSaveable { mutableStateOf(false) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    var category by rememberSaveable { mutableStateOf<ExerciseCategory?>(null) }
+    var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { Muted(stringResource(R.string.strength_catalogue_intro)) }
         item {
@@ -113,18 +116,29 @@ fun CatalogueScreen(vm: StrengthViewModel, navigator: Navigator) {
                 }
             }
         }
-        val list = (if (showArchived) catalogue.all.filter { it.archived } + catalogue.search(query, lang) else catalogue.search(query, lang)).distinctBy { it.ref }
-        items(list, key = { it.ref }) { e ->
-            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.ExerciseDetail(e.ref)) }.heightIn(min = 56.dp).padding(vertical = 8.dp)) {
-                Text(e.name(lang), style = MaterialTheme.typography.titleMedium)
-                Muted(
-                    listOfNotNull(
-                        profileName(e.profile),
-                        e.primaryMuscles.takeIf { it.isNotEmpty() }?.map { muscleName(it) }?.joinToString(),
-                        stringResource(R.string.strength_own_exercise).takeIf { e.custom },
-                        stringResource(R.string.strength_archived).takeIf { e.archived },
-                    ).joinToString(" · "),
-                )
+        item { CategoryFilter(category) { category = it } }
+        val list = (if (showArchived) catalogue.all.filter { it.archived } + catalogue.search(query, lang) else catalogue.search(query, lang))
+            .distinctBy { it.ref }.filter { category == null || it.category == category }.map { Choice(it.ref, it.name(lang), it) }
+        val rows = if (query.isBlank()) familyRows(list, catalogue, open) else list.map { ChoiceRow(it) }
+        items(rows, key = { it.choice.key }) { line ->
+            val e = line.choice.exercise ?: return@items
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.ExerciseDetail(e.ref)) }.heightIn(min = 56.dp)
+                    .padding(start = if (line.nested) 24.dp else 0.dp).padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(e.name(lang), style = MaterialTheme.typography.titleMedium)
+                    Muted(
+                        listOfNotNull(
+                            profileName(e.profile),
+                            e.primaryMuscles.takeIf { it.isNotEmpty() }?.map { muscleName(it) }?.joinToString(),
+                            stringResource(R.string.strength_own_exercise).takeIf { e.custom },
+                            stringResource(R.string.strength_archived).takeIf { e.archived },
+                        ).joinToString(" · "),
+                    )
+                }
+                if (line.variants > 0) VariantToggle(e.name(lang), line.variants, e.ref in open) { open = if (e.ref in open) open - e.ref else open + e.ref }
             }
             HorizontalDivider()
         }

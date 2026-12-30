@@ -21,7 +21,7 @@
     "instant": {"type": "string", "description": "UTC time, e.g. 2026-12-01T17:30:00Z; milliseconds allowed."},
     "text": {"type": "string", "minLength": 1, "maxLength": 10000},
     "name": {"type": "string", "minLength": 1, "maxLength": 200},
-    "muscle": {"enum": ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "core", "lower_back", "glutes", "quadriceps", "hamstrings", "calves"]},
+    "muscle": {"enum": ["chest", "lats", "upper_back", "lower_back", "front_delts", "side_delts", "rear_delts", "rotator_cuff", "biceps", "triceps", "forearms", "abs", "obliques", "glutes", "abductors", "adductors", "hip_flexors", "quadriceps", "hamstrings", "calves", "shins", "feet", "back", "shoulders", "core"]},
     "load": {
       "type": "object",
       "required": ["value", "unit"],
@@ -38,8 +38,9 @@
       "properties": {
         "ref": {"type": "string", "pattern": "^local:[a-z0-9][a-z0-9._-]{0,63}$"},
         "name": {"$ref": "#/$defs/name"},
-        "profile": {"enum": ["weight_reps", "bodyweight_reps", "reps", "time", "weight_time", "distance_weight", "distance_time", "machine_level"]},
+        "profile": {"enum": ["weight_reps", "bodyweight_reps", "reps", "time", "weight_time", "distance_weight", "distance_time", "machine_level", "attempts_time"]},
         "loadConvention": {"enum": ["total", "per_side"], "default": "total"},
+        "category": {"enum": ["strength", "skill", "mobility", "endurance", "wellness"], "default": "strength"},
         "primaryMuscles": {"type": "array", "items": {"$ref": "#/$defs/muscle"}},
         "secondaryMuscles": {"type": "array", "items": {"$ref": "#/$defs/muscle"}},
         "equipment": {"$ref": "#/$defs/name"},

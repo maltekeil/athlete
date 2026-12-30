@@ -24,6 +24,9 @@ enum class MeasurementProfile {
     @SerialName("distance_weight") DISTANCE_WEIGHT,
     @SerialName("distance_time") DISTANCE_TIME,
     @SerialName("machine_level") MACHINE_LEVEL,
+
+    /** Skills such as a handstand: `reps` counts the attempts, `durationSeconds` is the best hold among them. */
+    @SerialName("attempts_time") ATTEMPTS_TIME,
 }
 
 @Serializable

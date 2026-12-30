@@ -1,7 +1,7 @@
 package malteish.athlete.plan
 
 import java.time.LocalDate
-import malteish.athlete.data.OWN_PREFIX
+import malteish.athlete.data.isActivityRef
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.Volumes
 import malteish.athlete.strength.SetValues
@@ -11,10 +11,10 @@ import malteish.athlete.strength.effectiveEntries
 const val ROWING = "ROWING"
 
 /** The recording sport of a movement key; own activities and rowing are recorded as another sport. */
-fun movementSport(key: String): Sport = if (key == ROWING || key.startsWith(OWN_PREFIX)) Sport.OTHER else Sport.valueOf(key)
+fun movementSport(key: String): Sport = if (key == ROWING || isActivityRef(key)) Sport.OTHER else Sport.valueOf(key)
 
 /** The activity the user named behind a movement key, or null for a built-in one. */
-fun ownActivity(key: String): String? = key.takeIf { it.startsWith(OWN_PREFIX) }
+fun ownActivity(key: String): String? = key.takeIf(::isActivityRef)
 
 /** Movements that can be chosen next to the exercises of the catalogue; [ROWING] is recorded as another sport. */
 val MOVEMENTS: List<String> = listOf(Sport.RUNNING.name, Sport.WALKING.name, Sport.CYCLING.name, Sport.INLINE_SKATING.name, ROWING, Sport.OTHER.name)

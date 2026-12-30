@@ -76,6 +76,7 @@ private fun exerciseJson(e: Exercise): JsonObject = buildJsonObject {
     put("name", e.name(Exercise.ANY_LANGUAGE))
     put("profile", profileId(e.profile))
     put("loadConvention", e.loadConvention.id)
+    if (e.category != ExerciseCategory.STRENGTH) put("category", e.category.id)
     if (e.primaryMuscles.isNotEmpty()) put("primaryMuscles", JsonArray(e.primaryMuscles.map { JsonPrimitive(it.id) }))
     if (e.secondaryMuscles.isNotEmpty()) put("secondaryMuscles", JsonArray(e.secondaryMuscles.map { JsonPrimitive(it.id) }))
     e.equipment?.let { put("equipment", it) }
@@ -181,6 +182,7 @@ private fun catalogJson(catalogue: Catalogue): JsonObject = buildJsonObject {
             put("requires", JsonArray(requiredFields(e.profile).map(::JsonPrimitive)))
             put("loadUnits", JsonArray(PROFILE_RULES.getValue(e.profile).loadUnits.map(::JsonPrimitive)))
             put("loadConvention", e.loadConvention.id)
+            put("category", e.category.id)
             put("primaryMuscles", JsonArray(e.primaryMuscles.map { JsonPrimitive(it.id) }))
             put("secondaryMuscles", JsonArray(e.secondaryMuscles.map { JsonPrimitive(it.id) }))
             e.variantOf?.let { put("variantOf", it) }
@@ -251,7 +253,7 @@ fun errorReport(errors: List<PlanError>): String = pretty.encodeToString(
 ) + "\n"
 
 private val TOP_FIELDS = listOf("format", "schemaVersion", "exported", "exercises", "templates", "workouts", "catalog")
-private val EXERCISE_FIELDS = listOf("ref", "name", "profile", "loadConvention", "primaryMuscles", "secondaryMuscles", "equipment", "variantOf", "instructions", "archived", "created")
+private val EXERCISE_FIELDS = listOf("ref", "name", "profile", "loadConvention", "category", "primaryMuscles", "secondaryMuscles", "equipment", "variantOf", "instructions", "archived", "created")
 private val TEMPLATE_FIELDS = listOf("id", "name", "note", "archived", "created", "exercises")
 private val ITEM_FIELDS = listOf("exercise", "superset", "sets", "load", "reps", "durationSeconds", "distanceMeters", "note")
 private val WORKOUT_FIELDS = listOf("id", "state", "start", "end", "durationSeconds", "timeZone", "localDate", "template", "note", "bodyWeight", "manual", "corrections", "exercises")
@@ -262,7 +264,7 @@ private val CORRECTION_FIELDS = listOf("id", "field", "value", "created", "revok
 /** Field names, codes and values the format uses; the format guide must mention each (FormatDocsTest). */
 val STRENGTH_WORDS: List<String> = (TOP_FIELDS + EXERCISE_FIELDS + TEMPLATE_FIELDS + ITEM_FIELDS + WORKOUT_FIELDS + ENTRY_FIELDS + SET_FIELDS +
     CORRECTION_FIELDS + StrengthField.entries.map { it.id } + WorkoutState.entries.map { it.id } + LoadConvention.entries.map { it.id } +
-    Muscle.entries.map { it.id } + CONFLICT).distinct()
+    Muscle.readableIds + ExerciseCategory.entries.map { it.id } + CONFLICT).distinct()
 
 private const val TEXT_MAX = 10_000
 private const val NAME_MAX = 200
@@ -435,9 +437,11 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
         val profile = r.enumValue("$p/profile", o["profile"], MeasurementProfile.entries.map(::profileId))?.let(::profileById)
         val convention = o["loadConvention"]?.let { r.enumValue("$p/loadConvention", it, LoadConvention.entries.map { c -> c.id }) }
             ?.let(LoadConvention::byId) ?: LoadConvention.TOTAL
-        fun muscles(field: String): List<Muscle> = r.array("$p/$field", o[field])?.mapIndexedNotNull { j, m ->
-            r.enumValue("$p/$field/$j", m, Muscle.entries.map { it.id })?.let(Muscle::byId)
-        }.orEmpty()
+        val category = o["category"]?.let { r.enumValue("$p/category", it, ExerciseCategory.entries.map { c -> c.id }) }
+            ?.let(ExerciseCategory::byId) ?: ExerciseCategory.STRENGTH
+        fun muscles(field: String): List<Muscle> = r.array("$p/$field", o[field])?.flatMapIndexed { j, m ->
+            r.enumValue("$p/$field/$j", m, Muscle.readableIds)?.let(Muscle::read).orEmpty()
+        }.orEmpty().distinct()
         val primary = muscles("primaryMuscles")
         val secondary = muscles("secondaryMuscles")
         val equipment = r.string("$p/equipment", o["equipment"])
@@ -450,7 +454,7 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
                 ref = ref, names = mapOf(Exercise.ANY_LANGUAGE to name), profile = profile, loadConvention = convention,
                 primaryMuscles = primary, secondaryMuscles = secondary, equipment = equipment, variantOf = variantOf,
                 instructions = instructions?.let { mapOf(Exercise.ANY_LANGUAGE to ownInstruction(it)) }.orEmpty(),
-                custom = true, archived = archived, createdUtcMs = created,
+                custom = true, archived = archived, createdUtcMs = created, category = category,
             )
         }
     }

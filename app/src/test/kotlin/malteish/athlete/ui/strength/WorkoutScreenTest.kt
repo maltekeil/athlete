@@ -208,6 +208,23 @@ class WorkoutScreenTest {
     }
 
     @Test
+    fun variantsAreFoldedUnderTheirFamily() {
+        val own = Exercise("local:my-squat", mapOf("und" to "Meine Kniebeuge"), MeasurementProfile.REPS, LoadConvention.TOTAL, variantOf = "athlete:front-squat", custom = true)
+        val catalogue = Catalogue(listOf(own))
+        val all = choices(catalogue.active("de"), listOf(Choice("RUNNING", "Laufen")), "", "de")
+        val closed = familyRows(all, catalogue, emptyList())
+        assertEquals(all.size, closed.sumOf { 1 + it.variants }, "nothing is lost")
+        assertFalse(closed.any { it.nested || it.choice.key == "athlete:front-squat" })
+        val open = familyRows(all, catalogue, listOf("athlete:squat"))
+        val squat = open.indexOfFirst { it.choice.key == "athlete:squat" }
+        val nested = open.drop(squat + 1).takeWhile { it.nested }.map { it.choice.key }
+        assertEquals(open[squat].variants, nested.size)
+        assertTrue(nested.containsAll(listOf("athlete:front-squat", "local:my-squat")))
+        val filtered = familyRows(all.filter { it.key != "athlete:squat" }, catalogue, emptyList())
+        assertTrue(filtered.any { it.choice.key == "athlete:front-squat" }, "without its head a variant stands alone")
+    }
+
+    @Test
     fun movementsAreFoundTogetherWithExercises() {
         val catalogue = Catalogue(emptyList())
         val movements = listOf(Choice("RUNNING", "Laufen"), Choice("ROWING", "Rudergerät"))

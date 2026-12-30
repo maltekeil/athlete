@@ -1,6 +1,7 @@
 package malteish.athlete.ui.strength
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,9 +30,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -46,8 +51,10 @@ import malteish.athlete.plan.RecentUse
 import malteish.athlete.plan.recentExercises
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.Exercise
+import malteish.athlete.strength.ExerciseCategory
 import malteish.athlete.ui.ActivityTypeDialog
 import malteish.athlete.ui.AppViewModel
+import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.LocalActivityTypes
 import malteish.athlete.ui.Muted
@@ -69,6 +76,42 @@ internal fun choices(exercises: List<Exercise>, movements: List<Choice>, query: 
         .sortedWith { a, b -> order.compare(a.name, b.name) }
 }
 
+/** A line of the list: a family's head with the number of its [variants], or, below an opened head, one of them. */
+internal data class ChoiceRow(val choice: Choice, val variants: Int = 0, val nested: Boolean = false)
+
+/**
+ * [choices] with the variants of a family folded under its head. Only the families in [open] show theirs. A variant
+ * whose head is not in the list, e.g. because it was filtered out, keeps a line of its own.
+ */
+internal fun familyRows(choices: List<Choice>, catalogue: Catalogue, open: Collection<String>): List<ChoiceRow> {
+    val listed = choices.map { it.key }.toSet()
+    fun head(choice: Choice) = choice.exercise?.let { catalogue.family(it.ref) }?.takeIf { it != choice.key && it in listed }
+    val variants = choices.filter { head(it) != null }.groupBy { head(it) }
+    return choices.filter { head(it) == null }.flatMap { choice ->
+        val own = variants[choice.key].orEmpty()
+        listOf(ChoiceRow(choice, own.size)) + if (choice.key in open) own.map { ChoiceRow(it, nested = true) } else emptyList()
+    }
+}
+
+/** One category or, with null, all of them. */
+@Composable
+internal fun CategoryFilter(selected: ExerciseCategory?, onSelect: (ExerciseCategory?) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChoiceChip(selected == null, { onSelect(null) }, { Text(stringResource(R.string.category_all)) })
+        ExerciseCategory.entries.forEach { c -> ChoiceChip(selected == c, { onSelect(c) }, { Text(categoryName(c)) }) }
+    }
+}
+
+/** Opens and closes the variants below a family's head. */
+@Composable
+internal fun VariantToggle(name: String, count: Int, open: Boolean, onToggle: () -> Unit) {
+    val label = stringResource(if (open) R.string.strength_variants_hide else R.string.strength_variants_show, name)
+    TextButton(onClick = onToggle, modifier = Modifier.semantics { contentDescription = label }) {
+        Text("+$count")
+        Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(20.dp).rotate(if (open) -90f else 90f))
+    }
+}
+
 /** Duration and, if known, distance of a recorded movement. */
 @Composable
 fun movementText(movement: Activity): String = listOfNotNull(
@@ -87,9 +130,12 @@ private fun RecentUse.text(exercise: Exercise?): String = listOfNotNull(
 private fun PickerList(
     catalogue: Catalogue, recent: List<RecentUse>, profile: MeasurementProfile?, createdUtcMs: () -> Long,
     onPick: (Exercise) -> Unit, onMove: ((String) -> Unit)?, onCreate: ((Exercise) -> Unit)?, modifier: Modifier = Modifier,
+    accept: (Exercise) -> Boolean = { true },
 ) {
     val lang = catalogueLanguage()
     var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<ExerciseCategory?>(null) }
+    var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
     val movements = if (onMove == null) emptyList() else {
@@ -97,16 +143,22 @@ private fun PickerList(
         MOVEMENTS.map { Choice(it, stringResource(movementName(it))) } +
             LocalActivityTypes.current.values.filter { catalogue[it.ref] == null }.map { Choice(it.ref, it.name) }
     }
-    val list = remember(catalogue, movements, query, lang, profile) {
-        choices(catalogue.search(query, lang).filter { profile == null || it.profile == profile }, movements, query, lang)
+    val list = remember(catalogue, movements, query, lang, profile, category) {
+        val exercises = catalogue.search(query, lang).filter {
+            (profile == null || it.profile == profile) && (category == null || it.category == category) && accept(it)
+        }
+        // Movements are endurance, whatever the user named them.
+        choices(exercises, movements.takeIf { category == null || category == ExerciseCategory.ENDURANCE }.orEmpty(), query, lang)
     }
+    // A search shows every hit at once, so nothing found stays folded away.
+    val rows = remember(list, open, query) { if (query.isBlank()) familyRows(list, catalogue, open) else list.map { ChoiceRow(it) } }
     val latest = if (query.isNotBlank()) emptyList() else recent.mapNotNull { use ->
         list.firstOrNull { it.key == use.key }?.let { it to use }
     }
-    @Composable fun row(choice: Choice, detail: String) {
+    @Composable fun row(choice: Choice, detail: String, line: ChoiceRow? = null) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button) { choice.exercise?.let(onPick) ?: onMove?.invoke(choice.key) }
-                .heightIn(min = 60.dp).padding(vertical = 8.dp),
+                .heightIn(min = 60.dp).padding(start = if (line?.nested == true) 24.dp else 0.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(
@@ -117,6 +169,9 @@ private fun PickerList(
                 Text(choice.name, style = MaterialTheme.typography.titleMedium)
                 Muted(detail)
             }
+            if (line != null && line.variants > 0) VariantToggle(choice.name, line.variants, choice.key in open) {
+                open = if (choice.key in open) open - choice.key else open + choice.key
+            }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
     }
@@ -125,19 +180,21 @@ private fun PickerList(
             query, { query = it }, label = { Text(stringResource(R.string.strength_search)) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        CategoryFilter(category) { category = it }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) {
             if (latest.isNotEmpty()) {
                 item { SectionHeading(stringResource(R.string.picker_recent)) }
                 items(latest, key = { "recent:" + it.first.key }) { (choice, use) -> row(choice, use.text(choice.exercise)) }
                 item { SectionHeading(stringResource(R.string.picker_all)) }
             }
-            items(list, key = { it.key }) { choice ->
+            items(rows, key = { it.choice.key }) { line ->
+                val choice = line.choice
                 val exercise = choice.exercise
                 row(choice, when {
                     exercise == null -> stringResource(R.string.picker_movement)
                     exercise.custom -> profileName(exercise.profile) + " · " + stringResource(R.string.strength_own_exercise)
                     else -> profileName(exercise.profile)
-                })
+                }, line)
             }
             if (list.isEmpty()) item { Muted(stringResource(R.string.strength_no_match)) }
             if (onCreate != null) item {
@@ -173,7 +230,7 @@ private fun PickerList(
 fun ExercisePicker(
     catalogue: Catalogue, onDismiss: () -> Unit, onPick: (Exercise) -> Unit, onCreate: ((Exercise) -> Unit)?,
     createdUtcMs: () -> Long, profile: MeasurementProfile? = null, recent: List<RecentUse> = emptyList(),
-    onMove: ((String) -> Unit)? = null,
+    onMove: ((String) -> Unit)? = null, accept: (Exercise) -> Boolean = { true },
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -185,7 +242,7 @@ fun ExercisePicker(
                     )
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
                 }
-                PickerList(catalogue, recent, profile, createdUtcMs, onPick, onMove, onCreate, Modifier.weight(1f))
+                PickerList(catalogue, recent, profile, createdUtcMs, onPick, onMove, onCreate, Modifier.weight(1f), accept)
             }
         }
     }

@@ -74,7 +74,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dayDao(): DayDao
 
     companion object {
-        const val VERSION = 19
+        const val VERSION = 20
         const val FILE_NAME = "athlete.db"
 
         /** Version 1 had no launch counter. */
@@ -221,10 +221,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 20 adds the category of an own exercise. Older rows are strength. */
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE strength_exercise ADD COLUMN category TEXT NOT NULL DEFAULT 'strength'")
+            }
+        }
+
         val MIGRATIONS = arrayOf<Migration>(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
             MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-            MIGRATION_18_19,
+            MIGRATION_18_19, MIGRATION_19_20,
         )
     }
 }

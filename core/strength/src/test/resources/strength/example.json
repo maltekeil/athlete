@@ -8,7 +8,7 @@
       "name": "Weighted pull-up",
       "profile": "bodyweight_reps",
       "loadConvention": "total",
-      "primaryMuscles": ["back"],
+      "primaryMuscles": ["lats"],
       "secondaryMuscles": ["biceps"],
       "equipment": "dip belt",
       "variantOf": "athlete:pull-up",

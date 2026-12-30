@@ -10,9 +10,9 @@ import malteish.athlete.data.ActivityType
 import malteish.athlete.data.HistoryRow
 import malteish.athlete.data.ManualRows
 import malteish.athlete.data.ManualSession
+import malteish.athlete.data.activityNames
 import malteish.athlete.data.manualRows
 import malteish.athlete.data.newActivityType
-import malteish.athlete.data.ownNames
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.Uuid7
 import malteish.athlete.strength.*
@@ -147,21 +147,31 @@ internal fun readHistory(text: String, existing: Catalogue, now: Long, types: Li
     val defaultZone = root.zone()
     val references = mutableSetOf<String>()
     val definitions = root.obj["exercises"]?.let { root.array("exercises") }.orEmpty().mapIndexed { index, value ->
-        with(Fields(value, "$.exercises[$index]", "ref", "name", "profile", "loadConvention")) {
+        with(Fields(value, "$.exercises[$index]", "ref", "name", "profile", "loadConvention", "category", "primaryMuscles", "secondaryMuscles", "variantOf")) {
+            fun muscles(field: String): List<Muscle> = if (field !in obj) emptyList() else array(field).flatMap { value ->
+                val id = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail(field)
+                Muscle.read(id).ifEmpty { fail(field) }
+            }.distinct()
             val ref = string("ref")
             if (!ref.startsWith("local:") || !key.matches(ref.removePrefix("local:")) || !references.add(ref)) fail("ref")
             Exercise(
                 ref, mapOf(Exercise.ANY_LANGUAGE to string("name", 200)),
                 profileById(string("profile")) ?: fail("profile"),
                 LoadConvention.byId(optional("loadConvention") ?: "total") ?: fail("loadConvention"),
+                primaryMuscles = muscles("primaryMuscles"), secondaryMuscles = muscles("secondaryMuscles"),
+                variantOf = optional("variantOf")?.also { if (it == ref) fail("variantOf") },
+                category = ExerciseCategory.byId(optional("category") ?: "strength") ?: fail("category"),
                 custom = true, createdUtcMs = now,
             )
         }
     }
     val catalogue = Catalogue(existing.all + definitions)
+    definitions.forEachIndexed { index, exercise ->
+        exercise.variantOf?.let { if (catalogue[it] == null) throw HistoryError("$.exercises[$index].variantOf") }
+    }
     val byName = types.associateByTo(linkedMapOf()) { it.name.lowercase() }
     fun activity(name: String, training: Boolean = true) = byName.getOrPut(name.trim().lowercase()) {
-        newActivityType(name, training, catalogue.all.ownNames(), byName.values.map { it.ref }.toSet(), now)
+        newActivityType(name, training, catalogue.all.activityNames(), byName.values.map { it.ref }.toSet(), now)
     }
     val listed = mutableSetOf<String>()
     root.obj["activities"]?.let { root.array("activities") }.orEmpty().forEachIndexed { index, value ->

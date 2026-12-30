@@ -57,9 +57,9 @@ data class RoutineExercise(
             require(durationS == null || durationS in 0..86400)
             require(distanceM == null || distanceM in 0..1_000_000)
         } else {
-            // "local:" refers to an activity the user named. Without it the app shows other cardio.
+            // A reference stands for an activity the user named, "athlete:" one that is also a built-in exercise (sauna). Without it the app shows other cardio.
             require(sport in listOf("RUNNING", "WALKING", "CYCLING", "INLINE_SKATING", "OTHER", "ROWING") ||
-                sport != null && Regex("local:[a-z0-9][a-z0-9._-]{0,63}").matches(sport))
+                sport != null && Regex("(local|athlete):[a-z0-9][a-z0-9._-]{0,63}").matches(sport))
             require(!outdoor || sport != "ROWING")
             require(program == null || program.length in 1..32000)
             require(sets == null && group == null && loadMilli == null && reps == null && durationS == null && distanceM == null)

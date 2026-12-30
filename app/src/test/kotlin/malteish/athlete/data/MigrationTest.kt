@@ -450,6 +450,20 @@ class MigrationTest {
     }
 
     @Test
+    fun migration19To20KeepsOwnExercisesAsStrength() = withConnection { db ->
+        createFromSchema(db, version = 19)
+        db.execSQL("INSERT INTO strength_exercise (ref, name, profile, load_convention, primary_muscles, secondary_muscles, created_utc_ms) " +
+            "VALUES ('local:a', 'A', 'reps', 'total', 'back', '', 1)")
+        AppDatabase.MIGRATION_19_20.migrate(db)
+        assertSchema(db, version = 20)
+        db.prepare("SELECT primary_muscles, category FROM strength_exercise").use { row ->
+            check(row.step())
+            assertEquals("back", row.getText(0))
+            assertEquals("strength", row.getText(1))
+        }
+    }
+
+    @Test
     fun fullChainFromVersion1() = withConnection { connection ->
         createFromSchema(connection, version = 1)
         AppDatabase.MIGRATIONS.forEach { it.migrate(connection) }

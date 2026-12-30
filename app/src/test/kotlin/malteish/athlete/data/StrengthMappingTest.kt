@@ -37,7 +37,7 @@ class StrengthMappingTest {
         exercises = listOf(
             Exercise(
                 "local:ring-row", mapOf(Exercise.ANY_LANGUAGE to "Ring row"), MeasurementProfile.BODYWEIGHT_REPS, LoadConvention.TOTAL,
-                listOf(Muscle.BACK), listOf(Muscle.BICEPS), "rings", "athlete:inverted-row",
+                listOf(Muscle.LATS), listOf(Muscle.BICEPS), "rings", "athlete:inverted-row",
                 mapOf(Exercise.ANY_LANGUAGE to ownInstruction("Feet on a box.")), custom = true, createdUtcMs = t0 - 1,
             ),
         ),

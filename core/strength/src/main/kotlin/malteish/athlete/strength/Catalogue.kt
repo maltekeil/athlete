@@ -19,24 +19,55 @@ enum class LoadConvention(val id: String) {
     }
 }
 
-/** Coarse muscle groups for the weekly count of working sets (spec 3.2, Kennzahlen). */
+/** Muscle groups for the weekly count of working sets (spec 3.2, Kennzahlen), from the chest down to the feet. */
 enum class Muscle(val id: String) {
     CHEST("chest"),
-    BACK("back"),
-    SHOULDERS("shoulders"),
+    LATS("lats"),
+    UPPER_BACK("upper_back"),
+    LOWER_BACK("lower_back"),
+    FRONT_DELTS("front_delts"),
+    SIDE_DELTS("side_delts"),
+    REAR_DELTS("rear_delts"),
+    ROTATOR_CUFF("rotator_cuff"),
     BICEPS("biceps"),
     TRICEPS("triceps"),
     FOREARMS("forearms"),
-    CORE("core"),
-    LOWER_BACK("lower_back"),
+    ABS("abs"),
+    OBLIQUES("obliques"),
     GLUTES("glutes"),
+    ABDUCTORS("abductors"),
+    ADDUCTORS("adductors"),
+    HIP_FLEXORS("hip_flexors"),
     QUADRICEPS("quadriceps"),
     HAMSTRINGS("hamstrings"),
     CALVES("calves"),
+    SHINS("shins"),
+    FEET("feet"),
     ;
 
     companion object {
-        fun byId(id: String): Muscle? = entries.firstOrNull { it.id == id }
+        /** Coarser groups of versions up to 0.33. Stored exercises and older files still contain them. */
+        private val COARSE = mapOf("back" to listOf(LATS, UPPER_BACK), "shoulders" to listOf(FRONT_DELTS, SIDE_DELTS), "core" to listOf(ABS))
+
+        /** Every id a file may contain, the older ones included. */
+        val readableIds: List<String> = entries.map { it.id } + COARSE.keys
+
+        /** The groups [id] stands for: one, several for a coarser group of an older version, none if it is unknown. */
+        fun read(id: String): List<Muscle> = COARSE[id] ?: entries.filter { it.id == id }
+    }
+}
+
+/** What an exercise is for. It sorts and filters the catalogue and does not change how sets are recorded or counted. */
+enum class ExerciseCategory(val id: String) {
+    STRENGTH("strength"),
+    SKILL("skill"),
+    MOBILITY("mobility"),
+    ENDURANCE("endurance"),
+    WELLNESS("wellness"),
+    ;
+
+    companion object {
+        fun byId(id: String): ExerciseCategory? = entries.firstOrNull { it.id == id }
     }
 }
 
@@ -75,6 +106,7 @@ data class Exercise(
     val archived: Boolean = false,
     /** Creation time of a custom exercise; 0 for built-in ones. */
     val createdUtcMs: Long = 0,
+    val category: ExerciseCategory = ExerciseCategory.STRENGTH,
 ) {
     fun name(language: String): String = names[language] ?: names[ANY_LANGUAGE] ?: names["en"] ?: names.values.first()
     fun instruction(language: String): SourcedText? = instructions[language] ?: instructions[ANY_LANGUAGE] ?: instructions["en"]
@@ -94,6 +126,12 @@ class Catalogue(custom: List<Exercise>) {
 
     /** Exercises for pickers: not archived, sorted by name in [language]. */
     fun active(language: String): List<Exercise> = all.filter { !it.archived }.sortedBy { it.name(language).lowercase() }
+
+    /** The exercise [ref] belongs to as a variant, or [ref] itself. A chain made by hand is followed, a circle ends it. */
+    fun family(ref: String): String {
+        val seen = linkedSetOf(ref)
+        while (true) seen.add(byRef[seen.last()]?.variantOf?.takeIf { it in byRef && it !in seen } ?: return seen.last())
+    }
 
     /** Simple search over names in both languages and the reference. */
     fun search(query: String, language: String): List<Exercise> {

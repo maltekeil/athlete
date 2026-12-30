@@ -35,6 +35,13 @@ Klettern, Schwimmen, Eisbaden, Sauna, Bauarbeit: Mit **Neue Aktivität** gibst d
 - **Die Dauer ist freiwillig.** Lass das Feld beim Nachtragen leer, wenn du sie nicht kennst. Der Eintrag zählt als Einheit und fehlt nur in Zeitsummen. Gespeichert wird dann nur der Tag.
 - **Kraft** ist ein Training nur mit Kraftübungen. Heißt eine Aktivität wie eine eigene Übung, etwa **Sauna**, gehören beide zusammen. Nach dem Krafttraining bleibt die Sauna Teil dieses Trainings, allein macht sie keins daraus.
 
+## Übungen ordnen ab 0.34.0
+
+- **Varianten** stehen eingeklappt unter ihrer Grundübung. **+5** daneben klappt fünf Varianten auf. Die Suche zeigt weiterhin alle Treffer direkt. Über der Liste filterst du nach **Kategorie**.
+- **Fertigkeiten** wie Handstand, Muscle-up oder L-Sitz findest du unter **Auswertung** als Stufen, mit dem Tag deines ersten Eintrags und deinem Bestwert. Beim Handstand trägst du die Zahl der Versuche ein und, wenn du magst, die beste Zeit.
+- **Mit anderer Übung zusammenführen** steht auf der Seite jeder eigenen Übung. Alles bisher Eingetragene wandert dauerhaft zur gewählten Übung, auch in Vorlagen und Abläufen. Angeboten werden nur Übungen, bei denen Werte und Gewichte dasselbe bedeuten. Lege vorher eine Sicherung an.
+- **Sauna** und **Eisbaden** sind jetzt mitgeliefert. Sie zählen nicht als Training. Willst du das ändern, lege mit **Neue Aktivität** eine Aktivität gleichen Namens an und schalte **Zählt als Training** ein.
+
 ## Live-Anzeige und Trainingsgeräte ab 0.15.0
 
 In der Einstellung einer Bewegung unter **Trainingsgerät verbinden** eine Konsole auswählen. Athlete wechselt zu **Drinnen**. Die Vorschau zeigt die aktuellen Werte der Konsole. Die App liest FTMS-Laufbänder und Indoor-Bikes sowie Laufsensoren mit RSC. Athlete verändert weder Tempo noch Steigung. Für passende Life-Fitness-Konsolen gibt es einen getrennten [Gastversuch und eine Bluetooth-Diagnose](methods/life-fitness.md). Die Verbindung ist auch während einer laufenden Indoor-Bewegung möglich. Der Brustgurt bleibt die Quelle für den Puls.

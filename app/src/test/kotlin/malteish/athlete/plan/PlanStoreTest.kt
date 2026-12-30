@@ -27,6 +27,11 @@ import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.StrengthRows
 import malteish.athlete.data.StrengthTemplateEntity
 import malteish.athlete.data.StrengthWorkoutEntity
+import malteish.athlete.data.toEntity
+import malteish.athlete.strength.Catalogue
+import malteish.athlete.strength.Exercise
+import malteish.athlete.strength.LoadConvention
+import malteish.athlete.strength.moveExercise
 import malteish.athlete.training.DayRepository
 import org.junit.After
 import org.junit.Test
@@ -95,6 +100,19 @@ class PlanStoreTest {
         clock = ms("2027-02-09T12:00:00Z")
         store.closeWeeks()
         assertEquals(listOf("r1" to "easy-run", "w1" to "strength"), counted())
+    }
+
+    @Test
+    fun anExerciseAPlanStillSchedulesIsNotMerged() = runBlocking {
+        val own = Exercise("local:handstand", mapOf("und" to "Handstand"), MeasurementProfile.REPS, LoadConvention.TOTAL, custom = true)
+        val target = Catalogue(emptyList())["athlete:wall-handstand"]!!
+        db.strengthDao().saveExercise(own.toEntity())
+        importPlan(plan.replace(""""kind":"endurance","sport":"run","localDate":"2027-02-03"""", """"kind":"strength","localDate":"2027-02-03",
+            "sets":[{"key":"h","exercise":"local:handstand","sets":3,"reps":4}]"""))
+        assertFalse(db.moveExercise(own, target, clock))
+        assertFalse(db.strengthDao().exercises().single().archived)
+        assertTrue(db.moveExercise(own, target, ms("2027-02-04T12:00:00Z")), "past sessions keep the archived exercise")
+        assertTrue(db.strengthDao().exercises().single().archived)
     }
 
     @Test

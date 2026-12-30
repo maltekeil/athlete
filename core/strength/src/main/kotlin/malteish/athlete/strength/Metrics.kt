@@ -15,6 +15,14 @@ fun setsOf(exerciseRef: String, workouts: List<Workout>): List<DatedSet> =
         }
     }
 
+/** Counted sets of each of [refs] that has any, oldest first. Reads [workouts] once, however many exercises are asked for. */
+fun setsByExercise(workouts: List<Workout>, refs: Set<String>): Map<String, List<DatedSet>> =
+    workouts.sortedWith(compareBy({ it.startUtcMs }, { it.id })).flatMap { w ->
+        w.effectiveEntries().filter { it.exerciseRef in refs }.flatMap { e ->
+            e.sets.filter { it.counts }.map { e.exerciseRef to DatedSet(w.id, w.localDate, w.startUtcMs, e.entry.note, it, w.startKnown) }
+        }
+    }.groupBy({ it.first }, { it.second })
+
 /**
  * Whether any set (withdrawn ones included) is stored for [exerciseRef]. Include the original exercise and any
  * unrevoked exercise correction, since undoing a newer correction can bring those sets back under that exercise.

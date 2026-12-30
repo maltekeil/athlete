@@ -168,4 +168,5 @@ val PROFILE_RULES: Map<MeasurementProfile, ProfileRule> = mapOf(
     MeasurementProfile.DISTANCE_WEIGHT to ProfileRule(listOf("distanceMeters"), listOf("reps", "durationSeconds"), MASS_UNITS),
     MeasurementProfile.DISTANCE_TIME to ProfileRule(listOf("distanceMeters"), listOf("reps", "load"), emptyList()),
     MeasurementProfile.MACHINE_LEVEL to ProfileRule(listOf("reps"), listOf("durationSeconds", "distanceMeters"), listOf(LEVEL_UNIT)),
+    MeasurementProfile.ATTEMPTS_TIME to ProfileRule(listOf("reps"), listOf("distanceMeters", "load"), emptyList()),
 )

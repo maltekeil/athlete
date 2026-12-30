@@ -193,6 +193,12 @@ interface UnifiedDao {
     @Query("SELECT * FROM training_routine ORDER BY rowid")
     fun routines(): Flow<List<RoutineRow>>
 
+    @Query("SELECT * FROM training_routine WHERE content LIKE '%\"' || :ref || '\"%'")
+    suspend fun routinesNaming(ref: String): List<RoutineRow>
+
+    @Query("UPDATE training_routine SET content=:content WHERE id=:id")
+    suspend fun rewriteRoutine(id: String, content: String)
+
     @Query("SELECT * FROM training_routine WHERE id=:id AND workout_id IS NULL")
     suspend fun routine(id: String): RoutineRow?
 

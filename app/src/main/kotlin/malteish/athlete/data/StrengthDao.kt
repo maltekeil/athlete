@@ -141,6 +141,21 @@ interface StrengthDao {
         upsertExercise(row)
     }
 
+    @Query("UPDATE strength_entry SET exercise_ref = :to WHERE exercise_ref = :from")
+    suspend fun moveEntries(from: String, to: String)
+
+    @Query("UPDATE strength_correction SET value = :to WHERE field = 'exercise' AND value = :from")
+    suspend fun moveExerciseCorrections(from: String, to: String)
+
+    @Query("UPDATE strength_template_item SET exercise_ref = :to WHERE exercise_ref = :from")
+    suspend fun moveTemplateItems(from: String, to: String)
+
+    @Query("UPDATE strength_exercise SET variant_of = CASE WHEN ref = :to THEN NULL ELSE :to END WHERE variant_of = :from")
+    suspend fun moveVariants(from: String, to: String)
+
+    @Query("UPDATE strength_exercise SET archived = 1 WHERE ref = :ref")
+    suspend fun archiveExercise(ref: String)
+
     @Insert
     suspend fun insertExercises(exercises: List<StrengthExerciseEntity>)
 

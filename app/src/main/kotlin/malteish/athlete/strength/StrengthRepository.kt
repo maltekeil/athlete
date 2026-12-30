@@ -5,6 +5,7 @@ import androidx.room3.withWriteTransaction
 import malteish.athlete.data.RoutineRow
 import malteish.athlete.plan.Routine
 import malteish.athlete.plan.awaitSet
+import malteish.athlete.plan.loadPlanData
 import malteish.athlete.plan.revokeCorrection
 import malteish.athlete.plan.timeSet
 import malteish.athlete.plan.timeWithdrawal
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import malteish.athlete.backup.RestoreSwitch
+import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.LinkedStart
 import malteish.athlete.data.PlanLinkEntity
 import malteish.athlete.data.SettingDao
@@ -50,7 +52,7 @@ class StrengthRepository @Inject constructor(
     private val engine: dagger.Lazy<malteish.athlete.recording.RecordingEngine>,
     private val morning: malteish.athlete.recording.MorningGate,
     private val rawStore: malteish.athlete.recording.RawStreamStore,
-    private val database: malteish.athlete.data.AppDatabase,
+    private val database: AppDatabase,
     private val settings: SettingDao,
     private val weeks: malteish.athlete.plan.StoredWeekUpdater,
     /** Weeks that have ended are stored before a template or exercise changes (spec 3.4): they keep the old wording. */
@@ -272,6 +274,9 @@ class StrengthRepository @Inject constructor(
     /** Creates or updates one of the user's own exercises. */
     suspend fun saveExercise(exercise: Exercise) = plans.get().afterClosingWeeks { dao.saveExercise(exercise.toEntity()) }
 
+    /** See [moveExercise]. */
+    suspend fun mergeExercise(from: Exercise, to: Exercise): Boolean = plans.get().afterClosingWeeks { database.moveExercise(from, to, now()) }
+
     fun newExerciseCreatedUtcMs(): Long = now()
 
     // ------------------------------------------------------------ exchange
@@ -303,4 +308,27 @@ class StrengthRepository @Inject constructor(
     companion object {
         const val KEY_SHOW_RIR = "strength_show_rir"
     }
+}
+
+/**
+ * Moves everything logged with the own exercise [from] to [to]: sets, exercise corrections, templates, routines and
+ * variants. [from] stays archived, so older exports and plan weeks that name it can still be read. Returns false and
+ * changes nothing if a plan still schedules [from], because a planned set is compared by reference. Runs inside the
+ * caller's write transaction.
+ */
+internal suspend fun AppDatabase.moveExercise(from: Exercise, to: Exercise, nowUtcMs: Long): Boolean {
+    require(canMerge(from, to))
+    if (loadPlanData(this, nowUtcMs).schedulesExercise(from.ref)) return false
+    val strength = strengthDao()
+    strength.moveEntries(from.ref, to.ref)
+    strength.moveExerciseCorrections(from.ref, to.ref)
+    strength.moveTemplateItems(from.ref, to.ref)
+    strength.moveVariants(from.ref, to.ref)
+    for (row in unifiedDao().routinesNaming(from.ref)) {
+        val routine = Routine.decode(row.content)
+        val exercises = routine.exercises.map { if (it.exercise == from.ref) it.copy(exercise = to.ref) else it }
+        unifiedDao().rewriteRoutine(row.id, routine.copy(exercises = exercises).encode())
+    }
+    strength.archiveExercise(from.ref)
+    return true
 }

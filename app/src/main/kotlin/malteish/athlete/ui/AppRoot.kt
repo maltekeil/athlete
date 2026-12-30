@@ -65,6 +65,7 @@ import malteish.athlete.ui.strength.CatalogueScreen
 import malteish.athlete.ui.strength.ExerciseDetailScreen
 import malteish.athlete.ui.strength.ProgressMetric
 import malteish.athlete.ui.strength.StrengthDataScreen
+import malteish.athlete.ui.strength.SkillsScreen
 import malteish.athlete.ui.strength.StrengthInsightsScreen
 import malteish.athlete.ui.strength.StrengthViewModel
 import malteish.athlete.ui.strength.TemplateEditScreen
@@ -117,6 +118,7 @@ sealed interface Route {
     data object Catalogue : Route
     data class TemplateEdit(val id: String) : Route
     data object StrengthInsights : Route
+    data object Skills : Route
     data object StrengthData : Route
     data class PlanDetail(val planId: String) : Route
     data object PlanImport : Route
@@ -188,6 +190,7 @@ sealed interface Route {
         Catalogue -> "catalogue"
         is TemplateEdit -> "template:$id"
         StrengthInsights -> "strength-insights"
+        Skills -> "skills"
         StrengthData -> "strength-data"
         is PlanDetail -> "plan:$planId"
         PlanImport -> "plan-import"
@@ -261,6 +264,7 @@ sealed interface Route {
             s == "catalogue" -> Catalogue
             s.startsWith("template:") -> TemplateEdit(s.removePrefix("template:"))
             s == "strength-insights" -> StrengthInsights
+            s == "skills" -> Skills
             s == "strength-data" -> StrengthData
             s.startsWith("plan:") -> PlanDetail(s.removePrefix("plan:"))
             s == "plan-import" -> PlanImport
@@ -571,6 +575,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     Route.Catalogue -> CatalogueScreen(viewModel(), navigator)
                     is Route.TemplateEdit -> TemplateEditScreen(route.id, viewModel(), navigator)
                     Route.StrengthInsights -> StrengthInsightsScreen(viewModel(), navigator)
+                    Route.Skills -> SkillsScreen(viewModel(), navigator)
                     Route.StrengthData -> StrengthDataScreen(viewModel())
                     is Route.PlanDetail -> PlanDetailScreen(route.planId, viewModel(), navigator)
                     Route.PlanImport -> PlanImportScreen(viewModel(), navigator)
@@ -659,6 +664,7 @@ private fun titleOf(route: Route): Int = when (route) {
     Route.Catalogue -> R.string.strength_catalogue
     is Route.TemplateEdit -> R.string.strength_template_title
     Route.StrengthInsights -> R.string.strength_insights_title
+    Route.Skills -> R.string.skills_title
     Route.StrengthData -> R.string.strength_data_title
     is Route.PlanDetail -> R.string.plan_title
     Route.PlanImport -> R.string.plan_import
