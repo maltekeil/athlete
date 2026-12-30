@@ -472,6 +472,15 @@
     <string name="voice_unavailable">No offline voice is installed for this language. Announcements come as tone, vibration and on screen.</string>
     <string name="voice_unknown">Checking the voice…</string>
     <!-- Manual entry and corrections (spec 3.3) -->
+    <string name="activity_new">New activity</string>
+    <string name="activity_edit">Edit activity</string>
+    <string name="activity_name">Name</string>
+    <string name="activity_name_taken">You already have an activity with this name.</string>
+    <string name="activity_training">Counts as training</string>
+    <string name="activity_training_hint">Off: stays in the calendar and history, but does not add to trainings, load or weekly goals.</string>
+    <string name="activity_no_duration">Not noted</string>
+    <string name="manual_no_duration">Without a duration the entry still counts. It is only left out of time totals, and only the day is stored.</string>
+    <string name="history_new_activities">New activities: %1$s</string>
     <string name="manual_title">Add a past session</string>
     <string name="manual_hint">For a session without the app, e.g. a forgotten recording. It has no sensor data.</string>
     <string name="action_add_manual">Add session by hand</string>

@@ -1,6 +1,7 @@
 package malteish.athlete.plan
 
 import java.time.LocalDate
+import malteish.athlete.data.OWN_PREFIX
 import malteish.athlete.recording.Sport
 import malteish.athlete.recording.Volumes
 import malteish.athlete.strength.SetValues
@@ -9,12 +10,18 @@ import malteish.athlete.strength.effectiveEntries
 
 const val ROWING = "ROWING"
 
+/** The recording sport of a movement key; own activities and rowing are recorded as another sport. */
+fun movementSport(key: String): Sport = if (key == ROWING || key.startsWith(OWN_PREFIX)) Sport.OTHER else Sport.valueOf(key)
+
+/** The activity the user named behind a movement key, or null for a built-in one. */
+fun ownActivity(key: String): String? = key.takeIf { it.startsWith(OWN_PREFIX) }
+
 /** Movements that can be chosen next to the exercises of the catalogue; [ROWING] is recorded as another sport. */
 val MOVEMENTS: List<String> = listOf(Sport.RUNNING.name, Sport.WALKING.name, Sport.CYCLING.name, Sport.INLINE_SKATING.name, ROWING, Sport.OTHER.name)
 
-fun movementKey(sport: Sport, rowing: Boolean): String = if (rowing) ROWING else sport.name
+fun movementKey(sport: Sport, rowing: Boolean, activity: String? = null): String = activity ?: if (rowing) ROWING else sport.name
 
-val Activity.movement: String? get() = sport?.let { movementKey(it, part?.rowing == true) }
+val Activity.movement: String? get() = sport?.let { movementKey(it, part?.rowing == true, activity) }
 
 /** One line of the training list. */
 sealed interface TrainingRow {
@@ -85,8 +92,11 @@ val Activity.performed: Boolean
         workout?.let { it.manual && (!it.startKnown || it.endUtcMs == null) } == true ||
         workout?.effectiveEntries().orEmpty().any { e -> e.sets.any { it.counts } })
 
+/** [performed] and a training: an ice bath stays in the lists but in no count. */
+val Activity.counted: Boolean get() = performed && training
+
 /** The training offered for another round on Start, movements included. */
-fun lastTraining(activities: List<Activity>): Activity? = activities.filter { it.performed }.maxByOrNull { it.startUtcMs }
+fun lastTraining(activities: List<Activity>): Activity? = activities.filter { it.counted }.maxByOrNull { it.startUtcMs }
 
 /** An exercise (catalogue reference) or movement ([MOVEMENTS]) with what was done the last time. */
 data class RecentUse(val key: String, val date: LocalDate, val values: SetValues? = null, val movement: Activity? = null)
@@ -120,5 +130,5 @@ data class TrainingWeek(val days: List<LocalDate>, val trainings: List<Activity>
 fun trainingWeek(activities: List<Activity>, today: LocalDate): TrainingWeek {
     val monday = Volumes.weekStart(today)
     val days = List(7) { monday.plusDays(it.toLong()) }
-    return TrainingWeek(days, activities.filter { it.localDate in days && it.performed })
+    return TrainingWeek(days, activities.filter { it.localDate in days && it.counted })
 }

@@ -27,6 +27,7 @@ import malteish.athlete.training.ZoneSet
 import malteish.athlete.ui.DetailValues
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.LocalActivityTypes
 import malteish.athlete.ui.MetricHelp
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.ValueChoices
@@ -43,8 +44,8 @@ internal class LoadSource(val activity: Activity, val item: LoadItem, val trimp:
 /** The daily calculation and session table share the same sources. Only TRIMP looks inside a mixed workout. */
 internal fun loadSources(activities: List<Activity>, series: LoadSeries, trimp: Map<String, TrimpResult>): List<LoadSource> {
     val sessions = when (series) {
-        LoadSeries.SUBJECTIVE -> activities.filter { it.kind == KIND_ENDURANCE || it.finished }
-        LoadSeries.TRIMP -> activities.flatMap { it.recordings }.filter { it.kind == KIND_ENDURANCE }
+        LoadSeries.SUBJECTIVE -> activities.filter { it.training && (it.kind == KIND_ENDURANCE || it.finished) }
+        LoadSeries.TRIMP -> activities.flatMap { it.recordings }.filter { it.training }
     }
     return sessions.map { a ->
         val result = trimp[a.id].takeIf { series == LoadSeries.TRIMP }
@@ -172,10 +173,11 @@ internal fun LoadValues(
         val table = remember(shown, inputs, series, settings, sets, today, sessions) {
             if (sessions) loadSessions(inputs, series, settings, sets, today) else loadDays(shown, inputs, series, settings)
         }
+        val types = LocalActivityTypes.current
         if (table.rows.isEmpty()) Muted(stringResource(R.string.values_load_empty, LOAD_SHOWN_DAYS))
         else ValuesTable(table, stringResource(if (series == LoadSeries.SUBJECTIVE) R.string.load_subjective else R.string.load_trimp), plan) { name, value ->
             when (name) {
-                "activity" -> getString(when (value) {
+                "activity" -> types[value]?.name ?: getString(when (value) {
                     "strength" -> R.string.training_strength
                     "combined" -> R.string.values_combined
                     else -> movementName(value)

@@ -46,8 +46,10 @@ import malteish.athlete.plan.RecentUse
 import malteish.athlete.plan.recentExercises
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.Exercise
+import malteish.athlete.ui.ActivityTypeDialog
 import malteish.athlete.ui.AppViewModel
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.LocalActivityTypes
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
@@ -89,7 +91,12 @@ private fun PickerList(
     val lang = catalogueLanguage()
     var query by rememberSaveable { mutableStateOf("") }
     var creating by rememberSaveable { mutableStateOf(false) }
-    val movements = if (onMove == null) emptyList() else MOVEMENTS.map { Choice(it, stringResource(movementName(it))) }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    val movements = if (onMove == null) emptyList() else {
+        // An activity that is also an own exercise is logged in sets, so the list keeps that one line.
+        MOVEMENTS.map { Choice(it, stringResource(movementName(it))) } +
+            LocalActivityTypes.current.values.filter { catalogue[it.ref] == null }.map { Choice(it.ref, it.name) }
+    }
     val list = remember(catalogue, movements, query, lang, profile) {
         choices(catalogue.search(query, lang).filter { profile == null || it.profile == profile }, movements, query, lang)
     }
@@ -136,7 +143,14 @@ private fun PickerList(
             if (onCreate != null) item {
                 TextButton(onClick = { creating = true }) { Text(stringResource(R.string.strength_create_exercise)) }
             }
+            if (onMove != null) item {
+                TextButton(onClick = { naming = true }) { Text(stringResource(R.string.activity_new)) }
+            }
         }
+    }
+    if (naming && onMove != null) ActivityTypeDialog(null, onDismiss = { naming = false }, initialName = query) {
+        naming = false
+        onMove(it)
     }
     if (creating && onCreate != null) {
         ExerciseEditDialog(

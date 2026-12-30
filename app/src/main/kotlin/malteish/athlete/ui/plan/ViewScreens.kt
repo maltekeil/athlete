@@ -42,6 +42,7 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import malteish.athlete.ui.movementTitle
 import malteish.athlete.R
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.plan.Activity
@@ -51,11 +52,14 @@ import malteish.athlete.plan.DataTable
 import malteish.athlete.plan.EvaluationOptions
 import malteish.athlete.plan.KIND_STRENGTH
 import malteish.athlete.plan.TableColumn
+import malteish.athlete.plan.movement
 import malteish.athlete.plan.TableCsv
 import malteish.athlete.plan.WeeklyBalance
 import malteish.athlete.recording.Volumes
 import malteish.athlete.ui.ChoiceChip
+import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.LocalActivityTypes
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
@@ -69,9 +73,11 @@ fun activityText(a: Activity): String {
     val names = mutableListOf<String>()
     if (a.hasStrength) names += stringResource(R.string.kind_strength)
     for (recording in a.recordings) {
-        if (recording.part?.rowing == true) names += stringResource(R.string.unified_row)
-        else recording.sport?.let { names += stringResource(Format.sportLabel(it)) }
+        recording.movement?.let { names += movementTitle(it) }
     }
+    // A sauna logged in sets has no recording, but it is still what was done.
+    val types = LocalActivityTypes.current
+    for (entry in a.workout?.effectiveEntries().orEmpty()) types[entry.exerciseRef]?.let { names += it.name }
     val what = names.distinct().joinToString(" + ")
     val minutes = a.loadDurationMs?.let { " · " + Format.duration(it) }.orEmpty()
     return what + minutes + if (a.manual) " · " + stringResource(R.string.plan_entered_later) else ""
@@ -147,7 +153,7 @@ fun WeeklyVolumesScreen(vm: PlanViewModel) {
     var span by rememberSaveable { mutableStateOf(12) }
     val today = vm.today()
     val from = Volumes.weekStart(today).minusWeeks(span - 1L)
-    val acts = activities.orEmpty().filter { it.finished }
+    val acts = activities.orEmpty().filter { it.finished && it.training }
     val trainingCount = acts.groupingBy { Volumes.weekStart(it.localDate) }.eachCount()
     val weeks = Volumes.weekly(acts.mapNotNull { a -> a.time?.let { Volumes.Item(a.localDate, it) } }, from, today).reversed()
     val strengthPerWeek = acts.filter { it.hasStrength }.groupingBy { Volumes.weekStart(it.localDate) }.eachCount()

@@ -51,7 +51,7 @@ internal sealed interface HistoryState {
     data object Idle : HistoryState
     data class Edit(val draft: CsvDraft, val error: String? = null) : HistoryState
     data object Busy : HistoryState
-    data class Report(val workouts: Int, val incomplete: Int, val notes: Int, val unchanged: Int, val exercises: Int, val upgrades: Int, val preview: HistoryBatch?, val draft: CsvDraft? = null) : HistoryState
+    data class Report(val workouts: Int, val incomplete: Int, val notes: Int, val unchanged: Int, val exercises: Int, val upgrades: Int, val preview: HistoryBatch?, val draft: CsvDraft? = null, val activities: List<String> = emptyList()) : HistoryState
     data class Error(val message: Int, val field: String = "") : HistoryState
 }
 
@@ -69,8 +69,8 @@ class HistoryViewModel @Inject constructor(
     private fun report(batch: HistoryBatch, preview: Boolean) =
         HistoryState.Report(batch.workouts, batch.incomplete, batch.journal, batch.unchanged,
             batch.newExercises.size, batch.upgrades.size,
-            batch.takeIf { preview && (it.fresh.isNotEmpty() || it.newExercises.isNotEmpty() ||
-                it.csv?.notes.orEmpty().isNotEmpty() || it.csv?.names.orEmpty().isNotEmpty()) })
+            batch.takeIf { preview && (it.fresh.isNotEmpty() || it.newExercises.isNotEmpty() || it.activities.isNotEmpty() ||
+                it.csv?.notes.orEmpty().isNotEmpty() || it.csv?.names.orEmpty().isNotEmpty()) }, activities = batch.activities.map { it.name })
 
     private fun runImport(block: suspend () -> HistoryState) {
         if (state == HistoryState.Busy) return
@@ -136,6 +136,7 @@ fun HistoryImport(enabled: Boolean, navigator: Navigator, vm: HistoryViewModel =
                 Text(stringResource(if (state.preview == null) R.string.history_saved else R.string.history_preview))
                 Text(stringResource(R.string.history_counts, state.workouts, state.incomplete, state.notes, state.unchanged))
                 if (state.exercises > 0) Text(stringResource(R.string.history_new_exercises, state.exercises))
+                if (state.activities.isNotEmpty() && state.draft == null) Text(stringResource(R.string.history_new_activities, state.activities.joinToString()))
                 if (state.upgrades > 0) Text(stringResource(R.string.history_upgrades, state.upgrades))
                 state.preview?.csv?.let { csv ->
                     if (csv.names.isNotEmpty()) Text(stringResource(R.string.csv_new) + " · " + csv.names.joinToString())
@@ -189,7 +190,7 @@ internal fun CalendarHistory(row: HistoryRow, vm: HistoryViewModel) {
     Text(listOfNotNull(stringResource(title), value("sportName"), row.id).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
     if (row.firstDay != row.lastDay) Muted("${row.firstDay} – ${row.lastDay}")
     if (sport != null) {
-        val canUpgrade = sport == "strength" || value("durationSeconds") != null
+        val canUpgrade = sport == "strength" || value("durationSeconds") != null || value("startTime") == null
         Muted(stringResource(if (canUpgrade) R.string.history_reimport else R.string.history_incomplete))
         Text(listOfNotNull(value("startTime"), value("timeZone"), value("durationSeconds")?.let { Format.duration(it.toLong() * 1000) },
             value("distanceMeters")?.let { "$it m" }, value("rpe")?.let { "RPE $it" },

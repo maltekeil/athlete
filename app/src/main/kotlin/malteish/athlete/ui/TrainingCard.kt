@@ -165,7 +165,7 @@ fun TrainingSection(
 
 @Composable
 internal fun Routine.names(catalogue: Catalogue, lang: String): String = exercises.map { step ->
-    step.exercise?.let { catalogue[it]?.name(lang) ?: it } ?: stringResource(movementName(step.sport.orEmpty()))
+    step.exercise?.let { catalogue[it]?.name(lang) ?: it } ?: movementTitle(step.sport.orEmpty())
 }.joinToString(" · ")
 
 /** What was done, by name and in order. Empty if nothing was recorded. [untouched] adds the exercises without a set. */
@@ -176,7 +176,7 @@ internal fun Activity.names(catalogue: Catalogue, lang: String, untouched: Boole
     return rows().mapNotNull { row ->
         when (row) {
             is TrainingRow.Sets -> done[row.entry]?.let { catalogue[it.exerciseRef]?.name(lang) ?: it.exerciseRef }
-            is TrainingRow.Moved -> moves[row.session]?.movement?.let { stringResource(movementName(it)) }
+            is TrainingRow.Moved -> moves[row.session]?.movement?.let { movementTitle(it) }
             is TrainingRow.Planned -> null
         }
     }.joinToString(" · ")

@@ -29,6 +29,8 @@ See the [v1 schema](athlete-history-v1.schema.json) for all fields. Omit unknown
 
 For endurance, supply the known duration in seconds even if the start time is unknown. A one-hour ride uses `"sport":"cycling","durationSeconds":3600`. Use `inline_skating` for skating. Omit an unknown `startTime`. Midnight is an actual start time. Athlete 0.28.0 kept rides without start times in the calendar only. Reimport the unchanged file after updating to include those rides in statistics.
 
+Without a duration an entry still counts as a session from Athlete 0.33.0 on. It is only missing from time totals. A start time without a duration stays in the calendar only. For `"sport":"other"`, `sportName` becomes an activity of that name in the app. List it in an optional top-level `activities` array to set whether it counts as training, for example `{"name":"Ice bath","countsAsTraining":false}`. An activity with the name of an own exercise is the same thing as that exercise, so its sets are not strength. Activities already in the app keep their switch. Older app versions reject files with `activities`.
+
 A strength session with a date counts as a workout even if the start or duration is missing. Omit unknown times. Never infer total duration by adding set durations. Set distances belong in individual sets. An aggregate distance without known splits can be preserved in the exercise note.
 
 ## Offline checker

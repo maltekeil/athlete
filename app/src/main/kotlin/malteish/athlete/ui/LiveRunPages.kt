@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import malteish.athlete.R
+import malteish.athlete.plan.movementKey
 import malteish.athlete.recording.Announcer
 import malteish.athlete.recording.IntervalProgram
 import malteish.athlete.recording.LapMark
@@ -97,7 +98,7 @@ internal fun LiveRunPages(
                 } else {
                     IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back)) }
                     ControlLabel(
-                        stringResource(if (live.part?.rowing == true) R.string.unified_row else Format.sportLabel(live.sport)),
+                        movementTitle(movementKey(live.sport, live.part?.rowing == true, live.activity?.ref)),
                         Modifier.weight(1f),
                     )
                     TextButton(onClick = { onLock(true) }, enabled = !stopping) { ControlLabel(stringResource(R.string.run_lock)) }

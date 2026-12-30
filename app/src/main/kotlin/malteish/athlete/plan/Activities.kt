@@ -1,6 +1,7 @@
 package malteish.athlete.plan
 
 import java.time.LocalDate
+import malteish.athlete.data.ActivityType
 import malteish.athlete.data.TrainingLog
 import malteish.athlete.data.TrainingPart
 import malteish.athlete.recording.Interval
@@ -60,9 +61,28 @@ data class Activity(
     val timing: TrainingTime? = null,
     val rowOrder: List<String> = emptyList(),
     val startKnown: Boolean = workout?.startKnown ?: true,
+    /** Reference of an activity the user named; [sport] is then OTHER. */
+    val activity: String? = null,
+    /** Every activity the user named, by reference. Sets of an exercise listed here are not strength. */
+    val types: Map<String, ActivityType> = emptyMap(),
 ) {
     val recordings: List<Activity> get() = if (kind == KIND_ENDURANCE) listOf(this) else movements
-    val hasStrength: Boolean get() = workout != null && (movements.isEmpty() || workout.effectiveEntries().any { e -> e.sets.any { it.counts } } || (timing?.strength ?: 0) > 0)
+    val hasStrength: Boolean get() {
+        val entries = workout?.effectiveEntries() ?: return false
+        val strength = entries.filter { it.exerciseRef !in types }
+        if (entries.isNotEmpty() && strength.isEmpty()) return false
+        return movements.isEmpty() || strength.any { e -> e.sets.any { it.counts } } || (timing?.strength ?: 0) > 0
+    }
+
+    /** Entered without a duration: a full entry that no time sum can include. */
+    val untimed: Boolean get() = kind == KIND_ENDURANCE && manual && finished && !startKnown && activeMs == null
+
+    /** False if everything in it is an activity the user does not count as training. */
+    val training: Boolean get() {
+        if (kind == KIND_ENDURANCE) return types[activity]?.training ?: true
+        val parts = workout?.effectiveEntries().orEmpty().map { types[it.exerciseRef]?.training ?: true } + movements.map { it.training }
+        return parts.isEmpty() || parts.any { it }
+    }
     val strengthMs: Long? get() = if (hasStrength) timing?.strength ?: workout?.loadDurationMs() else null
 
     /**
@@ -126,6 +146,7 @@ data class Activity(
 
         /** Endurance sessions (not the one still recording) and strength workouts, oldest first. */
         fun build(endurance: List<EnduranceRow>, corrections: List<StoredCorrection>, strength: StrengthData?, log: TrainingLog = TrainingLog()): List<Activity> {
+            val types = log.types.associateBy { it.ref }
             val owners = log.parts.associateBy { it.sessionId }
             val spans = log.spans.groupBy { it.workoutId }
             val events = log.events.groupBy { it.sessionId }
@@ -145,7 +166,7 @@ data class Activity(
                     program = r.program?.let { runCatching { IntervalProgram.decode(it).recorded(events[r.id].orEmpty(), r.endUtcMs) }.getOrNull() },
                     activeMs = r.activeMs ?: if (r.manual && r.endUtcMs != null) r.endUtcMs - r.startUtcMs else null,
                     elapsedMs = r.elapsedMs, distanceM = distance, avgHr = r.avgHr, maxHr = r.maxHr,
-                    lastRecordedSequence = r.lastSeq, startKnown = r.startKnown,
+                    lastRecordedSequence = r.lastSeq, startKnown = r.startKnown, activity = r.activity, types = types,
                     rpe = layer.rpe(), rpeRatedUtcMs = layer.active(malteish.athlete.recording.CorrectionField.RPE)?.createdUtcMs, note = layer.note(),
                 )
             }
@@ -171,7 +192,7 @@ data class Activity(
                     activeMs = moves.mapNotNull { it.activeMs }.takeIf { it.isNotEmpty() }?.sum(),
                     distanceM = moves.mapNotNull { it.distanceM }.takeIf { it.isNotEmpty() }?.sum(),
                     elapsedMs = w.endUtcMs?.let { it - w.startUtcMs }, note = w.note, workout = w,
-                    rpe = w.rpe(), rpeRatedUtcMs = w.rating()?.createdUtcMs,
+                    rpe = w.rpe(), rpeRatedUtcMs = w.rating()?.createdUtcMs, types = types,
                 )
             }
             return (e.filter { it.part == null } + s).sortedBy { it.startUtcMs }

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import malteish.athlete.R
+import malteish.athlete.plan.movementKey
 import malteish.athlete.recording.Sport
 import malteish.athlete.ui.morning.MorningMeasureScreen
 import malteish.athlete.ui.morning.MorningNotesScreen
@@ -406,6 +407,12 @@ private fun AppContent(app: AppViewModel, navigator: Navigator, openLiveRequests
     }
 
     val route = navigator.current
+    val types by app.activityTypes.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalActivityTypes provides types) { RouteContent(app, navigator, route, states) }
+}
+
+@Composable
+private fun RouteContent(app: AppViewModel, navigator: Navigator, route: Route, states: SaveableStateHolder) {
     if (route == Route.Live) {
         val currentLive by app.live.collectAsStateWithLifecycle()
         if (currentLive.part?.pulseOnly == true) {
@@ -455,7 +462,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = background),
                     title = {
                         Text(
-                            stringResource(titleOf(route)),
+                            if (route is Route.Movement && !route.treadmill) movementTitle(route.key) else stringResource(titleOf(route)),
                             style = if (route is Route.Main) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                         )
@@ -691,7 +698,7 @@ private fun ResumeActivity(app: AppViewModel, navigator: Navigator, strength: St
     val workout = strength.active(data)
     val recording = if (live.sessionId == null || live.part?.pulseOnly == true) null else stringResource(
         if (live.state == malteish.athlete.recording.SessionState.PAUSED) R.string.live_paused else R.string.live_recording,
-    ) + " · " + stringResource(Format.sportLabel(live.sport))
+    ) + " · " + movementTitle(movementKey(live.sport, live.part?.rowing == true, live.activity?.ref))
     val routes = buildList {
         recording?.let { add(Triple(it, R.drawable.ic_endurance, Route.Live)) }
         if (morning.measurementId != null) add(Triple(stringResource(R.string.morning_running), R.drawable.ic_sunrise, Route.Morning))

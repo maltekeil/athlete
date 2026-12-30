@@ -4,6 +4,7 @@ import java.time.LocalDate
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.MOVEMENTS
 import malteish.athlete.plan.ROWING
+import malteish.athlete.plan.counted
 import malteish.athlete.plan.movement
 import malteish.athlete.plan.performed
 import malteish.athlete.plan.recentExercises
@@ -30,8 +31,9 @@ internal data class StrengthTrend(val exercise: Exercise, val metric: ProgressMe
 /** The exercises done most recently. Load comes first; reps, time or distance stand in where trainings have no load. */
 internal fun strengthTrends(activities: List<Activity>, catalogue: Catalogue, today: LocalDate, limit: Int = 3): List<StrengthTrend> {
     val recent = activities.filter { it.localDate >= firstWeek(today) && it.performed }
+    val types = activities.firstOrNull()?.types.orEmpty()
     val workouts = recent.mapNotNull { it.workout }
-    return recentExercises(recent, Int.MAX_VALUE).asSequence().filter { it.movement == null }.mapNotNull { use ->
+    return recentExercises(recent, Int.MAX_VALUE).asSequence().filter { it.movement == null && it.key !in types }.mapNotNull { use ->
         val exercise = catalogue[use.key] ?: return@mapNotNull null
         val metrics = metricsFor(exercise.profile) - ProgressMetric.WORKING_SETS
         // A training with nothing but warm-ups or failed attempts has no value to show.
@@ -50,9 +52,9 @@ internal data class MovementTrend(val key: String, val weeks: List<MovementWeek>
 /** Running, or the movement with the most time if there was no running. Null if nothing moved. */
 internal fun movementTrend(activities: List<Activity>, today: LocalDate): MovementTrend? {
     val first = firstWeek(today)
-    val recent = activities.filter { it.localDate >= first && it.performed }
+    val recent = activities.filter { it.localDate >= first && it.counted }
     val key = Sport.RUNNING.name.takeIf { k -> recent.any { it.movementMs(k) > 0 } }
-        ?: MOVEMENTS.maxBy { k -> recent.sumOf { it.movementMs(k) } }
+        ?: (MOVEMENTS + recent.firstOrNull()?.types?.keys.orEmpty()).maxBy { k -> recent.sumOf { it.movementMs(k) } }
     val byWeek = recent.groupBy { Volumes.weekStart(it.localDate) }
     val weeks = List(INSIGHT_WEEKS) { first.plusWeeks(it.toLong()) }.map { start ->
         MovementWeek(start, byWeek[start].orEmpty().sumOf { it.movementMs(key) })
@@ -68,13 +70,13 @@ private fun Activity.movementMs(key: String): Long = recordings.sumOf { r ->
     steps + if (r.movement == key) program.elapsedAfter(active) else 0
 }
 
-/** Null for rest. A rowing recording has no sport of its own, so its unnamed steps are rowing. */
+/** Null for rest. Unnamed steps of rowing, skating or a named activity are that movement itself. */
 private fun Activity.keyOf(step: Movement): String? = when (step) {
     Movement.RUN -> Sport.RUNNING.name
     Movement.WALK, Movement.HIKE -> Sport.WALKING.name
     Movement.BIKE -> Sport.CYCLING.name
     Movement.ROW -> ROWING
-    Movement.OTHER -> if (movement == ROWING || movement == Sport.INLINE_SKATING.name) movement else Sport.OTHER.name
+    Movement.OTHER -> if (sport == Sport.OTHER || sport == Sport.INLINE_SKATING) movement else Sport.OTHER.name
     Movement.REST -> null
 }
 

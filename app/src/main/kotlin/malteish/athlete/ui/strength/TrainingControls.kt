@@ -29,7 +29,7 @@ import malteish.athlete.data.TrainingLog
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.KIND_STRENGTH
 import malteish.athlete.plan.RoutineExercise
-import malteish.athlete.plan.movementKey
+import malteish.athlete.plan.movement
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.effectiveEntries
@@ -43,7 +43,7 @@ import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.SessionDetailViewModel
 import malteish.athlete.ui.SignalPanel
 import malteish.athlete.ui.SignalSections
-import malteish.athlete.ui.movementName
+import malteish.athlete.ui.movementTitle
 import malteish.athlete.ui.plan.PlanLinkCard
 import malteish.athlete.ui.plan.PlanViewModel
 
@@ -63,7 +63,7 @@ fun PulseSwitch(on: Boolean, change: (Boolean) -> Unit) =
 fun RoutineExercise.title(catalogue: Catalogue): String {
     val ref = exercise
     return if (ref != null) (catalogue[ref]?.name(catalogueLanguage()) ?: ref) + " × " + sets
-    else stringResource(movementName(requireNotNull(sport)))
+    else movementTitle(requireNotNull(sport))
 }
 
 /** The plan assignment of a training. One with recorded movements never counts by itself, but can be assigned here. */
@@ -75,7 +75,7 @@ internal fun TrainingAssignment(workout: Workout, planVm: PlanViewModel, navigat
 
 @Composable
 internal fun FinishedMovement(movement: Activity, card: TrainingCard, zone: ZoneId, navigator: Navigator) {
-    val title = stringResource(movementName(movementKey(movement.sport!!, movement.part?.rowing == true)))
+    val title = movementTitle(movement.movement!!)
     val values = listOfNotNull(
         movement.activeMs?.let(Format::duration),
         movement.distanceM?.takeIf { it > 0 }?.let { Format.distanceKm(it, locale()) + " km" },

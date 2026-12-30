@@ -251,7 +251,7 @@ private fun StrengthTrend.text(day: ExerciseDay): String = when (metric) {
 @Composable
 private fun MovementCard(trend: MovementTrend, today: LocalDate, onOpen: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    val name = stringResource(movementName(trend.key))
+    val name = movementTitle(trend.key)
     val unit = stringResource(R.string.insights_minutes_per_week)
     val moved = trend.weeks.filter { it.ms > 0 }
     val lines = moved.map { week ->

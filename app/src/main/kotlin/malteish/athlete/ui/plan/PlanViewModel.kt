@@ -456,7 +456,8 @@ class PlanViewModel @Inject constructor(
                     val location = if (o.location && m.outdoor == true) planDao.firstFix(m.id) else null
                     EvalActivity(
                         m.id, m.kind, m.localDate, m.timeZone, m.startUtcMs,
-                        sport = if (m.part?.rowing == true) "rowing" else m.sport?.name?.lowercase(), outdoor = m.outdoor,
+                        sport = if (m.part?.rowing == true) "rowing" else m.sport?.name?.lowercase(),
+                        activity = m.types[m.activity]?.name, countsAsTraining = m.training, outdoor = m.outdoor,
                         role = m.part?.role, activeSeconds = m.activeMs?.div(1000), elapsedSeconds = m.elapsedMs?.div(1000),
                         note = m.note, program = m.program?.encode(), movementSeconds = m.actualEndurance()?.movementSeconds.orEmpty(),
                         distanceMeters = m.distanceM, avgHeartRate = m.avgHr, maxHeartRate = m.maxHr,
@@ -464,7 +465,7 @@ class PlanViewModel @Inject constructor(
                         startLatitude = location?.latitude, startLongitude = location?.longitude,
                     )
                 }, timeZone = a.timeZone, startUtcMs = a.startUtcMs,
-                sport = a.sport?.name?.lowercase(), outdoor = a.outdoor, manual = a.manual,
+                sport = a.sport?.name?.lowercase(), activity = a.types[a.activity]?.name, countsAsTraining = a.training, outdoor = a.outdoor, manual = a.manual,
                 activeSeconds = a.loadDurationMs?.let { it / 1000 }, elapsedSeconds = a.elapsedMs?.let { it / 1000 },
                 distanceMeters = a.distanceM, avgHeartRate = a.avgHr, maxHeartRate = a.maxHr, rpe = a.rpe, note = a.note,
                 program = a.program?.encode(), movementSeconds = a.actualEndurance()?.movementSeconds.orEmpty(),
@@ -483,7 +484,7 @@ class PlanViewModel @Inject constructor(
                 )
             }
         }
-        val volumes = Volumes.weekly(acts.filter { it.finished && o.contains(it.localDate) }.mapNotNull { a -> a.time?.let { Volumes.Item(a.localDate, it) } }, o.from, o.to).map { v ->
+        val volumes = Volumes.weekly(acts.filter { it.finished && it.training && o.contains(it.localDate) }.mapNotNull { a -> a.time?.let { Volumes.Item(a.localDate, it) } }, o.from, o.to).map { v ->
             EvalVolume(v.weekStart, v.time.runMs / 1000, v.time.walkMs / 1000, v.time.aerobicMs / 1000, v.sessions)
         }
         val health = if (o.body || o.nutrition) {

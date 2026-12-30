@@ -25,7 +25,10 @@
       "additionalProperties": false,
       "properties": {
         "exercise": {"type": "string", "pattern": "\\S"},
-        "sport": {"enum": ["RUNNING", "WALKING", "CYCLING", "OTHER", "ROWING"]},
+        "sport": {"anyOf": [
+          {"enum": ["RUNNING", "WALKING", "CYCLING", "INLINE_SKATING", "OTHER", "ROWING"]},
+          {"type": "string", "pattern": "^local:[a-z0-9][a-z0-9._-]{0,63}$", "description": "An activity the user named. Shown as other cardio where it is unknown."}
+        ]},
         "outdoor": {"type": "boolean"},
         "program": {"type": "string", "minLength": 1, "maxLength": 32000},
         "role": {"enum": ["warmup", "main", "cooldown"]},

@@ -228,7 +228,7 @@ internal fun InterruptedCard(session: SessionEntity, app: AppViewModel, navigato
         Text(
             stringResource(
                 R.string.interrupted_text,
-                stringResource(Format.sportLabel(Sport.valueOf(session.sport))),
+                sportTitle(session.sport, session.activity),
                 Format.dateTime(session.startUtcMs),
                 session.lastPersistedUtcMs?.let { Format.time(it) } ?: "–",
             ),
@@ -266,7 +266,7 @@ fun SessionSummaryLine(row: SessionListRow, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 6.dp)) {
         val where = stringResource(if (row.outdoor) R.string.env_outdoor else R.string.env_indoor)
         Text(
-            "${stringResource(Format.sportLabel(Sport.valueOf(row.sport)))} · $where",
+            "${sportTitle(row.sport, row.activity)} · $where",
             style = MaterialTheme.typography.titleSmall,
         )
         val parts = buildList {

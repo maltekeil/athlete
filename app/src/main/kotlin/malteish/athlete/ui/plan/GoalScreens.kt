@@ -71,7 +71,7 @@ fun GoalSummary(g: Goal, vm: PlanViewModel) {
     val today = vm.today()
     val text = when (g.type) {
         GoalType.PROCESS -> {
-            val p = GoalProgress.process(g, activities.orEmpty().map { it.localDate }, today)
+            val p = GoalProgress.process(g, activities.orEmpty().filter { it.training }.map { it.localDate }, today)
             stringResource(R.string.goal_process_line, p.reached, p.weeks.size, p.weeks.size - p.withEntries, TableCsv.number(g.targetValue).orEmpty())
         }
         GoalType.PERFORMANCE -> {
@@ -150,7 +150,7 @@ fun GoalDetailScreen(key: String, vm: PlanViewModel, navigator: Navigator) {
         }
         when (g.type) {
             GoalType.PROCESS -> {
-                val p = GoalProgress.process(g, activities.orEmpty().map { it.localDate }, today)
+                val p = GoalProgress.process(g, activities.orEmpty().filter { it.training }.map { it.localDate }, today)
                 if (g.minCoverage != null && p.coverage < g.minCoverage!!) Muted(stringResource(R.string.goal_coverage_low, Math.round(p.coverage * 100).toInt(), Math.round(g.minCoverage!! * 100).toInt()))
                 g.requiredWeeks?.let { Muted(stringResource(R.string.goal_required_weeks, p.reached, it)) }
                 val table = DataTable(

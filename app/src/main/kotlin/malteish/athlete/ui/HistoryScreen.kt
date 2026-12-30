@@ -97,7 +97,7 @@ fun SessionsScreen(
     val routines = if (searching) viewModel<UnifiedViewModel>().routines.collectAsStateWithLifecycle().value else emptyList()
     val templates = d?.templates.orEmpty()
     val language = catalogueLanguage()
-    val movements = MOVEMENTS.associateWith { stringResource(movementName(it)) }
+    val movements = MOVEMENTS.associateWith { stringResource(movementName(it)) } + LocalActivityTypes.current.mapValues { it.value.name }
     val ready = activities != null && catalogue != null && (!general || days != null) && (!includeMorning || mornings != null)
     // Drop old snippets immediately, including when a source becomes hidden, is edited or is deleted.
     val results = remember(terms, list, catalogue, language, movements, days, mornings, includeMorning, templates, routines, ready) {

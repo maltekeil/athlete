@@ -42,10 +42,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.text.KeyboardOptions
 import java.time.LocalDate
+import malteish.athlete.ui.LocalActivityTypes
+import malteish.athlete.ui.movementTitle
 import malteish.athlete.R
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.MOVEMENTS
 import malteish.athlete.plan.ROWING
+import malteish.athlete.plan.movementSport
 import malteish.athlete.plan.Routine
 import malteish.athlete.plan.RoutineExercise
 import malteish.athlete.plan.Step
@@ -64,7 +67,6 @@ import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.health.rememberToday
-import malteish.athlete.ui.movementName
 import malteish.athlete.ui.plan.DayPicker
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.plan.PlannedSteps
@@ -257,7 +259,7 @@ internal fun programSteps(program: String?): List<Step>? =
     if (program == null) emptyList() else stepsFromText(program, emptyList(), "template", mutableSetOf())
 
 private fun motionOf(sport: String?): Movement =
-    if (sport == null || sport == ROWING) Movement.OTHER else Activity.sportMovement(Sport.valueOf(sport))
+    if (sport == null || sport == ROWING) Movement.OTHER else Activity.sportMovement(movementSport(sport))
 
 @Composable
 private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: () -> Unit, remove: () -> Unit, save: (RoutineExercise) -> Unit) {
@@ -283,9 +285,9 @@ private fun StepEditor(initial: RoutineExercise, catalogue: Catalogue, dismiss: 
                     if (exercise != null) SetFields(draft, exercise, showRir = false, kind = false) { draft = it }
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (sport in MOVEMENTS) ChoiceChip(
+                        for (sport in MOVEMENTS + LocalActivityTypes.current.keys) ChoiceChip(
                             step.sport == sport, { change(step.copy(sport = sport, outdoor = sport != ROWING && step.outdoor)) },
-                            label = { Text(stringResource(movementName(sport))) },
+                            label = { Text(movementTitle(sport)) },
                         )
                     }
                     if (step.sport != ROWING) ToggleRow(stringResource(R.string.env_outdoor_gps), step.outdoor) { change(step.copy(outdoor = it)) }

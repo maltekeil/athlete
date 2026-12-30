@@ -1,6 +1,7 @@
 package malteish.athlete.recording
 
 import android.content.Context
+import malteish.athlete.data.ActivityType
 import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.TrainingPart
 import android.os.SystemClock
@@ -56,6 +57,8 @@ data class StartRequest(
     val unified: Boolean = false, val workoutId: String? = null, val pulse: Boolean = true,
     val pulseOnly: Boolean = false, val role: String = "main", val rowing: Boolean = false, val step: Int? = null,
     val routineId: String? = null,
+    /** Reference of an activity the user named; [sport] is then OTHER. */
+    val activity: String? = null,
 )
 
 enum class GpsState { NOT_USED, NO_PERMISSION, DISABLED, WAITING, OK, STALE }
@@ -68,6 +71,8 @@ data class LiveState(
     val trainingPaused: Boolean = false,
     val state: SessionState? = null,
     val sport: Sport = Sport.RUNNING,
+    /** The activity the user named, if it is one. */
+    val activity: ActivityType? = null,
     val outdoor: Boolean = false,
     val startUtcMs: Long = 0,
     /** Active time in closed intervals; add now minus [activeSinceUtcMs] while recording. */
@@ -163,6 +168,7 @@ class RecordingEngine @Inject constructor(
     ) {
         val distanceSteps = program?.takeIf { it.hasDistance }?.let { DistanceSteps(it, marks) }
         var part: TrainingPart? = null
+        var activity: ActivityType? = null
         var dfaRamp = false
         var measuring = true
         var trainingPaused = false
@@ -299,6 +305,7 @@ class RecordingEngine @Inject constructor(
             sensorId = device?.id,
             sensorName = device?.name,
             program = request.program?.encode(),
+            activity = request.activity,
         )
         // The transaction writes both rows or neither; should the link row fail, the recording still starts unlinked.
         // A dated session another workout took meanwhile is no failure: nothing is started, and the user is told.
@@ -333,6 +340,7 @@ class RecordingEngine @Inject constructor(
         }
         val a = Active(id, request.sport, request.outdoor, SessionState.RECORDING, mutableListOf(), 0, TrackBuilder(request.sport), request.program)
         a.part = part
+        a.activity = activityType(request.activity)
         a.measuring = request.pulse || (part != null && database.unifiedDao().open(part.workoutId).any { it.pulse })
         a.dfaRamp = request.role == DFA_RAMP_PROTOCOL
         a.event(EventType.START, if (a.dfaRamp) DFA_RAMP_PROTOCOL else null, utcMs = now)
@@ -367,6 +375,7 @@ class RecordingEngine @Inject constructor(
         val a = Active(id, sport, s.outdoor, next, events.toMutableList(), seq, track, program, storedEvents.distanceMarks())
         a.dfaRamp = storedEvents.any { it.type == EventType.START.name && it.detail == DFA_RAMP_PROTOCOL }
         a.part = database.unifiedDao().part(id)
+        a.activity = activityType(s.activity)
         a.measuring = a.part?.pulse ?: true
         val lastSample = if (!s.outdoor && a.part?.pulseOnly != true) storedEvents.lastMachineSample() else null
         a.machineTracker = MachineTracker(lastSample)
@@ -403,6 +412,8 @@ class RecordingEngine @Inject constructor(
         val (utc, elapsed) = clock.anchor
         return "utcMs=$utc;elapsedNs=$elapsed"
     }
+
+    private suspend fun activityType(ref: String?): ActivityType? = ref?.let { database.activityTypeDao().get(it) }
 
     private fun begin(a: Active, session: SessionEntity, lastSample: MachineSample? = null) {
         active = a
@@ -465,6 +476,7 @@ class RecordingEngine @Inject constructor(
             averageBpm = a.pulse.average,
             peakBpm = a.pulse.peak,
             sport = a.sport,
+            activity = a.activity,
             outdoor = a.outdoor,
             startUtcMs = session.startUtcMs,
             localDate = session.localDate,
