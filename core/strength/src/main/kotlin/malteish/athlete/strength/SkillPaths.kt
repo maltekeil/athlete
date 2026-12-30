@@ -17,7 +17,7 @@ private fun path(id: String, en: String, de: String, vararg steps: String) =
 val SKILL_PATHS: List<SkillPath> = listOf(
     path("handstand", "Handstand", "Handstand", "frog-stand", "chest-to-wall-handstand", "wall-handstand", "freestanding-handstand", "frog-stand-to-handstand", "l-sit-to-handstand", "press-to-handstand", "one-arm-handstand"),
     path("handstand-push-up", "Handstand push-up", "Handstand-Liegestütz", "pike-push-up", "handstand-push-up", "freestanding-handstand-push-up"),
-    path("muscle-up", "Muscle-up", "Muscle-up", "high-pull-up", "straight-bar-dip", "band-assisted-muscle-up", "muscle-up", "ring-muscle-up"),
+    path("muscle-up", "Muscle-up", "Muscle-up", "high-pull-up", "straight-bar-dip", "band-assisted-muscle-up", "muscle-up", "horn-grip-muscle-up", "ring-muscle-up"),
     path("planche", "Planche", "Planche", "pseudo-planche-push-up", "tuck-planche", "advanced-tuck-planche", "straddle-planche", "full-planche"),
     path("front-lever", "Front lever", "Front Lever", "tuck-front-lever", "advanced-tuck-front-lever", "one-leg-front-lever", "straddle-front-lever", "full-front-lever"),
     path("back-lever", "Back lever", "Back Lever", "skin-the-cat", "tuck-back-lever", "straddle-back-lever", "full-back-lever"),

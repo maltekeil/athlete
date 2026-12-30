@@ -130,10 +130,10 @@ private fun RecentUse.text(exercise: Exercise?): String = listOfNotNull(
 private fun PickerList(
     catalogue: Catalogue, recent: List<RecentUse>, profile: MeasurementProfile?, createdUtcMs: () -> Long,
     onPick: (Exercise) -> Unit, onMove: ((String) -> Unit)?, onCreate: ((Exercise) -> Unit)?, modifier: Modifier = Modifier,
-    accept: (Exercise) -> Boolean = { true },
+    accept: (Exercise) -> Boolean = { true }, initialQuery: String = "",
 ) {
     val lang = catalogueLanguage()
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     var category by rememberSaveable { mutableStateOf<ExerciseCategory?>(null) }
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -230,7 +230,7 @@ private fun PickerList(
 fun ExercisePicker(
     catalogue: Catalogue, onDismiss: () -> Unit, onPick: (Exercise) -> Unit, onCreate: ((Exercise) -> Unit)?,
     createdUtcMs: () -> Long, profile: MeasurementProfile? = null, recent: List<RecentUse> = emptyList(),
-    onMove: ((String) -> Unit)? = null, accept: (Exercise) -> Boolean = { true },
+    onMove: ((String) -> Unit)? = null, accept: (Exercise) -> Boolean = { true }, initialQuery: String = "",
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -242,7 +242,7 @@ fun ExercisePicker(
                     )
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
                 }
-                PickerList(catalogue, recent, profile, createdUtcMs, onPick, onMove, onCreate, Modifier.weight(1f), accept)
+                PickerList(catalogue, recent, profile, createdUtcMs, onPick, onMove, onCreate, Modifier.weight(1f), accept, initialQuery)
             }
         }
     }

@@ -125,6 +125,7 @@ Für eigene Übungen siehe [Anleitung](ANLEITUNG.md). Die Last bei `per_side` gi
 | `athlete:hip-thrust` | Hüftstrecken an der Bank | `weight_reps` | total | — |
 | `athlete:hollow-body-hold` | Hollow Body Hold | `time` | — | — |
 | `athlete:hopping` | Hüpfen auf der Stelle | `reps` | — | — |
+| `athlete:horn-grip-muscle-up` | Muscle-up an Hörnchen | `bodyweight_reps` | total | `athlete:muscle-up` |
 | `athlete:hula-hoop` | Hula-Hoop | `time` | — | — |
 | `athlete:human-flag` | Menschliche Flagge | `attempts_time` | — | — |
 | `athlete:ice-bath` | Eisbaden | `time` | — | — |

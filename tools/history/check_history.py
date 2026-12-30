@@ -154,6 +154,7 @@ CATALOG = {
     "athlete:hip-thrust": "weight_reps",
     "athlete:hollow-body-hold": "time",
     "athlete:hopping": "reps",
+    "athlete:horn-grip-muscle-up": "bodyweight_reps",
     "athlete:hula-hoop": "time",
     "athlete:human-flag": "attempts_time",
     "athlete:ice-bath": "time",

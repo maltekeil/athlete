@@ -612,4 +612,13 @@ class StrengthTest {
         assertEquals("wall", equipmentName(wall, "en"))
         assertEquals("wall", equipmentName(wall.copy(custom = true), "de"), "own exercises keep what was typed")
     }
+
+    @Test fun searchGoesWordByWord() {
+        val catalogue = Catalogue(emptyList())
+        fun find(query: String) = catalogue.search(query, "de").map { it.ref }
+        assertTrue("athlete:muscle-up" in find("Muscle Up an Stange"))
+        assertTrue("athlete:wall-handstand" in find("handstand an wand"))
+        assertEquals(listOf("athlete:horn-grip-muscle-up"), find("muscle up hörnchen"))
+        assertTrue(find("muscle xyz").isEmpty())
+    }
 }
