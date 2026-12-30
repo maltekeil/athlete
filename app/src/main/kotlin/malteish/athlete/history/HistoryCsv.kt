@@ -7,11 +7,19 @@ import java.time.format.ResolverStyle
 import malteish.athlete.strength.*
 
 internal data class CsvKey(val name: String, val strength: Boolean)
+internal sealed interface CsvRecord {
+    val line: Int
+    val day: String
+    val journal: String?
+}
+internal data class CsvDayNote(
+    override val line: Int, override val day: String, override val journal: String,
+) : CsvRecord
 internal data class CsvRow(
-    val line: Int, val day: String, val key: CsvKey, val time: String?,
+    override val line: Int, override val day: String, val key: CsvKey, val time: String?,
     val seconds: Int?, val metres: BigDecimal?, val sets: List<SetValues>,
-    val note: String?, val journal: String?,
-)
+    val note: String?, override val journal: String?,
+) : CsvRecord
 
 // Track physical lines across quoted comments.
 private fun records(source: String) = sequence {
@@ -64,7 +72,7 @@ private val clock = DateTimeFormatter.ofPattern("HH:mm:ss")
 private val decimal = Regex("-?[0-9]+([.,][0-9]+)?")
 private val pair = Regex("(Gewicht_kg|Wdh)_[1-9][0-9]*")
 
-internal fun parseHistoryCsv(source: String): List<CsvRow> {
+internal fun parseHistoryCsv(source: String): List<CsvRecord> {
     val input = records(source).iterator()
     if (!input.hasNext()) throw HistoryError("CSV · Datum, Übung, Kategorie")
     val (first, header) = input.next()
@@ -74,7 +82,7 @@ internal fun parseHistoryCsv(source: String): List<CsvRow> {
     if (columns.size != header.size) throw HistoryError("CSV $first · ${header.groupingBy { it }.eachCount().entries.first { it.value > 1 }.key}")
     header.firstOrNull { it !in known && !pair.matches(it) }?.let { throw HistoryError("CSV $first · [${it.take(60)}]") }
     val count = (header.count { pair.matches(it) } + 1) / 2
-    val expected = required + (1..count).flatMap { listOf("Gewicht_kg_$it", "Wdh_$it") }
+    val expected = (if ("Tageskommentar" in columns) listOf("Datum") else required) + (1..count).flatMap { listOf("Gewicht_kg_$it", "Wdh_$it") }
     expected.firstOrNull { it !in columns }?.let { throw HistoryError("CSV $first · $it") }
     return input.asSequence().map { (line, fields) ->
         if (fields.size != header.size) throw HistoryError("CSV $line · ${fields.size} ≠ ${header.size}")
@@ -87,6 +95,14 @@ internal fun parseHistoryCsv(source: String): List<CsvRow> {
         }
         fun exact(key: String, amount: BigDecimal) = try { amount.intValueExact() } catch (_: ArithmeticException) { fail(key) }
         fun comment(key: String) = value(key)?.also { if (it.codePointCount(0, it.length) > 10000) fail(key) }
+        val date = value("Datum") ?: fail("Datum")
+        val day = runCatching { LocalDate.parse(date, if ('.' in date) germanDate else DateTimeFormatter.ISO_LOCAL_DATE) }
+            .getOrNull()?.takeIf { it.year in 1..9999 } ?: fail("Datum")
+        val journal = comment("Tageskommentar")
+        if (value("Übung") == null && journal != null) {
+            header.firstOrNull { it != "Datum" && it != "Tageskommentar" && value(it) != null }?.let { fail(it) }
+            return@map CsvDayNote(line, day.toString(), journal)
+        }
         val name = value("Übung") ?: fail("Übung")
         if (name.codePointCount(0, name.length) > 200) fail("Übung")
         val strength = when (value("Kategorie")?.lowercase()) {
@@ -94,9 +110,6 @@ internal fun parseHistoryCsv(source: String): List<CsvRow> {
             "ausdauer" -> false
             else -> fail("Kategorie")
         }
-        val date = value("Datum") ?: fail("Datum")
-        val day = runCatching { LocalDate.parse(date, if ('.' in date) germanDate else DateTimeFormatter.ISO_LOCAL_DATE) }
-            .getOrNull()?.takeIf { it.year in 1..9999 } ?: fail("Datum")
         val time = value("Uhrzeit")?.let {
             if (it.length !in listOf(5, 8)) fail("Uhrzeit")
             runCatching { LocalTime.parse(it).format(clock) }.getOrNull() ?: fail("Uhrzeit")
@@ -123,6 +136,6 @@ internal fun parseHistoryCsv(source: String): List<CsvRow> {
         }
         if (strength && sets.isEmpty()) fail("Wdh_1 / Dauer_min / Entfernung_km")
         CsvRow(line, day.toString(), CsvKey(name, strength), time, seconds, metres, sets,
-            comment("Übungskommentar"), comment("Tageskommentar"))
+            comment("Übungskommentar"), journal)
     }.toList().ifEmpty { throw HistoryError("CSV · $first") }
 }

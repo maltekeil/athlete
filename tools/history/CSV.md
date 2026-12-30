@@ -4,9 +4,20 @@
 
 Öffne **Daten und Sicherung → Trainingsverlauf und Tagebuch → Verlaufsdatei auswählen**. Athlete erkennt CSV und [Athlete History v1](ANLEITUNG.md) als JSON am Inhalt. Die Datei darf bis zu 8 MiB groß sein. Für den ersten Versuch eignet sich das ausgefüllte Beispiel. Du kannst die Vorschau abbrechen, ohne Daten zu speichern.
 
+## Tage ohne Training
+
+Für eine [Datei mit Tageskommentaren](tageskommentare.csv) genügen zwei Spalten.
+
+```csv
+Datum;Tageskommentar
+2026-05-07;Ruhetag
+```
+
+Auch in der vollständigen Vorlage kannst du nur `Datum` und `Tageskommentar` ausfüllen. Lass alle anderen Zellen dieser Zeile leer. Athlete speichert die Notiz am Datum. Es entsteht kein Training und „Ruhetag“ im Text setzt keinen Pausenmarker. Wenn du später eine Übung am selben Tag ergänzt, bleibt der Kommentar erhalten.
+
 ## Eine Zeile pro Übung
 
-Trage in jeder Zeile Datum, Übung und Kategorie ein. Für eine zweistündige Radtour und drei Sätze Bankdrücken am selben Tag brauchst du zwei Zeilen. Auch eine zweite Radtour bekommt eine eigene Zeile. Nur die drei Pflichtspalten müssen in jeder Datei vorkommen.
+Trage in jeder Trainingszeile Datum, Übung und Kategorie ein. Für eine zweistündige Radtour und drei Sätze Bankdrücken am selben Tag brauchst du zwei Zeilen. Auch eine zweite Radtour bekommt eine eigene Zeile.
 
 | Datum | Übung | Kategorie | Dauer_min | Entfernung_km | Gewicht_kg_1 | Wdh_1 | Gewicht_kg_2 | Wdh_2 | Gewicht_kg_3 | Wdh_3 |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|

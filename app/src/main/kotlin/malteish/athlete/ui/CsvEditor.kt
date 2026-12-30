@@ -22,7 +22,7 @@ internal fun CsvEditor(
     preview: (CsvDraft) -> Unit, cancel: () -> Unit,
 ) {
     val draft = state.draft
-    val days = remember(draft.rows) { draft.rows.groupBy { it.day } }
+    val days = remember(draft.records) { draft.records.groupBy { it.day } }
     val duplicates = remember(draft.rows) {
         val seen = mutableSetOf<CsvRow>()
         draft.rows.filterNot { seen.add(it.copy(line = 0, journal = null)) }.map { it.line }.toSet()
@@ -34,7 +34,7 @@ internal fun CsvEditor(
             Column(Modifier.safeDrawingPadding().imePadding().padding(16.dp)) {
                 Text(stringResource(R.string.csv_edit), style = MaterialTheme.typography.titleLarge)
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
+                    if (keys.isNotEmpty()) item {
                         OutlinedTextField(draft.zone, { change(draft.copy(zone = it)) },
                             label = { Text(stringResource(R.string.csv_zone)) }, singleLine = true)
                     }
@@ -66,7 +66,7 @@ internal fun CsvEditor(
                                 Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.csv_journal)) },
                                 isError = draft.notes[day].isNullOrBlank())
                         }
-                        items(rows) { row ->
+                        items(rows.filterIsInstance<CsvRow>()) { row ->
                             Card(Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(12.dp)) {
                                     Muted(stringResource(R.string.csv_row, row.line) + " · " + row.time.orEmpty())

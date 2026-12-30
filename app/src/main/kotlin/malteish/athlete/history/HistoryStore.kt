@@ -49,9 +49,13 @@ class HistoryStore @Inject constructor(private val db: AppDatabase, private val 
 
     internal suspend fun preview(draft: CsvDraft): HistoryBatch {
         val locations = linkedMapOf<String, String>()
-        val document = draft.document(locations)
+        val changes = draft.changes()
+        val document = draft.document(locations) ?: return HistoryBatch(
+            fresh = emptyList(), unchanged = draft.previous.size - changes.notes.size,
+            definitions = emptyList(), newExercises = emptyList(), upgrades = emptySet(), csv = changes,
+        )
         return try {
-            preview(document).copy(csv = draft.changes())
+            preview(document).copy(csv = changes)
         } catch (error: HistoryError) {
             val index = error.location.substringAfter("$.sessions[", "").substringBefore(']').toIntOrNull()
             val source = locations[error.location] ?: index?.let { locations.values.elementAtOrNull(it) }

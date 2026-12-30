@@ -257,7 +257,7 @@ class HistoryImportTest {
     @Test fun csvEscapingAndInvalidCells() {
         val header = "\uFEFFÜbung;Datum;Kategorie;Übungskommentar;Dauer_min\r\n"
         val row = "Laufen;03.05.2020;Ausdauer;\"a;\"\"b\"\"\r\nc\";0,5"
-        val parsed = parseHistoryCsv(header + row).single()
+        val parsed = parseHistoryCsv(header + row).single() as CsvRow
         assertEquals("a;\"b\"\nc", parsed.note)
         assertEquals(30, parsed.seconds)
         for (invalid in listOf(row + ";", row.replace("03.05", "31.02"), row.replace("0,5", "0.001"),
@@ -266,7 +266,7 @@ class HistoryImportTest {
         }
         val pairs = (1..11).joinToString("") { ";Gewicht_kg_$it;Wdh_$it" }
         val sets = "Datum;Übung;Kategorie$pairs\n2020-05-04;Test;Kraft" + ";40;8".repeat(11)
-        assertEquals(11, parseHistoryCsv(sets).single().sets.size)
+        assertEquals(11, (parseHistoryCsv(sets).single() as CsvRow).sets.size)
         assertFailsWith<HistoryError> { parseHistoryCsv(sets.replaceFirst(";40;8", ";;")) }
     }
 
@@ -311,5 +311,42 @@ class HistoryImportTest {
         val error = assertFailsWith<HistoryError> { store.preview(changed) }
         assertTrue(error.conflict)
         assertContains(error.location, "CSV 2")
+    }
+
+    @Test fun csvDayNotesWithoutExerciseColumns() = runBlocking {
+        val text = "Datum;Tageskommentar\n04.05.2020;Ruhetag\n2020-05-04;Ruhetag"
+        val draft = store.csv(text)
+        assertTrue(draft.rows.isEmpty())
+        assertTrue(draft.choices.isEmpty())
+        val batch = store.preview(draft)
+        assertEquals(1, batch.journal)
+        assertEquals(0, batch.workouts)
+        assertEquals(0, batch.incomplete)
+        assertTrue(batch.fresh.isEmpty())
+        assertNull(db.dayDao().day("2020-05-04"))
+        store.save(batch)
+        val day = assertNotNull(db.dayDao().day("2020-05-04"))
+        assertEquals("Ruhetag", day.note)
+        assertNull(day.pause)
+        val repeat = store.preview(store.csv(text))
+        assertEquals(0, repeat.journal)
+        assertEquals(1, repeat.unchanged)
+        assertTrue(store.archive.months().first().isEmpty())
+    }
+
+    @Test fun csvStandaloneNotesAndTrainingShareTheDay() = runBlocking {
+        val header = "Datum;Übung;Kategorie;Dauer_min;Tageskommentar\n"
+        val text = header + "2020-05-04;;;;Frei\n2020-05-05;;;;Fit\n2020-05-05;Laufen;Ausdauer;20;Fit"
+        val batch = store.preview(store.csv(text))
+        assertEquals(1, batch.workouts)
+        assertEquals(2, batch.journal)
+        store.save(batch)
+        assertEquals("Frei", db.dayDao().day("2020-05-04")?.note)
+        assertEquals("Fit", db.dayDao().day("2020-05-05")?.note)
+        for (bad in listOf("2020-05-04;;;20;Frei", "2020-05-04;;Kraft;;Frei", "2020-05-04;;;;", "31.02.2020;;;;Frei")) {
+            assertFailsWith<HistoryError> { store.csv(header + bad) }
+        }
+        assertFailsWith<HistoryError> { store.preview(store.csv("Datum;Tageskommentar\n2020-05-04;Anders")) }
+        Unit
     }
 }

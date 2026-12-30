@@ -1,6 +1,6 @@
 <resources>
     <string name="history_file">Training history and journal</string>
-    <string name="history_hint">Choose a semicolon CSV (Datum, Übung, Kategorie) or athlete-history v1 JSON file (up to 8 MiB). Strength workouts count with just a date. Endurance counts with a date and duration. Without a duration it appears only in the calendar.</string>
+    <string name="history_hint">Choose a semicolon CSV (Datum, Übung, Kategorie or just Datum and Tageskommentar) or athlete-history v1 JSON file (up to 8 MiB). Strength workouts count with just a date. Endurance counts with a date and duration. Without a duration it appears only in the calendar.</string>
     <string name="history_new_exercises">New exercises: %1$d</string>
     <string name="history_upgrades">Previously calendar only: %1$d</string>
     <string name="history_pick">Choose history file</string>

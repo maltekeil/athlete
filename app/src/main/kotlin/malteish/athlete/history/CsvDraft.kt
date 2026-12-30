@@ -18,7 +18,7 @@ internal fun CsvKey.create(profile: MeasurementProfile? = null, side: Boolean = 
     CsvTarget(name, if (strength) "local:csv-${identity(name)}" else "other", profile, side)
 
 internal data class CsvDraft(
-    val rows: List<CsvRow>, val catalogue: Catalogue, val names: Set<String>, val previous: Map<String, String?>,
+    val records: List<CsvRecord>, val catalogue: Catalogue, val names: Set<String>, val previous: Map<String, String?>,
     val zone: String = ZoneId.systemDefault().id,
     val choices: Map<CsvKey, CsvTarget> = emptyMap(),
     val exceptions: Map<Int, CsvTarget> = emptyMap(),
@@ -26,22 +26,26 @@ internal data class CsvDraft(
     val notes: Map<String, String> = emptyMap(),
     val outdoor: Set<Int> = emptySet(),
 ) {
+    val rows = records.filterIsInstance<CsvRow>()
+
     fun target(row: CsvRow) = exceptions[row.line] ?: choices[row.key]
     fun group(row: CsvRow) = groups[row.line] ?: row.time.orEmpty()
     fun changes() = CsvChanges(rows.mapNotNull { target(it)?.takeIf { t -> t.ref == "other" }?.name }.toSet() - names,
         notes.filter { (day, note) -> note != previous[day] }, previous)
 
-    fun document(locations: MutableMap<String, String> = mutableMapOf()): String {
+    fun document(locations: MutableMap<String, String> = mutableMapOf()): String? {
+        for (day in previous.keys) {
+            val note = notes[day]
+            if (note.isNullOrBlank() || note.codePointCount(0, note.length) > 10000) throw HistoryError("$day · Tageskommentar")
+        }
+        // Day notes are stored directly. JSON v1 requires at least one entry.
+        if (rows.isEmpty()) return null
         if (zone !in ZoneId.getAvailableZoneIds()) throw HistoryError(zone)
         val rules = ZoneId.of(zone).rules
         for (row in rows) {
             if (row.time != null && rules.getValidOffsets(LocalDateTime.parse("${row.day}T${row.time}")).size != 1) {
                 throw HistoryError("CSV ${row.line} · Uhrzeit [${row.time}] · $zone")
             }
-        }
-        for (day in previous.keys) {
-            val note = notes[day]
-            if (note.isNullOrBlank() || note.codePointCount(0, note.length) > 10000) throw HistoryError("$day · Tageskommentar")
         }
         val definitions = mutableMapOf<String, CsvTarget>()
         fun entry(row: CsvRow) = buildJsonObject {
@@ -137,7 +141,7 @@ internal fun CsvDraft.suggest(): CsvDraft {
         }
         if (target != null) matches[key] = target
     }
-    val comments = rows.groupBy { it.day }.mapNotNull { (day, daily) ->
+    val comments = records.groupBy { it.day }.mapNotNull { (day, daily) ->
         (daily.mapNotNull { it.journal } + listOfNotNull(previous[day])).distinct().singleOrNull()?.let { day to it }
     }.toMap()
     val labels = rows.filter { it.key.strength }.groupBy { it.day }.values.flatMap { daily ->
