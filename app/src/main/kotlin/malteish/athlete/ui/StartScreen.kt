@@ -264,9 +264,10 @@ fun SessionSummaryLine(row: SessionListRow, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val zone = runCatching { ZoneId.of(row.timeZone) }.getOrDefault(ZoneId.systemDefault())
     Column(modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 6.dp)) {
-        val where = stringResource(if (row.outdoor) R.string.env_outdoor else R.string.env_indoor)
+        // Imports without a place are stored like indoor, so only a known place is named for entries made by hand.
+        val where = if (row.outdoor || !row.manual) stringResource(if (row.outdoor) R.string.env_outdoor else R.string.env_indoor) else null
         Text(
-            "${sportTitle(row.sport, row.activity)} · $where",
+            listOfNotNull(sportTitle(row.sport, row.activity), where).joinToString(" · "),
             style = MaterialTheme.typography.titleSmall,
         )
         val parts = buildList {

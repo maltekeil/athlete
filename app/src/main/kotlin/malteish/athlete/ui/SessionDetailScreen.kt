@@ -99,7 +99,16 @@ fun SessionDetailScreen(sessionId: String, app: AppViewModel, onDeleted: () -> U
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "${sportTitle(d.session.sport, d.session.activity)} · ${stringResource(if (fromMemory) R.string.h10_title else if (d.session.outdoor) R.string.env_outdoor else R.string.env_indoor)}",
+                listOfNotNull(
+                    sportTitle(d.session.sport, d.session.activity),
+                    // Imports without a place are stored like indoor, so only a known place is named for entries made by hand.
+                    when {
+                        fromMemory -> R.string.h10_title
+                        d.session.outdoor -> R.string.env_outdoor
+                        d.session.manual -> null
+                        else -> R.string.env_indoor
+                    }?.let { stringResource(it) },
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.headlineSmall,
             )
             if (fromMemory) Muted(stringResource(R.string.h10_source))
