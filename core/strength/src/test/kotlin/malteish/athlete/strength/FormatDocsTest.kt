@@ -44,6 +44,25 @@ class FormatDocsTest {
     }
 
     @Test
+    fun `history tools list every built-in exercise`() {
+        val tools = File("../../tools/history")
+        val table = File(tools, "KATALOG.md").readText()
+        val checker = File(tools, "check_history.py").readText()
+        val page = File(tools, "athlete-workouts.html").readText()
+        val historySchema = File(tools, "athlete-history-v1.schema.json").readText()
+        for (e in BuiltinCatalogue.exercises) {
+            val profile = profileId(e.profile)
+            assertTrue("| `${e.ref}` | ${e.name("de")} | `$profile` |" in table, "KATALOG.md: ${e.ref}")
+            assertTrue("\"${e.ref}\": \"$profile\"," in checker, "check_history.py: ${e.ref}")
+            val side = if (e.loadConvention == LoadConvention.PER_SIDE) ", \"per_side\"" else ""
+            assertTrue("[\"${e.ref}\", \"${e.name("de")}\", \"$profile\"$side]" in page, "athlete-workouts.html: ${e.ref}")
+        }
+        assertEquals(BuiltinCatalogue.exercises.size, Regex("(?m)^\\| `athlete:").findAll(table).count())
+        (MeasurementProfile.entries.map(::profileId) + Muscle.entries.map { it.id } + ExerciseCategory.entries.map { it.id })
+            .forEach { assertTrue("\"$it\"" in historySchema, "history schema: $it") }
+    }
+
+    @Test
     fun `guide explains every field, value and error code`() {
         val words = STRENGTH_WORDS + ErrorCode.ALL.filter { it !in listOf(ErrorCode.UNKNOWN_ENTITY, ErrorCode.IMPOSSIBLE_WINDOW, ErrorCode.CYCLE, ErrorCode.NESTING_TOO_DEEP) } +
             MeasurementProfile.entries.map(::profileId) + CSV_COLUMNS

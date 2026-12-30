@@ -11,7 +11,7 @@ object Fixtures {
         names = mapOf(Exercise.ANY_LANGUAGE to "Weighted pull-up"),
         profile = MeasurementProfile.BODYWEIGHT_REPS,
         loadConvention = LoadConvention.TOTAL,
-        primaryMuscles = listOf(Muscle.BACK),
+        primaryMuscles = listOf(Muscle.LATS),
         secondaryMuscles = listOf(Muscle.BICEPS),
         equipment = "belt",
         variantOf = "athlete:pull-up",

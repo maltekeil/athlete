@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,22 +28,26 @@ import java.time.ZoneId
 import malteish.athlete.R
 import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.strength.Best
+import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.DatedSet
+import malteish.athlete.strength.Exercise
 import malteish.athlete.strength.ExerciseDay
 import malteish.athlete.strength.LoadConvention
+import malteish.athlete.strength.Workout
 import malteish.athlete.strength.allowedFields
+import malteish.athlete.strength.canMerge
 import malteish.athlete.strength.hasStoredSets
 import malteish.athlete.strength.personalBests
 import malteish.athlete.strength.progress
+import malteish.athlete.strength.setsByExercise
 import malteish.athlete.strength.setsOf
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.ExerciseValues
-import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
-import malteish.athlete.ui.dayLabel
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
@@ -51,6 +57,7 @@ import malteish.athlete.ui.chart.ChartSeries
 import malteish.athlete.ui.chart.SeriesStyle
 import malteish.athlete.ui.chart.TimeSeriesChart
 import malteish.athlete.ui.chart.rememberChartViewport
+import malteish.athlete.ui.dayLabel
 import malteish.athlete.ui.tabular
 
 private const val DAY_MS = 86_400_000L
@@ -62,8 +69,10 @@ fun metricsFor(profile: MeasurementProfile): List<ProgressMetric> {
     val f = allowedFields(profile)
     return buildList {
         if ("load" in f) add(ProgressMetric.TOP_LOAD)
+        // For a skill the best hold says more than the number of attempts.
+        if (profile == MeasurementProfile.ATTEMPTS_TIME) add(ProgressMetric.MAX_DURATION)
         if ("reps" in f) add(ProgressMetric.TOTAL_REPS)
-        if ("durationSeconds" in f) add(ProgressMetric.MAX_DURATION)
+        if ("durationSeconds" in f && ProgressMetric.MAX_DURATION !in this) add(ProgressMetric.MAX_DURATION)
         if ("distanceMeters" in f) add(ProgressMetric.MAX_DISTANCE)
         add(ProgressMetric.WORKING_SETS)
     }
@@ -93,14 +102,17 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
     val days = remember(sets) { progress(sets) }
     val bests = remember(sets) { personalBests(sets) }
     val metrics = metricsFor(exercise.profile)
-    var metric by rememberSaveable(ref) { mutableStateOf(start?.takeIf { it in metrics } ?: metrics.first()) }
+    var metric by rememberSaveable(ref) { mutableStateOf(start?.takeIf { it in metrics } ?: metrics.firstOrNull { m -> days.any { it.value(m) != null } } ?: metrics.first()) }
     var editing by rememberSaveable { mutableStateOf(false) }
+    var merging by rememberSaveable { mutableStateOf(false) }
+    var mergeInto by rememberSaveable { mutableStateOf<String?>(null) }
+    var stillPlanned by rememberSaveable { mutableStateOf(false) }
     val unit = unitLabel(exercise.profile, stringResource(R.string.strength_unit_level))
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             SectionCard(exercise.name(lang)) {
-                Muted(profileName(exercise.profile) + " · " + exercise.ref)
+                Muted(listOfNotNull(categoryName(exercise.category), profileName(exercise.profile), exercise.ref, stringResource(R.string.strength_archived).takeIf { exercise.archived }).joinToString(" · "))
                 if (exercise.profile == MeasurementProfile.BODYWEIGHT_REPS) {
                     Muted(stringResource(R.string.values_added_weight))
                 } else if (loadUnitIsMass(exercise.profile)) {
@@ -111,8 +123,11 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
                 exercise.variantOf?.let { v -> Muted(stringResource(R.string.strength_variant_of, catalogue[v]?.name(lang) ?: v)) }
                 InstructionBlock(exercise)
                 if (exercise.custom) OutlinedButton(onClick = { editing = true }) { Text(stringResource(R.string.strength_edit_exercise)) }
+                if (exercise.custom && !exercise.archived) OutlinedButton(onClick = { merging = true }) { Text(stringResource(R.string.strength_merge)) }
+                if (stillPlanned) Text(stringResource(R.string.strength_merge_planned, exercise.name(lang)), color = MaterialTheme.colorScheme.error)
             }
         }
+        item { FamilyCard(exercise, catalogue, d.workouts, navigator) }
         item {
             Disclosure(stringResource(R.string.strength_bests)) {
                 Muted(stringResource(R.string.strength_bests_info))
@@ -159,8 +174,48 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
             }
         }
     }
+    if (merging) {
+        ExercisePicker(
+            catalogue, onDismiss = { merging = false }, onPick = { mergeInto = it.ref; merging = false }, onCreate = null,
+            createdUtcMs = vm::createdNow, accept = { canMerge(exercise, it) },
+        )
+    }
+    mergeInto?.let { catalogue[it] }?.let { target ->
+        AlertDialog(
+            onDismissRequest = { mergeInto = null },
+            title = { Text(stringResource(R.string.strength_merge_title)) },
+            text = { Text(stringResource(R.string.strength_merge_text, exercise.name(lang), target.name(lang))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    mergeInto = null
+                    vm.mergeExercise(exercise, target) { merged -> if (merged) navigator.replaceTop(Route.ExerciseDetail(target.ref)) else stillPlanned = true }
+                }) { Text(stringResource(R.string.strength_merge_action)) }
+            },
+            dismissButton = { TextButton(onClick = { mergeInto = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     if (editing) {
         ExerciseEditDialog(exercise, catalogue, hasSets = hasStoredSets(ref, d.workouts), createdUtcMs = vm::createdNow, onDismiss = { editing = false }, onSave = { vm.saveExercise(it); editing = false })
+    }
+}
+
+/** The other exercises of the same family with what was reached there, the ones trained last on top. */
+@Composable
+private fun FamilyCard(exercise: Exercise, catalogue: Catalogue, workouts: List<Workout>, navigator: Navigator) {
+    val lang = catalogueLanguage()
+    val family = remember(catalogue, exercise.ref) {
+        val head = catalogue.family(exercise.ref)
+        catalogue.active(lang).filter { it.ref != exercise.ref && catalogue.family(it.ref) == head }
+    }
+    if (family.isEmpty()) return
+    val logged = remember(workouts, family) { setsByExercise(workouts, family.map { it.ref }.toSet()) }
+    Disclosure(stringResource(R.string.strength_variants), summary = stringResource(R.string.strength_variants_trained, logged.size, family.size)) {
+        family.sortedByDescending { e -> logged[e.ref]?.last()?.startUtcMs ?: Long.MIN_VALUE }.forEach { e ->
+            val sets = logged[e.ref]
+            StepLine(e.name(lang), sets?.let { listOfNotNull(dayLabel(it.last().localDate), bestText(it, e.profile)).joinToString(" · ") }) {
+                navigator.push(Route.ExerciseDetail(e.ref))
+            }
+        }
     }
 }
 

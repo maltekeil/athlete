@@ -68,6 +68,19 @@ fun allowedFields(profile: MeasurementProfile): List<String> {
     return listOf("load", "reps", "durationSeconds", "distanceMeters").filter { it !in forbidden && (it != "load" || loadUnit(profile) != null) }
 }
 
+/**
+ * Whether the sets of the own exercise [from] keep their meaning when they are moved to [to]: every field [from] can
+ * have exists there, nothing is missing, and a load means the same.
+ */
+fun canMerge(from: Exercise, to: Exercise): Boolean {
+    if (!from.custom || from.ref == to.ref || to.archived) return false
+    val fields = allowedFields(from.profile)
+    val fits = fields.all { it in allowedFields(to.profile) } && requiredFields(to.profile).all { it in requiredFields(from.profile) }
+    val sameLoad = loadUnit(from.profile) == loadUnit(to.profile) && allowsNegativeLoad(from.profile) == allowsNegativeLoad(to.profile) &&
+        from.loadConvention == to.loadConvention
+    return fits && ("load" !in fields || sameLoad)
+}
+
 /** Whether a load may be negative (assistance). */
 fun allowsNegativeLoad(profile: MeasurementProfile): Boolean = profile == MeasurementProfile.BODYWEIGHT_REPS
 

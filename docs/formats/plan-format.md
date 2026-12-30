@@ -268,6 +268,7 @@ have (`loadUnits`).
 | `distance_weight` | `distanceMeters` | optional, `kg` or `lb` | `reps`, `durationSeconds` |
 | `distance_time` | `distanceMeters` | none | `reps`, `load` |
 | `machine_level` | `reps` | optional, unit `level` | `durationSeconds`, `distanceMeters` |
+| `attempts_time` | `reps` = attempts | none; `durationSeconds` optional = hold to aim for | `distanceMeters`, `load` |
 
 ## Snapshot
 

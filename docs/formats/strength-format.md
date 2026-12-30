@@ -47,7 +47,7 @@ tables too; this format is for exchange, not for backups.
 | `exercises` | no | The user's own exercises (below). |
 | `templates` | no | Templates (below). |
 | `workouts` | no | Workouts (below). |
-| `catalog` | no | Written on export: every exercise with `ref`, `name`, `names` per language, `profile`, `requires`, `loadUnits`, `loadConvention`, muscles, `variantOf` and its `instructions` per language, each with `text`, `source`, `author`, `licence` and `link` (spec 4: every passed-on text carries its source and licence). Ignored on import. |
+| `catalog` | no | Written on export: every exercise with `ref`, `name`, `names` per language, `profile`, `requires`, `loadUnits`, `loadConvention`, `category`, muscles, `variantOf` and its `instructions` per language, each with `text`, `source`, `author`, `licence` and `link` (spec 4: every passed-on text carries its source and licence). Ignored on import. |
 
 ### Own exercise (`exercises`)
 
@@ -57,7 +57,8 @@ tables too; this format is for exchange, not for backups.
 | `name` | yes | Name, at most 200 characters. |
 | `profile` | yes | Measurement profile, see below. Decides the fields of every set. |
 | `loadConvention` | no | `total` (default) or `per_side`: the load is that of one of two implements, e.g. one dumbbell. |
-| `primaryMuscles`, `secondaryMuscles` | no | Lists of `chest`, `back`, `shoulders`, `biceps`, `triceps`, `forearms`, `core`, `lower_back`, `glutes`, `quadriceps`, `hamstrings`, `calves`. Used only for the weekly count of working sets: primary counts as direct, secondary as indirect. |
+| `category` | no | `strength` (default), `skill`, `mobility` (balance and mobility), `endurance` or `wellness`. Sorts and filters the catalogue; it does not change how sets are recorded. |
+| `primaryMuscles`, `secondaryMuscles` | no | Lists of `chest`, `lats`, `upper_back`, `lower_back`, `front_delts`, `side_delts`, `rear_delts`, `rotator_cuff`, `biceps`, `triceps`, `forearms`, `abs`, `obliques`, `glutes`, `abductors`, `adductors`, `hip_flexors`, `quadriceps`, `hamstrings`, `calves`, `shins`, `feet`. The coarser groups of versions up to 0.33 are still read: `back` as `lats` and `upper_back`, `shoulders` as `front_delts` and `side_delts`, `core` as `abs`. Used only for the weekly count of working sets: primary counts as direct, secondary as indirect. |
 | `equipment` | no | Free text. |
 | `variantOf` | no | Reference of the exercise this one is a variant of. Comparisons stay per exercise. |
 | `instructions` | no | Free text, the user's own. |
@@ -78,6 +79,7 @@ The same profiles as in the plan exchange. They decide which fields a set or tem
 | `distance_weight` | `distanceMeters` | optional, `kg` or `lb` | `reps`, `durationSeconds` |
 | `distance_time` | `distanceMeters` | none | `reps`, `load` |
 | `machine_level` | `reps` | optional, unit `level` (never converted to kg) | `durationSeconds`, `distanceMeters` |
+| `attempts_time` | `reps` = number of attempts | none; `durationSeconds` optional = best hold among them | `distanceMeters`, `load` |
 
 A `load` is `{"value": number, "unit": "kg" | "lb" | "level"}`. Pounds are converted to kilograms on import
 (1 lb = 0.45359237 kg, rounded to the gram); exports always write `kg`. A body weight is a load in `kg` or `lb`.
@@ -181,7 +183,7 @@ part, a set with assistance (negative load) and a timed exercise.
       "name": "Weighted pull-up",
       "profile": "bodyweight_reps",
       "loadConvention": "total",
-      "primaryMuscles": ["back"],
+      "primaryMuscles": ["lats"],
       "secondaryMuscles": ["biceps"],
       "equipment": "dip belt",
       "variantOf": "athlete:pull-up",

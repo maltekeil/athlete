@@ -7,6 +7,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import malteish.athlete.plan.ErrorCode
+import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.strength.Fixtures.T0
 import malteish.athlete.strength.Fixtures.workout1
 import malteish.athlete.strength.Fixtures.workout2
@@ -78,9 +79,62 @@ class StrengthTest {
             assertEquals(setOf("en", "de"), e.names.keys, e.ref)
             assertEquals(setOf("en", "de"), e.instructions.keys, e.ref)
             assertTrue(e.instructions.values.all { it.licence == "MIT" && it.text.isNotBlank() }, e.ref)
-            assertTrue(e.primaryMuscles.isNotEmpty(), e.ref)
-            e.variantOf?.let { assertTrue(it in refs, "${e.ref} is a variant of an unknown exercise") }
+            val muscleless = e.category == ExerciseCategory.ENDURANCE || e.category == ExerciseCategory.WELLNESS || e.ref == "athlete:ice-bath"
+            assertEquals(muscleless, e.primaryMuscles.isEmpty(), e.ref)
+            assertEquals(emptySet(), e.primaryMuscles.intersect(e.secondaryMuscles.toSet()), e.ref)
+            e.variantOf?.let { base ->
+                assertTrue(base in refs, "${e.ref} is a variant of an unknown exercise")
+                assertNull(catalogue[base]!!.variantOf, "${e.ref} must belong to the head of its family")
+            }
         }
+        for (language in listOf("en", "de")) {
+            val names = BuiltinCatalogue.exercises.map { it.name(language).lowercase() }
+            assertEquals(names.distinct(), names, language)
+        }
+    }
+
+    @Test
+    fun skillPathsNameKnownExercisesAndTakeInOwnOnes() {
+        val steps = SKILL_PATHS.flatMap { it.steps }
+        assertEquals(steps.distinct(), steps)
+        assertEquals(emptyList(), steps.filter { it !in BuiltinCatalogue.refs })
+        val skills = BuiltinCatalogue.exercises.filter { it.category == ExerciseCategory.SKILL }.map { it.ref }
+        assertEquals(emptyList(), skills - steps.toSet(), "every skill has its place in a path")
+
+        val variant = Exercise("local:edge", mapOf("und" to "Edge"), MeasurementProfile.REPS, LoadConvention.TOTAL, variantOf = "athlete:muscle-up", custom = true)
+        val loose = variant.copy(ref = "local:juggling", variantOf = null, category = ExerciseCategory.SKILL)
+        val hidden = variant.copy(ref = "local:old", archived = true)
+        val paths = skillPaths(Catalogue(listOf(variant, loose, hidden))).associateBy { it.id }
+        val muscleUp = paths.getValue("muscle-up").steps
+        assertEquals("local:edge", muscleUp[muscleUp.indexOf("athlete:muscle-up") + 1])
+        assertEquals("local:juggling", paths.getValue(SINGLE_SKILLS).steps.last())
+        assertFalse(paths.values.any { "local:old" in it.steps })
+    }
+
+    @Test
+    fun coarseMusclesOfOlderFilesAreRead() {
+        assertEquals(listOf(Muscle.LATS, Muscle.UPPER_BACK), Muscle.read("back"))
+        assertEquals(listOf(Muscle.CHEST), Muscle.read("chest"))
+        assertEquals(emptyList(), Muscle.read("wing"))
+        val text = """{"format": "athlete-strength", "schemaVersion": 1, "exercises": [
+            {"ref": "local:x", "name": "X", "profile": "attempts_time", "category": "skill", "primaryMuscles": ["back", "lats"], "secondaryMuscles": ["core"]}]}"""
+        val read = importStrength(text, StrengthData(), T0) as StrengthImport.Ready
+        val exercise = read.toAdd.exercises.single()
+        assertEquals(listOf(Muscle.LATS, Muscle.UPPER_BACK), exercise.primaryMuscles)
+        assertEquals(listOf(Muscle.ABS), exercise.secondaryMuscles)
+        assertEquals(ExerciseCategory.SKILL, exercise.category)
+        assertNull(problem(SetValues(reps = 5, durationS = 12), exercise.profile), "attempts with the best hold")
+        assertNull(problem(SetValues(reps = 5), exercise.profile), "attempts alone")
+        assertEquals("missing:reps", problem(SetValues(durationS = 12), exercise.profile))
+    }
+
+    @Test
+    fun familyFollowsVariantsAndStopsInACircle() {
+        fun own(id: String, base: String?) = Exercise("local:$id", mapOf("und" to id), MeasurementProfile.REPS, LoadConvention.TOTAL, variantOf = base, custom = true)
+        val c = Catalogue(listOf(own("a", "athlete:front-squat"), own("b", "local:c"), own("c", "local:b")))
+        assertEquals("athlete:squat", c.family("local:a"))
+        assertEquals("athlete:squat", c.family("athlete:squat"))
+        assertEquals("local:c", c.family("local:b"))
     }
 
     @Test
@@ -358,7 +412,7 @@ class StrengthTest {
         val week = weeks.getValue(java.time.LocalDate.parse("2026-11-30"))
         val chest = week.first { it.muscle == Muscle.CHEST }
         assertEquals(2 + 3, chest.direct, "bench 2 working sets, incline (corrected) 3")
-        val back = week.first { it.muscle == Muscle.BACK }
+        val back = week.first { it.muscle == Muscle.LATS }
         assertEquals(2 + 2, back.direct, "rows and pull-ups")
         val triceps = week.first { it.muscle == Muscle.TRICEPS }
         assertEquals(0, triceps.direct)

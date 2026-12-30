@@ -1,6 +1,7 @@
 package malteish.athlete.data
 
 import malteish.athlete.strength.Exercise
+import malteish.athlete.strength.ExerciseCategory
 import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.LoggedSet
 import malteish.athlete.strength.Muscle
@@ -24,7 +25,7 @@ import malteish.athlete.strength.profileId
  * skipped rather than guessed.
  */
 
-private fun muscles(text: String): List<Muscle> = text.split(',').mapNotNull { Muscle.byId(it.trim()) }
+private fun muscles(text: String): List<Muscle> = text.split(',').flatMap { Muscle.read(it.trim()) }.distinct()
 
 fun StrengthExerciseEntity.toExercise(): Exercise? {
     val profile = profileById(profile) ?: return null
@@ -41,6 +42,7 @@ fun StrengthExerciseEntity.toExercise(): Exercise? {
         custom = true,
         archived = archived,
         createdUtcMs = createdUtcMs,
+        category = ExerciseCategory.byId(category) ?: ExerciseCategory.STRENGTH,
     )
 }
 
@@ -56,6 +58,7 @@ fun Exercise.toEntity() = StrengthExerciseEntity(
     instructions = instruction(Exercise.ANY_LANGUAGE)?.text?.takeIf { it.isNotEmpty() },
     createdUtcMs = createdUtcMs,
     archived = archived,
+    category = category.id,
 )
 
 fun StrengthSetEntity.toLoggedSet() = LoggedSet(

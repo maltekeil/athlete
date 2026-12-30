@@ -44,7 +44,7 @@ class ManualSessionTest {
 
     @Test
     fun aNewActivityTakesOverTheReferenceOfAnOwnExerciseOfThatName() {
-        val exercises = mapOf("local:sauna-2" to "Sauna")
+        val exercises = mapOf("local:sauna-2" to listOf("Sauna"))
         assertEquals("local:sauna-2", newActivityType(" sauna ", false, exercises, emptySet(), 1).ref)
         assertEquals("local:bauarbeit", newActivityType("Bauarbeit", true, exercises, emptySet(), 1).ref)
         assertEquals("local:bauarbeit-2", newActivityType("Bauarbeit", true, exercises, setOf("local:bauarbeit"), 1).ref)

@@ -23,9 +23,10 @@ import malteish.athlete.R
 import malteish.athlete.data.ActivityType
 import malteish.athlete.data.ActivityTypeDao
 import malteish.athlete.data.StrengthDao
+import malteish.athlete.data.activityNames
 import malteish.athlete.data.newActivityType
-import malteish.athlete.data.ownNames
 import malteish.athlete.data.toExercise
+import malteish.athlete.strength.Catalogue
 import malteish.athlete.ui.strength.ToggleRow
 
 private const val MAX_NAME_LENGTH = 200
@@ -35,7 +36,7 @@ class ActivityTypeViewModel @Inject constructor(private val types: ActivityTypeD
     /** Stores the activity and returns its reference. */
     suspend fun save(existing: ActivityType?, name: String, training: Boolean): String {
         val type = existing?.copy(name = name.trim(), training = training) ?: newActivityType(
-            name, training, strength.exercises().mapNotNull { it.toExercise() }.ownNames(), types.all().map { it.ref }.toSet(), System.currentTimeMillis(),
+            name, training, Catalogue(strength.exercises().mapNotNull { it.toExercise() }).all.activityNames(), types.all().map { it.ref }.toSet(), System.currentTimeMillis(),
         )
         types.save(type)
         return type.ref

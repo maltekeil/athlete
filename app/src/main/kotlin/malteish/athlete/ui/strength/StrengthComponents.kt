@@ -2,33 +2,26 @@ package malteish.athlete.ui.strength
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -48,13 +41,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -66,6 +66,7 @@ import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.EffectiveEntry
 import malteish.athlete.strength.EffectiveSet
 import malteish.athlete.strength.Exercise
+import malteish.athlete.strength.ExerciseCategory
 import malteish.athlete.strength.LastTime
 import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.Muscle
@@ -85,8 +86,8 @@ import malteish.athlete.strength.problem
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Muted
-import malteish.athlete.ui.tabular
 import malteish.athlete.ui.rememberKeepAboveKeyboard
+import malteish.athlete.ui.tabular
 
 /** Language tag for catalogue texts: German if the app shows German, else English. */
 @Composable
@@ -133,13 +134,14 @@ fun setsText(sets: List<SetValues>, profile: MeasurementProfile): String {
     return parts.map { (loadMilli, group) ->
         val onlyReps = group.all { it.reps != null && it.durationS == null && it.distanceM == null }
         val load = loadMilli?.let { loadText(it, profile) }
-        if (onlyReps) {
+        val attempts = profile == MeasurementProfile.ATTEMPTS_TIME
+        if (onlyReps && !attempts) {
             val reps = group.joinToString { it.reps.toString() }
             if (load != null) "$load × $reps" else stringResource(R.string.strength_reps_list, reps)
         } else {
             val measures = group.map { v ->
                 listOfNotNull(
-                    v.reps?.let { stringResource(R.string.strength_reps_value, it) },
+                    v.reps?.let { stringResource(if (attempts) R.string.strength_attempts_value else R.string.strength_reps_value, it) },
                     v.durationS?.let { malteish.athlete.ui.Format.duration(it * 1000L) },
                     v.distanceM?.let { "$it m" },
                 ).joinToString(" · ")
@@ -153,17 +155,27 @@ fun setsText(sets: List<SetValues>, profile: MeasurementProfile): String {
 fun muscleName(m: Muscle): String = stringResource(
     when (m) {
         Muscle.CHEST -> R.string.muscle_chest
-        Muscle.BACK -> R.string.muscle_back
-        Muscle.SHOULDERS -> R.string.muscle_shoulders
+        Muscle.LATS -> R.string.muscle_lats
+        Muscle.UPPER_BACK -> R.string.muscle_upper_back
+        Muscle.LOWER_BACK -> R.string.muscle_lower_back
+        Muscle.FRONT_DELTS -> R.string.muscle_front_delts
+        Muscle.SIDE_DELTS -> R.string.muscle_side_delts
+        Muscle.REAR_DELTS -> R.string.muscle_rear_delts
+        Muscle.ROTATOR_CUFF -> R.string.muscle_rotator_cuff
         Muscle.BICEPS -> R.string.muscle_biceps
         Muscle.TRICEPS -> R.string.muscle_triceps
         Muscle.FOREARMS -> R.string.muscle_forearms
-        Muscle.CORE -> R.string.muscle_core
-        Muscle.LOWER_BACK -> R.string.muscle_lower_back
+        Muscle.ABS -> R.string.muscle_abs
+        Muscle.OBLIQUES -> R.string.muscle_obliques
         Muscle.GLUTES -> R.string.muscle_glutes
+        Muscle.ABDUCTORS -> R.string.muscle_abductors
+        Muscle.ADDUCTORS -> R.string.muscle_adductors
+        Muscle.HIP_FLEXORS -> R.string.muscle_hip_flexors
         Muscle.QUADRICEPS -> R.string.muscle_quadriceps
         Muscle.HAMSTRINGS -> R.string.muscle_hamstrings
         Muscle.CALVES -> R.string.muscle_calves
+        Muscle.SHINS -> R.string.muscle_shins
+        Muscle.FEET -> R.string.muscle_feet
     },
 )
 
@@ -178,10 +190,22 @@ fun profileName(p: MeasurementProfile): String = stringResource(
         MeasurementProfile.DISTANCE_WEIGHT -> R.string.profile_distance_weight
         MeasurementProfile.DISTANCE_TIME -> R.string.profile_distance_time
         MeasurementProfile.MACHINE_LEVEL -> R.string.profile_machine_level
+        MeasurementProfile.ATTEMPTS_TIME -> R.string.profile_attempts_time
     },
 )
 
-// Sauna is a user-defined time exercise, with no shared catalogue ID.
+@Composable
+fun categoryName(c: ExerciseCategory): String = stringResource(
+    when (c) {
+        ExerciseCategory.STRENGTH -> R.string.category_strength
+        ExerciseCategory.SKILL -> R.string.category_skill
+        ExerciseCategory.MOBILITY -> R.string.category_mobility
+        ExerciseCategory.ENDURANCE -> R.string.category_endurance
+        ExerciseCategory.WELLNESS -> R.string.category_wellness
+    },
+)
+
+// The built-in sauna and one the user created before it was built in.
 private val Exercise.isSauna: Boolean
     get() = profile == MeasurementProfile.TIME && names.values.any { it.trim().equals("Sauna", ignoreCase = true) }
 
@@ -292,6 +316,7 @@ fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, kind: Boole
     val loc = locale()
     val profile = exercise.profile
     val allowed = allowedFields(profile)
+    val attempts = profile == MeasurementProfile.ATTEMPTS_TIME
     val loadStep = if (loadUnit(profile) == "kg") (if (exercise.loadConvention == LoadConvention.PER_SIDE) 1_000L else 2_500L) else 1_000L
     val fields = buildList<@Composable (Modifier) -> Unit> {
         if ("load" in allowed) add { modifier ->
@@ -308,7 +333,7 @@ fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, kind: Boole
                 onValue = { onChange(draft.copy(load = it)) })
         }
         if ("reps" in allowed) add { modifier ->
-            StepField(stringResource(R.string.strength_field_reps), draft.reps, KeyboardType.Number, modifier,
+            StepField(stringResource(if (attempts) R.string.strength_field_attempts else R.string.strength_field_reps), draft.reps, KeyboardType.Number, modifier,
                 onMinus = { onChange(draft.copy(reps = stepInt(draft.reps, -1))) },
                 onPlus = { onChange(draft.copy(reps = stepInt(draft.reps, 1))) },
                 onValue = { onChange(draft.copy(reps = it)) })
@@ -316,7 +341,11 @@ fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, kind: Boole
         if ("durationSeconds" in allowed) add { modifier ->
             val alternate = draft.withDurationUnit(!draft.minutes)
             StepField(
-                stringResource(if (draft.minutes) R.string.training_time_minutes else R.string.strength_field_duration),
+                stringResource(when {
+                    draft.minutes -> R.string.training_time_minutes
+                    attempts -> R.string.strength_field_best_time
+                    else -> R.string.strength_field_duration
+                }),
                 draft.duration, KeyboardType.Number, modifier,
                 alternateUnit = if (draft.minutes) "s" else "min",
                 switchUnit = if (alternate != null) ({ onChange(alternate) }) else null,
@@ -498,6 +527,8 @@ fun ExerciseEditDialog(
     var equipment by rememberSaveable { mutableStateOf(existing?.equipment.orEmpty()) }
     var instructions by rememberSaveable { mutableStateOf(existing?.instruction(lang)?.text.orEmpty()) }
     var primary by remember { mutableStateOf(existing?.primaryMuscles.orEmpty().toSet()) }
+    var secondary by remember { mutableStateOf(existing?.secondaryMuscles.orEmpty().toSet()) }
+    var category by rememberSaveable { mutableStateOf(existing?.category ?: ExerciseCategory.STRENGTH) }
     var variantOf by rememberSaveable { mutableStateOf(existing?.variantOf) }
     var archived by rememberSaveable { mutableStateOf(existing?.archived ?: false) }
     var pickVariant by remember { mutableStateOf(false) }
@@ -534,10 +565,13 @@ fun ExerciseEditDialog(
                             ChoiceChip(perSide, { perSideDraft = true }, { Text(stringResource(R.string.strength_convention_per_side)) })
                         }
                     }
-                    Text(stringResource(R.string.strength_primary_muscles), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.category_title), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Muscle.entries.forEach { m -> ChoiceChip(m in primary, { primary = if (m in primary) primary - m else primary + m }, { Text(muscleName(m)) }) }
+                        ExerciseCategory.entries.forEach { c -> ChoiceChip(category == c, { category = c }, { Text(categoryName(c)) }) }
                     }
+                    // A muscle is either a main one or involved, never both.
+                    MuscleChoice(stringResource(R.string.strength_primary_muscles), primary) { primary = it; secondary = secondary - it }
+                    MuscleChoice(stringResource(R.string.strength_secondary_muscles), secondary) { secondary = it; primary = primary - it }
                     OutlinedTextField(equipment, { equipment = it.take(200) }, label = { Text(stringResource(R.string.strength_equipment)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.strength_variant_of, variantOf?.let { catalogue[it]?.name(lang) } ?: "–"), Modifier.weight(1f))
@@ -566,13 +600,14 @@ fun ExerciseEditDialog(
                                     profile = profile,
                                     loadConvention = if (perSide && loadUnit(profile) == "kg") LoadConvention.PER_SIDE else LoadConvention.TOTAL,
                                     primaryMuscles = Muscle.entries.filter { it in primary },
-                                    secondaryMuscles = existing?.secondaryMuscles.orEmpty(),
+                                    secondaryMuscles = Muscle.entries.filter { it in secondary },
                                     equipment = equipment.trim().ifEmpty { null },
                                     variantOf = variantOf,
                                     instructions = instructions.trim().takeIf { it.isNotEmpty() }?.let { mapOf(Exercise.ANY_LANGUAGE to ownInstruction(it)) }.orEmpty(),
                                     custom = true,
                                     archived = archived,
                                     createdUtcMs = existing?.createdUtcMs ?: createdUtcMs(),
+                                    category = category,
                                 ),
                             )
                         },
@@ -582,7 +617,26 @@ fun ExerciseEditDialog(
         }
     }
     if (pickVariant) {
-        ExercisePicker(catalogue, onDismiss = { pickVariant = false }, onPick = { variantOf = it.ref; pickVariant = false }, onCreate = null, createdUtcMs = createdUtcMs)
+        ExercisePicker(catalogue, onDismiss = { pickVariant = false }, onPick = {
+            variantOf = it.ref
+            pickVariant = false
+            // A variant usually trains the same muscles, so an empty form starts with those of the other exercise.
+            if (primary.isEmpty() && secondary.isEmpty()) {
+                primary = it.primaryMuscles.toSet()
+                secondary = it.secondaryMuscles.toSet()
+                if (category == ExerciseCategory.STRENGTH) category = it.category
+            }
+        }, onCreate = null, createdUtcMs = createdUtcMs, accept = { it.ref != existing?.ref })
+    }
+}
+
+@Composable
+private fun MuscleChoice(title: String, chosen: Set<Muscle>, onChange: (Set<Muscle>) -> Unit) {
+    val names = Muscle.entries.filter { it in chosen }.map { muscleName(it) }
+    Disclosure(title, summary = names.joinToString().ifEmpty { "–" }) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Muscle.entries.forEach { m -> ChoiceChip(m in chosen, { onChange(if (m in chosen) chosen - m else chosen + m) }, { Text(muscleName(m)) }) }
+        }
     }
 }
 

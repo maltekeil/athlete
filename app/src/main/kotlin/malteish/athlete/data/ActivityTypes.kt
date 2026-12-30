@@ -7,11 +7,22 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
+import malteish.athlete.strength.BuiltinCatalogue
 import malteish.athlete.strength.Exercise
 import malteish.athlete.strength.slug
 
-/** Marks a movement key as an activity the user named. Built-in movements never contain a colon. */
-const val OWN_PREFIX = "local:"
+private const val OWN_PREFIX = "local:"
+
+/** Whether a movement key is an activity the user named. Built-in movements never contain a colon. */
+fun isActivityRef(key: String): Boolean = ':' in key
+
+/**
+ * Built-in exercises that are neither strength nor training unless the user names an activity of the same name and
+ * lets it count. The list is repeated in [ACTIVITY_ROWS_SQL].
+ */
+val REST_ACTIVITIES: List<ActivityType> = listOf("athlete:sauna", "athlete:ice-bath").map { ref ->
+    ActivityType(ref, BuiltinCatalogue.exercises.first { it.ref == ref }.name("en"), training = false, createdUtcMs = 0)
+}
 
 /**
  * An activity the user named, such as climbing or an ice bath. Recordings point to it from `session.activity`. An own
@@ -41,13 +52,19 @@ interface ActivityTypeDao {
     suspend fun save(type: ActivityType)
 }
 
-/** Names of the user's own exercises by reference. */
-fun List<Exercise>.ownNames(): Map<String, String> = filter { it.custom }.associate { it.ref to it.name("de") }
+/**
+ * Names of the exercises that can also be an activity by reference: the user's own ones, then [REST_ACTIVITIES]. The
+ * order matters if both have the same name: the user's sets are under the own one.
+ */
+fun List<Exercise>.activityNames(): Map<String, Collection<String>> {
+    val rest = REST_ACTIVITIES.map { it.ref }
+    return filter { (it.custom && !it.archived) || it.ref in rest }.sortedByDescending { it.custom }.associate { it.ref to it.names.values }
+}
 
-/** [name] as a new activity. An own exercise of the same name keeps its reference, so both stay one thing. */
-fun newActivityType(name: String, training: Boolean, exercises: Map<String, String>, taken: Set<String>, nowUtcMs: Long): ActivityType {
+/** [name] as a new activity. An exercise of the same name keeps its reference, so both stay one thing. */
+fun newActivityType(name: String, training: Boolean, exercises: Map<String, Collection<String>>, taken: Set<String>, nowUtcMs: Long): ActivityType {
     val title = name.trim()
-    val ref = exercises.entries.firstOrNull { it.value.equals(title, ignoreCase = true) && it.key !in taken }?.key ?: run {
+    val ref = exercises.entries.firstOrNull { (ref, names) -> ref !in taken && names.any { it.equals(title, ignoreCase = true) } }?.key ?: run {
         val base = OWN_PREFIX + slug(title)
         generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base-$it" }.first { it !in taken && it !in exercises }
     }

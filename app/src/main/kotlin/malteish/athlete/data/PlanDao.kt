@@ -85,7 +85,8 @@ const val ACTIVITY_ROWS_SQL = """
            (state = 'finished') AS finished FROM strength_workout w
     WHERE (NOT EXISTS (SELECT 1 FROM training_part p WHERE p.workout_id=w.id AND p.pulse_only=0)
            AND (NOT EXISTS (SELECT 1 FROM strength_entry e WHERE e.workout_id=w.id)
-             OR EXISTS (SELECT 1 FROM strength_entry e WHERE e.workout_id=w.id AND e.exercise_ref NOT IN (SELECT ref FROM activity_type))))
+             OR EXISTS (SELECT 1 FROM strength_entry e WHERE e.workout_id=w.id AND e.exercise_ref NOT IN ('athlete:sauna', 'athlete:ice-bath')
+                        AND e.exercise_ref NOT IN (SELECT ref FROM activity_type))))
        OR EXISTS (SELECT 1 FROM plan_link l WHERE l.activity_kind='strength' AND l.activity_id=w.id AND l.revoked_utc_ms IS NULL)
 """
 

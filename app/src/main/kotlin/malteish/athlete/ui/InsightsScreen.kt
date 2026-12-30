@@ -119,6 +119,7 @@ fun InsightsScreen(
                 *listOfNotNull(
                     (R.string.strength_insights_title to Route.StrengthInsights).takeIf { exercises.isEmpty() },
                     (R.string.training_endurance to Route.Sessions(enduranceOnly = true)).takeIf { movement == null },
+                    R.string.skills_title to Route.Skills,
                     R.string.tests_title to Route.Tests,
                     R.string.benchmarks_title to Route.Benchmarks,
                     R.string.similar_title to Route.SimilarHr,

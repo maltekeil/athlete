@@ -95,6 +95,18 @@ class HistoryTests(unittest.TestCase):
         entry["sets"][0]["load"]["unit"] = "kg"
         self.assertIn("expected level", self.check()[0])
 
+    def test_variant_category_and_muscles(self):
+        definition = dict(ref="local:edge", name="Edge", profile="attempts_time", variantOf="athlete:muscle-up",
+                          category="skill", primaryMuscles=["lats"], secondaryMuscles=["abs"])
+        sets = [dict(reps=5, durationSeconds=12), dict(reps=3)]
+        self.data.update(exercises=[definition], sessions=[dict(
+            id="s1", date="2024-02-29", sport="strength", exercises=[dict(exercise="local:edge", sets=sets)])])
+        self.assertEqual(("", set()), self.check())
+        definition.update(variantOf="athlete:missing", primaryMuscles=["back"], category="hobby")
+        found, _ = self.check()
+        for expected in ("unknown exercise 'athlete:missing'", "'back' is not one of", "'hobby' is not one of"):
+            self.assertIn(expected, found)
+
     def test_definition_conflicts(self):
         definition = dict(ref="local:hold", name="Hold", profile="time")
         self.data["exercises"] = [definition, definition]

@@ -45,7 +45,7 @@ Die mitgelieferte [Beispieldatei](beispiel.json) sollte mit `1 file(s), 0 error(
 
 ## Übungen zuordnen
 
-1. **Eingebaute Übung** — Verwende die genaue `athlete:`-Referenz aus dem [Katalog](KATALOG.md). Prüfe Variante, Messprofil und Bedeutung des Gewichts. Beim stehenden Langhantel-Schulterdrücken gilt `athlete:overhead-press` mit Gesamtgewicht. Bei `athlete:dumbbell-shoulder-press` gilt das Gewicht einer Hantel.
+1. **Eingebaute Übung** — Verwende die genaue `athlete:`-Referenz aus dem [Katalog](KATALOG.md). Prüfe Variante, Messprofil und Bedeutung des Gewichts. Beim stehenden Langhantel-Schulterdrücken gilt `athlete:overhead-press` mit Gesamtgewicht. Bei `athlete:dumbbell-shoulder-press` gilt das Gewicht einer Hantel. Bei Handständen unterscheidet der Katalog, ob Bauch oder Rücken zur Wand zeigt oder ob du frei stehst.
 2. **Eigene Übung** — Definiere die Übung einmal in `exercises` auf der obersten Ebene neben `sessions`. Verwende in allen Trainings dieselbe Referenz.
 3. **Wiederverwendung** — Bei gleicher Referenz müssen Name, Messprofil und Lastkonvention über Dateien hinweg übereinstimmen. Eine fehlende Lastkonvention entspricht `total`. Bei unterschiedlichen Varianten oder Messprofilen vergib unterschiedliche Referenzen.
 
@@ -55,7 +55,7 @@ Die mitgelieferte [Beispieldatei](beispiel.json) sollte mit `1 file(s), 0 error(
   "schemaVersion": 1,
   "timeZone": "Europe/Berlin",
   "exercises": [
-    {"ref": "local:handstand", "name": "Handstand", "profile": "reps"}
+    {"ref": "local:handstand", "name": "Handstand", "profile": "attempts_time"}
   ],
   "sessions": [
     {
@@ -72,6 +72,17 @@ Die mitgelieferte [Beispieldatei](beispiel.json) sollte mit `1 file(s), 0 error(
 
 `ref`, `name` und `profile` sind Pflicht. Nach `local:` folgen 1–64 Kleinbuchstaben, Ziffern, Punkte, Unterstriche oder Bindestriche. Beginne mit einem Buchstaben oder einer Ziffer. Der Anzeigename darf bis zu 200 Zeichen lang sein. `loadConvention` ist optional. `total` steht für das Gesamtgewicht und ist der Standard. `per_side` bedeutet das Gewicht einer Seite. Keine automatische Verdopplung.
 
+Vier weitere Angaben sind ab Athlete 0.34.0 möglich. Ältere Versionen lehnen Dateien damit ab.
+
+| Feld | Bedeutung |
+|---|---|
+| `variantOf` | Referenz der Übung, von der diese eine Variante ist. Eine lokale Referenz muss in der Datei oder in der App definiert sein. |
+| `category` | `strength` (Standard), `skill` für Fertigkeiten, `mobility` für Balance und Beweglichkeit, `endurance` oder `wellness` |
+| `primaryMuscles` | Muskelgruppen, die die Übung vor allem trainiert |
+| `secondaryMuscles` | Muskelgruppen, die außerdem beteiligt sind |
+
+Als Muskelgruppen gelten `chest`, `lats`, `upper_back`, `lower_back`, `front_delts`, `side_delts`, `rear_delts`, `rotator_cuff`, `biceps`, `triceps`, `forearms`, `abs`, `obliques`, `glutes`, `abductors`, `adductors`, `hip_flexors`, `quadriceps`, `hamstrings`, `calves`, `shins`, `feet`. Ist die Übung in der App schon vorhanden, bleiben dort Muskeln, Kategorie und Zuordnung, wie sie sind.
+
 Definiere eine Referenz je Datei höchstens einmal. Wiederhole die gleiche Definition in jeder Datei, die du unabhängig prüfen und importieren willst. Ohne Definition warnt der Checker bei einer lokalen Referenz. Das Messprofil bleibt dann ungeprüft. Für eine eigenständig prüfbare Datei definiere jede verwendete `local:`-Referenz in derselben Datei.
 
 ### Messprofile je Satz
@@ -86,10 +97,11 @@ Definiere eine Referenz je Datei höchstens einmal. Wiederhole die gleiche Defin
 | `distance_weight` | `distanceMeters` | `load` |
 | `distance_time` | `distanceMeters` | `durationSeconds` |
 | `machine_level` | `reps` | `load` mit Einheit `level` |
+| `attempts_time` | `reps` als Zahl der Versuche | `durationSeconds` als beste Haltezeit |
 
 Schreibe jeden Satz einzeln. Lasten stehen etwa als `"load": {"value": 12.5, "unit": "kg"}` mit höchstens drei Nachkommastellen. Bei Gewichten sind kg und lb erlaubt. Die Einheit gehört immer zur Last. Wiederholungen, Sekunden und Meter je Satz sind ganzzahlig. Optional sind `warmup`, `drop`, `failure` als Wahrheitswerte sowie `rir` von 0 bis 10 in halben Schritten. An der Übung sind zusätzlich `note` und `superset` als positive Gruppennummer möglich. Gleiche Gruppennummern innerhalb eines Trainings kennzeichnen einen Supersatz.
 
-**Handstand und Halteübungen** — Zählst du Versuche, verwende `reps`. Misst du die Haltezeit, verwende `time` mit `durationSeconds`. Für beide Auswertungen getrennte Referenzen vergeben. Bei unklaren Bezeichnungen wie „Core“ eine eigene Referenz behalten, bis die Variante geklärt ist.
+**Handstand und Halteübungen** — Verwende `attempts_time`. `reps` zählt die Versuche, `durationSeconds` nennt die beste Haltezeit, falls sie bekannt ist. Wird jede Haltezeit einzeln gemessen, passt auch `time`. Bei unklaren Bezeichnungen wie „Core“ eine eigene Referenz behalten, bis die Variante geklärt ist.
 
 **Gehen im Krafttraining** — Bei bekannter Strecke je Abschnitt steht `distanceMeters` direkt im jeweiligen Satz mit Profil `distance_time`. Ist nur eine Gesamtstrecke für mehrere Zeitabschnitte bekannt, verwende eine eigene Übung mit Profil `time` und erhalte die Gesamtstrecke einmal als Übungsnotiz. So entstehen keine erfundenen Teilstrecken. Eine solche Notiz geht nicht in die Distanzstatistik ein. Für einen selbstständigen Spaziergang verwende eine eigene Sitzung mit `sport: "walking"` und der Strecke auf Sitzungsebene.
 

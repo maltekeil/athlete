@@ -236,6 +236,12 @@ class PlanData(
         .mapValues { (_, list) -> list.map { GoalEntry(it.id, LocalDate.parse(it.localDate), it.value, it.note) } }
     val customAbilities: List<PlanAbilityEntity> = rows.abilities
 
+    /** Whether a planned session from today on contains sets of the exercise [ref]. */
+    fun schedulesExercise(ref: String): Boolean = plans.any { info ->
+        val today = today(info).toString()
+        info.sessions.any { session -> session.localDate >= today && session.sets.any { it.exercise == ref } }
+    }
+
     fun plan(planId: String): PlanInfo? = plans.firstOrNull { it.planId == planId }
 
     /** Prefer the stored row within its week. Later additions are still plan items outside the stored totals. */

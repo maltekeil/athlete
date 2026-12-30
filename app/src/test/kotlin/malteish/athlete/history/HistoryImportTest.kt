@@ -134,7 +134,7 @@ class HistoryImportTest {
         assertTrue(climb.untimed)
         assertNull(climb.loadDurationMs)
         assertEquals("local:klettern", climb.movement)
-        assertFalse(named("local:eisbaden").training)
+        assertFalse(named("athlete:ice-bath").training)
 
         val warm = all.single { it.workout?.entries?.size == 1 }
         val gym = all.single { it.workout?.entries?.size == 2 }
@@ -148,7 +148,7 @@ class HistoryImportTest {
         // Counts toward weekly quotas: neither the ice bath nor the sauna on its own.
         assertEquals(week.trainings.map { it.id }.toSet(), db.planDao().activities().map { it.id }.toSet())
         val load = malteish.athlete.ui.training.loadSources(all, malteish.athlete.ui.training.LoadSeries.SUBJECTIVE, emptyMap())
-        assertFalse(load.any { it.activity.activity == "local:eisbaden" || it.activity.id == warm.id })
+        assertFalse(load.any { it.activity.activity == "athlete:ice-bath" || it.activity.id == warm.id })
 
         val catalogue = Catalogue(db.strengthDao().all().toData().exercises)
         val period = malteish.athlete.ui.ComparisonPeriod(day.minusDays(6), day)
@@ -299,6 +299,40 @@ class HistoryImportTest {
             custom.replace("\"exercises\":[{\"ref\"", "\"exercises\":[{\"ref\":\"local:handstand\",\"name\":\"Handstand\",\"profile\":\"reps\"},{\"ref\""),
         )) assertFailsWith<HistoryError> { store.preview(invalid) }
         assertTrue(db.strengthDao().exercises().isEmpty())
+    }
+
+    @Test fun definitionsMayNameFamilyCategoryAndMuscles() = runBlocking {
+        val rich = custom.replace("\"profile\":\"reps\"", "\"profile\":\"attempts_time\",\"variantOf\":\"athlete:muscle-up\",\"category\":\"skill\"," +
+            "\"primaryMuscles\":[\"lats\"],\"secondaryMuscles\":[\"triceps\",\"abs\"]").replace("{\"reps\":4}", "{\"reps\":4,\"durationSeconds\":9}")
+        store.save(store.preview(rich))
+        val data = db.strengthDao().all().toData()
+        val exercise = data.exercises.single()
+        assertEquals("athlete:muscle-up", exercise.variantOf)
+        assertEquals(ExerciseCategory.SKILL, exercise.category)
+        assertEquals(listOf(Muscle.LATS), exercise.primaryMuscles)
+        assertEquals(listOf(Muscle.TRICEPS, Muscle.ABS), exercise.secondaryMuscles)
+        assertEquals(9, data.workouts.single().entries.single().sets.first().values.durationS)
+        for (invalid in listOf(
+            rich.replace("athlete:muscle-up", "athlete:missing"), rich.replace("athlete:muscle-up", "local:handstand"),
+            rich.replace("[\"lats\"]", "[\"wing\"]"), rich.replace("\"skill\"", "\"hobby\""),
+        )) assertFailsWith<HistoryError> { store.preview(invalid) }
+    }
+
+    @Test fun saunaAndIceBathAreBuiltInAndNoTraining() = runBlocking {
+        val source = """{"format":"athlete-history","schemaVersion":1,"timeZone":"Europe/Berlin","sessions":[
+            {"id":"ice","date":"2020-05-01","sport":"strength","exercises":[{"exercise":"athlete:ice-bath","sets":[{"durationSeconds":60}]}]},
+            {"id":"gym","date":"2020-05-02","sport":"strength","exercises":[
+                {"exercise":"athlete:squat","sets":[{"reps":5}]},{"exercise":"athlete:sauna","sets":[{"durationSeconds":900}]}]},
+            {"id":"named","date":"2020-05-03","sport":"other","sportName":"Eisbaden","durationSeconds":60}]}"""
+        val preview = store.preview(source)
+        assertEquals("athlete:ice-bath", preview.activities.single().ref)
+        store.save(preview.copy(activities = emptyList(), fresh = preview.fresh.take(2)))
+        val days = Activity.build(emptyList(), emptyList(), db.strengthDao().all().toData()).associateBy { it.localDate.dayOfMonth }
+        assertFalse(days.getValue(1).training)
+        assertFalse(days.getValue(1).hasStrength)
+        assertTrue(days.getValue(2).training)
+        assertTrue(days.getValue(2).hasStrength)
+        assertEquals(1, db.planDao().activities().size)
     }
 
     @Test fun invalidInputs() {

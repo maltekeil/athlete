@@ -347,7 +347,9 @@ fun suggest(written: String, known: List<String>, limit: Int = 25): List<String>
     val parts = needle.split('-', '_', '.').filter { it.length > 2 }
     return known.sortedByDescending { candidate ->
         val name = candidate.substringAfter(':').lowercase()
-        (if (name.contains(needle) || needle.contains(name)) 10 else 0) + parts.count { it in name }
+        val joined = name.replace("-", "")
+        val alike = name.contains(needle) || needle.contains(name) || joined.contains(needle.replace("-", ""))
+        (if (alike) 10 else 0) + parts.count { it in name }
     }.take(limit)
 }
 

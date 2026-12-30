@@ -8,6 +8,7 @@ import malteish.athlete.recording.Interval
 import malteish.athlete.recording.completedSpans
 import malteish.athlete.recording.toTimed
 import malteish.athlete.data.EnduranceRow
+import malteish.athlete.data.REST_ACTIVITIES
 import malteish.athlete.data.StoredCorrection
 import malteish.athlete.data.toCorrection
 import malteish.athlete.recording.ActiveTime
@@ -63,7 +64,7 @@ data class Activity(
     val startKnown: Boolean = workout?.startKnown ?: true,
     /** Reference of an activity the user named; [sport] is then OTHER. */
     val activity: String? = null,
-    /** Every activity the user named, by reference. Sets of an exercise listed here are not strength. */
+    /** [REST_ACTIVITIES] and every activity the user named, by reference. Sets of an exercise listed here are not strength. */
     val types: Map<String, ActivityType> = emptyMap(),
 ) {
     val recordings: List<Activity> get() = if (kind == KIND_ENDURANCE) listOf(this) else movements
@@ -146,7 +147,7 @@ data class Activity(
 
         /** Endurance sessions (not the one still recording) and strength workouts, oldest first. */
         fun build(endurance: List<EnduranceRow>, corrections: List<StoredCorrection>, strength: StrengthData?, log: TrainingLog = TrainingLog()): List<Activity> {
-            val types = log.types.associateBy { it.ref }
+            val types = (REST_ACTIVITIES + log.types).associateBy { it.ref }
             val owners = log.parts.associateBy { it.sessionId }
             val spans = log.spans.groupBy { it.workoutId }
             val events = log.events.groupBy { it.sessionId }

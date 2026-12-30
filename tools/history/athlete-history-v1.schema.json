@@ -327,7 +327,8 @@
             "weight_time",
             "distance_weight",
             "distance_time",
-            "machine_level"
+            "machine_level",
+            "attempts_time"
           ]
         },
         "loadConvention": {
@@ -335,6 +336,31 @@
             "total",
             "per_side"
           ]
+        },
+        "category": {
+          "enum": [
+            "strength",
+            "skill",
+            "mobility",
+            "endurance",
+            "wellness"
+          ]
+        },
+        "primaryMuscles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/muscle"
+          }
+        },
+        "secondaryMuscles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/muscle"
+          }
+        },
+        "variantOf": {
+          "type": "string",
+          "pattern": "^(athlete|local):[a-z0-9][a-z0-9._-]{0,63}$"
         }
       }
     },
@@ -353,6 +379,32 @@
           "type": "boolean"
         }
       }
+    },
+    "muscle": {
+      "enum": [
+        "chest",
+        "lats",
+        "upper_back",
+        "lower_back",
+        "front_delts",
+        "side_delts",
+        "rear_delts",
+        "rotator_cuff",
+        "biceps",
+        "triceps",
+        "forearms",
+        "abs",
+        "obliques",
+        "glutes",
+        "abductors",
+        "adductors",
+        "hip_flexors",
+        "quadriceps",
+        "hamstrings",
+        "calves",
+        "shins",
+        "feet"
+      ]
     }
   },
   "anyOf": [

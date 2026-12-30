@@ -152,7 +152,7 @@ class DatabaseDumpTest {
         }
         if (withStrength) {
             // Synthetic strength workout (version 6): superset, decimal load, a withdrawn mis-confirmation, a template.
-            c.execSQL("INSERT INTO strength_exercise VALUES ('local:weighted-pull-up', 'Weighted pull-up', 'bodyweight_reps', 'total', 'back', 'biceps', 'belt', 'athlete:pull-up', 'Full hang.', 1765000000000, 0)")
+            c.execSQL("INSERT INTO strength_exercise (ref,name,profile,load_convention,primary_muscles,secondary_muscles,equipment,variant_of,instructions,created_utc_ms,archived) VALUES ('local:weighted-pull-up', 'Weighted pull-up', 'bodyweight_reps', 'total', 'back', 'biceps', 'belt', 'athlete:pull-up', 'Full hang.', 1765000000000, 0)")
             c.execSQL("INSERT INTO strength_workout (id,state,start_utc_ms,end_utc_ms,time_zone,local_date,template_id,note,body_weight_g,manual) VALUES ('$wid', 'finished', 1765100000000, 1765103000000, 'Europe/Berlin', '2026-12-07', 'upper-a', 'Felt fine \"ok\"', 78400, 0)")
             c.execSQL("INSERT INTO strength_entry (id, workout_id, position, exercise_ref, superset_group, note) VALUES ('e1', '$wid', 0, 'athlete:bench-press', 1, 'Grip wider')")
             c.execSQL("INSERT INTO strength_entry (id, workout_id, position, exercise_ref, superset_group, note) VALUES ('e2', '$wid', 1, 'athlete:barbell-row', 1, NULL)")
