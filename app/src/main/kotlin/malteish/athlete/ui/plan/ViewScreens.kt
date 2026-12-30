@@ -85,6 +85,8 @@ fun CalendarScreen(vm: PlanViewModel, navigator: Navigator) {
     var month by rememberSaveable { mutableStateOf(YearMonth.from(vm.today()).toString()) }
     val ym = YearMonth.parse(month)
     val history: malteish.athlete.ui.HistoryViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val notes by remember(ym, history) { history.archive.dayNotes(ym.atDay(1).toString(), ym.atEndOfMonth().toString()) }
+        .collectAsStateWithLifecycle(emptyList())
     val archive by remember(ym, history) { history.archive.calendar(ym.atDay(1).toString(), ym.atEndOfMonth().toString()) }
         .collectAsStateWithLifecycle(emptyList())
     val d = data ?: return
@@ -105,12 +107,14 @@ fun CalendarScreen(vm: PlanViewModel, navigator: Navigator) {
             val l = logged[day].orEmpty()
             val scheduled = dueTemplates(routines, l, day).isNotEmpty()
             val imported = archive.filter { day.toString() in it.firstDay..it.lastDay }
-            if (!scheduled && p.isEmpty() && l.isEmpty() && imported.isEmpty()) return@forEach
+            val note = notes.firstOrNull { it.localDate == day.toString() }?.note
+            if (note == null && !scheduled && p.isEmpty() && l.isEmpty() && imported.isEmpty()) return@forEach
             any = true
             SectionCard(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(day)) {
                 if (day <= vm.today()) TextButton(onClick = { navigator.push(Route.HealthDay(day.toString())) }) {
                     Text(stringResource(R.string.hc_day))
                 }
+                if (note != null) Text(note)
                 imported.forEach { malteish.athlete.ui.CalendarHistory(it, history) }
                 if (scheduled) malteish.athlete.ui.strength.RoutineAppointments(navigator, routines, l, day)
                 p.forEach { (info, s) ->

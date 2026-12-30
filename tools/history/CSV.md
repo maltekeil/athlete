@@ -13,7 +13,7 @@ Datum;Tageskommentar
 2026-05-07;Ruhetag
 ```
 
-Auch in der vollständigen Vorlage kannst du nur `Datum` und `Tageskommentar` ausfüllen. Lass alle anderen Zellen dieser Zeile leer. Athlete speichert die Notiz am Datum. Es entsteht kein Training und „Ruhetag“ im Text setzt keinen Pausenmarker. Wenn du später eine Übung am selben Tag ergänzt, bleibt der Kommentar erhalten.
+Auch in der vollständigen Vorlage kannst du nur `Datum` und `Tageskommentar` ausfüllen. Lass alle anderen Zellen dieser Zeile leer. Im Kalender kannst du den Monat auswählen und die Notiz am eingetragenen Datum lesen. Es entsteht kein Training und „Ruhetag“ im Text setzt keinen Pausenmarker. Wenn du später eine Übung am selben Tag ergänzt, bleibt der Kommentar erhalten.
 
 ## Eine Zeile pro Übung
 

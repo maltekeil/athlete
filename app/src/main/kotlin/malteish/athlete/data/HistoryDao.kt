@@ -42,7 +42,12 @@ interface HistoryDao {
     @Query("SELECT * FROM history_import WHERE content IS NOT NULL AND firstDay <= :end AND lastDay >= :start ORDER BY firstDay, id")
     fun calendar(start: String, end: String): Flow<List<HistoryRow>>
 
-    @Query("SELECT DISTINCT substr(firstDay, 1, 7) FROM history_import ORDER BY firstDay DESC")
+    @Query("SELECT * FROM day_entry WHERE local_date BETWEEN :start AND :end AND note IS NOT NULL ORDER BY local_date")
+    fun dayNotes(start: String, end: String): Flow<List<DayEntryEntity>>
+
+    @Query("""SELECT substr(firstDay, 1, 7) AS month FROM history_import
+        UNION SELECT substr(local_date, 1, 7) AS month FROM day_entry WHERE note IS NOT NULL
+        ORDER BY month DESC""")
     fun months(): Flow<List<String>>
 
     @Query("DELETE FROM history_import WHERE id = :id AND content IS NOT NULL")

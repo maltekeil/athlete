@@ -331,7 +331,9 @@ class HistoryImportTest {
         val repeat = store.preview(store.csv(text))
         assertEquals(0, repeat.journal)
         assertEquals(1, repeat.unchanged)
-        assertTrue(store.archive.months().first().isEmpty())
+        assertEquals(listOf("2020-05"), store.archive.months().first())
+        assertEquals(day, store.archive.dayNotes("2020-05-01", "2020-05-31").first().single())
+        assertTrue(store.archive.calendar("2020-05-01", "2020-05-31").first().isEmpty())
     }
 
     @Test fun csvStandaloneNotesAndTrainingShareTheDay() = runBlocking {
