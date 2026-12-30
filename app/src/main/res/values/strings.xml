@@ -880,5 +880,6 @@
     <string name="skills_title">Skills</string>
     <string name="skills_intro">Skills in the order they are usually learned. The order is only orientation. Dates show when you first entered a step.</string>
     <string name="skills_steps">%1$d of %2$d steps entered</string>
+    <string name="strength_best_assistance">with %1$s of assistance</string>
     <string name="skills_first">first on %1$s</string>
 </resources>

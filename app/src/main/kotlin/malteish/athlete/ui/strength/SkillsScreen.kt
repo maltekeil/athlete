@@ -37,6 +37,8 @@ import malteish.athlete.ui.dayLabel
 internal fun bestText(sets: List<DatedSet>, profile: MeasurementProfile): String? {
     val best = personalBests(sets)
     return when {
+        // Below zero is assistance, for example by a band: the highest load is the least help.
+        profile == MeasurementProfile.BODYWEIGHT_REPS && (best.maxLoad?.value ?: 0L) < 0 -> stringResource(R.string.strength_best_assistance, loadText(-best.maxLoad!!.value, MeasurementProfile.WEIGHT_REPS))
         best.maxLoad?.takeIf { it.value != 0L } != null -> stringResource(R.string.strength_best_load) + " " + loadText(best.maxLoad!!.value, profile)
         best.maxDuration != null -> stringResource(R.string.strength_best_duration) + " " + Format.duration(best.maxDuration!!.value * 1000)
         best.maxDistance != null -> stringResource(R.string.strength_best_distance) + " ${best.maxDistance!!.value} m"

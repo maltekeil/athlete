@@ -604,4 +604,12 @@ class StrengthTest {
         val setResult = assertIs<StrengthImport.Invalid>(importStrength(exportStrength(Fixtures.data.copy(workouts = listOf(onSet)), catalogue, T0), StrengthData(), T0))
         assertTrue(setResult.errors.any { it.path.endsWith("/corrections/0/field") }, errorReport(setResult.errors))
     }
+
+    @Test fun everyEquipmentHasAGermanName() {
+        assertEquals(emptyList(), Catalogue(emptyList()).all.mapNotNull { it.equipment }.filter { it !in EQUIPMENT_DE })
+        val wall = Catalogue(emptyList())["athlete:wall-handstand"]!!
+        assertEquals("Wand", equipmentName(wall, "de"))
+        assertEquals("wall", equipmentName(wall, "en"))
+        assertEquals("wall", equipmentName(wall.copy(custom = true), "de"), "own exercises keep what was typed")
+    }
 }

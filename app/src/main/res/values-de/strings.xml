@@ -878,5 +878,6 @@
     <string name="skills_title">Fertigkeiten</string>
     <string name="skills_intro">Fertigkeiten in der Reihenfolge, in der man sie meist lernt. Sie ist nur eine Orientierung. Das Datum zeigt, wann du eine Stufe zum ersten Mal eingetragen hast.</string>
     <string name="skills_steps">%1$d von %2$d Stufen eingetragen</string>
+    <string name="strength_best_assistance">mit %1$s Unterstützung</string>
     <string name="skills_first">zuerst am %1$s</string>
 </resources>

@@ -36,6 +36,7 @@ import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.allowedFields
 import malteish.athlete.strength.canMerge
+import malteish.athlete.strength.equipmentName
 import malteish.athlete.strength.hasStoredSets
 import malteish.athlete.strength.personalBests
 import malteish.athlete.strength.progress
@@ -119,7 +120,7 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
                     Muted(stringResource(if (exercise.loadConvention == LoadConvention.PER_SIDE) R.string.strength_convention_per_side else R.string.strength_convention_total))
                 }
                 if (exercise.primaryMuscles.isNotEmpty()) Muted(stringResource(R.string.strength_muscles_line, exercise.primaryMuscles.map { muscleName(it) }.joinToString(), exercise.secondaryMuscles.map { muscleName(it) }.joinToString().ifEmpty { "–" }))
-                exercise.equipment?.let { Muted(stringResource(R.string.strength_equipment) + ": " + it) }
+                if (exercise.equipment != null) { Muted(stringResource(R.string.strength_equipment) + ": " + equipmentName(exercise, lang)) }
                 exercise.variantOf?.let { v -> Muted(stringResource(R.string.strength_variant_of, catalogue[v]?.name(lang) ?: v)) }
                 InstructionBlock(exercise)
                 if (exercise.custom) OutlinedButton(onClick = { editing = true }) { Text(stringResource(R.string.strength_edit_exercise)) }
