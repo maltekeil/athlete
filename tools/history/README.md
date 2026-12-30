@@ -1,7 +1,7 @@
 # Training history and journal
 
 [Deutsche Anleitung](ANLEITUNG.md) · [Katalog](KATALOG.md) · [Beispiel mit eigenen Übungen](beispiel.json)
-[CSV-Entwurf für den Trainingsimport](CSV.md) · [Leere Vorlage](vorlage.csv) · [Ausgefülltes Beispiel](trainingsverlauf.csv)
+[CSV für den Trainingsimport](CSV.md) · [Leere Vorlage](vorlage.csv) · [Ausgefülltes Beispiel](trainingsverlauf.csv)
 
 
 The [format specification](ANLEITUNG.md), [schema](athlete-history-v1.schema.json), exercise catalogue and checker describe Athlete history v1 independently of any app release. The checker reads files locally. A successful check does not establish compatibility with a specific importer.

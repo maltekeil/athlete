@@ -1,6 +1,9 @@
 package malteish.athlete.history
 
 import javax.inject.Inject
+import kotlinx.serialization.json.*
+import malteish.athlete.data.DayEntryEntity
+import malteish.athlete.data.SettingEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import malteish.athlete.data.AppDatabase
@@ -21,14 +24,40 @@ internal data class HistoryBatch(
     val definitions: List<Exercise>,
     val newExercises: List<Exercise>,
     val upgrades: Set<String>,
+    val csv: CsvChanges? = null,
 ) {
     val workouts = fresh.count { it.row.content == null }
-    val journal = fresh.count { it.journal }
-    val incomplete = fresh.size - workouts - journal
+    val journal = fresh.count { it.journal } + csv?.notes.orEmpty().size
+    val incomplete = fresh.size - workouts - fresh.count { it.journal }
 }
 
 class HistoryStore @Inject constructor(private val db: AppDatabase, private val weeks: StoredWeekUpdater, private val plans: PlanStore) {
     val archive = db.historyDao()
+
+    private val sportKey = "history.csv.sports"
+
+    private suspend fun sportsList() = db.settingDao().get(sportKey)?.let {
+        Json.parseToJsonElement(it).jsonArray.map { name -> name.jsonPrimitive.content }.toSet()
+    }.orEmpty()
+
+    internal suspend fun csv(text: String): CsvDraft {
+        val rows = parseHistoryCsv(text)
+        val catalogue = Catalogue(db.strengthDao().exercises().mapNotNull { it.toExercise() })
+        val days = rows.filter { it.journal != null }.map { it.day }.distinct()
+        return CsvDraft(rows, catalogue, sportsList(), days.associateWith { db.dayDao().day(it)?.note }).suggest()
+    }
+
+    internal suspend fun preview(draft: CsvDraft): HistoryBatch {
+        val locations = linkedMapOf<String, String>()
+        val document = draft.document(locations)
+        return try {
+            preview(document).copy(csv = draft.changes())
+        } catch (error: HistoryError) {
+            val index = error.location.substringAfter("$.sessions[", "").substringBefore(']').toIntOrNull()
+            val source = locations[error.location] ?: index?.let { locations.values.elementAtOrNull(it) }
+            throw HistoryError(source ?: error.location, error.conflict)
+        }
+    }
 
     internal suspend fun preview(text: String): HistoryBatch {
         val catalogue = Catalogue(db.strengthDao().exercises().mapNotNull { it.toExercise() })
@@ -64,6 +93,17 @@ class HistoryStore @Inject constructor(private val db: AppDatabase, private val 
     private suspend fun StoredWeekUpdater.Touched.saveLocked(preview: HistoryBatch): HistoryBatch {
         val catalogue = Catalogue(db.strengthDao().exercises().mapNotNull { it.toExercise() })
         val batch = checkBatch(preview.fresh, preview.definitions, catalogue)
+        preview.csv?.let { csv ->
+            for ((day, note) in csv.notes) {
+                val current = db.dayDao().day(day)
+                if (current?.note != csv.previous[day]) throw HistoryError(day, conflict = true)
+                db.dayDao().putDay(DayEntryEntity(day, current?.pause, note, System.currentTimeMillis()))
+            }
+            if (csv.names.isNotEmpty()) {
+                val names = sportsList() + csv.names
+                db.settingDao().put(SettingEntity(sportKey, JsonArray(names.map { JsonPrimitive(it) }).toString()))
+            }
+        }
         batch.upgrades.forEach { archive.deleteCalendarEntry(it) }
         val workouts = batch.fresh.mapNotNull { it.strength }
         if (workouts.isNotEmpty() || batch.newExercises.isNotEmpty()) {
@@ -80,6 +120,6 @@ class HistoryStore @Inject constructor(private val db: AppDatabase, private val 
             activity(ACTIVITY_ENDURANCE, rows.session.id)
         }
         archive.insert(batch.fresh.map { it.row })
-        return batch.copy(unchanged = batch.unchanged + preview.unchanged)
+        return batch.copy(csv = preview.csv, unchanged = batch.unchanged + preview.unchanged)
     }
 }

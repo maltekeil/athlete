@@ -228,4 +228,88 @@ class HistoryImportTest {
             file(lift.replace("2.5", "2.25")), file(lift.replace("100", "100.0001")), file(lift.replace("lb", "level")),
         )) assertFailsWith<HistoryError>(source) { readHistory(source, Catalogue(emptyList()), System.currentTimeMillis()) }
     }
+
+    @Test fun csvExampleAndReimport() = runBlocking {
+        val text = java.io.File("../tools/history/trainingsverlauf.csv").readText()
+        val draft = store.csv(text).copy(zone = "Europe/Berlin")
+        val key = CsvKey("Paddeln", false)
+        assertNull(draft.choices[key])
+        val preview = store.preview(draft.copy(choices = draft.choices + (key to key.create()), outdoor = setOf(2)))
+        assertEquals(4, preview.workouts)
+        assertEquals(1, preview.journal)
+        assertNull(db.dayDao().day("2026-05-04"))
+        assertTrue(db.strengthDao().workouts().isEmpty())
+        store.save(preview)
+        val entries = db.strengthDao().all().toData().workouts.single().entries
+        assertEquals(listOf(3, 2), entries.map { it.sets.size })
+        assertEquals(52500L, entries.first().sets[1].values.loadMilli)
+        assertEquals("Letzter Satz schwer", entries.first().note)
+        assertEquals("Gut geschlafen", db.dayDao().day("2026-05-04")?.note)
+        val ride = preview.fresh.firstNotNullOf { it.endurance }.session
+        assertTrue(ride.outdoor)
+        assertEquals(42500.0, db.sessionDao().summary(ride.id)?.distanceM)
+        assertEquals(7200000L, db.sessionDao().summary(ride.id)?.activeMs)
+        val again = store.preview(store.csv(text).copy(zone = draft.zone, outdoor = setOf(2)))
+        assertEquals(4, again.unchanged)
+        assertEquals(0, again.journal)
+    }
+
+    @Test fun csvEscapingAndInvalidCells() {
+        val header = "\uFEFFÜbung;Datum;Kategorie;Übungskommentar;Dauer_min\r\n"
+        val row = "Laufen;03.05.2020;Ausdauer;\"a;\"\"b\"\"\r\nc\";0,5"
+        val parsed = parseHistoryCsv(header + row).single()
+        assertEquals("a;\"b\"\nc", parsed.note)
+        assertEquals(30, parsed.seconds)
+        for (invalid in listOf(row + ";", row.replace("03.05", "31.02"), row.replace("0,5", "0.001"),
+            row.replace("c\"", "c"), row.replace("Ausdauer", "X"))) {
+            assertContains(assertFailsWith<HistoryError> { parseHistoryCsv(header + invalid) }.location, "CSV 2")
+        }
+        val pairs = (1..11).joinToString("") { ";Gewicht_kg_$it;Wdh_$it" }
+        val sets = "Datum;Übung;Kategorie$pairs\n2020-05-04;Test;Kraft" + ";40;8".repeat(11)
+        assertEquals(11, parseHistoryCsv(sets).single().sets.size)
+        assertFailsWith<HistoryError> { parseHistoryCsv(sets.replaceFirst(";40;8", ";;")) }
+    }
+
+    @Test fun csvCustomExerciseAndConflictingNotes() = runBlocking {
+        val text = "Datum;Übung;Kategorie;Tageskommentar;Gewicht_kg_1;Wdh_1\n" +
+            "2020-05-05;Test;Kraft;A;4;8\n2020-05-05;Test;Kraft;B;5;7"
+        val day = "2020-05-05"
+        val key = CsvKey("Test", true)
+        val target = key.create(malteish.athlete.plan.MeasurementProfile.WEIGHT_REPS, true)
+        val draft = store.csv(text).copy(choices = mapOf(key to target))
+        assertFailsWith<HistoryError> { store.preview(draft) }
+        val edited = draft.copy(notes = mapOf(day to "A + B"), groups = mapOf(2 to "A", 3 to "B"))
+        val preview = store.preview(edited)
+        assertEquals(2, preview.workouts)
+        db.dayDao().putDay(malteish.athlete.data.DayEntryEntity(day, "pause", "C", 1))
+        assertFailsWith<HistoryError> { store.save(preview) }
+        assertTrue(db.strengthDao().workouts().isEmpty())
+        val reload = store.csv(text)
+        assertNull(reload.notes[day])
+        store.save(store.preview(edited.copy(previous = reload.previous)))
+        assertEquals("pause", db.dayDao().day(day)?.pause)
+        assertEquals(target, store.csv(text).choices[key])
+    }
+
+    @Test fun csvIdenticalRowsStaySeparate() = runBlocking {
+        val text = "Datum;Übung;Kategorie\n" + "2020-05-06;Radfahren;Ausdauer\n".repeat(2)
+        val preview = store.preview(store.csv(text))
+        assertEquals(2, preview.incomplete)
+        store.save(preview)
+        assertEquals(2, store.preview(store.csv(text)).unchanged)
+    }
+
+    @Test fun csvClockChangesAndConflictsIdentifyRow() = runBlocking {
+        val header = "Datum;Übung;Kategorie;Uhrzeit;Dauer_min\n"
+        for (day in listOf("2020-03-29", "2020-10-25")) {
+            val draft = store.csv(header + "$day;Laufen;Ausdauer;02:30;20").copy(zone = "Europe/Berlin")
+            assertContains(assertFailsWith<HistoryError> { store.preview(draft) }.location, "CSV 2")
+        }
+        val text = header + "2020-06-10;Radfahren;Ausdauer;00:00;30"
+        store.save(store.preview(store.csv(text)))
+        val changed = store.csv(text.dropLast(2) + "40")
+        val error = assertFailsWith<HistoryError> { store.preview(changed) }
+        assertTrue(error.conflict)
+        assertContains(error.location, "CSV 2")
+    }
 }

@@ -40,6 +40,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import malteish.athlete.R
 import malteish.athlete.data.HistoryRow
+import malteish.athlete.history.CsvDraft
 import malteish.athlete.history.HistoryBatch
 import malteish.athlete.history.HistoryError
 import malteish.athlete.history.HistoryStore
@@ -48,8 +49,9 @@ private const val MAX_HISTORY_BYTES = 8 * 1024 * 1024
 
 internal sealed interface HistoryState {
     data object Idle : HistoryState
+    data class Edit(val draft: CsvDraft, val error: String? = null) : HistoryState
     data object Busy : HistoryState
-    data class Report(val workouts: Int, val incomplete: Int, val notes: Int, val unchanged: Int, val exercises: Int, val upgrades: Int, val preview: HistoryBatch?) : HistoryState
+    data class Report(val workouts: Int, val incomplete: Int, val notes: Int, val unchanged: Int, val exercises: Int, val upgrades: Int, val preview: HistoryBatch?, val draft: CsvDraft? = null) : HistoryState
     data class Error(val message: Int, val field: String = "") : HistoryState
 }
 
@@ -64,26 +66,31 @@ class HistoryViewModel @Inject constructor(
 
     fun clear() { state = HistoryState.Idle }
 
-    private fun runImport(preview: Boolean, block: suspend () -> HistoryBatch) {
+    private fun report(batch: HistoryBatch, preview: Boolean) =
+        HistoryState.Report(batch.workouts, batch.incomplete, batch.journal, batch.unchanged,
+            batch.newExercises.size, batch.upgrades.size,
+            batch.takeIf { preview && (it.fresh.isNotEmpty() || it.newExercises.isNotEmpty() ||
+                it.csv?.notes.orEmpty().isNotEmpty() || it.csv?.names.orEmpty().isNotEmpty()) })
+
+    private fun runImport(block: suspend () -> HistoryState) {
         if (state == HistoryState.Busy) return
+        val edit = state as? HistoryState.Edit
         state = HistoryState.Busy
         viewModelScope.launch {
             state = try {
-                val batch = withContext(Dispatchers.IO) { block() }
-                HistoryState.Report(batch.workouts, batch.incomplete, batch.journal, batch.unchanged,
-                    batch.newExercises.size, batch.upgrades.size,
-                    batch.takeIf { preview && (it.fresh.isNotEmpty() || it.newExercises.isNotEmpty()) })
+                withContext(Dispatchers.IO) { block() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HistoryError) {
-                HistoryState.Error(if (e.conflict) R.string.history_conflict else R.string.history_invalid, e.location)
+                edit?.copy(error = context.getString(if (e.conflict) R.string.history_conflict else R.string.history_invalid, e.location))
+                    ?: HistoryState.Error(if (e.conflict) R.string.history_conflict else R.string.history_invalid, e.location)
             } catch (_: Exception) {
                 HistoryState.Error(R.string.history_failed)
             }
         }
     }
 
-    fun pick(uri: Uri) = runImport(true) {
+    fun pick(uri: Uri) = runImport() {
         val bytes = ByteArrayOutputStream()
         context.contentResolver.openInputStream(uri)?.use { input ->
             val buffer = ByteArray(8192)
@@ -94,12 +101,20 @@ class HistoryViewModel @Inject constructor(
                 bytes.write(buffer, 0, count)
             }
         } ?: throw IOException()
-        store.preview(bytes.toByteArray().decodeToString(throwOnInvalidSequence = true))
+        val text = bytes.toByteArray().decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF")
+        if (text.trimStart().startsWith("{")) report(store.preview(text), true)
+        else HistoryState.Edit(store.csv(text))
+    }
+
+    internal fun edit(draft: CsvDraft) { state = HistoryState.Edit(draft) }
+
+    internal fun preview(draft: CsvDraft) = runImport {
+        report(store.preview(draft), true).copy(draft = draft)
     }
 
     fun save() {
         val batch = (state as? HistoryState.Report)?.preview ?: return
-        runImport(false) { store.save(batch) }
+        runImport { report(store.save(batch), false) }
     }
 
     fun delete(id: String) {
@@ -114,6 +129,7 @@ fun HistoryImport(enabled: Boolean, navigator: Navigator, vm: HistoryViewModel =
         Muted(stringResource(R.string.history_hint))
         when (val state = vm.state) {
             HistoryState.Idle -> Unit
+            is HistoryState.Edit -> CsvEditor(state, enabled, vm::edit, vm::preview, vm::clear)
             HistoryState.Busy -> LinearProgressIndicator()
             is HistoryState.Error -> Text(stringResource(state.message, state.field), color = MaterialTheme.colorScheme.error)
             is HistoryState.Report -> {
@@ -121,10 +137,16 @@ fun HistoryImport(enabled: Boolean, navigator: Navigator, vm: HistoryViewModel =
                 Text(stringResource(R.string.history_counts, state.workouts, state.incomplete, state.notes, state.unchanged))
                 if (state.exercises > 0) Text(stringResource(R.string.history_new_exercises, state.exercises))
                 if (state.upgrades > 0) Text(stringResource(R.string.history_upgrades, state.upgrades))
+                state.preview?.csv?.let { csv ->
+                    if (csv.names.isNotEmpty()) Text(stringResource(R.string.csv_new) + " · " + csv.names.joinToString())
+                    state.draft?.let { draft ->
+                        TextButton(onClick = { vm.edit(draft) }) { Text(stringResource(R.string.csv_edit)) }
+                    }
+                }
                 if (state.preview != null) {
-                    if (state.exercises > 0) Muted(state.preview.newExercises.joinToString(limit = 12) { it.ref })
+                    if (state.exercises > 0) Muted(state.preview.newExercises.joinToString(limit = 12) { if (state.draft == null) it.ref else it.name("de") })
                     val partial = state.preview.fresh.filter { !it.journal && it.row.content != null }
-                    if (partial.isNotEmpty()) Muted(partial.joinToString(limit = 12) { it.row.id })
+                    if (partial.isNotEmpty() && state.draft == null) Muted(partial.joinToString(limit = 12) { it.row.id })
                     Row {
                         Button(onClick = vm::save, enabled = enabled) { Text(stringResource(R.string.strength_import)) }
                         TextButton(onClick = vm::clear) { Text(stringResource(R.string.action_cancel)) }
@@ -134,8 +156,8 @@ fun HistoryImport(enabled: Boolean, navigator: Navigator, vm: HistoryViewModel =
                 }
             }
         }
-        if (vm.state != HistoryState.Busy && (vm.state as? HistoryState.Report)?.preview == null) {
-            OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }, enabled = enabled) {
+        if (vm.state !is HistoryState.Edit && vm.state != HistoryState.Busy && (vm.state as? HistoryState.Report)?.preview == null) {
+            OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/*", "application/vnd.ms-excel", "application/csv", "application/octet-stream")) }, enabled = enabled) {
                 Text(stringResource(R.string.history_pick))
             }
         }

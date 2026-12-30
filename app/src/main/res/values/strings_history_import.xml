@@ -1,6 +1,6 @@
 <resources>
     <string name="history_file">Training history and journal</string>
-    <string name="history_hint">Choose an athlete-history v1 JSON file (up to 8 MiB). Strength workouts count with just a date. Endurance counts with a date and duration. Without a duration it appears only in the calendar.</string>
+    <string name="history_hint">Choose a semicolon CSV (Datum, Übung, Kategorie) or athlete-history v1 JSON file (up to 8 MiB). Strength workouts count with just a date. Endurance counts with a date and duration. Without a duration it appears only in the calendar.</string>
     <string name="history_new_exercises">New exercises: %1$d</string>
     <string name="history_upgrades">Previously calendar only: %1$d</string>
     <string name="history_pick">Choose history file</string>
@@ -18,4 +18,17 @@
     <string name="history_indoor">Indoors</string>
     <string name="history_outdoor">Outdoors</string>
     <string name="history_remove">Remove the entire entry %1$s from the calendar?</string>
+    <string name="csv_zone">Time zone</string>
+    <string name="csv_edit">Review assignments</string>
+    <string name="csv_new">Create new</string>
+    <string name="csv_assign">Assign</string>
+    <string name="csv_all">All matching exercises</string>
+    <string name="csv_one">This row only</string>
+    <string name="csv_group">Workout on this date</string>
+    <string name="csv_hint">Use the same label to group strength exercises. Enter A and B for separate workouts.</string>
+    <string name="csv_journal">Select or combine day notes</string>
+    <string name="csv_existing">Existing</string>
+    <string name="csv_calendar">Calendar only</string>
+    <string name="csv_row">CSV row %1$d</string>
+    <string name="csv_duplicate">Possible duplicate · both rows will be kept</string>
 </resources>

@@ -1,8 +1,8 @@
 # Training aus einer Tabelle importieren
 
-**Entwurf für CSV v1 vom 30.12.2026.** [Leere Vorlage](vorlage.csv) · [Ausgefülltes Beispiel](trainingsverlauf.csv)
+**CSV v1 vom 30.12.2026.** [Leere Vorlage](vorlage.csv) · [Ausgefülltes Beispiel](trainingsverlauf.csv)
 
-Die Vorlage lässt sich in einer Tabellenkalkulation ausfüllen. Die App liest bisher [Athlete History v1](ANLEITUNG.md) als JSON. Die folgenden Regeln beschreiben den geplanten CSV-Import.
+Öffne **Daten und Sicherung → Trainingsverlauf und Tagebuch → Verlaufsdatei auswählen**. Athlete erkennt CSV und [Athlete History v1](ANLEITUNG.md) als JSON am Inhalt. Die Datei darf bis zu 8 MiB groß sein. Für den ersten Versuch eignet sich das ausgefüllte Beispiel. Du kannst die Vorschau abbrechen, ohne Daten zu speichern.
 
 ## Eine Zeile pro Übung
 
@@ -40,18 +40,17 @@ Die Tabelle zeigt einen Ausschnitt. In der Vorlage stehen Uhrzeit und Kommentare
 - Texte mit Semikolon, Zeilenumbruch oder Anführungszeichen in doppelte Anführungszeichen setzen. Ein enthaltenes Anführungszeichen verdoppeln. Beispiel für eine Zelle mit dem Text *Wind; „stark“* mit geraden Anführungszeichen ist `"Wind; ""stark"""`.
 - Leer bedeutet unbekannt oder nicht anwendbar. Eine Null ist ein ausdrücklich eingetragener Wert. Keine IDs, Katalogschlüssel oder technischen Versionsfelder nötig.
 
-## Was der Importdialog klären soll
+## So funktioniert die Zuordnung
 
-1. **Datei prüfen.** Fehler mit Zeile, Spalte, eingetragenem Wert und Korrekturhinweis anzeigen. Die lokale Zeitzone für die Datei vorschlagen und änderbar machen. Mehrdeutige oder unmögliche Uhrzeiten beim Zeitwechsel zur Klärung vorlegen.
-2. **Übungen zuordnen.** Pro Kombination aus Kategorie und Name einmal fragen, wenn die Zuordnung offen ist. Passende vorhandene Übungen vorschlagen und „Neu anlegen“ anbieten. Ähnliche Namen nie automatisch zusammenlegen. Bei neuer Kraftübung Messprofil und gegebenenfalls Gesamtgewicht oder Gewicht pro Seite klären. Die Auswahl für alle betroffenen Zeilen zeigen und einzelne Ausnahmen ermöglichen. Neue Ausdauerübungen wie Paddeln sollen unter ihrem Namen wiederverwendbar sein.
-3. **Trainings prüfen.** Jede Ausdauerzeile ergibt ein Training. Kraftzeilen eines Tages zunächst in Dateireihenfolge als gemeinsames Training vorschlagen. Verschiedene bekannte Beginnzeiten getrennt vorschlagen. Bei mehreren Einheiten die Zeilen ohne Uhrzeit zuordnen lassen. Die Vorschau erlaubt Teilen und Zusammenführen. Wiederholte Übungen bleiben eigene Einträge.
-4. **Speichern.** Vorschau mit Trainings, Sätzen, neuen Übungen, Tagesnotizen und möglichen Dubletten zeigen. Unveränderten Wiederimport erkennen, identische Zeilen innerhalb der Datei einzeln erhalten. Konflikte mit vorhandenen Daten vor dem Schreiben klären. Erst nach Übernahme alles gemeinsam speichern. Abbrechen hinterlässt auch keine neuen Übungen.
+1. **Zeitzone prüfen.** Die App schlägt die Gerätezone vor. Du kannst sie zum Beispiel auf `Europe/Berlin` ändern. Uneindeutige oder übersprungene Uhrzeiten beim Zeitwechsel bitte in der CSV korrigieren oder leer lassen.
+2. **Übungen zuordnen.** Prüfe die Vorschläge für bekannte Namen. Tippe auf „Zuordnen“, um eine Übung zu suchen oder neu anzulegen. Wähle bei Kraft das Messprofil und gegebenenfalls das Gewicht je Seite. Bei Ausdauer kannst du etwa „Paddeln“ neu anlegen. Die Auswahl gilt für alle gleichnamigen Übungen dieser Kategorie. Lege danach Ausnahmen über „Nur diese Zeile“ fest. Eine erneute gemeinsame Auswahl setzt diese Ausnahmen zurück.
+3. **Tage prüfen.** Bei unterschiedlichen Tageskommentaren tippe auf den passenden Text oder schreibe eine gemeinsame Fassung. Eine vorhandene Tagesnotiz und ein Pausenkennzeichen bleiben erhalten, solange du die Notiz nicht ausdrücklich änderst. Separate Tagebucheinträge aus JSON bleiben unabhängig.
+4. **Krafteinheiten gruppieren.** Gleiche Kennungen am selben Tag bilden ein Training in Dateireihenfolge. Ohne Uhrzeiten genügt ein leeres Feld für ein gemeinsames Training. Trage für zwei Einheiten z. B. A und B ein. Bei einer einzigen bekannten Startzeit schlägt die App sie auch für die übrigen Kraftzeilen des Tages vor. Bei mehreren Zeiten ordne die offenen Zeilen zu. Zwei unterschiedliche Startzeiten können nicht dieselbe Einheit bezeichnen. Jede Ausdauerzeile bleibt ein eigenes Training.
+5. **Vorschau öffnen.** Prüfe die Anzahlen und neuen Übungen. „Zuordnung prüfen“ führt zurück. Erst die Importtaste schreibt die Daten zusammen. Bei einem Fehler in der Tabelle berichtige die angegebene Zeile in der Datei und wähle sie erneut aus.
 
-## Grenzen der heutigen App
+## Wiederimport und Grenzen
 
-Der [bisherige Import](../../app/src/main/kotlin/malteish/athlete/history/HistoryFormat.kt) hat getrennte Speicherwege. Für die Umsetzung gelten folgende Prüfbeispiele.
-
-- Das Beispiel ergibt vier Trainings, davon ein Krafttraining mit zwei Übungen und fünf Sätzen, sowie eine Tagesnotiz. Die Radtour dauert 7200 Sekunden und umfasst 42 500 Meter. Beim Inlinern bleibt der Beginn unbekannt.
-- Der Übungskommentar gehört bei Kraft zum Übungseintrag, bei Ausdauer zum einzelnen Training. Der Tageskommentar gehört ins Tagebuch.
-- Ohne Dauer erscheint Ausdauer bisher nur im Kalender. Das muss die Vorschau ausweisen. Eine freie Sportart landet bisher unter `other` mit `sportName`. Für dauerhaft auswählbare eigene Ausdauerübungen braucht die App eine Erweiterung.
-- Die CSV-Werte für Dauer und Strecke gelten für die ganze Zeile. Bei Kraft lassen sie sich bei einem einzelnen passenden Satz diesem zuordnen. Bei mehreren Sätzen keine Aufteilung erfinden. Fehlende Pflichtwerte des [Messprofils](KATALOG.md), Lücken zwischen Sätzen, Satzwerte bei Ausdauer und nicht speicherbare Angaben zur Klärung anzeigen. Ohne verlustfreie Zuordnung oder ausdrückliche Korrektur bleibt die Übernahme gesperrt.
+- Verwende beim Wiederimport dieselbe Zeitzone, Gruppierung und Zuordnung. Athlete erkennt Krafttrainings an Datum und Kennung, Ausdauer an Datum, Uhrzeit, ursprünglichem Namen und laufender Nummer innerhalb dieser Kombination. Gleiche Zeilen derselben Datei bleiben erhalten. Bei abweichendem Inhalt unter derselben Kennung stoppt die Übernahme. Geänderte Kennungen können neue Trainings erzeugen. Einen Abgleich mit manuell erfassten Trainings oder unabhängigen JSON-IDs gibt es nicht.
+- Ohne Dauer erscheint Ausdauer nur im Kalender. Eigene Ausdauernamen sind beim nächsten CSV-Import wieder auswählbar. Im Training steht der Name in der Notiz, in der Statistik zählt die Sportart als „Sonstiges“. Die Tabelle enthält keine Angabe für draußen oder drinnen. Stelle den Schalter für jede Ausdauerzeile bei Bedarf von „Drinnen“ auf „Draußen“. Wiederhole die Auswahl beim erneuten Import.
+- Bei Kraft gelten Dauer und Strecke für einen einzelnen passenden Satz. Eine Strecke muss dafür in ganzen Metern darstellbar sein. Mehrere Sätze mit einer gemeinsamen Dauer oder Strecke, fehlende Satzwerte, unpassende [Messprofile](KATALOG.md) und Lücken zwischen Sätzen blockieren die Übernahme.
+- Das Beispiel ergibt nach der Neuanlage von Paddeln vier Trainings, davon ein Krafttraining mit zwei Übungen und fünf Sätzen, sowie eine Tagesnotiz. Die Radtour dauert 7200 Sekunden und umfasst 42 500 Meter. Beim Inlinern bleibt der Beginn unbekannt.
