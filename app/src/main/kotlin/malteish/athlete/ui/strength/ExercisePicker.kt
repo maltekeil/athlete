@@ -18,7 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,9 +41,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.text.Collator
-import java.util.Locale
 import malteish.athlete.R
+import malteish.athlete.ui.ListControls
+import malteish.athlete.ui.ListOrder
+import malteish.athlete.ui.nameOrder
+import malteish.athlete.ui.searchTerms
+import malteish.athlete.strength.Muscle
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.MOVEMENTS
 import malteish.athlete.plan.MeasurementProfile
@@ -68,12 +71,47 @@ import malteish.athlete.ui.plan.PlanViewModel
 /** An exercise of the catalogue or, without [exercise], a movement. */
 internal data class Choice(val key: String, val name: String, val exercise: Exercise? = null)
 
+internal val exerciseOrders = listOf(ListOrder.AZ, ListOrder.ZA, ListOrder.CATEGORY, ListOrder.MUSCLE)
+
+internal fun Choice.matches(terms: List<String>): Boolean = terms.all { term ->
+    name.contains(term, ignoreCase = true) || key.contains(term, ignoreCase = true) ||
+        exercise?.names?.values?.any { it.contains(term, ignoreCase = true) } == true
+}
+
+internal fun orderedChoices(
+    choices: List<Choice>, language: String, order: ListOrder,
+    groups: Map<String, String> = emptyMap(), scores: Map<String, Long> = emptyMap(),
+): List<Choice> {
+    val names = nameOrder<Choice>(language, order) { it.name }
+    val comparator = when (order) {
+        ListOrder.OLDEST, ListOrder.RARE -> compareBy<Choice> { scores[it.key] }.then(names)
+        ListOrder.NEWEST, ListOrder.FREQUENT -> compareByDescending<Choice> { scores[it.key] }.then(names)
+        ListOrder.CATEGORY, ListOrder.MUSCLE -> compareBy<Choice> { it.key !in groups }
+            .then(nameOrder<Choice>(language, order) { groups[it.key].orEmpty() }).then(names)
+        else -> names
+    }
+    return choices.sortedWith(comparator)
+}
+
+@Composable
+internal fun choiceGroups(list: List<Choice>, order: ListOrder): Map<String, String> = when (order) {
+    ListOrder.CATEGORY -> {
+        val labels = ExerciseCategory.entries.associateWith { categoryName(it) }
+        list.associate { it.key to labels.getValue(it.exercise?.category ?: ExerciseCategory.ENDURANCE) }
+    }
+    ListOrder.MUSCLE -> {
+        val labels = Muscle.entries.associateWith { muscleName(it) }
+        list.mapNotNull { item -> item.exercise?.primaryMuscles?.firstOrNull()?.let { item.key to labels.getValue(it) } }.toMap()
+    }
+    else -> emptyMap()
+}
+
 /** Movements and exercises together, by name; [query] also finds an exercise by its name in the other language. */
 internal fun choices(exercises: List<Exercise>, movements: List<Choice>, query: String, language: String): List<Choice> {
-    val q = query.trim().lowercase()
-    val order = Collator.getInstance(Locale.forLanguageTag(language))
-    return (movements.filter { it.name.lowercase().contains(q) } + exercises.map { Choice(it.ref, it.name(language), it) })
-        .sortedWith { a, b -> order.compare(a.name, b.name) }
+    val terms = searchTerms(query)
+    return (movements + exercises.map { Choice(it.ref, it.name(language), it) })
+        .filter { it.matches(terms) }
+        .sortedWith(nameOrder(language, ListOrder.AZ) { it.name })
 }
 
 /** A line of the list: a family's head with the number of its [variants], or, below an opened head, one of them. */
@@ -134,6 +172,9 @@ private fun PickerList(
 ) {
     val lang = catalogueLanguage()
     var query by rememberSaveable { mutableStateOf("") }
+    val state = rememberLazyListState()
+    var chosenOrder by rememberSaveable { mutableStateOf<ListOrder?>(null) }
+    val order = chosenOrder ?: if (recent.isEmpty()) ListOrder.AZ else ListOrder.RECENT
     var category by rememberSaveable { mutableStateOf<ExerciseCategory?>(null) }
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -143,16 +184,20 @@ private fun PickerList(
         MOVEMENTS.map { Choice(it, stringResource(movementName(it))) } +
             LocalActivityTypes.current.values.filter { catalogue[it.ref] == null }.map { Choice(it.ref, it.name) }
     }
-    val list = remember(catalogue, movements, query, lang, profile, category) {
-        val exercises = catalogue.search(query, lang).filter {
+    val filtered = remember(catalogue, movements, query, lang, profile, category) {
+        val exercises = catalogue.all.filter { !it.archived &&
             (profile == null || it.profile == profile) && (category == null || it.category == category) && accept(it)
         }
         // Movements are endurance, whatever the user named them.
         choices(exercises, movements.takeIf { category == null || category == ExerciseCategory.ENDURANCE }.orEmpty(), query, lang)
     }
+    val groups = choiceGroups(filtered, order)
+    val list = remember(filtered, groups, order, lang) {
+        if (order == ListOrder.AZ || order == ListOrder.RECENT) filtered else orderedChoices(filtered, lang, order, groups)
+    }
     // A search shows every hit at once, so nothing found stays folded away.
-    val rows = remember(list, open, query) { if (query.isBlank()) familyRows(list, catalogue, open) else list.map { ChoiceRow(it) } }
-    val latest = if (query.isNotBlank()) emptyList() else recent.mapNotNull { use ->
+    val rows = remember(list, open, query, order) { if (query.isBlank() && groups.isEmpty()) familyRows(list, catalogue, open) else list.map { ChoiceRow(it) } }
+    val latest = if (order != ListOrder.RECENT || query.isNotBlank()) emptyList() else recent.mapNotNull { use ->
         list.firstOrNull { it.key == use.key }?.let { it to use }
     }
     @Composable fun row(choice: Choice, detail: String, line: ChoiceRow? = null) {
@@ -167,7 +212,7 @@ private fun PickerList(
             )
             Column(Modifier.weight(1f)) {
                 Text(choice.name, style = MaterialTheme.typography.titleMedium)
-                Muted(detail)
+                Muted(listOfNotNull(groups[choice.key], detail).joinToString(" · "))
             }
             if (line != null && line.variants > 0) VariantToggle(choice.name, line.variants, choice.key in open) {
                 open = if (choice.key in open) open - choice.key else open + choice.key
@@ -176,12 +221,11 @@ private fun PickerList(
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
     }
     Column(modifier) {
-        OutlinedTextField(
-            query, { query = it }, label = { Text(stringResource(R.string.strength_search)) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        CategoryFilter(category) { category = it }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) {
+        ListControls(query, { query = it; state.requestScrollToItem(0) }, order,
+            if (recent.isEmpty()) exerciseOrders else listOf(ListOrder.RECENT) + exerciseOrders,
+        ) { chosenOrder = it; state.requestScrollToItem(0) }
+        CategoryFilter(category) { category = it; state.requestScrollToItem(0) }
+        LazyColumn(Modifier.weight(1f), state = state, contentPadding = PaddingValues(vertical = 8.dp)) {
             if (latest.isNotEmpty()) {
                 item { SectionHeading(stringResource(R.string.picker_recent)) }
                 items(latest, key = { "recent:" + it.first.key }) { (choice, use) -> row(choice, use.text(choice.exercise)) }

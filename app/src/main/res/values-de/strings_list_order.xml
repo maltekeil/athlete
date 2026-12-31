@@ -1,0 +1,16 @@
+<resources>
+    <string name="list_order_newest">Neueste zuerst</string>
+    <string name="list_order_oldest">Älteste zuerst</string>
+    <string name="list_order_az">Name A–Z</string>
+    <string name="list_order_za">Name Z–A</string>
+    <string name="list_order_frequent">Häufigste zuerst</string>
+    <string name="list_order_rare">Seltenste zuerst</string>
+    <string name="list_order_category">Kategorie</string>
+    <string name="list_order_muscle">Muskelgruppe</string>
+    <string name="list_order_recent">Zuletzt verwendet</string>
+    <string name="list_order_started">Begonnene zuerst</string>
+    <string name="list_order_size">Meiste Übungen zuerst</string>
+    <string name="list_order_by">Sortierung: %1$s</string>
+    <string name="list_order_none">Keine Treffer</string>
+    <string name="list_order_count">%1$d× trainiert</string>
+</resources>

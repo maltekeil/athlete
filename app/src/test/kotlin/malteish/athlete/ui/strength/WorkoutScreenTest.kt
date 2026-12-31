@@ -15,6 +15,7 @@ import malteish.athlete.strength.LoggedSet
 import malteish.athlete.strength.SetFlags
 import malteish.athlete.strength.SetValues
 import malteish.athlete.strength.WorkoutEntry
+import malteish.athlete.ui.ListOrder
 import org.junit.Test
 
 class WorkoutScreenTest {
@@ -234,5 +235,30 @@ class WorkoutScreenTest {
         val all = find("")
         assertTrue(all.containsAll(listOf("RUNNING", "ROWING", "athlete:bench-press")))
         assertTrue("ROWING" in find("ruder"))
+    }
+
+    @Test
+    fun searchMatchesWordsAcrossBothLanguagesAndIncludesArchivedHistory() {
+        val exercise = sauna.copy(names = mapOf("de" to "Sauna im Garten", "en" to "Outdoor sauna"), archived = true)
+        val choice = Choice(exercise.ref, exercise.name("de"), exercise)
+        assertTrue(choice.matches(listOf("GART", "out")))
+        assertTrue(choice.matches(listOf("local:sauna")))
+        assertFalse(choice.matches(listOf("garten", "bank")))
+    }
+
+    @Test
+    fun exerciseOrdersUseNumericScoresAndLocalizedGroupsWithMissingGroupsLast() {
+        val list = listOf(Choice("b", "Bank"), Choice("a", "Arm"), Choice("c", "Curl"))
+        val scores = mapOf("b" to 12L, "a" to 2L, "c" to 2L)
+        val groups = mapOf("a" to "Rücken", "c" to "Arme")
+        fun keys(order: ListOrder) = orderedChoices(list, "de", order, groups, scores).map { it.key }.joinToString("")
+        assertEquals("abc", keys(ListOrder.AZ))
+        assertEquals("cba", keys(ListOrder.ZA))
+        assertEquals("bac", keys(ListOrder.NEWEST))
+        assertEquals("acb", keys(ListOrder.OLDEST))
+        assertEquals("bac", keys(ListOrder.FREQUENT))
+        assertEquals("acb", keys(ListOrder.RARE))
+        assertEquals("cab", keys(ListOrder.MUSCLE))
+        assertEquals("cab", keys(ListOrder.CATEGORY))
     }
 }

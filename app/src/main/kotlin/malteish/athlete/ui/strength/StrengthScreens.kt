@@ -45,6 +45,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import malteish.athlete.R
+import malteish.athlete.ui.ListControls
+import malteish.athlete.ui.ListOrder
+import malteish.athlete.ui.searchTerms
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.ExerciseCategory
 import malteish.athlete.strength.Template
@@ -91,17 +94,25 @@ internal fun ManualWorkoutDialog(onDismiss: () -> Unit, onCreate: (LocalDate, Lo
 @Composable
 fun CatalogueScreen(vm: StrengthViewModel, navigator: Navigator) {
     val data by vm.data.collectAsStateWithLifecycle()
-    val catalogue = vm.catalogue(data)
+    val catalogue = remember(data?.exercises) { vm.catalogue(data) }
     val lang = catalogueLanguage()
     var query by rememberSaveable { mutableStateOf("") }
+    var order by rememberSaveable { mutableStateOf(ListOrder.AZ) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var category by rememberSaveable { mutableStateOf<ExerciseCategory?>(null) }
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val filtered = remember(catalogue, lang, query, showArchived, category) {
+        val terms = searchTerms(query)
+        catalogue.all.filter { (showArchived || !it.archived) && (category == null || it.category == category) }
+            .map { Choice(it.ref, it.name(lang), it) }.filter { it.matches(terms) }
+    }
+    val groups = choiceGroups(filtered, order)
+    val list = remember(filtered, groups, order, lang) { orderedChoices(filtered, lang, order, groups) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { Muted(stringResource(R.string.strength_catalogue_intro)) }
         item {
-            OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.strength_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth().then(rememberKeepAboveKeyboard()))
+            ListControls(query, { query = it }, order, exerciseOrders) { order = it }
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -117,9 +128,8 @@ fun CatalogueScreen(vm: StrengthViewModel, navigator: Navigator) {
             }
         }
         item { CategoryFilter(category) { category = it } }
-        val list = (if (showArchived) catalogue.all.filter { it.archived } + catalogue.search(query, lang) else catalogue.search(query, lang))
-            .distinctBy { it.ref }.filter { category == null || it.category == category }.map { Choice(it.ref, it.name(lang), it) }
-        val rows = if (query.isBlank()) familyRows(list, catalogue, open) else list.map { ChoiceRow(it) }
+        if (list.isEmpty()) item { Muted(stringResource(R.string.list_order_none)) }
+        val rows = if (query.isBlank() && groups.isEmpty()) familyRows(list, catalogue, open) else list.map { ChoiceRow(it) }
         items(rows, key = { it.choice.key }) { line ->
             val e = line.choice.exercise ?: return@items
             Row(
@@ -131,6 +141,7 @@ fun CatalogueScreen(vm: StrengthViewModel, navigator: Navigator) {
                     Text(e.name(lang), style = MaterialTheme.typography.titleMedium)
                     Muted(
                         listOfNotNull(
+                            groups[e.ref].takeIf { order == ListOrder.CATEGORY },
                             profileName(e.profile),
                             e.primaryMuscles.takeIf { it.isNotEmpty() }?.map { muscleName(it) }?.joinToString(),
                             stringResource(R.string.strength_own_exercise).takeIf { e.custom },
@@ -249,19 +260,49 @@ fun TemplateEditScreen(id: String, vm: StrengthViewModel, navigator: Navigator) 
 fun StrengthInsightsScreen(vm: StrengthViewModel, navigator: Navigator) {
     val data by vm.data.collectAsStateWithLifecycle()
     val d = data ?: run { Muted("…", Modifier.padding(16.dp)); return }
-    val catalogue = vm.catalogue(d)
+    val catalogue = remember(d.exercises) { vm.catalogue(d) }
     val lang = catalogueLanguage()
-    val used = remember(d) {
-        d.workouts.flatMap { w -> w.effectiveEntries().filter { e -> e.sets.any { it.counts } }.map { it.exerciseRef to w.startUtcMs } }
-            .groupBy({ it.first }, { it.second }).mapValues { it.value.max() }.entries.sortedByDescending { it.value }
+    var query by rememberSaveable { mutableStateOf("") }
+    var order by rememberSaveable { mutableStateOf(ListOrder.NEWEST) }
+    var category by rememberSaveable { mutableStateOf<ExerciseCategory?>(null) }
+    val usage = remember(d.workouts) {
+        d.workouts.flatMap { w ->
+            w.effectiveEntries().filter { e -> e.sets.any { it.counts } }.map { it.exerciseRef }.distinct()
+                .map { it to w.startUtcMs }
+        }.groupBy({ it.first }, { it.second })
+    }
+    val latest = remember(usage) { usage.mapValues { it.value.max() } }
+    val frequency = remember(usage) { usage.mapValues { it.value.size.toLong() } }
+    val filtered = remember(usage, catalogue, lang, query, category) {
+        val terms = searchTerms(query)
+        usage.keys.map { ref -> Choice(ref, catalogue[ref]?.name(lang) ?: ref, catalogue[ref]) }
+            .filter { (category == null || it.exercise?.category == category) && it.matches(terms) }
+    }
+    val groups = choiceGroups(filtered, order)
+    val byCount = order == ListOrder.FREQUENT || order == ListOrder.RARE
+    val list = remember(filtered, groups, order, lang, usage) {
+        orderedChoices(filtered, lang, order, groups, if (byCount) frequency else latest)
     }
     val weeks = remember(d) { weeklyWorkingSets(d.workouts, catalogue).entries.take(8) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text(stringResource(R.string.strength_exercises_trained), style = MaterialTheme.typography.titleMedium) }
-        if (used.isEmpty()) item { Muted(stringResource(R.string.strength_no_sets_yet)) }
-        items(used, key = { it.key }) { (ref, lastMs) ->
+        if (usage.isEmpty()) item { Muted(stringResource(R.string.strength_no_sets_yet)) }
+        else {
+            item {
+                ListControls(query, { query = it }, order, listOf(
+                    ListOrder.NEWEST, ListOrder.OLDEST, ListOrder.FREQUENT, ListOrder.RARE,
+                ) + exerciseOrders) { order = it }
+            }
+            item { CategoryFilter(category) { category = it } }
+            if (list.isEmpty()) item { Muted(stringResource(R.string.list_order_none)) }
+        }
+        items(list, key = { it.key }) { choice ->
+            val ref = choice.key
+            val lastMs = latest.getValue(ref)
             Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.ExerciseDetail(ref)) }.heightIn(min = 56.dp).padding(vertical = 8.dp)) {
-                Text(catalogue[ref]?.name(lang) ?: ref, style = MaterialTheme.typography.titleMedium)
+                Text(choice.name, style = MaterialTheme.typography.titleMedium)
+                groups[ref]?.let { Muted(it) }
+                if (byCount) Muted(stringResource(R.string.list_order_count, usage.getValue(ref).size))
                 Muted(stringResource(R.string.strength_last_trained, Format.dateTime(lastMs)))
             }
             HorizontalDivider()
