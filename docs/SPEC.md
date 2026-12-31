@@ -380,7 +380,7 @@ Leitlinie: Der häufigste Schritt ist ein Tipp, die Tiefe liegt höchstens zwei 
 | **Start** | Morgenmessung, darunter eine Trainingskarte: das laufende Training, sonst der heutige Termin aus Plan oder Vorlage, sonst das letzte Training zum Wiederholen. Die Karte nennt die Herkunft. Daneben „Neues Training“ und „Vorlagen“, darunter eine Wochenzeile mit Trainingstagen, Anzahl und Übungszeit ohne Ziel und Bewertung. Bei bereitem Gurt ist die erste Morgenmessung direkt startbar. Das heutige Ergebnis ist danach an derselben Stelle erreichbar. Unterbrochene Aufzeichnungen und Handlungsbedarf bei der Sicherung bleiben zugänglich. |
 | **Plan** | Die Woche Tag für Tag mit beendeten Trainings und dem, was ansteht, darüber die Wochenvorgaben. Darunter „Vorlagen“ und „Ganzer Plan“ (Pläne, Import, Kalender, Wochenumfänge, Phasen, Ziele und Meilensteine, Ansichten) |
 | **Auswertung** | Diese Woche, Kraft und Bewegung als kleine Diagramme, die letzten Trainings, darunter alle weiteren Auswertungen als Liste (siehe 3.8) |
-| *Profil* | Gurt, Pulszonen, Morgenprotokoll, Daten und Sicherung, Einstellungen und Hilfe |
+| *Profil* | Geräte, Einstellungen und Verwaltung. Unter „Einstellungen“ öffnet „Morgenmessung“ direkt das Protokoll. Oben lässt sich die Messung mit dem gespeicherten Protokoll starten. |
 
 Laufende Aufzeichnungen, Krafttrainings und Morgenmessungen bleiben in allen drei Reitern erreichbar, auf Start über die Trainingskarte. Das Morgenmessergebnis endet mit „Fertig“ auf Start oder führt mit „Zum Verlauf“ dorthin zurück, wenn es aus dem Verlauf geöffnet wurde.
 

@@ -12,12 +12,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -34,10 +36,11 @@ import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.rememberKeepAboveKeyboard
+import java.text.DecimalFormatSymbols
 
 /** Choosing the protocol; saving a changed one creates the next protocol version (spec 3.11). */
 @Composable
-fun MorningProtocolScreen(vm: MorningViewModel, onDone: () -> Unit) {
+fun MorningProtocolScreen(vm: MorningViewModel, onDone: () -> Unit, onMeasure: (() -> Unit)?) {
     val current by vm.protocol.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     var loaded by rememberSaveable { mutableStateOf(false) }
@@ -54,7 +57,10 @@ fun MorningProtocolScreen(vm: MorningViewModel, onDone: () -> Unit) {
         posture = p.posture
         timing = p.timing
         breathing = p.breathing
-        p.pacedBreathsPerMin?.let { rate = formatRate(it, locale) }
+        // Rounding here would make an untouched protocol look edited and disable the start action.
+        p.pacedBreathsPerMin?.let {
+            rate = it.toString().removeSuffix(".0").replace('.', DecimalFormatSymbols.getInstance(locale).decimalSeparator)
+        }
         stabilisation = p.stabilisationS
         measurement = p.measurementS
     }
@@ -74,6 +80,24 @@ fun MorningProtocolScreen(vm: MorningViewModel, onDone: () -> Unit) {
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.morning_protocol), style = MaterialTheme.typography.titleMedium)
+            if (onMeasure != null) {
+                val starting by vm.starting.collectAsStateWithLifecycle()
+                val live by vm.live.collectAsStateWithLifecycle()
+                val start = rememberMorningStart(vm, allowed = { candidate == current?.protocol }, onStart = onMeasure)
+                TextButton(
+                    onClick = { if (vm.canStart()) start() else onMeasure() },
+                    enabled = loaded && candidate != null && candidate == current?.protocol && !starting,
+                ) {
+                    Text(stringResource(if (live.measurementId == null) R.string.morning_start else R.string.action_open_live))
+                }
+            }
+        }
         SectionCard(stringResource(R.string.morning_posture)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Posture.entries.forEach { p ->

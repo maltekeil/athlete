@@ -568,7 +568,13 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                         onDeleted = { if (navigator.current == route) navigator.finishMorningResult(route) },
                     )
                     Route.MorningTrend -> MorningTrendScreen(viewModel(), navigator)
-                    Route.MorningProtocol -> MorningProtocolScreen(viewModel(), onDone = { navigator.back() })
+                    Route.MorningProtocol -> MorningProtocolScreen(
+                        viewModel(),
+                        onDone = { navigator.back() },
+                        onMeasure = if (navigator.stack.getOrNull(navigator.stack.lastIndex - 1) == Route.Profile) {
+                            { navigator.replaceTop(Route.Morning) }
+                        } else null,
+                    )
                     Route.MorningNotes -> MorningNotesScreen(viewModel(), viewModel())
                     is Route.Workout -> WorkoutScreen(route.id, viewModel(), navigator)
                     is Route.ExerciseDetail -> ExerciseDetailScreen(route.ref, viewModel(), navigator, route.metric)
@@ -657,7 +663,7 @@ private fun titleOf(route: Route): Int = when (route) {
     Route.Morning -> R.string.morning_title
     is Route.MorningResult -> R.string.morning_title
     Route.MorningTrend -> R.string.morning_trend_title
-    Route.MorningProtocol -> R.string.morning_protocol
+    Route.MorningProtocol -> R.string.morning_title
     Route.MorningNotes -> R.string.compare_title
     is Route.Workout -> R.string.unified_title
     is Route.ExerciseDetail -> R.string.strength_exercise_title

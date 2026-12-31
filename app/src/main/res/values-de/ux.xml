@@ -60,7 +60,7 @@
     <string name="ux_endurance_start">%1$s starten</string>
     <string name="ux_other_options">Weitere Optionen</string>
     <string name="ux_profile_devices">Geräte</string>
-    <string name="ux_profile_training">Dein Training</string>
+    <string name="ux_profile_settings">Einstellungen</string>
     <string name="ux_profile_admin">Verwaltung</string>
     <string name="ux_next_set">Satz %1$d bestätigen</string>
     <string name="ux_live_zone">Zone %1$s · %2$s</string>
