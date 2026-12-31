@@ -115,6 +115,13 @@ fun rememberChartViewport(start: Long, end: Long, minSpan: Long): ChartViewport 
 /** Optional shared calendar cursor, including dates on which no series has a value. */
 class ChartCursor(val x: Long, val pick: (Long) -> Unit, val step: (Int) -> Unit)
 
+/** A caller-owned selection that still uses the chart's marker hit testing. */
+class ChartPointPicker(
+    val selection: ChartSelection?,
+    val pick: (ChartSelection) -> Unit,
+    val step: (Int) -> Unit,
+)
+
 /** Colours the primary line and faintly its background between two values, e.g. easy to hard effort. */
 class ChartZone(val from: Double, val to: Double, val color: Color)
 
@@ -144,6 +151,7 @@ fun TimeSeriesChart(
     markers: List<Long> = emptyList(),
     cursor: ChartCursor? = null,
     zones: List<ChartZone> = emptyList(),
+    pointPicker: ChartPointPicker? = null,
 ) {
     val density = LocalDensity.current
     val locale = LocalConfiguration.current.locales[0]
@@ -155,7 +163,16 @@ fun TimeSeriesChart(
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = muted)
     var localSelection by remember { mutableStateOf<ChartSelection?>(null) }
     val currentCursor by rememberUpdatedState(cursor)
-    val selection = if (cursor != null) select(series, cursor.x) else localSelection
+    val currentPicker by rememberUpdatedState(pointPicker)
+    val selection = when {
+        pointPicker != null -> pointPicker.selection
+        cursor != null -> select(series, cursor.x)
+        else -> localSelection
+    }
+    fun pick(result: ChartSelection) {
+        val picker = currentPicker
+        if (picker != null) picker.pick(result) else localSelection = result
+    }
     var size by remember { mutableStateOf(IntSize.Zero) }
     // The y scale of the last frame, so a tap can be matched against drawn marks; not state, nothing redraws on it.
     val drawnScale = remember { arrayOfNulls<YScale>(1) }
@@ -193,9 +210,10 @@ fun TimeSeriesChart(
                 toY = { y -> (bottom - (y - it.min) / (it.max - it.min) * (bottom - layout.top)).toFloat() },
             )
         }
-        localSelection = if (marker != null) select(currentSeries, marker) else select(currentSeries, xAt(at.x), tolerance())
+        pick(if (marker != null) select(currentSeries, marker) else select(currentSeries, xAt(at.x), tolerance()))
     }
     fun step(delta: Int) {
+        currentPicker?.let { it.step(delta); return }
         currentCursor?.let { it.step(delta); return }
         val s = selection ?: return
         val hit = s.hits.firstOrNull { it != null } ?: return
@@ -226,7 +244,7 @@ fun TimeSeriesChart(
                         CustomAccessibilityAction(selectMiddle) {
                             val middle = viewport.visible.start + viewport.visible.span / 2
                             if (cursor != null) cursor.pick(middle)
-                            else localSelection = select(currentSeries, middle, Long.MAX_VALUE / 4)
+                            else pick(select(currentSeries, middle, Long.MAX_VALUE / 4))
                             true
                         },
                         CustomAccessibilityAction(next) { step(1); true },

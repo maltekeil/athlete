@@ -1,0 +1,4 @@
+<resources>
+    <string name="progress_previous_workout">Previous workout</string>
+    <string name="progress_next_workout">Next workout</string>
+</resources>

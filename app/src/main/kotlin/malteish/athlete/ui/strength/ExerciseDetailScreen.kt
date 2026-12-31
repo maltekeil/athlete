@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,7 +22,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,7 +60,10 @@ import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.chart.CalendarAxis
 import malteish.athlete.ui.chart.ChartPoint
+import malteish.athlete.ui.chart.ChartPointPicker
+import malteish.athlete.ui.chart.ChartSelection
 import malteish.athlete.ui.chart.ChartSeries
+import malteish.athlete.ui.chart.SeriesHit
 import malteish.athlete.ui.chart.SeriesStyle
 import malteish.athlete.ui.chart.TimeSeriesChart
 import malteish.athlete.ui.chart.rememberChartViewport
@@ -100,6 +109,7 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
     val lang = catalogueLanguage()
     val loc = locale()
     val sets = remember(d, ref) { setsOf(ref, d.workouts) }
+    val byWorkout = remember(sets) { sets.groupBy { it.workoutId } }
     val days = remember(sets) { progress(sets) }
     val bests = remember(sets) { personalBests(sets) }
     val metrics = metricsFor(exercise.profile)
@@ -157,7 +167,12 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         metrics.forEach { m -> ChoiceChip(metric == m, { metric = m }, { Text(metricLabel(m)) }) }
                     }
-                    ProgressChart(days, metric, metricUnit(metric, unit), metricLabel(metric))
+                    ProgressChart(days, metric, metricUnit(metric, unit), metricLabel(metric)) { id ->
+                        SetDetails(byWorkout.getValue(id), exercise.profile)
+                        d.workouts.firstOrNull { it.id == id }?.note?.takeIf { it.isNotBlank() }?.let {
+                            Text(stringResource(R.string.strength_workout_note) + ": " + it, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                     if (days.size == 1) Muted(stringResource(R.string.strength_progress_single))
                     else Muted(stringResource(R.string.strength_progress_info))
                 }
@@ -166,8 +181,7 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
         item { ExerciseValues(exercise, d.workouts, catalogue, days, metric) }
         if (sets.isNotEmpty()) {
             item { Text(stringResource(R.string.strength_all_sets), style = MaterialTheme.typography.titleMedium) }
-            val byWorkout = sets.groupBy { it.workoutId }.values.reversed()
-            byWorkout.forEach { group ->
+            byWorkout.values.reversed().forEach { group ->
                 item(key = group.first().workoutId) {
                     WorkoutSets(group, exercise.profile) { navigator.push(Route.Workout(group.first().workoutId)) }
                     HorizontalDivider()
@@ -246,60 +260,108 @@ private fun BestRow(label: String, value: String, best: Best, metric: GlossaryMe
 }
 
 @Composable
-private fun ProgressChart(days: List<ExerciseDay>, metric: ProgressMetric, unit: String, label: String) {
+private fun ProgressChart(
+    days: List<ExerciseDay>,
+    metric: ProgressMetric,
+    unit: String,
+    label: String,
+    details: @Composable (String) -> Unit,
+) {
     val loc = locale()
     val zone = remember { ZoneId.systemDefault() }
-    val points = remember(days, metric) { days.mapNotNull { d -> d.value(metric)?.let { ChartPoint(d.startUtcMs, it) } } }
-    if (points.size < 2) {
-        if (points.isEmpty()) Muted(stringResource(R.string.values_metric_empty))
-        else {
-            val point = points.single()
-            val value = if (metric == ProgressMetric.TOP_LOAD) decimal(Math.round(point.y * 1000), loc) else point.y.toLong().toString()
-            Text("$label · $value $unit")
-        }
-        return
+    // A missing measurement removes a point, but the workout is still reachable with the arrows.
+    val measured = remember(days, metric) { days.filter { it.value(metric) != null } }
+    val points = remember(measured, metric) { measured.map { ChartPoint(it.startUtcMs, requireNotNull(it.value(metric))) } }
+    val viewport = rememberChartViewport(days.first().startUtcMs - DAY_MS, days.last().startUtcMs + DAY_MS, 7 * DAY_MS)
+    var selectedId by rememberSaveable { mutableStateOf<String?>(days.last().workoutId) }
+    val selectedIndex = days.indexOfFirst { it.workoutId == selectedId }
+    val index = if (selectedIndex < 0 && (points.size < 2 || selectedId != null)) days.lastIndex else selectedIndex
+    val day = days.getOrNull(index)
+    fun step(delta: Int) {
+        val target = days.getOrNull(if (index < 0) days.lastIndex else index + delta) ?: return
+        selectedId = target.workoutId
+        viewport.show(target.startUtcMs)
     }
-    val series = remember(points, label) { listOf(ChartSeries(label, points, maxGapX = 120 * DAY_MS, style = SeriesStyle.LINE)) }
-    val viewport = rememberChartViewport(points.first().x - DAY_MS, points.last().x + DAY_MS, 7 * DAY_MS)
-    val axis = remember(loc) { CalendarAxis(zone, loc) }
-    val byX = remember(days) { days.associateBy { it.startUtcMs } }
-    val workingLabel = stringResource(R.string.strength_metric_working_sets)
-    TimeSeriesChart(
-        series = series,
-        viewport = viewport,
-        xAxis = axis,
-        yUnit = unit,
-        description = stringResource(R.string.strength_chart_description, label, points.size),
-        tooltip = { sel ->
-            val hit = sel.hit(0) ?: return@TimeSeriesChart emptyList()
-            val day = byX[hit.point.x]
-            listOfNotNull(
-                day?.let { if (it.startKnown) Format.dateTime(it.startUtcMs, zone) else it.localDate },
-                "$label: " + if (metric == ProgressMetric.TOP_LOAD) decimal((hit.point.y * 1000).toLong(), loc) + " " + unit else hit.point.y.toLong().toString() + if (unit.isNotEmpty()) " $unit" else "",
-                day?.let { "$workingLabel: ${it.workingSets}" },
+    if (points.size >= 2) {
+        val series = remember(points, label) { listOf(ChartSeries(label, points, maxGapX = 120 * DAY_MS, style = SeriesStyle.LINE)) }
+        val selection = day?.let {
+            val i = measured.indexOf(it)
+            val hit = points.getOrNull(i)?.let { point -> SeriesHit(0, i, point) }
+            ChartSelection(it.startUtcMs, listOf(hit))
+        }
+        TimeSeriesChart(
+            series = series,
+            viewport = viewport,
+            xAxis = remember(loc) { CalendarAxis(zone, loc) },
+            yUnit = unit,
+            description = stringResource(R.string.strength_chart_description, label, points.size),
+            tooltip = { emptyList() },
+            pointPicker = ChartPointPicker(
+                selection,
+                pick = { result -> selectedId = result.hit(0)?.let { measured[it.pointIndex].workoutId } },
+                step = ::step,
+            ),
+        )
+    } else if (points.isEmpty()) {
+        Muted(stringResource(R.string.values_metric_empty))
+    }
+    val shown = day ?: return
+    val previous = stringResource(R.string.progress_previous_workout)
+    val next = stringResource(R.string.progress_next_workout)
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { step(-1) }, enabled = index > 0) {
+                Text("←", Modifier.semantics { contentDescription = previous }, style = MaterialTheme.typography.headlineSmall)
+            }
+            Text(
+                if (shown.startKnown) Format.dateTime(shown.startUtcMs, zone) else shown.localDate,
+                Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall,
             )
-        },
-    )
+            IconButton(onClick = { step(1) }, enabled = index < days.lastIndex) {
+                Text("→", Modifier.semantics { contentDescription = next }, style = MaterialTheme.typography.headlineSmall)
+            }
+        }
+        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val value = shown.value(metric)?.let {
+                val number = if (metric == ProgressMetric.TOP_LOAD) decimal(Math.round(it * 1000), loc) else it.toLong().toString()
+                if (unit.isEmpty()) number else "$number $unit"
+            } ?: "–"
+            Muted("$label: $value")
+            if (metric != ProgressMetric.WORKING_SETS) {
+                Muted(stringResource(R.string.strength_metric_working_sets) + ": " + shown.workingSets)
+            }
+            HorizontalDivider()
+            details(shown.workoutId)
+            if (points.size >= 2) {
+                TextButton(onClick = { selectedId = null }) { Text(stringResource(R.string.chart_close)) }
+            }
+        }
+    }
 }
 
 @Composable
 private fun WorkoutSets(group: List<DatedSet>, profile: MeasurementProfile, onOpen: () -> Unit) {
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 6.dp)) {
         Text(dayLabel(group.first().localDate), style = MaterialTheme.typography.titleSmall)
-        group.forEach { s ->
-            val flags = buildList {
-                if (s.set.flags.warmup) add(stringResource(R.string.strength_flag_warmup))
-                if (s.set.flags.drop) add(stringResource(R.string.strength_flag_drop))
-                if (s.set.flags.failure) add(stringResource(R.string.strength_flag_failure))
-                if (s.set.corrected.isNotEmpty()) add(stringResource(R.string.strength_corrected))
-            }
-            Row {
-                Text(
-                    setText(s.set.values, profile) + if (flags.isNotEmpty()) " (" + flags.joinToString() + ")" else "",
-                    style = MaterialTheme.typography.bodyMedium.tabular(),
-                )
-            }
-        }
-        group.first().entryNote?.let { Text(stringResource(R.string.strength_note_line, it), style = MaterialTheme.typography.bodyMedium) }
+        SetDetails(group, profile)
     }
+}
+
+@Composable
+private fun SetDetails(group: List<DatedSet>, profile: MeasurementProfile) {
+    group.forEachIndexed { index, s ->
+        val flags = buildList {
+            if (s.set.flags.warmup) add(stringResource(R.string.strength_flag_warmup))
+            if (s.set.flags.drop) add(stringResource(R.string.strength_flag_drop))
+            if (s.set.flags.failure) add(stringResource(R.string.strength_flag_failure))
+            if (s.set.corrected.isNotEmpty()) add(stringResource(R.string.strength_corrected))
+        }
+        Row {
+            Text(
+                "${index + 1}.  " + setText(s.set.values, profile) + if (flags.isNotEmpty()) " (" + flags.joinToString() + ")" else "",
+                style = MaterialTheme.typography.bodyMedium.tabular(),
+            )
+        }
+    }
+    group.mapNotNull { it.entryNote }.filter { it.isNotBlank() }.distinct().forEach { Text(stringResource(R.string.strength_note_line, it), style = MaterialTheme.typography.bodyMedium) }
 }
