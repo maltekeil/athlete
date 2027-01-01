@@ -72,7 +72,7 @@ import malteish.athlete.ui.dayLabel
 import malteish.athlete.ui.tabular
 
 private const val DAY_MS = 86_400_000L
-private const val MAX_GAP_DAYS = 120
+private const val MAX_GAP_DAYS = 30
 
 private fun LazyListScope.insetItem(key: String? = null, content: @Composable () -> Unit) {
     item(key = key) {

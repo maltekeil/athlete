@@ -194,7 +194,7 @@ private fun catalogJson(catalogue: Catalogue): JsonObject = buildJsonObject {
 
 // ---------------------------------------------------------------- CSV
 
-private fun csv(raw: String?): String {
+internal fun csv(raw: String?): String {
     if (raw == null) return ""
     // Notes and names are free text: one starting with = + - @ would run as a formula in a spreadsheet.
     val field = TableCsv.guardFormula(raw)

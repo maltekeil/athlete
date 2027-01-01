@@ -141,6 +141,9 @@ class StrengthViewModel @Inject constructor(
     fun exportJson(uri: Uri, onDone: (Boolean) -> Unit) = write(uri, onDone) { repository.exportJson() }
     fun exportCsv(uri: Uri, language: String, onDone: (Boolean) -> Unit) = write(uri, onDone) { repository.exportCsv(language) }
 
+    internal fun exportCoach(uri: Uri, report: malteish.athlete.strength.CoachReport, onDone: (Boolean) -> Unit) =
+        write(uri, onDone) { withContext(Dispatchers.Default) { report.toCsv() } }
+
     private fun write(uri: Uri, onDone: (Boolean) -> Unit, content: suspend () -> String) {
         viewModelScope.launch {
             val ok = runCatching {
