@@ -99,3 +99,13 @@ Für die vollständige Übertragung ist die [Vollsicherung](formats/backup-forma
 ## Geräte im Profil
 
 Bei einem verbundenen Polar H10 im Profil den Gurt öffnen und unter **H10-Funkeinstellungen** die Einstellungen auslesen. Die Schalter ändern den Gurt selbst. Insbesondere GymLink, ANT+ und die öffentliche Pulsübertragung können den Puls für Empfänger in der Nähe verfügbar machen. [Protokolldetails und Hardwareprüfung](methods/h10-radio.md).
+
+## Trainer-Export
+
+Unter **Trainer-Export** ein neues Profil benennen, die Freigaben einstellen und **Profil speichern** wählen. Über den Namen lässt es sich wieder öffnen, ändern, umbenennen oder löschen. Profile bleiben lokal auf diesem Gerät und sind nicht Teil der Vollsicherung. Der Zeitraum gilt für die aktuelle Datei. Änderungen an einer Auswahl kannst du auch einmalig exportieren, ohne das Profil zu überschreiben.
+
+- Für den **Kreuzheben-Verlauf** zuerst **Nur Wochensummen je Kraftübung** einschalten. Über **Einzeln auswählen** nach Kreuzheben suchen und die gewünschte Variante markieren. Woche 1 beginnt am gewählten Startdatum. Jede Woche mit Training bekommt pro Übung eine Zeile. Gezählt werden alle gültigen Sätze einschließlich Aufwärmen und Drop-Teilen. Die höchste Last ist die höchste eingetragene Last.
+- **Alles freigeben** aktiviert alle im Dialog aufgeführten Datenarten einschließlich Kalenderdatum, Kommentaren, GPS und EKG. **Alle Übungen und Aktivitäten** allein erweitert nur die Übungsauswahl, auch für künftige Einträge. Bei einer Einzelauswahl bleiben neue Übungen ausgeschlossen.
+- Relative Wochen oder Tage verbergen Kalenderdaten in den Zeitspalten. Freitext, eigene Messfelder und GPS können trotzdem persönliche Informationen verraten. Eigene Übungen und Aktivitäten erhalten Ersatznamen. Trainingsnotizen zu mehreren Kraftübungen erscheinen nur, wenn alle enthaltenen Satzübungen ausgewählt sind.
+- Trainingspuls und GPS folgen den gewählten Aufzeichnungen. Durchgehende Kraftsignale erfordern die Gesamtauswahl. Die DFA-α1-Auswertung verwendet den Standardabschnitt geführter Rampentests und enthält eigene Pulswerte. Morgenmessungen enthalten Ruhepuls und HRV unabhängig von der Trainingspulsfreigabe. Körperwerte und Nährstoffe stammen aus den lokal verfügbaren Daten der jeweils gewählten Quelle. Die Freigabe für Gewicht umfasst auch Körpergewicht aus Trainings.
+- **Export prüfen** zeigt die enthaltenen Tabellen, Zeilenzahlen und Übungsnamen. Eine Tabelle wird als CSV gespeichert, mehrere als ZIP mit CSV-Dateien. Die Nummer in den Signaldateinamen verweist auf die Spalte `session` in `activities.csv`. Die App versendet nichts. Bereits gespeicherte Dateien bleiben beim Löschen eines Profils erhalten.

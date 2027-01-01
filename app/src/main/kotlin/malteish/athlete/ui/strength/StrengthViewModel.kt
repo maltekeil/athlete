@@ -47,6 +47,7 @@ sealed interface ImportUi {
 class StrengthViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val repository: StrengthRepository,
+    private val database: malteish.athlete.data.AppDatabase,
 ) : ViewModel() {
     val data: StateFlow<StrengthData?> = repository.data.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val showRir: StateFlow<Boolean> = repository.showRir
@@ -141,8 +142,39 @@ class StrengthViewModel @Inject constructor(
     fun exportJson(uri: Uri, onDone: (Boolean) -> Unit) = write(uri, onDone) { repository.exportJson() }
     fun exportCsv(uri: Uri, language: String, onDone: (Boolean) -> Unit) = write(uri, onDone) { repository.exportCsv(language) }
 
-    internal fun exportCoach(uri: Uri, report: malteish.athlete.strength.CoachReport, onDone: (Boolean) -> Unit) =
-        write(uri, onDone) { withContext(Dispatchers.Default) { report.toCsv() } }
+    // Retain the reviewed snapshot while the system document picker is open, including rotation.
+    internal val coachPreview = androidx.compose.runtime.mutableStateOf<CoachExport?>(null)
+    internal val coachBusy = androidx.compose.runtime.mutableStateOf(false)
+    internal val coachWritten = androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+
+    override fun onCleared() {
+        coachPreview.value?.discard()
+    }
+
+    private val profiles = context.getSharedPreferences("coach_profiles", Context.MODE_PRIVATE)
+
+    internal fun coachProfiles() = profiles.all.mapNotNull { (name, value) ->
+        runCatching { name to CoachProfile.decode(value as String) }.getOrNull()
+    }.toMap().toSortedMap()
+
+    internal fun storeProfile(previous: String?, name: String, profile: CoachProfile?) {
+        val change = profiles.edit()
+        if (previous != null) change.remove(previous)
+        if (profile != null) change.putString(name, profile.encode())
+        change.apply()
+    }
+
+    internal suspend fun prepareCoach(data: StrengthData, from: LocalDate, to: LocalDate, profile: CoachProfile, lang: String) =
+        withContext(Dispatchers.IO) { CoachBuilder(context, database, data, from, to, profile, lang).build() }
+
+    internal fun exportCoach(uri: Uri, report: CoachExport, onDone: (Boolean) -> Unit) = viewModelScope.launch {
+        val ok = runCatching {
+            withContext(Dispatchers.IO) {
+                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use(report::write)
+            }
+        }.isSuccess
+        onDone(ok)
+    }
 
     private fun write(uri: Uri, onDone: (Boolean) -> Unit, content: suspend () -> String) {
         viewModelScope.launch {

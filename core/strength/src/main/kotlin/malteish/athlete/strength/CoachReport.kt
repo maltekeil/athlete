@@ -4,26 +4,29 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import malteish.athlete.plan.MeasurementProfile
 
-/** Calendar bounds stay on the device. Only relative offsets and whitelisted set values leave it. */
+/** Relative timing and no free text by default. */
 class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private val untilInclusive: LocalDate) {
     private val sessions = workouts.asSequence()
         .filter { it.state == WorkoutState.FINISHED && LocalDate.parse(it.localDate) in from..untilInclusive }
         .sortedWith(compareBy({ it.localDate }, { it.startUtcMs }, { it.id }))
         .map { w ->
             val entries = w.effectiveEntries().map { e -> e.copy(sets = e.sets.filter { it.counts }) }.filter { it.sets.isNotEmpty() }
-            ChronoUnit.DAYS.between(from, LocalDate.parse(w.localDate)) to entries
+            Triple(ChronoUnit.DAYS.between(from, LocalDate.parse(w.localDate)), entries, w)
         }.filter { it.second.isNotEmpty() }.toList()
 
     val references = sessions.flatMap { it.second }.map { it.exerciseRef }.distinct()
 
-    fun report(catalogue: Catalogue, selected: Set<String>, daily: Boolean, language: String): CoachReport {
+    fun report(catalogue: Catalogue, selected: Set<String>, daily: Boolean, language: String,
+        exact: Boolean = false, comments: Boolean = false, weekly: Boolean = false, effort: Boolean = false,
+    ): CoachReport {
         val de = language == "de"
         val names = linkedMapOf<String, String>()
         var alias = 0
         var session = 0
         val rows = mutableListOf<List<String?>>()
         val length = ChronoUnit.DAYS.between(from, untilInclusive)
-        for ((offset, all) in sessions) {
+        val totals = linkedMapOf<Pair<Long, String>, MutableList<SetValues>>()
+        for ((offset, all, workout) in sessions) {
             val entries = all.filter { it.exerciseRef in selected }
             if (entries.isEmpty()) continue
             session++
@@ -35,6 +38,10 @@ class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private 
                 val name = names.getOrPut(entry.exerciseRef) {
                     if (exercise != null && exercise.ref in BuiltinCatalogue.refs) exercise.name(language)
                     else (if (de) "Eigene Übung " else "Custom exercise ") + (++alias)
+                }
+                if (weekly) {
+                    totals.getOrPut(offset / 7 + 1 to entry.exerciseRef) { mutableListOf() }.addAll(entry.sets.map { it.values })
+                    return@forEachIndexed
                 }
                 entry.sets.forEachIndexed { number, set ->
                     val v = set.values
@@ -53,9 +60,23 @@ class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private 
                         v.loadMilli?.let(::formatMilli), v.loadMilli?.let { exercise?.profile?.let(::loadUnit) }, convention,
                         v.reps?.toString(), v.durationS?.toString(), v.distanceM?.toString(), set.rir?.let(::formatRir),
                         if (set.flags.warmup) "1" else "0", if (set.flags.drop) "1" else "0", if (set.flags.failure) "1" else "0",
-                    )
+                    ) + (if (exact) listOf(workout.localDate) else emptyList()) +
+                        (if (effort) listOf(workout.rpe()?.toString()) else emptyList()) +
+                        (if (comments) listOf(entry.entry.note, workout.note.takeIf { entries.size == all.size }) else emptyList())
                 }
             }
+        }
+        if (weekly) {
+            val columns = if (de) listOf("Woche", "Übung", "Sätze", "Wdh", "Höchste Last", "Einheit", "Dauer (s)", "Distanz (m)")
+                else listOf("Week", "Exercise", "Sets", "Reps", "Max load", "Unit", "Duration (s)", "Distance (m)")
+            for ((key, sets) in totals) {
+                val (week, ref) = key
+                fun sum(field: (SetValues) -> Int?) = sets.mapNotNull(field).takeIf { it.isNotEmpty() }?.sumOf { it.toLong() }?.toString()
+                val max = sets.mapNotNull { it.loadMilli }.maxOrNull()
+                rows += listOf(week.toString(), names[ref], sets.size.toString(), sum { it.reps }, max?.let(::formatMilli),
+                    max?.let { catalogue[ref]?.profile?.let(::loadUnit) }, sum { it.durationS }, sum { it.distanceM })
+            }
+            return CoachReport(names, session, columns, rows)
         }
         val header = if (de) {
             listOf("Woche", "Wochen gesamt") + (if (daily) listOf("Tag", "Tage gesamt") else emptyList()) +
@@ -66,7 +87,10 @@ class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private 
                 listOf("Session", "Position", "Exercise", "Primary muscles", "Superset", "Set", "Load", "Unit",
                     "Load convention", "Reps", "Duration (s)", "Distance (m)", "RIR", "Warm-up", "Drop part", "Failure")
         }
-        return CoachReport(names, session, header, rows)
+        val extra = (if (exact) listOf(if (de) "Datum" else "Date") else emptyList()) +
+            (if (effort) listOf("RPE") else emptyList()) +
+            (if (comments) (if (de) listOf("Übungsnotiz", "Trainingsnotiz") else listOf("Exercise note", "Workout note")) else emptyList())
+        return CoachReport(names, session, header + extra, rows)
     }
 }
 

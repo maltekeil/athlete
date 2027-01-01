@@ -17,6 +17,8 @@ import malteish.athlete.backup.DatabaseDump
 import malteish.athlete.backup.RawSnapshot
 import malteish.athlete.data.DELETE_RAW_CHANNEL_SQL
 import malteish.athlete.data.HrSampleEntity
+import malteish.athlete.ui.strength.CoachExport
+import malteish.athlete.ui.strength.ecg
 import org.junit.After
 import org.junit.Test
 
@@ -39,6 +41,16 @@ class RawSignalFilesTest {
         target.writeBytes(header + packet(2000) + packet(2000) + packet(2001))
         if (torn) target.appendBytes(packet(2002).dropLast(1).toByteArray())
         return RawSignalFile.list(files, id).single { it.channel == channel }
+    }
+
+    @Test fun coachEcgRebasesSensorClockAndOmitsPacketsBeyondEditedEnd() = runTest {
+        val file = create(RawChannel.ECG)
+        val export = CoachExport(files)
+        export.ecg(files, file, 1, 1000, 2000)
+        val csv = File(files, "ecg-1.csv").readLines()
+        assertEquals(4L, export.counts["ecg-1.csv"])
+        assertEquals("session,sensor_offset_ns,ecg_uV", csv.first())
+        assertEquals(listOf("1,0,-31", "1,1,0", "1,0,-31", "1,1,0"), csv.drop(1))
     }
 
     @Test fun physicalFramesRetainDuplicatesAxesNanosecondsAndTheEditedEndIsInclusive() = runTest {

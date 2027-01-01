@@ -148,23 +148,26 @@ class DfaViewModel @Inject constructor(
         curve.update(rrInput(rows, active), received) { job.ensureActive() }
     }
 
-    private fun rrInput(rows: List<HrSampleEntity>, active: List<Interval>) = RrInput(
-        rows.map { RrNotification(it.utcMs, decodeRr(it.rr1024), it.contact) },
-        active.map { Span(it.startMs, it.endMs) },
-    )
-
     internal suspend fun recording(s: SessionEntity): DfaRecording {
         val events = dao.events(s.id)
         val active = SessionSummaries.timeline(s, events, s.startUtcMs).active
         return DfaRecording(s, active, DfaRamp.guided(events))
     }
 
-    internal suspend fun analyse(recording: DfaRecording, from: Long, to: Long): DfaResult = withContext(Dispatchers.Default) {
-        require(from >= 0L && to <= recording.elapsed && to - from in Dfa.WINDOW_MS..Dfa.MAX_RANGE_MS)
-        val id = recording.session.id
-        val start = recording.start + from
-        val end = recording.start + to
-        val rows = dao.dfaSamples(id, start, end)
-        Dfa.analyse(rrInput(rows, recording.active), start, end)
-    }
+    internal suspend fun analyse(recording: DfaRecording, from: Long, to: Long): DfaResult =
+        analyseRamp(dao, recording, from, to)
+}
+
+private fun rrInput(rows: List<HrSampleEntity>, active: List<Interval>) = RrInput(
+    rows.map { RrNotification(it.utcMs, decodeRr(it.rr1024), it.contact) },
+    active.map { Span(it.startMs, it.endMs) },
+)
+
+internal suspend fun analyseRamp(dao: SessionDao, recording: DfaRecording, from: Long, to: Long): DfaResult = withContext(Dispatchers.Default) {
+    require(from >= 0L && to <= recording.elapsed && to - from in Dfa.WINDOW_MS..Dfa.MAX_RANGE_MS)
+    val id = recording.session.id
+    val start = recording.start + from
+    val end = recording.start + to
+    val rows = dao.dfaSamples(id, start, end)
+    Dfa.analyse(rrInput(rows, recording.active), start, end)
 }

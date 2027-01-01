@@ -49,4 +49,33 @@ class CoachReportTest {
         assertTrue(Fixtures.pullUp.hasUpperBodyFocus())
         assertFalse(catalogue["athlete:squat"]!!.hasUpperBodyFocus())
     }
+
+    @Test
+    fun weeklyTotalsCombineSessionsWithoutDisclosingDetails() {
+        val original = Fixtures.workout1
+        val period = CoachPeriod(listOf(original, original.copy(localDate = from.plusDays(6).toString()),
+            original.copy(localDate = from.plusDays(7).toString())), from, from.plusDays(7))
+        val csv = period.report(catalogue, setOf("athlete:barbell-row"), true, "en",
+            exact = true, comments = true, weekly = true, effort = true).toCsv()
+        val rows = csv.trim().lines()
+        assertEquals(3, rows.size)
+        assertTrue(rows[1].contains(",4,30,41.25,kg,"))
+        assertTrue(rows[2].startsWith("2,"))
+        assertTrue(rows[2].contains(",2,15,41.25,kg,"))
+        for (text in listOf("Session", "2026", "Grip", "Felt fine", "RPE", "Day", "Bench")) assertFalse(text in csv)
+    }
+
+    @Test
+    fun notesAndDateAreIndependentAndMixedWorkoutNoteStaysPrivate() {
+        val period = CoachPeriod(listOf(Fixtures.workout1), from, from)
+        val bench = setOf("athlete:bench-press")
+        val dated = period.report(catalogue, bench, false, "de", exact = true).toCsv()
+        assertTrue("2026-11-30" in dated)
+        assertFalse("Grip" in dated)
+        val notes = period.report(catalogue, bench, false, "de", comments = true).toCsv()
+        assertTrue("Grip" in notes)
+        assertFalse("Felt fine" in notes)
+        assertFalse("2026" in notes)
+        assertTrue("Felt fine" in period.report(catalogue, period.references.toSet(), false, "de", comments = true).toCsv())
+    }
 }
