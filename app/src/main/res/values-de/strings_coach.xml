@@ -1,0 +1,24 @@
+<resources>
+    <string name="coach_title">Trainer-Export</string>
+    <string name="coach_from">Von</string>
+    <string name="coach_to">Bis</string>
+    <string name="coach_range">Das Enddatum liegt vor dem Startdatum.</string>
+    <string name="coach_timing">Zeitangabe im Export</string>
+    <string name="coach_weeks">Relative Wochen</string>
+    <string name="coach_days">Relative Tage</string>
+    <string name="coach_week_hint">Woche 1 beginnt am Startdatum. Je sieben Tage bilden eine Woche. Abstände innerhalb der Woche bleiben verborgen.</string>
+    <string name="coach_day_hint">Tag 1 ist das Startdatum. Ruhetage und Einheiten am selben Tag sind erkennbar.</string>
+    <string name="coach_upper">Oberkörper</string>
+    <string name="coach_upper_hint">Nach Hauptmuskeln für Brust, oberen Rücken, Schultern und Arme. Die Auswahl bleibt beim Filtern erhalten.</string>
+    <string name="coach_all">Alle Treffer wählen</string>
+    <string name="coach_clear">Auswahl leeren</string>
+    <string name="coach_empty">Keine abgeschlossenen Trainings mit Sätzen in diesem Zeitraum.</string>
+    <string name="coach_review">Auswahl prüfen (%1$d)</string>
+    <string name="coach_summary">%1$d Übungen · %2$d Trainings · %3$d Satzzeilen</string>
+    <string name="coach_privacy">Nur ausgewählte Übungen aus abgeschlossenen Trainings. Ohne Kalenderdaten, Uhrzeiten, IDs, Körpergewicht, Notizen oder eigene Übungsnamen. Ungewöhnliche Trainingsmuster können erkennbar bleiben.</string>
+    <string name="coach_fields">Je Satz eine Zeile mit Last und Einheit, Wiederholungen, Dauer, Distanz, RIR und Markierungen für Aufwärmen, Drop-Teil und Muskelversagen. Supersätze bleiben bei mehreren ausgewählten Teilen erkennbar. 1 = ja, 0 = nein.</string>
+    <string name="coach_save">CSV speichern</string>
+    <string name="coach_back">Zurück</string>
+    <string name="coach_aliases">Links steht dein lokaler Name. Nur der Name rechts vom Pfeil wird exportiert.</string>
+    <string name="coach_done">Fertig</string>
+</resources>

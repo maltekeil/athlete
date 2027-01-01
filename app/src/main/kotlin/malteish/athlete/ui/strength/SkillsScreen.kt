@@ -14,12 +14,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import malteish.athlete.ui.searchTerms
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import malteish.athlete.R
+import malteish.athlete.ui.ListControls
+import malteish.athlete.ui.ListOrder
+import malteish.athlete.ui.nameOrder
 import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.strength.DatedSet
 import malteish.athlete.strength.personalBests
@@ -69,11 +76,31 @@ fun SkillsScreen(vm: StrengthViewModel, navigator: Navigator) {
     val lang = catalogueLanguage()
     val paths = remember(catalogue) { skillPaths(catalogue) }
     val logged = remember(paths, d.workouts) { setsByExercise(d.workouts, paths.flatMap { it.steps }.toSet()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var order by rememberSaveable { mutableStateOf(ListOrder.STARTED) }
+    val visible = remember(paths, logged, lang, query, order) {
+        val terms = searchTerms(query)
+        val filtered = paths.filter { path ->
+            terms.all { term ->
+                path.names.values.any { it.contains(term, ignoreCase = true) } ||
+                    path.steps.any { ref -> catalogue[ref]?.names?.values?.any { it.contains(term, ignoreCase = true) } == true }
+            }
+        }
+        when (order) {
+            ListOrder.STARTED -> filtered.sortedBy { path -> path.steps.none { it in logged } }
+            ListOrder.SIZE -> filtered.sortedByDescending { it.steps.size }
+            else -> filtered.sortedWith(nameOrder(lang, order) { it.name(lang) })
+        }
+    }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { Muted(stringResource(R.string.skills_intro)) }
-        items(paths.sortedBy { path -> path.steps.none { it in logged } }, key = { it.id }) { path ->
+        item {
+            ListControls(query, { query = it }, order, listOf(ListOrder.STARTED, ListOrder.AZ, ListOrder.ZA, ListOrder.SIZE)) { order = it }
+        }
+        if (visible.isEmpty()) item { Muted(stringResource(R.string.list_order_none)) }
+        items(visible, key = { it.id }) { path ->
             val entered = path.steps.count { it in logged }
-            Disclosure(path.name(lang), summary = stringResource(R.string.skills_steps, entered, path.steps.size), initiallyExpanded = entered > 0) {
+            Disclosure(path.name(lang), summary = stringResource(R.string.skills_steps, entered, path.steps.size), initiallyExpanded = query.isNotBlank() || entered > 0) {
                 path.steps.mapNotNull { catalogue[it] }.forEach { step ->
                     val sets = logged[step.ref]
                     StepLine(step.name(lang), sets?.let {

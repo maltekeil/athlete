@@ -1,0 +1,10 @@
+<resources>
+    <string name="load_sets">Load × reps</string>
+    <string name="load_reps">Reps</string>
+    <string name="load_minimum">Load at %1$d+ reps</string>
+    <string name="load_source">Set %1$d · %2$s</string>
+    <string name="load_unknown">Reserve unknown. This estimate assumes no further reps were possible.</string>
+    <string name="load_sets_hint">Each dot is a working set with a recorded load. Height shows load, colour shows the rep range. Size increases up to 25 reps. Equal loads can overlap. Tap a session for all sets.</string>
+    <string name="load_min_hint">Highest actual load per session with at least %1$d reps in one working set. Excludes warm-ups and drop parts.</string>
+    <string name="load_estimate_hint">Brzycki estimate of maximum strength. Best estimate per session from working sets with 1–10 reps including reserve (RIR 0–2). Missing RIR assumes no reserve. Does not measure volume or muscle growth.</string>
+</resources>

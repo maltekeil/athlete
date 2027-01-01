@@ -109,7 +109,9 @@ fun SessionsScreen(
             searchHistory(terms, list, catalogue, language, movements, days.orEmpty(), mornings.orEmpty(), includeMorning, templates, routines)
         }
     }
-    val matches = results.value
+    var order by rememberSaveable { mutableStateOf(ListOrder.NEWEST) }
+    val oldestFirst = order == ListOrder.OLDEST
+    val matches = results.value?.let { if (oldestFirst) it.asReversed() else it }
     var openDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val state = rememberLazyListState()
     val focus = LocalFocusManager.current
@@ -131,6 +133,9 @@ fun SessionsScreen(
                     }
                 }),
             )
+        }
+        item("order") {
+            SortMenu(order, listOf(ListOrder.NEWEST, ListOrder.OLDEST)) { order = it; state.requestScrollToItem(0) }
         }
         if (general) item("sources") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -159,7 +164,7 @@ fun SessionsScreen(
                 }
             }
             list.isEmpty() -> item { Muted(stringResource(R.string.insights_empty)) }
-            else -> items(list, key = { it.kind + ":" + it.id }) { TrainingLine(it, catalogue, today, navigator, details = true) }
+            else -> items(if (oldestFirst) list.asReversed() else list, key = { it.kind + ":" + it.id }) { TrainingLine(it, catalogue, today, navigator, details = true) }
         }
     }
     if (openDay != null && daysVm != null) days?.firstOrNull { it.date == openDay }?.let {

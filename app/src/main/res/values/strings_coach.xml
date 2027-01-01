@@ -1,0 +1,24 @@
+<resources>
+    <string name="coach_title">Coach export</string>
+    <string name="coach_from">From</string>
+    <string name="coach_to">To</string>
+    <string name="coach_range">End date is before start date.</string>
+    <string name="coach_timing">Time in export</string>
+    <string name="coach_weeks">Relative weeks</string>
+    <string name="coach_days">Relative days</string>
+    <string name="coach_week_hint">Week 1 starts on the selected start date. Each week covers seven days. Spacing within weeks stays hidden.</string>
+    <string name="coach_day_hint">Day 1 is the start date. Rest days and same-day sessions can be inferred.</string>
+    <string name="coach_upper">Upper body</string>
+    <string name="coach_upper_hint">Based on primary chest, upper back, shoulder and arm muscles. Filtering keeps your selection.</string>
+    <string name="coach_all">Select all matches</string>
+    <string name="coach_clear">Clear selection</string>
+    <string name="coach_empty">No completed sessions with sets in this period.</string>
+    <string name="coach_review">Review selection (%1$d)</string>
+    <string name="coach_summary">%1$d exercises · %2$d sessions · %3$d set rows</string>
+    <string name="coach_privacy">Only selected exercises from completed sessions. No dates, times, IDs, body weight, notes or custom names. Distinctive training patterns may still be recognizable.</string>
+    <string name="coach_fields">One row per set with load and unit, reps, duration, distance, RIR and flags for warm-up, drop part and failure. Supersets are shown when multiple parts are selected. 1 = yes, 0 = no.</string>
+    <string name="coach_save">Save CSV</string>
+    <string name="coach_back">Back</string>
+    <string name="coach_aliases">Your local name appears on the left. Only the name to the right of the arrow is exported.</string>
+    <string name="coach_done">Done</string>
+</resources>

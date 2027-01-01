@@ -30,6 +30,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import malteish.athlete.R
+import malteish.athlete.ui.ListControls
+import malteish.athlete.ui.ListOrder
+import malteish.athlete.ui.nameOrder
+import malteish.athlete.ui.searchTerms
 import malteish.athlete.data.TrainingLog
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.Routine
@@ -58,6 +62,9 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
     val morning by app.morningLive.collectAsStateWithLifecycle()
     val live by app.live.collectAsStateWithLifecycle()
     val saved by unified.routines.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    var order by rememberSaveable { mutableStateOf(ListOrder.AZ) }
+    val terms = remember(query) { searchTerms(query) }
     var manual by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<List<Routine>?>(null) }
@@ -89,22 +96,38 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
             Text(stringResource(R.string.unified_new))
         }
         if (data != null && routines.isEmpty() && templates.isEmpty()) Muted(stringResource(R.string.templates_none))
-        val cards = routines.map { row ->
-            row.routine.name to @Composable {
+        if (routines.isNotEmpty() || templates.isNotEmpty() || archived.isNotEmpty()) {
+            ListControls(query, { query = it }, order, listOf(ListOrder.AZ, ListOrder.ZA, ListOrder.SIZE)) { order = it }
+        }
+        fun matches(name: String, contents: String) = terms.all {
+            name.contains(it, ignoreCase = true) || contents.contains(it, ignoreCase = true)
+        }
+        val cards = routines.mapNotNull { row ->
+            val contents = row.routine.names(catalogue, lang)
+            if (!matches(row.routine.name, contents)) return@mapNotNull null
+            Triple(row.routine.name, row.routine.exercises.size, @Composable {
                 TemplateCard(
-                    row.routine.name, row.routine.names(catalogue, lang), nextDays(row.routine.dates, today), free,
+                    row.routine.name, contents, nextDays(row.routine.dates, today), free,
                     onEdit = { navigator.push(Route.RoutineEdit(row.id)) }, onDays = { choosing = row.id },
                 ) { unified.start(row.routine) { navigator.training(it) } }
-            }
-        } + templates.map { template ->
-            template.name to @Composable {
+            })
+        } + templates.mapNotNull { template ->
+            val contents = template.items.joinToString(" · ") { catalogue[it.exerciseRef]?.name(lang) ?: it.exerciseRef }
+            if (!matches(template.name, contents)) return@mapNotNull null
+            Triple(template.name, template.items.size, @Composable {
                 TemplateCard(
-                    template.name, template.items.joinToString(" · ") { catalogue[it.exerciseRef]?.name(lang) ?: it.exerciseRef }, null, free,
+                    template.name, contents, null, free,
                     onEdit = { navigator.push(Route.TemplateEdit(template.id)) }, onDays = { choosing = template.id }.takeIf { template.items.isNotEmpty() },
                 ) { vm.start(template) { navigator.training(it) } }
-            }
+            })
         }
-        cards.sortedBy { it.first.lowercase() }.forEach { it.second() }
+        val names = nameOrder<Triple<String, Int, @Composable () -> Unit>>(lang, order) { it.first }
+        val sorted = if (order == ListOrder.SIZE) cards.sortedWith(names).sortedByDescending { it.second } else cards.sortedWith(names)
+        sorted.forEach { it.third() }
+        val visibleArchived = archived.filter { t ->
+            matches(t.name, t.items.joinToString(" · ") { catalogue[it.exerciseRef]?.name(lang) ?: it.exerciseRef })
+        }.sortedWith(nameOrder(lang, order) { it.name })
+        if (terms.isNotEmpty() && cards.isEmpty() && visibleArchived.isEmpty()) Muted(stringResource(R.string.list_order_none))
         SectionHeading(stringResource(R.string.ux_other_options))
         NavigationRow(stringResource(R.string.strength_repeat), stringResource(R.string.strength_repeat_hint), R.drawable.ic_clock) { navigator.push(Route.Sessions()) }
         NavigationRow(stringResource(R.string.strength_catalogue), icon = R.drawable.ic_book) { navigator.push(Route.Catalogue) }
@@ -114,8 +137,8 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
             if (routines.isNotEmpty()) NavigationRow(stringResource(R.string.unified_export)) { write.launch("athlete-training-$today.json") }
             NavigationRow(stringResource(R.string.strength_data_title)) { navigator.push(Route.StrengthData) }
         }
-        if (archived.isNotEmpty()) Disclosure(stringResource(R.string.template_archived)) {
-            archived.forEach { t -> NavigationRow(t.name) { navigator.push(Route.TemplateEdit(t.id)) } }
+        if (visibleArchived.isNotEmpty()) Disclosure(stringResource(R.string.template_archived)) {
+            (if (order == ListOrder.SIZE) visibleArchived.sortedByDescending { it.items.size } else visibleArchived).forEach { t -> NavigationRow(t.name) { navigator.push(Route.TemplateEdit(t.id)) } }
         }
     }
     if (manual) ManualWorkoutDialog(onDismiss = { manual = false }) { date, time, minutes ->
