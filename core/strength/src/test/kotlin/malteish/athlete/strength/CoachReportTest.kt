@@ -19,8 +19,8 @@ class CoachReportTest {
         val csv = report.toCsv()
         val rows = csv.trim().lines().map { it.split(',') }
         assertFalse("Day" in rows.first())
-        assertEquals("7", rows[2][10])
-        assertEquals("", rows[1][6])
+        assertEquals("7", rows[2][rows.first().indexOf("Reps")])
+        assertEquals("", rows[1][rows.first().indexOf("Superset")])
         assertEquals("Custom exercise 1", report.names[Fixtures.pullUp.ref])
         for (privateText in listOf("2026-", "Europe/", "Felt fine", "Grip", "upper-a", "Weighted pull-up",
             "local:", "athlete:", "78400", Fixtures.workout1.id, "Bench press", "belt", Fixtures.T0.toString())) {
