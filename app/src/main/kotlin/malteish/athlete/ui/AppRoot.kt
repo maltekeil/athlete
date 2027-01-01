@@ -97,6 +97,7 @@ sealed interface Route {
     data class Sessions(val enduranceOnly: Boolean = false) : Route
     data object Profile : Route
     data object HealthSources : Route
+    data object Steps : Route
     data object HealthFiles : Route
     data object BodyMeasurements : Route
     data class BodyOverview(val day: String = "") : Route
@@ -171,6 +172,7 @@ sealed interface Route {
         is Sessions -> if (enduranceOnly) "endurance-sessions" else "sessions"
         Profile -> "profile"
         HealthSources -> "health-sources"
+        Steps -> "steps"
         HealthFiles -> "health-files"
         BodyMeasurements -> "body-measurements"
         is BodyOverview -> "body-overview:$day"
@@ -242,6 +244,7 @@ sealed interface Route {
             s == "endurance-sessions" -> Sessions(enduranceOnly = true)
             s == "profile" -> Profile
             s == "health-sources" -> HealthSources
+            s == "steps" -> Steps
             s == "health-files" -> HealthFiles
             s == "body-measurements" -> BodyMeasurements
             s.startsWith("body-overview:") -> BodyOverview(s.removePrefix("body-overview:"))
@@ -546,6 +549,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     is Route.Detail -> SessionDetailScreen(route.sessionId, app, onDeleted = { navigator.back() })
                     Route.Profile -> ProfileScreen(app, navigator)
                     Route.HealthSources -> malteish.athlete.ui.health.ConnectionsScreen(navigator)
+                    Route.Steps -> malteish.athlete.ui.health.StepsScreen()
                     Route.HealthFiles -> malteish.athlete.ui.health.HealthFilesScreen(navigator)
                     Route.BodyMeasurements -> malteish.athlete.ui.health.MeasurementsScreen(navigator)
                     is Route.BodyOverview -> malteish.athlete.ui.health.BodyOverviewScreen(route.day, navigator)
@@ -651,6 +655,7 @@ private fun titleOf(route: Route): Int = when (route) {
     is Route.Sessions -> if (route.enduranceOnly) R.string.training_endurance else R.string.insights_timeline
     Route.Profile -> R.string.title_profile
     Route.HealthSources -> R.string.hc_sources
+    Route.Steps -> R.string.hc_steps
     Route.HealthFiles -> R.string.hc_files_title
     Route.BodyMeasurements -> R.string.hc_measurements_title
     is Route.BodyOverview -> R.string.hc_body_overview

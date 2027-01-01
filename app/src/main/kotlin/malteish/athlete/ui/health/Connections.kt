@@ -109,6 +109,7 @@ fun ConnectionsScreen(navigator: Navigator, vm: HealthViewModel = viewModel()) {
     val failed by vm.failed.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        NavigationRow(stringResource(R.string.hc_steps), icon = R.drawable.ic_trend) { navigator.push(Route.Steps) }
         Muted(stringResource(R.string.hc_sources_intro))
         if (failed) Text(stringResource(R.string.hc_failed_save), color = MaterialTheme.colorScheme.error)
         if (!vm.reader.available()) Muted(stringResource(R.string.hc_no_service))

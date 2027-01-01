@@ -20,7 +20,7 @@ class NavigationTest {
     @Test
     fun healthScreensKeepDatesAndMetricSelectionWithoutSavingMeasurementNames() {
         val day = "2026-12-20"
-        val routes = listOf(Route.HealthTrend(), Route.HealthDay(day), Route.HealthSources, Route.HealthFiles,
+        val routes = listOf(Route.HealthTrend(), Route.HealthDay(day), Route.HealthSources, Route.Steps, Route.HealthFiles,
             Route.BodyOverview(day), Route.BodyMeasurements, Route.HealthTrend("CUSTOM", day, "009a"))
         for (route in routes) assertEquals(route, Route.decode(route.encode()))
         assertEquals(Route.HealthTrend("WEIGHT", day), Route.decode("health-trend:WEIGHT|$day"))

@@ -1,6 +1,6 @@
 <resources>
     <string name="hc_privacy_title">Health Connect privacy</string>
-    <string name="hc_privacy">Athlete reads only the types you allow while analysis is open. It stores individual body measurements with their time, unit and source. For nutrition it queries only daily totals from the selected app. Older history requires separate permission.\n\nYour data stays in the local database and in your full backups. Evaluation reports include body or nutrition data only if selected. Athlete does not write to Health Connect and has no internet access.\n\nDisconnect sources and delete local copies under Profile → Health Connect. Existing backups are kept. Manage read permissions in Android settings.</string>
+    <string name="hc_privacy">Athlete reads only the types you allow while analysis is open. It stores individual body measurements with their time, unit and source. For nutrition it queries only daily totals from the selected app. Athlete displays daily step totals for the last seven days without saving a copy. Older history requires separate permission.\n\nBody and nutrition data stays in the local database and in your full backups. Evaluation reports include body or nutrition data only if selected. Athlete does not write to Health Connect and has no internet access.\n\nDisconnect sources and delete local copies under Profile → Health Connect. Existing backups are kept. Manage read permissions in Android settings.</string>
     <string name="hc_done">Done</string>
     <string name="hc_body">Body</string>
     <string name="hc_sources">Health Connect</string>
@@ -15,7 +15,7 @@
     <string name="hc_bone">Bone mass</string>
     <string name="hc_bmr">Basal metabolic rate</string>
     <string name="hc_custom">Personal measurements</string>
-    <string name="hc_sources_intro">Pick one source per metric. Athlete reads data while analysis is open and stores a local copy. Allow each type separately.</string>
+    <string name="hc_sources_intro">Pick one source per body or nutrition metric. Athlete reads data while analysis is open and stores a local copy. Allow each type separately.</string>
     <string name="hc_scale_hint">Choose the app shown in Health Connect → Data and access → Weight. In openScale sync, select the correct profile for export.</string>
     <string name="hc_nutri_source_hint">Only daily amounts from the selected app. No foods or meal times. Totals may be incomplete.</string>
     <string name="hc_no_source">No connected source</string>
@@ -323,4 +323,12 @@
         <item quantity="one">%1$d measurement</item>
         <item quantity="other">%1$d measurements</item>
     </plurals>
+    <string name="hc_steps">Steps</string>
+    <string name="hc_steps_intro">Health Connect combines steps from your devices and apps. Granting access can start automatic counting on supported phones. Athlete only reads daily totals for the last seven days and does not store them.</string>
+    <string name="hc_steps_allow">Allow reading steps</string>
+    <string name="hc_steps_denied">Access denied. You can allow access in Health Connect.</string>
+    <string name="hc_steps_failed">Could not load steps. Try again or check permissions.</string>
+    <string name="hc_steps_empty">No steps recorded today yet. Walk a little with your phone and refresh in a few minutes. If needed, check that steps are enabled under Devices in Health Connect.</string>
+    <string name="hc_steps_refresh">Refresh</string>
+    <string name="hc_steps_previous">Previous six days</string>
 </resources>

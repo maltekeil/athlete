@@ -12,6 +12,8 @@ import android.os.ext.SdkExtensions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -20,6 +22,7 @@ import kotlinx.coroutines.CancellationException
 import malteish.waistline.FieldQuality
 import malteish.waistline.Nutrients
 
+const val READ_STEPS = "android.permission.health.READ_STEPS"
 const val HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY"
 
 interface HealthReader {
@@ -34,15 +37,36 @@ class AndroidHealth @Inject constructor(@param:ApplicationContext private val co
     override fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     private suspend fun <T> request(
-        area: Area,
+        permission: String,
         run: (HealthConnectManager, OutcomeReceiver<T, HealthConnectException>) -> Unit,
     ): T = suspendCancellableCoroutine { continuation ->
         val service = checkNotNull(context.getSystemService(HealthConnectManager::class.java))
-        if (!granted(area.permission)) throw SecurityException()
+        if (!granted(permission)) throw SecurityException()
         run(service, object : OutcomeReceiver<T, HealthConnectException> {
             override fun onResult(result: T) = continuation.resume(result)
             override fun onError(error: HealthConnectException) = continuation.resumeWithException(error)
         })
+    }
+
+    // Let Health Connect reconcile overlapping sources using the user’s activity priorities.
+    suspend fun steps(period: Period, zone: ZoneId): Map<LocalDate, Long> = buildMap {
+        val metric = StepsRecord.STEPS_COUNT_TOTAL
+        for (window in dayBuckets(period, zone)) {
+            val start = window.start(zone)
+            val end = window.endExclusive(zone)
+            val span = Duration.between(start, end).dividedBy(window.length.toLong())
+            if (span.isZero) continue
+            val range = TimeInstantRangeFilter.Builder().setStartTime(start).setEndTime(end).build()
+            val query = AggregateRecordsRequest.Builder<Long>(range).addAggregationType(metric).build()
+            val buckets = request<List<AggregateRecordsGroupedByDurationResponse<Long>>>(READ_STEPS) { service, receiver ->
+                service.aggregateGroupByDuration(query, span, context.mainExecutor, receiver)
+            }
+            for (bucket in buckets) {
+                val day = bucket.startTime.atZone(zone).toLocalDate()
+                check(day in window)
+                bucket.get(metric)?.let { put(day, it) }
+            }
+        }
     }
 
     override suspend fun read(fetch: Fetch): List<Reading> = when (fetch.source.area) {
@@ -69,7 +93,7 @@ class AndroidHealth @Inject constructor(@param:ApplicationContext private val co
             val query = ReadRecordsRequestUsingFilters.Builder(type)
                 .setTimeRangeFilter(fetch.range()).addDataOrigins(fetch.origin()).setPageSize(1000)
             if (page != -1L) query.setPageToken(page)
-            val result = request<ReadRecordsResponse<T>>(src.area) { manager, receiver ->
+            val result = request<ReadRecordsResponse<T>>(src.area.permission) { manager, receiver ->
                 manager.readRecords(query.build(), context.mainExecutor, receiver)
             }
             for (record in result.records) {
@@ -140,7 +164,7 @@ class AndroidHealth @Inject constructor(@param:ApplicationContext private val co
         List<AggregateRecordsGroupedByDurationResponse<T>> {
         val query = AggregateRecordsRequest.Builder<T>(fetch.range()).addDataOriginsFilter(fetch.origin())
         fields.forEach(query::addAggregationType)
-        return request(fetch.source.area) { service, receiver ->
+        return request(fetch.source.area.permission) { service, receiver ->
             service.aggregateGroupByDuration(query.build(), duration, context.mainExecutor, receiver)
         }
     }

@@ -1,5 +1,15 @@
 # Health Connect in Athlete
 
+## Schritte vom Smartphone anzeigen
+
+1. **Auswertung → Schritte** öffnen. Derselbe Bildschirm ist unter **Profil → Health Connect → Schritte** erreichbar.
+2. **Lesen von Schritten erlauben** antippen und die Freigabe in Android bestätigen. Auf unterstützten Geräten kann schon diese Freigabe die [Schrittaufzeichnung durch Android](https://support.google.com/android/answer/16786157?hl=de-de) starten.
+3. Das Smartphone beim Gehen mitnehmen und nach ein paar Minuten **Aktualisieren** antippen. Bleibt die Anzeige leer, in Health Connect unter **Geräte → eigenes Smartphone** den Schreibzugriff für Schritte und unter **Gerätedaten ansehen** die Einträge prüfen. Über **Rechte in Health Connect** lässt sich das Leserecht prüfen oder entziehen.
+
+Athlete zeigt heute und die sechs vorherigen Kalendertage in der aktuellen Gerätezeitzone. Ein Strich steht für einen fehlenden Wert. Health Connect bildet die gemeinsame Tagessumme nach den eingestellten Quellenprioritäten. Die Summe kann deshalb von einem einzelnen Schrittzähler abweichen. Ältere Werte aus Stepsy werden nicht automatisch übernommen.
+
+Die Abfrage läuft beim Öffnen, bei der Rückkehr zur Ansicht und beim Aktualisieren. Athlete zählt nicht selbst und speichert keine Kopie der Schritte in Datenbank, Vollsicherung oder Auswertungsbericht.
+
 ## Vorhandene openScale-Daten ansehen
 
 1. Im Android-Profil mit den vorhandenen Health-Connect-Daten **Auswertung → Körper** öffnen. Ist bereits eine Quelle eingerichtet, steht unten **Quelle wechseln** zur Verfügung.

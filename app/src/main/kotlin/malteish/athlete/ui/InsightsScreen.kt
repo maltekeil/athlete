@@ -127,6 +127,7 @@ fun InsightsScreen(
                     R.string.days_title to Route.Days,
                     R.string.hc_body to Route.HealthTrend(),
                     R.string.hc_nutrition to Route.HealthTrend("NUTRITION"),
+                    R.string.hc_steps to Route.Steps,
                     R.string.hc_day_title to Route.HealthDay(),
                     R.string.morning_title to Route.MorningTrend,
                     R.string.insights_morning_compare to Route.MorningNotes,

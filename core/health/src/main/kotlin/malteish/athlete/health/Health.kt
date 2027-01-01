@@ -182,18 +182,20 @@ fun displayValue(value: Double, unit: String, kcal: Boolean) =
 
 
 /** One request per contiguous stretch of equal-length days, split at clock changes. */
-fun dayBuckets(fetch: Fetch): List<Fetch> {
-    val result = mutableListOf<Fetch>()
+fun dayBuckets(fetch: Fetch): List<Fetch> =
+    dayBuckets(fetch.period, fetch.source.zone).map { fetch.copy(period = it) }
+
+fun dayBuckets(period: Period, zone: ZoneId): List<Period> {
+    val result = mutableListOf<Period>()
     var duration = -1L
-    for (date in fetch.period.dates) {
+    for (date in period.dates) {
         val day = Period(date, date)
-        val zone = fetch.source.zone
         val seconds = day.endExclusive(zone).epochSecond - day.start(zone).epochSecond
-        if (duration == seconds && result.last().period.length < 90) {
+        if (duration == seconds && result.last().length < 90) {
             val previous = result.removeAt(result.lastIndex)
-            result += Fetch(fetch.source, Period(previous.period.first, date))
+            result += Period(previous.first, date)
         } else {
-            result += Fetch(fetch.source, day)
+            result += day
             duration = seconds
         }
     }
