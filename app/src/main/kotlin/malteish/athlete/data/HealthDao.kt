@@ -128,6 +128,13 @@ interface HealthDao {
     suspend fun putDocuments(documents: List<HealthDocumentEntity>)
 
     @Transaction
+    suspend fun addMissingSources(candidates: List<HealthSourceEntity>): List<HealthSourceEntity> {
+        val configured = sources().map { it.area }.toSet()
+        candidates.filterNot { it.area in configured }.forEach { setSource(it) }
+        return sources()
+    }
+
+    @Transaction
     suspend fun changeSource(source: HealthSourceEntity, erase: String?) {
         removeFollowing(source.area, source.since)
         setSource(source)

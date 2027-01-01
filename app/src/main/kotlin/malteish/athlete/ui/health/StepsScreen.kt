@@ -17,6 +17,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.NumberFormat
+import java.time.LocalDate
+import malteish.athlete.ui.plan.DatePickDialog
 import malteish.athlete.R
 import malteish.athlete.health.*
 import malteish.athlete.ui.*
@@ -30,17 +32,34 @@ fun StepsScreen(vm: HealthViewModel = viewModel()) {
         denied = !allowed
         if (allowed) refresh++
     }
+    val today = rememberToday()
+    var end by rememberSaveable { mutableStateOf<String?>(null) }
+    val date = end?.let(LocalDate::parse) ?: today
+    var picking by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
     var state by remember { mutableStateOf<StepsState>(StepsState.Loading) }
-    LaunchedEffect(lifecycle, refresh, vm) {
+    LaunchedEffect(lifecycle, refresh, vm, date, today) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             state = StepsState.Loading
-            state = loadSteps(vm.reader.available(), vm.reader.granted(READ_STEPS), read = vm.reader::steps)
+            history = vm.reader.granted(HISTORY)
+            val last = if (history && date in BEGINNING.plusDays(6)..today) date else today
+            state = loadSteps(vm.reader.available(), vm.reader.granted(READ_STEPS), today = last, read = vm.reader::steps)
         }
     }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Muted(stringResource(R.string.hc_steps_intro))
+        if (history && state !is StepsState.PermissionNeeded) {
+            OutlinedButton(onClick = { picking = true }) {
+                Text(stringResource(R.string.hc_week_end, date.label(LocalConfiguration.current.locales[0])))
+            }
+            if (picking) DatePickDialog(date, onDismiss = { picking = false }) {
+                picking = false
+                end = it.coerceIn(BEGINNING.plusDays(6), today).toString()
+            }
+            if (end != null) TextButton(onClick = { end = null }) { Text(stringResource(R.string.hc_today)) }
+        }
         when (val result = state) {
             StepsState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             StepsState.Unavailable -> Muted(stringResource(R.string.hc_no_service))
@@ -62,9 +81,9 @@ fun StepsScreen(vm: HealthViewModel = viewModel()) {
 private fun StepTotals(week: StepsState.Week) {
     val locale = LocalConfiguration.current.locales[0]
     val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
-    SectionCard(stringResource(R.string.hc_today)) {
+    SectionCard(if (week.today == LocalDate.now()) stringResource(R.string.hc_today) else week.today.label(locale)) {
         val today = week.totals[week.today]
-        if (today == null) Muted(stringResource(R.string.hc_steps_empty))
+        if (today == null) Muted(stringResource(if (week.today == LocalDate.now()) R.string.hc_steps_empty else R.string.hc_old_empty))
         else Text(numbers.format(today), style = MaterialTheme.typography.displaySmall)
     }
     if (week.totals.isNotEmpty()) {

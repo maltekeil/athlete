@@ -17,6 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
@@ -69,6 +73,75 @@ internal fun PermissionSettings() {
 }
 
 @Composable
+private fun AllHealthAccess(vm: HealthViewModel, sources: List<Source>) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val supported = remember {
+        healthPermissions.filter { runCatching { context.packageManager.getPermissionInfo(it, 0) }.isSuccess }
+    }
+    val installed = remember {
+        setOf(Origins.WAISTLINE_SYNC, Origins.SCALE, Origins.SCALE_OSS).filterTo(mutableSetOf()) { context.installed(it) }
+    }
+    val defaults = suggestedSources(sources, installed, ZoneId.systemDefault())
+    var missing by remember { mutableStateOf(supported.filterNot(vm.reader::granted)) }
+    var running by rememberSaveable { mutableStateOf(false) }
+    var result by remember { mutableStateOf<HistoryResult?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        missing = supported.filterNot(vm.reader::granted)
+        onPauseOrDispose {}
+    }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        missing = supported.filterNot(vm.reader::granted)
+        vm.refresh.value++
+        running = true
+    }
+    LaunchedEffect(running, lifecycle) {
+        if (!running) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!running) return@repeatOnLifecycle
+            try {
+                result = vm.importHistory(defaults)
+                failed = false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failed = true
+            }
+            missing = supported.filterNot(vm.reader::granted)
+            running = false
+        }
+    }
+    SectionCard(stringResource(R.string.hc_bulk_title)) {
+        Muted(stringResource(R.string.hc_bulk_hint))
+        if (defaults.isNotEmpty()) Muted(stringResource(R.string.hc_bulk_defaults,
+            defaults.map { context.sourceName(it.origin) }.distinct().joinToString()))
+        Button(enabled = !running, onClick = {
+            failed = false
+            result = null
+            val needed = supported.filterNot(vm.reader::granted)
+            if (needed.isEmpty()) running = true else request.launch(needed.toTypedArray())
+        }) {
+            Text(stringResource(if (missing.isEmpty()) R.string.hc_bulk_refresh else R.string.hc_bulk_allow))
+        }
+        if (running) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Muted(stringResource(R.string.hc_bulk_running))
+        }
+        result?.let { totals ->
+            Muted(stringResource(R.string.hc_bulk_summary, totals.foodDays, totals.bodyDays, totals.stepDays))
+            if (totals.failures > 0) Text(stringResource(R.string.hc_bulk_failed), color = MaterialTheme.colorScheme.error)
+        }
+        if (failed) Text(stringResource(R.string.hc_bulk_failed), color = MaterialTheme.colorScheme.error)
+        if (HISTORY !in supported || (result != null && HISTORY in missing)) Muted(stringResource(R.string.hc_history_hint))
+        if (result != null && missing.isNotEmpty()) {
+            Muted(stringResource(R.string.hc_bulk_partial, missing.size))
+            PermissionSettings()
+        }
+    }
+}
+
+@Composable
 internal fun HistoryAccess(vm: HealthViewModel) {
     val context = LocalContext.current
     if (!vm.reader.available()) return
@@ -109,6 +182,7 @@ fun ConnectionsScreen(navigator: Navigator, vm: HealthViewModel = viewModel()) {
     val failed by vm.failed.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (vm.reader.available()) AllHealthAccess(vm, sources)
         NavigationRow(stringResource(R.string.hc_steps), icon = R.drawable.ic_trend) { navigator.push(Route.Steps) }
         Muted(stringResource(R.string.hc_sources_intro))
         if (failed) Text(stringResource(R.string.hc_failed_save), color = MaterialTheme.colorScheme.error)

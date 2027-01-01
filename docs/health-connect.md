@@ -1,12 +1,20 @@
 # Health Connect in Athlete
 
+## Alle Leserechte und Verlauf
+
+Unter **Profil → Health Connect → Alle Leserechte anfragen und Verlauf laden** die gewünschten Freigaben im Android-Dialog bestätigen. Athlete fragt nur fehlende, auf dem Gerät verfügbare Leserechte für Körper, Ernährung, Schritte und ältere Daten an. Einzelne Rechte lassen sich weiterhin getrennt erteilen. Ohne Verlaufsrecht bleibt der Abruf auf 30 Kalendertage begrenzt.
+
+Die Ansicht während des Einlesens geöffnet lassen. Die Zusammenfassung zeigt die Anzahl der Tage mit Daten pro Bereich. **Gesamten Verlauf aktualisieren** wiederholt den Abruf, etwa nach einer Übertragung aus Waistline Sync. Die Schrittzahlen bleiben außerhalb der Datenbank.
+
+Bei bisher unkonfigurierten Messgrößen schlägt Athlete vorab die installierte Waistline-Sync-App und eine eindeutig installierte openScale-sync-Variante vor und verbindet sie bei Freigabe. Bereits gewählte Quellen, Wechseltermine, Dateien und Trennungen bleiben erhalten. Bei einem zu späten Startdatum die gewünschte Quelle auf **Ab der ersten Messung** setzen, die Auswirkung auf frühere Zuordnungen prüfen und den Verlauf neu laden.
+
 ## Schritte vom Smartphone anzeigen
 
 1. **Auswertung → Schritte** öffnen. Derselbe Bildschirm ist unter **Profil → Health Connect → Schritte** erreichbar.
 2. **Lesen von Schritten erlauben** antippen und die Freigabe in Android bestätigen. Auf unterstützten Geräten kann schon diese Freigabe die [Schrittaufzeichnung durch Android](https://support.google.com/android/answer/16786157?hl=de-de) starten.
 3. Das Smartphone beim Gehen mitnehmen und nach ein paar Minuten **Aktualisieren** antippen. Bleibt die Anzeige leer, in Health Connect unter **Geräte → eigenes Smartphone** den Schreibzugriff für Schritte und unter **Gerätedaten ansehen** die Einträge prüfen. Über **Rechte in Health Connect** lässt sich das Leserecht prüfen oder entziehen.
 
-Athlete zeigt heute und die sechs vorherigen Kalendertage in der aktuellen Gerätezeitzone. Ein Strich steht für einen fehlenden Wert. Health Connect bildet die gemeinsame Tagessumme nach den eingestellten Quellenprioritäten. Die Summe kann deshalb von einem einzelnen Schrittzähler abweichen. Ältere Werte aus Stepsy werden nicht automatisch übernommen.
+Athlete zeigt heute und die sechs vorherigen Kalendertage in der aktuellen Gerätezeitzone. Mit Verlaufsrecht lässt sich der letzte Tag der angezeigten Woche wählen. Ein Strich steht für einen fehlenden Wert. Health Connect bildet die gemeinsame Tagessumme nach den eingestellten Quellenprioritäten. Die Summe kann deshalb von einem einzelnen Schrittzähler abweichen. Ältere Werte aus Stepsy werden nicht automatisch übernommen.
 
 Die Abfrage läuft beim Öffnen, bei der Rückkehr zur Ansicht und beim Aktualisieren. Athlete zählt nicht selbst und speichert keine Kopie der Schritte in Datenbank, Vollsicherung oder Auswertungsbericht.
 
@@ -42,10 +50,10 @@ Körperwasser und fettfreie Masse werden in kg angezeigt. Die fettfreie Masse um
 
 ### Waistline automatisch synchronisieren
 
-**Waistline Sync** ist eine getrennt installierbare Testfassung von Waistline 3.11.1 mit eingebautem Sender. Für den laufenden Abgleich genügt diese eine App. Der veröffentlichte Connector 0.1.0 kann nur Dateien verarbeiten. Android [schützt das private Tagebuch](https://developer.android.com/training/data-storage/app-specific) der Original-App vor Zugriffen anderer Apps.
+[Waistline Sync](https://github.com/maltekeil/waistline/releases/latest) ist ein getrennt installierbarer Fork mit eingebautem Sender. Für den laufenden Abgleich genügt diese eine App. Der veröffentlichte Connector 0.1.0 kann nur Dateien verarbeiten. Android [schützt das private Tagebuch](https://developer.android.com/training/data-storage/app-specific) der Original-App vor Zugriffen anderer Apps.
 
 1. Waistline Sync im selben Android-Profil installieren. Das Tagebuch in dieser App führen. Wer bisherige Buchungen und Produkte behalten will, kann vor dem Aktivieren einmalig eine Sicherung der Original-App in **Waistline Sync** wiederherstellen. Die alte Installation bis zur Prüfung behalten. Bei einem neuen Tagebuch entfällt dieser Schritt.
-2. In **Waistline Sync → Einstellungen → Health Connect** das Startdatum prüfen, **Automatisch synchronisieren** wählen und Ernährung schreiben erlauben. Die Voreinstellung beginnt heute. Beim Wechsel den letzten bereits über den alten Connector gesendeten Tag aussparen, damit andere Apps beide Quellen nicht addieren.
+2. In **Waistline Sync → Einstellungen → Health Connect** für alle bisherigen Tage **Gesamte Historie synchronisieren** wählen und Ernährung schreiben erlauben. Alternativ ein Startdatum wählen und **Automatisch synchronisieren** aktivieren. Beim Wechsel den letzten bereits über den alten Connector gesendeten Tag aussparen, damit andere Apps beide Quellen nicht addieren.
 3. In **Athlete → Auswertung → Ernährung** die Quelle **Waistline Sync** und dieselbe Zeitzone wählen. Beim Wechsel dasselbe Startdatum einstellen. Nur Ernährung lesen erlauben. In Athlete 0.13.0 den Paketnamen `malteish.waistline.sync` unter **Weitere Quellen → Andere App** eintragen. Diese Version kennt die neue Quelle und ihre optionalen Feldmarkierungen noch nicht als Voreinstellung.
 4. Eine Buchung in Waistline Sync speichern. Die App gleicht die Zufuhr direkt mit Health Connect ab. Korrekturen ersetzen die Tagessumme. Wird der Tag geleert oder im Tagebuch entfernt, verschwindet auch die von dieser App gesendete Summe. Das gilt auch bei Wiederherstellungen. Der letzte erfolgreiche Abgleich steht in den Health-Connect-Einstellungen von Waistline Sync. Ausschalten beendet den Abgleich und lässt bisherige Werte bestehen.
 

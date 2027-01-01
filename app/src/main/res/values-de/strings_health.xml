@@ -1,6 +1,6 @@
 <resources>
     <string name="hc_privacy_title">Datenschutz bei Health Connect</string>
-    <string name="hc_privacy">Athlete liest nur die freigegebenen Bereiche, solange die Auswertung geöffnet ist. Körpermessungen werden einzeln mit Zeitpunkt, Einheit und Quelle gespeichert. Für Ernährung fragt Athlete ausschließlich Tagessummen der gewählten App ab. Für Schritte zeigt Athlete nur die Tagessummen der letzten sieben Tage ohne lokale Kopie an. Ältere Daten erfordern eine gesonderte Freigabe.\n\nKörper- und Ernährungswerte bleiben in der lokalen Datenbank und in deinen Vollsicherungen. Ein Auswertungsbericht enthält Körper oder Ernährung nur nach deiner Auswahl. Athlete schreibt nichts nach Health Connect und hat keinen Internetzugriff.\n\nUnter Profil → Health Connect kannst du Quellen trennen und lokale Kopien löschen. Bereits erstellte Sicherungen bleiben erhalten. Die Leserechte verwaltest du in den Android-Einstellungen.</string>
+    <string name="hc_privacy">Athlete liest nur die freigegebenen Bereiche bei geöffneter Auswertung oder beim Laden des Verlaufs. Körpermessungen werden einzeln mit Zeitpunkt, Einheit und Quelle gespeichert. Für Ernährung fragt Athlete ausschließlich Tagessummen der gewählten App ab. Für Schritte zeigt Athlete nur Tagessummen ohne lokale Kopie an. Ältere Daten erfordern eine gesonderte Freigabe.\n\nKörper- und Ernährungswerte bleiben in der lokalen Datenbank und in deinen Vollsicherungen. Ein Auswertungsbericht enthält Körper oder Ernährung nur nach deiner Auswahl. Athlete schreibt nichts nach Health Connect und hat keinen Internetzugriff.\n\nUnter Profil → Health Connect kannst du Quellen trennen und lokale Kopien löschen. Bereits erstellte Sicherungen bleiben erhalten. Die Leserechte verwaltest du in den Android-Einstellungen.</string>
     <string name="hc_done">Fertig</string>
     <string name="hc_body">Körper</string>
     <string name="hc_sources">Health Connect</string>
@@ -15,7 +15,7 @@
     <string name="hc_bone">Knochenmasse</string>
     <string name="hc_bmr">Grundumsatz</string>
     <string name="hc_custom">Eigene Messungen</string>
-    <string name="hc_sources_intro">Wähle für Körper und Ernährung je Messgröße eine Quelle. Athlete liest beim Öffnen der Auswertung und speichert eine lokale Kopie. Die Freigabe erteilst du für jede Messgröße einzeln.</string>
+    <string name="hc_sources_intro">Wähle für Körper und Ernährung je Messgröße eine Quelle. Athlete liest beim Öffnen der Auswertung und speichert eine lokale Kopie. Du kannst Leserechte auch einzeln erteilen.</string>
     <string name="hc_scale_hint">Wähle dieselbe App wie unter Health Connect → Daten und Zugriff → Gewicht. Bei openScale sync muss das passende Profil für den Export ausgewählt sein.</string>
     <string name="hc_nutri_source_hint">Nur Tagesmengen der gewählten App. Keine Lebensmittel oder Mahlzeitenzeiten. Die Summen können unvollständig sein.</string>
     <string name="hc_no_source">Keine Quelle verbunden</string>
@@ -324,11 +324,22 @@
         <item quantity="other">%1$d Messungen</item>
     </plurals>
     <string name="hc_steps">Schritte</string>
-    <string name="hc_steps_intro">Health Connect fasst die Schritte deiner Geräte und Apps zusammen. Auf unterstützten Smartphones kann die Freigabe die automatische Zählung starten. Athlete liest nur die Tagessummen der letzten sieben Tage und speichert sie nicht.</string>
+    <string name="hc_steps_intro">Health Connect fasst die Schritte deiner Geräte und Apps zusammen. Auf unterstützten Smartphones kann die Freigabe die automatische Zählung starten. Athlete liest nur Tagessummen und speichert sie nicht.</string>
     <string name="hc_steps_allow">Lesen von Schritten erlauben</string>
     <string name="hc_steps_denied">Kein Zugriff. Du kannst das Leserecht in Health Connect erteilen.</string>
     <string name="hc_steps_failed">Schritte konnten nicht geladen werden. Versuche es erneut oder prüfe die Berechtigungen.</string>
     <string name="hc_steps_empty">Heute liegen noch keine Schritte vor. Gehe mit dem Handy ein paar Schritte und aktualisiere nach einigen Minuten. Prüfe bei Bedarf in Health Connect unter „Geräte“, ob Schritte aktiviert sind.</string>
     <string name="hc_steps_refresh">Aktualisieren</string>
     <string name="hc_steps_previous">Vorherige sechs Tage</string>
+    <string name="hc_bulk_title">Alle Leserechte und Verlauf</string>
+    <string name="hc_bulk_hint">Körperwerte, Ernährung, Schritte und ältere Daten gemeinsam anfragen. Athlete liest ab dem Startdatum der jeweiligen Quelle. Schritte werden nicht gespeichert.</string>
+    <string name="hc_bulk_defaults">Für Bereiche ohne Quelle wird bei Freigabe automatisch verbunden: %1$s.</string>
+    <string name="hc_bulk_allow">Alle Leserechte anfragen und Verlauf laden</string>
+    <string name="hc_bulk_refresh">Gesamten Verlauf aktualisieren</string>
+    <string name="hc_bulk_running">Verlauf wird geladen. Diese Ansicht geöffnet lassen.</string>
+    <string name="hc_bulk_summary">Tage mit Daten · Ernährung %1$d · Körper %2$d · Schritte %3$d</string>
+    <string name="hc_bulk_failed">Der Verlauf konnte nicht vollständig geladen werden. Bitte erneut versuchen.</string>
+    <string name="hc_bulk_partial">Fehlende Freigaben: %1$d. Überprüfe den Zugriff in Health Connect.</string>
+    <string name="hc_week_end">Woche bis einschließlich %1$s</string>
+    <string name="hc_old_empty">Für diesen Tag sind keine Schritte erfasst.</string>
 </resources>

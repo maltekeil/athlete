@@ -69,6 +69,42 @@ class AndroidHealth @Inject constructor(@param:ApplicationContext private val co
         }
     }
 
+    // Locate years containing records before asking for daily buckets. Even a source starting
+    // in 1900 needs only two coarse nutrition queries. No meal records are ever requested.
+    internal suspend fun nutritionWindows(fetch: Fetch): List<Period> {
+        val span = Duration.ofDays(366)
+        val years = mutableSetOf<Int>()
+        val zone = fetch.source.zone
+        suspend fun <T> discover(fields: List<AggregationType<T>>) {
+            for (bucket in aggregates(fetch, span, fields)) {
+                if (fields.none { bucket.get(it) != null }) continue
+                years.addAll(bucket.startTime.atZone(zone).year..bucket.endTime.minusNanos(1).atZone(zone).year)
+            }
+        }
+        discover(listOf(NutritionRecord.ENERGY_TOTAL))
+        discover(massFields.values.toList())
+        return fetch.period.occupiedYears(years)
+    }
+
+    internal suspend fun historicalStepDays(period: Period): Int {
+        val zone = ZoneId.systemDefault()
+        if (period.length <= 366) return steps(period, zone).size
+        val metric = StepsRecord.STEPS_COUNT_TOTAL
+        val range = TimeInstantRangeFilter.Builder().setStartTime(period.start(zone))
+            .setEndTime(period.endExclusive(zone)).build()
+        val query = AggregateRecordsRequest.Builder<Long>(range).addAggregationType(metric).build()
+        val buckets = request<List<AggregateRecordsGroupedByDurationResponse<Long>>>(READ_STEPS) { service, receiver ->
+            service.aggregateGroupByDuration(query, Duration.ofDays(366), context.mainExecutor, receiver)
+        }
+        val years = mutableSetOf<Int>()
+        for (bucket in buckets) {
+            if (bucket.get(metric) != null) {
+                years.addAll(bucket.startTime.atZone(zone).year..bucket.endTime.minusNanos(1).atZone(zone).year)
+            }
+        }
+        return period.occupiedYears(years).sumOf { steps(it, zone).size }
+    }
+
     override suspend fun read(fetch: Fetch): List<Reading> = when (fetch.source.area) {
         Area.WEIGHT -> samples(fetch, WeightRecord::class.java) { it.weight.inGrams / 1000 }
         Area.FAT -> samples(fetch, BodyFatRecord::class.java) { it.percentage.value }

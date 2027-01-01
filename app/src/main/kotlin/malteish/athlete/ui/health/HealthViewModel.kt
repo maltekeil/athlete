@@ -79,6 +79,21 @@ class HealthViewModel @Inject constructor(
         dao.changeSource(source.entity(), erase)
     }
 
+    internal suspend fun importHistory(defaults: List<Source>): HistoryResult = withContext(Dispatchers.IO) {
+        val selected = dao.addMissingSources(defaults.filter { reader.granted(it.area.permission) }.map { it.entity() })
+            .map { it.model() }
+        readHistory(reader, selected, LocalDate.now(), reader::nutritionWindows, reader::historicalStepDays) { fetch, rows ->
+            // History can span decades. Keep markers only for days with data, never for 100+ empty years.
+            val now = Instant.now()
+            val source = fetch.source
+            val stamps = rows.map { it.date }.distinct().map {
+                malteish.athlete.data.HealthReadEntity(source.area.name, source.origin, it.toString(), source.zone.id, now.toEpochMilli())
+            }
+            dao.replace(selected.map { it.entity() }, source.area.name, source.origin,
+                fetch.period.first.toString(), fetch.period.last.toString(), rows.map { it.copy(readAt = now).entity() }, stamps)
+        }
+    }
+
     suspend fun load(sources: List<Source>, areas: Set<Area>, period: Period, today: LocalDate, show: (HealthSnapshot) -> Unit) {
         show(withContext(Dispatchers.IO) { dao.snapshot(sources, period, refreshing = true) })
         val result = withContext(Dispatchers.IO) {
