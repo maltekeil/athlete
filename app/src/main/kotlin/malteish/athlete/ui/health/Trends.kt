@@ -203,7 +203,7 @@ fun TrendsScreen(route: Route.HealthTrend, navigator: Navigator, vm: HealthViewM
         }
         if (failed) item { Text(stringResource(R.string.hc_failed_save), color = MaterialTheme.colorScheme.error) }
         if (setup) item {
-            SectionCard(stringResource(R.string.hc_choose)) { SourceEditor(vm, area, sources) }
+            SectionCard(stringResource(if (area == Area.CUSTOM) R.string.hc_custom else R.string.hc_choose)) { SourceEditor(vm, area, sources) }
         }
         if (!setup && Problem.DENIED in problems) item {
             ReadAgain(vm, area)
@@ -318,13 +318,12 @@ fun TrendsScreen(route: Route.HealthTrend, navigator: Navigator, vm: HealthViewM
         item {
             if (!nutrition) NavigationRow(stringResource(R.string.hc_measurements_title),
                 stringResource(R.string.hc_quick_measurement), R.drawable.ic_note) { navigator.push(Route.BodyMeasurements) }
-            if (!setup) Disclosure(stringResource(R.string.hc_change),
+            if (!setup && area != Area.CUSTOM) Disclosure(stringResource(R.string.hc_change),
                 summary = context.sourceName(current.origin), icon = R.drawable.ic_sliders) {
                 SourceEditor(vm, area, sources)
             }
             NavigationRow(stringResource(R.string.hc_sources), stringResource(R.string.hc_sources_hint),
                 R.drawable.ic_sliders) { navigator.push(Route.HealthSources) }
-            NavigationRow(stringResource(R.string.hc_pick_data), icon = R.drawable.ic_note) { navigator.push(Route.HealthFiles) }
             NavigationRow(stringResource(R.string.hc_day), icon = R.drawable.ic_today) { navigator.push(Route.HealthDay(day.toString())) }
         }
     }

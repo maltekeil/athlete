@@ -13,9 +13,9 @@
     <string name="glossary_details">Weitere Angaben zu diesem Wert</string>
     <string name="glossary_help">%1$s erklären</string>
     <string name="glossary_close">Schließen</string>
-    <string name="gl_food_g_method">Tagesmenge in Gramm (g) aus der gewählten Quelle. Addiert werden die vorhandenen Mengen dieses Nährstoffs am lokalen Tag.</string>
-    <string name="gl_food_mg_method">Tagesmenge in Milligramm (mg) aus der gewählten Quelle. Addiert werden die vorhandenen Mengen dieses Stoffs am lokalen Tag. 1 000 mg entsprechen 1 g.</string>
-    <string name="gl_food_ug_method">Tagesmenge in Mikrogramm (µg) aus der gewählten Quelle. Addiert werden die vorhandenen Mengen dieses Nährstoffs am lokalen Tag. 1 000 µg entsprechen 1 mg.</string>
+    <string name="gl_food_g_method">Tagesmenge in Gramm (g). Addiert werden die vorhandenen Mengen dieses Nährstoffs am lokalen Tag.</string>
+    <string name="gl_food_mg_method">Tagesmenge in Milligramm (mg). Addiert werden die vorhandenen Mengen dieses Stoffs am lokalen Tag. 1 000 mg entsprechen 1 g.</string>
+    <string name="gl_food_ug_method">Tagesmenge in Mikrogramm (µg). Addiert werden die vorhandenen Mengen dieses Nährstoffs am lokalen Tag. 1 000 µg entsprechen 1 mg.</string>
     <string name="gl_food_limit">Portionsangaben und fehlende Felder beeinflussen die Summe. Eine Teilsumme lässt die vollständige Zufuhr offen. Eine fehlende Angabe bedeutet nicht null.</string>
     <string name="gl_food_fat_limit">Einzelne Fettarten können bereits im Gesamtfett enthalten sein. Addiere sie nicht noch einmal zum Gesamtfett. Bei fehlenden Feldern bleibt die Zufuhr unvollständig.</string>
     <string name="gl_food_sugar_limit">Zucker kann bereits in den Kohlenhydraten enthalten sein. Beide Werte können sich daher überschneiden. Fehlende Angaben lassen die Zufuhr offen.</string>
@@ -297,19 +297,19 @@
 
     <string name="glossary_topic_body">Körper und Verlauf</string>
     <string name="gl_weight">Gewicht · Körpermasse</string>
-    <string name="gl_weight_method">Eine Wiegung in kg kommt von deiner gewählten Quelle oder aus einer Eingabe. Das Tagesmittel ist die Summe der gültigen Werte geteilt durch ihre Anzahl.</string>
+    <string name="gl_weight_method">Eine Wiegung in kg kommt aus Health Connect oder aus einer Eingabe. Das Tagesmittel ist die Summe der gültigen Werte geteilt durch ihre Anzahl.</string>
     <string name="gl_weight_limits">Verschiedene Tageszeiten und Waagen erschweren Vergleiche. Eine Gewichtsänderung allein zeigt nicht, welche Körperbestandteile sich verändert haben.</string>
     <string name="gl_body_fat">Körperfettanteil</string>
-    <string name="gl_body_fat_method">Von der gewählten Quelle übernommener Anteil der Fettmasse am Körpergewicht in Prozent. Athlete mittelt die Tageswerte derselben Quelle.</string>
+    <string name="gl_body_fat_method">Erfasster Anteil der Fettmasse am Körpergewicht in Prozent. Athlete mittelt die Tageswerte dieser Messgröße.</string>
     <string name="gl_body_fat_limits">Das Verfahren hängt von der Quelle ab. Bei einem Vergleich von Prozentwerten zeigt die Differenz Prozentpunkte.</string>
     <string name="gl_water">Körperwasser</string>
-    <string name="gl_water_method">Von der gewählten Quelle übernommene Wassermasse in kg. Der Tageswert ist der Mittelwert der zugehörigen Angaben.</string>
+    <string name="gl_water_method">Erfasste Wassermasse in kg. Der Tageswert ist der Mittelwert der zugehörigen Angaben.</string>
     <string name="gl_water_limits">Die Quelle kann die Masse schätzen. Ein prozentualer Wasseranteil hat eine andere Einheit und ist nicht direkt vergleichbar.</string>
     <string name="gl_lean">Fettfreie Masse</string>
     <string name="gl_lean_method">Von der Quelle gelieferter Wert in kg für die Masse ohne Fett. Der Tageswert ist das arithmetische Mittel dieser Angaben.</string>
     <string name="gl_lean_limits">Die fettfreie Masse umfasst auch Wasser und Knochen. Aus ihr allein lässt sich keine Muskelveränderung bestimmen.</string>
     <string name="gl_bone">Knochenmasse</string>
-    <string name="gl_bone_method">Die gewählte Quelle liefert die Knochenmasse in kg. Athlete berechnet daraus das arithmetische Mittel pro Tag.</string>
+    <string name="gl_bone_method">Knochenmasse in kg. Athlete berechnet daraus das arithmetische Mittel pro Tag.</string>
     <string name="gl_bone_limits">Das Schätzverfahren liegt bei der Quelle. Die Angabe in kg beschreibt keine Knochendichte.</string>
     <string name="gl_bmr">Grundumsatz · BMR</string>
     <string name="gl_bmr_method">Von der Quelle übernommene Energie pro Tag in kJ/Tag oder kcal/Tag. Tagesmittel aus den vorhandenen Angaben. Umrechnung von kJ in kcal durch Division durch 4,184.</string>
@@ -323,12 +323,12 @@
 
     <string name="glossary_topic_food">Ernährung</string>
     <string name="gl_energy">Energiezufuhr · kJ und kcal</string>
-    <string name="gl_energy_method">Tagessumme der erfassten Nahrungsenergie aus der gewählten Quelle in kJ. In kcal wird die Summe durch 4,184 geteilt. Ein gemeldeter Verbrauch steht separat.</string>
+    <string name="gl_energy_method">Tagessumme der erfassten Nahrungsenergie in kJ. In kcal wird die Summe durch 4,184 geteilt. Ein gemeldeter Verbrauch steht separat.</string>
     <string name="gl_energy_limits">Unvollständige Einträge können die Summe verringern. Fehlende Angaben belegen keine Zufuhr von null.</string>
     <string name="gl_expenditure">Verbrauch aus Waistline</string>
     <string name="gl_expenditure_method">Beim Dateiimport werden die Beträge negativer Energieeinträge von Waistline je Tag addiert. Anzeige in kJ oder nach Division durch 4,184 in kcal.</string>
     <string name="gl_expenditure_limits">Die Herkunft und Schätzung liegen im Tagebuch. Die App zieht diesen Wert nicht von deiner Zufuhr ab.</string>
     <string name="gl_nutrient">Weitere Nährwerte · Tagessumme</string>
-    <string name="gl_nutrient_method">Aus der gewählten Quelle. Addiert werden die vorhandenen Mengen desselben Felds und derselben Einheit am lokalen Tag. Beim Dateiimport bestimmen die eingetragenen Portionen die Mengen.</string>
+    <string name="gl_nutrient_method">Addiert werden die vorhandenen Mengen desselben Felds und derselben Einheit am lokalen Tag. Beim Dateiimport bestimmen die eingetragenen Portionen die Mengen.</string>
     <string name="gl_nutrient_limits">Frei benannte Felder haben keine feste Einheit. Prüfe die Quelle. Fehlende Angaben und Teilsummen erlauben keine Aussage über die vollständige Zufuhr.</string>
 </resources>

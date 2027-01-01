@@ -6,7 +6,7 @@ Unter **Profil → Health Connect → Alle Leserechte anfragen und Verlauf laden
 
 Die Ansicht während des Einlesens geöffnet lassen. Die Zusammenfassung zeigt die Anzahl der Tage mit Daten pro Bereich. **Gesamten Verlauf aktualisieren** wiederholt den Abruf, etwa nach einer Übertragung aus Waistline Sync. Die Schrittzahlen bleiben außerhalb der Datenbank.
 
-Bei bisher unkonfigurierten Messgrößen schlägt Athlete vorab die installierte Waistline-Sync-App und eine eindeutig installierte openScale-sync-Variante vor und verbindet sie bei Freigabe. Bereits gewählte Quellen, Wechseltermine, Dateien und Trennungen bleiben erhalten. Bei einem zu späten Startdatum die gewünschte Quelle auf **Ab der ersten Messung** setzen, die Auswirkung auf frühere Zuordnungen prüfen und den Verlauf neu laden.
+Health Connect ist die einzige Verbindung für Gesundheitsdaten. Athlete liest unabhängig von der schreibenden App. Bisherige Starttermine, lokale Dateien und Trennungen bleiben erhalten. Bei einem zu späten Startdatum **Ab der ersten Messung** wählen und den Verlauf neu laden. Dieselbe Mahlzeit nur über eine App an Health Connect senden, um doppelte Summen zu vermeiden.
 
 ## Schritte vom Smartphone anzeigen
 
@@ -18,14 +18,11 @@ Athlete zeigt heute und die sechs vorherigen Kalendertage in der aktuellen Gerä
 
 Die Abfrage läuft beim Öffnen, bei der Rückkehr zur Ansicht und beim Aktualisieren. Athlete zählt nicht selbst und speichert keine Kopie der Schritte in Datenbank, Vollsicherung oder Auswertungsbericht.
 
-## Vorhandene openScale-Daten ansehen
+## Körperwerte ansehen
 
-1. Im Android-Profil mit den vorhandenen Health-Connect-Daten **Auswertung → Körper** öffnen. Ist bereits eine Quelle eingerichtet, steht unten **Quelle wechseln** zur Verfügung.
-2. Die App wählen, die in Health Connect am Gewicht steht. Bei openScale ist das meist **openScale sync** oder **openScale sync (OSS)**. Nur **Gewicht verbinden** und das Lesen des Gewichts erlauben. Die Waage bleibt wie bisher gekoppelt.
-3. Oben auf den Namen der Messgröße tippen, um Körperfett, Körperwasser, fettfreie Masse, Knochenmasse oder Grundumsatz separat zu verbinden. Unter **Übersicht** lassen sich die Karten sortieren, anheften und ausblenden. Die Wahl gilt auch für den gemeinsamen Tag. Ausblenden ändert keine Berechtigung.
-4. **Profil → Health Connect** zeigt die Verbindungen und die bisher verwendeten Quellen. Für längere Verläufe bei Bedarf **Ältere Daten lesen** erlauben, falls das Gerät diese Freigabe anbietet. Dann den gewünschten Zeitraum öffnen. Ohne diese Freigabe aktualisiert Athlete vorsichtshalber nur die letzten 30 Kalendertage. Das schützt ältere Kopien vor unvollständigen Antworten.
+Unter **Auswertung → Körper** die Messgröße wählen und bei Bedarf das zugehörige Leserecht erlauben. Die Waage bleibt wie bisher gekoppelt. Unter **Übersicht** lassen sich die Karten sortieren, anheften und ausblenden. Die Wahl gilt auch für den gemeinsamen Tag. Ausblenden ändert keine Berechtigung.
 
-Bleibt die Ansicht leer, zuerst den Eintrag und die schreibende App in Health Connect prüfen. Verschiedene Android-Profile haben getrennte Daten. Eine andere App lässt sich über ihren Paketnamen auswählen. Ein Quellenwechsel gilt ab dem bestätigten Datum und ersetzt spätere Zuordnungen dieses Bereichs. Eine Datei mit denselben Werten erhöht den Durchschnitt nicht.
+Bleibt die Ansicht leer, zuerst die Einträge in Health Connect prüfen. Verschiedene Android-Profile haben getrennte Daten.
 
 ## Das Diagramm lesen
 
@@ -54,18 +51,18 @@ Körperwasser und fettfreie Masse werden in kg angezeigt. Die fettfreie Masse um
 
 1. Waistline Sync im selben Android-Profil installieren. Das Tagebuch in dieser App führen. Wer bisherige Buchungen und Produkte behalten will, kann vor dem Aktivieren einmalig eine Sicherung der Original-App in **Waistline Sync** wiederherstellen. Die alte Installation bis zur Prüfung behalten. Bei einem neuen Tagebuch entfällt dieser Schritt.
 2. In **Waistline Sync → Einstellungen → Health Connect** für alle bisherigen Tage **Gesamte Historie synchronisieren** wählen und Ernährung schreiben erlauben. Alternativ ein Startdatum wählen und **Automatisch synchronisieren** aktivieren. Beim Wechsel den letzten bereits über den alten Connector gesendeten Tag aussparen, damit andere Apps beide Quellen nicht addieren.
-3. In **Athlete → Auswertung → Ernährung** die Quelle **Waistline Sync** und dieselbe Zeitzone wählen. Beim Wechsel dasselbe Startdatum einstellen. Nur Ernährung lesen erlauben. In Athlete 0.13.0 den Paketnamen `malteish.waistline.sync` unter **Weitere Quellen → Andere App** eintragen. Diese Version kennt die neue Quelle und ihre optionalen Feldmarkierungen noch nicht als Voreinstellung.
+3. In **Athlete → Profil → Health Connect** die Leserechte anfragen und den Verlauf laden. Unter **Auswertung → Ernährung** die Tageswerte prüfen.
 4. Eine Buchung in Waistline Sync speichern. Die App gleicht die Zufuhr direkt mit Health Connect ab. Korrekturen ersetzen die Tagessumme. Wird der Tag geleert oder im Tagebuch entfernt, verschwindet auch die von dieser App gesendete Summe. Das gilt auch bei Wiederherstellungen. Der letzte erfolgreiche Abgleich steht in den Health-Connect-Einstellungen von Waistline Sync. Ausschalten beendet den Abgleich und lässt bisherige Werte bestehen.
 
 Beim erneuten Öffnen und zusätzlich über einen [periodischen Android-Auftrag](https://developer.android.com/reference/android/app/job/JobInfo.Builder#setPeriodic(long)) wird das Tagebuch erneut geprüft. Android kann den stündlichen Lauf verschieben. Auch vorausgeplante Tage gelangen erst ab ihrem Kalenderdatum in Health Connect. Nach einem erzwungenen Stopp die App wieder öffnen. Bei entzogenem Schreibrecht die Freigabe prüfen.
 
-Athlete aktualisiert die Tageswerte beim Öffnen und bei der Rückkehr zur Auswertung. Die neue Fassung prüft bei durchgehend sichtbarer aktueller Ernährungsansicht mit Waistline Sync auch stündlich. **Auswertung → Gemeinsamer Tag** öffnet Training, Körper und Zufuhr nebeneinander. Unter den Tageswerten oder im Profil lässt sich zwischen kJ und kcal wählen. Die Umrechnung erfolgt mit 4,184 kJ je kcal.
+Athlete aktualisiert die Tageswerte beim Öffnen und bei der Rückkehr zur Auswertung. Bei durchgehend sichtbarer aktueller Ernährungsansicht prüft Athlete auch stündlich. **Auswertung → Gemeinsamer Tag** öffnet Training, Körper und Zufuhr nebeneinander. Unter den Tageswerten oder im Profil lässt sich zwischen kJ und kcal wählen. Die Umrechnung erfolgt mit 4,184 kJ je kcal.
 
 ### Bisheriger manueller Datenweg
 
-Der eigenständige [Waistline Health Connect 0.1.0](https://github.com/maltekeil/waistline-health-connect/releases/tag/v0.1.0) verarbeitet die über **Settings → Import/Export → Share Backup File** geteilte Sicherung. Er benötigt nach jeder Änderung eine neue Datei und Bestätigung. In Athlete heißt diese Quelle **Waistline Health Connect · manuell**. Für bereits übertragene Zeiträume kann sie als frühere Quelle bestehen bleiben.
+Der eigenständige [Waistline Health Connect 0.1.0](https://github.com/maltekeil/waistline-health-connect/releases/tag/v0.1.0) verarbeitet die über **Settings → Import/Export → Share Backup File** geteilte Sicherung. Er benötigt nach jeder Änderung eine neue Datei und Bestätigung. Seine Einträge fließen wie alle anderen über Health Connect ein.
 
-Ernährungswerte sind bisher erfasste Mengen. Ein einzelner Eintrag belegt keinen vollständigen Tag. Die Abdeckung bezieht sich auf den jeweiligen Nährstoff. Erkannte Teilsummen werden am Tageswert und am Schnitt markiert. Im Android-16-Versuch hat die Plattform bei mehreren fehlenden Feldern ebenfalls 0 gemeldet. Deshalb bleiben unbestätigte Nullangaben aus Health Connect leer. Wer auch absichtlich erfasste Nullen und die Kennzeichnung von Teilsummen benötigt, aktiviert in Waistline Sync oder im Connector **Nullwerte in Athlete unterscheiden**. Die optionale Abfrage liefert nur Feldmarkierungen für passende, bereits gelesene Summen. Alternativ in Athlete die Datei auswählen.
+Ernährungswerte sind bisher erfasste Mengen. Ein einzelner Eintrag belegt keinen vollständigen Tag. Die Abdeckung bezieht sich auf den jeweiligen Nährstoff. Health Connect meldet für manche fehlenden Felder eine Null. Athlete lässt solche Nullwerte leer, auch wenn sie ausdrücklich erfasst wurden. Athlete fragt keine zusätzlichen Feldmarkierungen bei anderen Apps ab.
 
 Die [Tagessumme der Transfette](https://developer.android.com/reference/android/health/connect/datatypes/NutritionRecord#TRANS_FAT_TOTAL) ist ab Android 15 oder mit [Android-14-Erweiterung 10](https://developer.android.com/guide/sdk-extensions) verfügbar. Auf älteren Android-14-Ständen überspringt Athlete dieses Feld und liest die übrigen Summen weiter.
 

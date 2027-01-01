@@ -24,11 +24,12 @@ class HistoryTest {
     @Test fun onlySupportedTypesAndNoDuplicateDefaults() {
         assertEquals(9, allowed.size)
         assertTrue(HISTORY in allowed && READ_STEPS in allowed && Area.CUSTOM.permission !in allowed)
-        val installed = setOf(Origins.SCALE, Origins.WAISTLINE_SYNC)
-        assertEquals(7, suggestedSources(emptyList(), installed, zone).size)
+        val defaults = suggestedSources(emptyList(), zone)
+        assertEquals(7, defaults.size)
+        assertTrue(defaults.all { it.origin == Origins.HEALTH_CONNECT && it.since == BEGINNING })
         val existing = listOf(food.copy(origin = Origins.WAISTLINE), weight.copy(origin = Origins.OFF))
-        assertTrue(suggestedSources(existing, installed, zone).none { it.area in listOf(Area.WEIGHT, Area.NUTRITION) })
-        assertEquals(listOf(food), suggestedSources(emptyList(), installed + Origins.SCALE_OSS, zone))
+        assertTrue(suggestedSources(existing, zone).none { it.area in listOf(Area.WEIGHT, Area.NUTRITION) })
+        assertTrue(suggestedSources(defaults, zone).isEmpty())
     }
 
     @Test fun sourceChangesAndGapsLimitHistory() {

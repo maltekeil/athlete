@@ -86,7 +86,6 @@ fun HealthFilesScreen(navigator: Navigator, vm: FilesViewModel = viewModel()) {
 private fun ReviewFile(file: FileReview, vm: FilesViewModel) {
     var selected by rememberSaveable(file.fingerprint) { mutableStateOf(file.profiles.singleOrNull()?.id) }
     var replace by rememberSaveable(file.fingerprint) { mutableStateOf(false) }
-    var activate by rememberSaveable(file.fingerprint) { mutableStateOf(true) }
     val full = file.kind != TransferKind.DAY_TOTALS
     val existing = file.previous != null
     SectionCard(stringResource(R.string.hc_preview)) {
@@ -112,8 +111,8 @@ private fun ReviewFile(file: FileReview, vm: FilesViewModel) {
             Text(stringResource(R.string.hc_full_overwrite), color = MaterialTheme.colorScheme.error)
             HealthToggle(stringResource(R.string.hc_replace_ack), replace) { replace = it }
         } else if (existing) Muted(stringResource(R.string.hc_file_summary_warn))
-        HealthToggle(stringResource(R.string.hc_activate), activate) { activate = it }
-        Button(onClick = { selected?.let { vm.accept(file, it, activate) } },
+        Muted(stringResource(R.string.hc_activate))
+        Button(onClick = { selected?.let { vm.accept(file, it, activate = false) } },
             enabled = selected != null && (!full || !existing || replace) && !vm.busy) {
             Text(stringResource(R.string.hc_accept))
         }

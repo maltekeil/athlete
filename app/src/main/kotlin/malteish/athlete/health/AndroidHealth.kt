@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.health.connect.*
 import android.health.connect.datatypes.*
 import android.health.connect.datatypes.units.Mass
-import android.net.Uri
 import android.os.Build
 import android.os.OutcomeReceiver
 import android.os.ext.SdkExtensions
@@ -18,8 +17,6 @@ import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.CancellationException
-import malteish.waistline.FieldQuality
 import malteish.waistline.Nutrients
 
 const val READ_STEPS = "android.permission.health.READ_STEPS"
@@ -116,7 +113,6 @@ class AndroidHealth @Inject constructor(@param:ApplicationContext private val co
         Area.CUSTOM -> error("Local measurements have no Health Connect type")
     }
 
-    private fun Fetch.origin() = DataOrigin.Builder().setPackageName(source.origin).build()
     private fun Fetch.range() = TimeInstantRangeFilter.Builder()
         .setStartTime(period.start(source.zone)).setEndTime(period.endExclusive(source.zone)).build()
 
@@ -127,14 +123,13 @@ class AndroidHealth @Inject constructor(@param:ApplicationContext private val co
         var page = -1L
         do {
             val query = ReadRecordsRequestUsingFilters.Builder(type)
-                .setTimeRangeFilter(fetch.range()).addDataOrigins(fetch.origin()).setPageSize(1000)
+                .setTimeRangeFilter(fetch.range()).setPageSize(1000)
             if (page != -1L) query.setPageToken(page)
             val result = request<ReadRecordsResponse<T>>(src.area.permission) { manager, receiver ->
                 manager.readRecords(query.build(), context.mainExecutor, receiver)
             }
             for (record in result.records) {
                 val meta = record.metadata
-                check(meta.dataOrigin.packageName == src.origin)
                 val day = record.time.atZone(src.zone).toLocalDate()
                 if (day !in fetch.period) continue
                 rows += Reading(src.area, src.origin, meta.id, day, src.zone, value(record),
@@ -173,32 +168,13 @@ class AndroidHealth @Inject constructor(@param:ApplicationContext private val co
                 }
             }
         }
-        return nutritionQuality(rows) { references ->
-            val authority = Origins.qualityAuthority(fetch.source.origin) ?: return@nutritionQuality emptyMap()
-            if (!granted(Area.NUTRITION.permission)) return@nutritionQuality emptyMap()
-            val uri = Uri.Builder().scheme("content").authority(authority).appendPath(FieldQuality.PATH).build()
-            try {
-                if (context.packageManager.resolveContentProvider(authority, 0)?.packageName != fetch.source.origin)
-                    return@nutritionQuality emptyMap()
-                buildMap {
-                    context.contentResolver.query(uri, null, null, references.toTypedArray(), null)?.use { cursor ->
-                        while (cursor.moveToNext()) {
-                            val flags = FieldQuality.flags(cursor.getString(1)) ?: continue
-                            put(cursor.getString(0), flags)
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyMap() // Optional field information must never block reading the totals.
-            }
-        }
+        // A missing nutrient may appear as zero. Health Connect alone cannot confirm those zeros.
+        return rows.filterNot { it.value == 0.0 }
     }
 
     private suspend fun <T> aggregates(fetch: Fetch, duration: Duration, fields: List<AggregationType<T>>):
         List<AggregateRecordsGroupedByDurationResponse<T>> {
-        val query = AggregateRecordsRequest.Builder<T>(fetch.range()).addDataOriginsFilter(fetch.origin())
+        val query = AggregateRecordsRequest.Builder<T>(fetch.range())
         fields.forEach(query::addAggregationType)
         return request(fetch.source.area.permission) { service, receiver ->
             service.aggregateGroupByDuration(query.build(), duration, context.mainExecutor, receiver)

@@ -13,9 +13,9 @@
     <string name="glossary_details">More about this value</string>
     <string name="glossary_help">Explain %1$s</string>
     <string name="glossary_close">Close</string>
-    <string name="gl_food_g_method">Daily amount in grams (g) from your chosen source. The available amounts of this nutrient are added for the local day.</string>
-    <string name="gl_food_mg_method">Daily amount in milligrams (mg) from your chosen source. The available amounts of this substance are added for the local day. 1,000 mg equals 1 g.</string>
-    <string name="gl_food_ug_method">Daily amount in micrograms (µg) from your chosen source. The available amounts of this nutrient are added for the local day. 1,000 µg equals 1 mg.</string>
+    <string name="gl_food_g_method">Daily amount in grams (g). The available amounts of this nutrient are added for the local day.</string>
+    <string name="gl_food_mg_method">Daily amount in milligrams (mg). The available amounts of this substance are added for the local day. 1,000 mg equals 1 g.</string>
+    <string name="gl_food_ug_method">Daily amount in micrograms (µg). The available amounts of this nutrient are added for the local day. 1,000 µg equals 1 mg.</string>
     <string name="gl_food_limit">Portions and missing fields affect the sum. A partial total leaves full intake unknown. An absent value does not mean zero.</string>
     <string name="gl_food_fat_limit">Individual types of fat may already be included in total fat. Do not add them to the total again. Missing fields can leave intake incomplete.</string>
     <string name="gl_food_sugar_limit">Sugars can already be included in carbohydrates. The fields can therefore overlap. Missing entries leave intake unknown.</string>
@@ -297,19 +297,19 @@
 
     <string name="glossary_topic_body">Body and trends</string>
     <string name="gl_weight">Weight · body mass</string>
-    <string name="gl_weight_method">A weight in kg comes from your selected source or a manual entry. The daily mean is the sum of valid readings divided by their count.</string>
+    <string name="gl_weight_method">A weight in kg comes from Health Connect or a manual entry. The daily mean is the sum of valid readings divided by their count.</string>
     <string name="gl_weight_limits">Different times of day and scales affect comparisons. A weight change alone does not identify which body components changed.</string>
     <string name="gl_body_fat">Body fat percentage</string>
-    <string name="gl_body_fat_method">Share of body weight attributed to fat, in percent, supplied by the selected source. Athlete averages readings from that source for the day.</string>
+    <string name="gl_body_fat_method">Share of body weight attributed to fat, in percent. Athlete averages readings for the day.</string>
     <string name="gl_body_fat_limits">The method depends on the source. When comparing percentages, the difference is in percentage points.</string>
     <string name="gl_water">Body water</string>
-    <string name="gl_water_method">Water mass in kg as supplied by the selected source. The daily value is the average of matching readings.</string>
+    <string name="gl_water_method">Water mass in kg. The daily value is the average of matching readings.</string>
     <string name="gl_water_limits">The source may estimate the mass. A water percentage uses a different unit and cannot be compared directly.</string>
     <string name="gl_lean">Lean body mass</string>
     <string name="gl_lean_method">Mass excluding fat in kg as supplied by the source. The daily value is the arithmetic mean of those readings.</string>
     <string name="gl_lean_limits">Lean mass includes water and bone. It cannot by itself establish a change in muscle.</string>
     <string name="gl_bone">Bone mass</string>
-    <string name="gl_bone_method">The chosen source supplies bone mass in kg. Athlete calculates its arithmetic mean each day.</string>
+    <string name="gl_bone_method">Bone mass in kg. Athlete calculates its arithmetic mean each day.</string>
     <string name="gl_bone_limits">The source determines the estimation method. A value in kg does not measure bone density.</string>
     <string name="gl_bmr">Basal metabolic rate · BMR</string>
     <string name="gl_bmr_method">Energy per day from the source in kJ/day or kcal/day. Daily mean of available values. Convert kJ to kcal by dividing by 4.184.</string>
@@ -323,12 +323,12 @@
 
     <string name="glossary_topic_food">Nutrition</string>
     <string name="gl_energy">Energy intake · kJ and kcal</string>
-    <string name="gl_energy_method">Daily total of logged food energy from the chosen source in kJ. Divide by 4.184 for kcal. Reported expenditure stays separate.</string>
+    <string name="gl_energy_method">Daily total of logged food energy in kJ. Divide by 4.184 for kcal. Reported expenditure stays separate.</string>
     <string name="gl_energy_limits">Incomplete entries can lower the total. Missing records do not establish zero intake.</string>
     <string name="gl_expenditure">Expenditure from Waistline</string>
     <string name="gl_expenditure_method">File import sums the magnitudes of negative energy entries in Waistline per day. Displayed in kJ or divided by 4.184 for kcal.</string>
     <string name="gl_expenditure_limits">The diary supplies the source and estimate. Athlete does not subtract this figure from intake.</string>
     <string name="gl_nutrient">Other nutrients · daily total</string>
-    <string name="gl_nutrient_method">From your selected source. Adds available amounts of the same field in the same unit on a local day. For imported files, logged portions determine amounts.</string>
+    <string name="gl_nutrient_method">Adds available amounts of the same field in the same unit on a local day. For imported files, logged portions determine amounts.</string>
     <string name="gl_nutrient_limits">Custom fields have no fixed unit. Check the source. Missing fields and partial sums cannot establish total intake.</string>
 </resources>

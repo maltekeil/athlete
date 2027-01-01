@@ -56,7 +56,7 @@ internal fun trendTable(
             listOf(point.date.toString(), area.name, metric, formatted(point.daily), formatted(point.rolling),
                 point.coverage.toString(), formatted(point.difference), point.daily?.let { point.partial.toString() },
                 point.rolling?.let { point.rollingPartial.toString() },
-                rule?.origin, point.samples.firstOrNull()?.zone?.id ?: rule?.zone?.id,
+                rule?.origin?.let { if (Origins.healthConnect(it)) Origins.HEALTH_CONNECT else it }, point.samples.firstOrNull()?.zone?.id ?: rule?.zone?.id,
                 (point.samples.maxOfOrNull { it.readAt } ?: snapshot.lastRead(area, point.date))?.toString(), "1")
         },
         "local day in the named time zone", "selected metric and source history, body daily means or nutrient totals",

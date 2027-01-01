@@ -8,14 +8,10 @@ import kotlinx.coroutines.ensureActive
 
 internal val healthPermissions = Area.entries.filterNot { it == Area.CUSTOM }.map { it.permission } + READ_STEPS + HISTORY
 
-/** Only supply defaults for unconfigured areas, never replace a file, an explicit switch or a disconnection. */
-internal fun suggestedSources(existing: List<Source>, installed: Set<String>, zone: ZoneId): List<Source> {
-    val scale = listOf(Origins.SCALE, Origins.SCALE_OSS).singleOrNull { it in installed }
-    return buildList {
-        if (Origins.WAISTLINE_SYNC in installed) add(Source(Area.NUTRITION, BEGINNING, Origins.WAISTLINE_SYNC, zone))
-        if (scale != null) Area.scale.forEach { add(Source(it, BEGINNING, scale, zone)) }
-    }.filter { candidate -> existing.none { it.area == candidate.area } }
-}
+/** No installed-app checks. Existing dates, archived data and explicit disconnections survive upgrades. */
+internal fun suggestedSources(existing: List<Source>, zone: ZoneId): List<Source> =
+    Area.entries.filter { area -> area != Area.CUSTOM && existing.none { it.area == area } }
+        .map { area -> Source(area, BEGINNING, Origins.HEALTH_CONNECT, zone) }
 
 internal fun historyRanges(sources: List<Source>, today: LocalDate): List<Fetch> = buildList {
     for ((area, rules) in sources.groupBy(Source::area)) {

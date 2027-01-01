@@ -121,7 +121,7 @@ fun rememberHealth(
     LaunchedEffect(lifecycle, areas, sources, period, today, refresh) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             val followDiary = Area.NUTRITION in areas && today in period &&
-                sources.at(Area.NUTRITION, today)?.origin == Origins.WAISTLINE_SYNC
+                Origins.healthConnect(sources.at(Area.NUTRITION, today)?.origin.orEmpty())
             while (isActive) {
                 try {
                     vm.load(sources, areas, period, today) { state = it }

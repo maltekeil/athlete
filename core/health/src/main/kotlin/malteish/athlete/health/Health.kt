@@ -28,6 +28,8 @@ enum class Area(val metric: String, val unit: String, val permissionSuffix: Stri
 }
 
 object Origins {
+    // Older backups use the writing package as a cache key. It no longer filters platform reads.
+    const val HEALTH_CONNECT = "android.health.connect"
     const val SCALE = "com.health.openscale.sync"
     const val SCALE_OSS = "com.health.openscale.sync.oss"
     const val CONNECTOR = "malteish.waistline.connector"

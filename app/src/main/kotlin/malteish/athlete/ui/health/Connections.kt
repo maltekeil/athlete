@@ -2,7 +2,6 @@ package malteish.athlete.ui.health
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.health.connect.HealthConnectManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,21 +43,11 @@ internal val Area.label: Int get() = when (this) {
 
 internal fun Context.sourceName(origin: String?): String = when (origin) {
     null, Origins.OFF -> getString(R.string.hc_no_source)
-    Origins.SCALE -> "openScale sync"
-    Origins.SCALE_OSS -> "openScale sync (OSS)"
-    Origins.WAISTLINE_SYNC -> "Waistline Sync"
-    Origins.CONNECTOR -> getString(R.string.hc_manual_connector)
-    "com.maltekeil.trainlibre" -> "Train Libre MK"
-    "com.rfivesix.trainlibre" -> "Train Libre"
     Origins.OPEN_SCALE -> getString(R.string.hc_scale_file)
     Origins.WAISTLINE -> getString(R.string.hc_waist_file)
     Origins.LOCAL -> getString(R.string.hc_manual)
-    else -> origin
+    else -> getString(R.string.hc_sources)
 }
-
-private fun Context.installed(id: String) = runCatching {
-    packageManager.getApplicationInfo(id, PackageManager.ApplicationInfoFlags.of(0))
-}.isSuccess
 
 @Composable
 internal fun PermissionSettings() {
@@ -79,10 +68,7 @@ private fun AllHealthAccess(vm: HealthViewModel, sources: List<Source>) {
     val supported = remember {
         healthPermissions.filter { runCatching { context.packageManager.getPermissionInfo(it, 0) }.isSuccess }
     }
-    val installed = remember {
-        setOf(Origins.WAISTLINE_SYNC, Origins.SCALE, Origins.SCALE_OSS).filterTo(mutableSetOf()) { context.installed(it) }
-    }
-    val defaults = suggestedSources(sources, installed, ZoneId.systemDefault())
+    val defaults = suggestedSources(sources, ZoneId.systemDefault())
     var missing by remember { mutableStateOf(supported.filterNot(vm.reader::granted)) }
     var running by rememberSaveable { mutableStateOf(false) }
     var result by remember { mutableStateOf<HistoryResult?>(null) }
@@ -114,8 +100,6 @@ private fun AllHealthAccess(vm: HealthViewModel, sources: List<Source>) {
     }
     SectionCard(stringResource(R.string.hc_bulk_title)) {
         Muted(stringResource(R.string.hc_bulk_hint))
-        if (defaults.isNotEmpty()) Muted(stringResource(R.string.hc_bulk_defaults,
-            defaults.map { context.sourceName(it.origin) }.distinct().joinToString()))
         Button(enabled = !running, onClick = {
             failed = false
             result = null
@@ -187,7 +171,7 @@ fun ConnectionsScreen(navigator: Navigator, vm: HealthViewModel = viewModel()) {
         Muted(stringResource(R.string.hc_sources_intro))
         if (failed) Text(stringResource(R.string.hc_failed_save), color = MaterialTheme.colorScheme.error)
         if (!vm.reader.available()) Muted(stringResource(R.string.hc_no_service))
-        for (area in Area.entries) {
+        for (area in Area.scale + Area.NUTRITION) {
             val current = sources.at(area, LocalDate.now())
             Disclosure(stringResource(area.label), summary = context.sourceName(current?.origin), icon = R.drawable.ic_sliders) {
                 SourceEditor(vm, area, sources)
@@ -195,7 +179,6 @@ fun ConnectionsScreen(navigator: Navigator, vm: HealthViewModel = viewModel()) {
         }
         SectionCard(stringResource(R.string.hc_energy_unit)) { EnergyChoice(vm) }
         SectionCard(stringResource(R.string.hc_history)) { HistoryAccess(vm) }
-        NavigationRow(stringResource(R.string.hc_pick_data), icon = R.drawable.ic_note) { navigator.push(Route.HealthFiles) }
         PermissionSettings()
         TextButton(onClick = { context.startActivity(Intent(context, HealthPrivacyActivity::class.java)) }) {
             Text(stringResource(R.string.hc_help))
@@ -209,33 +192,25 @@ internal fun SourceEditor(vm: HealthViewModel, area: Area, sources: List<Source>
     val today = LocalDate.now()
     val current = sources.at(area, today)
     val existing = current?.origin?.takeIf(String::isNotEmpty)
-    val options = remember(area) {
-        if (area == Area.CUSTOM) listOf(Origins.LOCAL, Origins.OPEN_SCALE, Origins.WAISTLINE)
-        else if (area.body) listOf(Origins.SCALE, Origins.SCALE_OSS).sortedByDescending { context.installed(it) }
-        else listOf(Origins.WAISTLINE_SYNC, Origins.CONNECTOR, "com.maltekeil.trainlibre", "com.rfivesix.trainlibre")
-            .sortedByDescending { context.installed(it) }
+    if (area == Area.CUSTOM) {
+        Muted(stringResource(R.string.hc_custom_hint))
+        return
     }
-    val files = when (area) {
-        Area.NUTRITION -> listOf(Origins.WAISTLINE)
-        Area.WEIGHT, Area.FAT -> listOf(Origins.OPEN_SCALE, Origins.WAISTLINE, Origins.LOCAL)
-        else -> listOf(Origins.OPEN_SCALE, Origins.LOCAL)
-    }
-    var origin by rememberSaveable(area, current?.origin) { mutableStateOf(existing ?: options.first()) }
-    var other by rememberSaveable(area, current?.origin) { mutableStateOf(origin !in options + files) }
-    var sinceText by rememberSaveable(area, current?.since) { mutableStateOf(today.toString()) }
-    var all by rememberSaveable(area, current?.origin) { mutableStateOf(current == null) }
-    // Days are cut in the device's zone; a source set up with another one keeps it.
+    val connected = Origins.healthConnect(existing.orEmpty())
+    var sinceText by rememberSaveable(area, current?.since) { mutableStateOf((if (connected) current?.since else null)?.toString() ?: today.toString()) }
+    var all by rememberSaveable(area, current?.since, current?.origin) { mutableStateOf(current == null || (connected && current.since == BEGINNING)) }
+    // Keep the calendar zone used by an existing connection.
     val zone = current?.zone ?: ZoneId.systemDefault()
     val since = if (all) BEGINNING else runCatching { LocalDate.parse(sinceText) }.getOrNull()
-    val valid = if (area == Area.CUSTOM) origin in options else !other || Origins.healthConnect(origin)
-    val source = if (valid && since != null && since in BEGINNING..today) Source(area, since, origin, zone) else null
+    val source = if (since != null && since in BEGINNING..today) Source(area, since, Origins.HEALTH_CONNECT, zone) else null
     var confirm by rememberSaveable { mutableStateOf(false) }
     var disconnect by rememberSaveable { mutableStateOf(false) }
     var erase by rememberSaveable { mutableStateOf(false) }
     var denied by rememberSaveable { mutableStateOf(false) }
     var pending by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    fun hasPermission() = area == Area.CUSTOM || vm.reader.granted(area.permission)
-    var granted by remember(area) { mutableStateOf(hasPermission()) }
+    fun hasPermission() = vm.reader.granted(area.permission)
+    val refresh by vm.refresh.collectAsStateWithLifecycle()
+    var granted by remember(area, refresh) { mutableStateOf(hasPermission()) }
     LifecycleResumeEffect(area) {
         granted = hasPermission()
         onPauseOrDispose {}
@@ -257,54 +232,31 @@ internal fun SourceEditor(vm: HealthViewModel, area: Area, sources: List<Source>
             vm.refresh.value++
         }
     }
-    Muted(stringResource(when (area) {
-        Area.CUSTOM -> R.string.hc_custom_hint
-        Area.NUTRITION -> R.string.hc_nutri_source_hint
-        else -> R.string.hc_scale_hint
-    }))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { id ->
-            ChoiceChip(!other && origin == id, { origin = id; other = false }, { Text(context.sourceName(id)) })
-        }
-    }
-    if (area == Area.NUTRITION && !other && origin == Origins.WAISTLINE_SYNC) {
-        Muted(stringResource(R.string.hc_waist_sync))
-    }
-    if (area != Area.CUSTOM) Disclosure(stringResource(R.string.hc_advanced), summary = if (other || origin in files) context.sourceName(origin) else null,
-        initiallyExpanded = other || origin in files) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (file in files) ChoiceChip(!other && origin == file, { other = false; origin = file },
-                { Text(context.sourceName(file)) })
-            ChoiceChip(other, { if (!other) origin = ""; other = true }, { Text(stringResource(R.string.hc_other)) })
-        }
-        if (other) OutlinedTextField(origin, { origin = it.trim() }, Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.hc_package)) }, singleLine = true,
-            isError = !valid, supportingText = { if (!valid) Text(stringResource(R.string.hc_package_error)) })
-    }
+    Muted(stringResource(if (area == Area.NUTRITION) R.string.hc_nutri_source_hint else R.string.hc_scale_hint))
     Disclosure(stringResource(R.string.hc_more), summary = (if (all) stringResource(R.string.hc_first)
         else stringResource(R.string.hc_on_date, sinceText))) {
         ChoiceChip(all, { all = !all }, { Text(stringResource(R.string.hc_first)) })
         if (!all) DateField(stringResource(R.string.hc_change_date), sinceText, { sinceText = it })
     }
-    if (Origins.healthConnect(origin) && !vm.reader.available()) Muted(stringResource(R.string.hc_no_service))
-    val asking = Origins.healthConnect(origin) && !granted
-    if (denied || (existing == origin && asking)) {
+    if (!vm.reader.available()) Muted(stringResource(R.string.hc_no_service))
+    val asking = !granted
+    if (denied || (connected && asking)) {
         Text(stringResource(R.string.hc_denied), color = MaterialTheme.colorScheme.error)
         PermissionSettings()
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = source != null && (!Origins.healthConnect(origin) || vm.reader.available()),
+        Button(enabled = source != null && vm.reader.available(),
             onClick = {
-                if (existing == origin && zone == current.zone && asking) apply(checkNotNull(current))
+                if (connected && asking) apply(checkNotNull(current))
                 else if (current != null) confirm = true else apply(checkNotNull(source))
             }) {
             Text(when {
-                existing == origin && asking -> stringResource(R.string.hc_permission)
-                current != null -> stringResource(R.string.hc_change)
+                connected && asking -> stringResource(R.string.hc_permission)
+                connected -> stringResource(R.string.hc_change_date)
                 else -> stringResource(R.string.hc_connect, stringResource(area.label))
             })
         }
-        if (existing != null) TextButton(onClick = { disconnect = true; erase = false }) { Text(stringResource(R.string.hc_disconnect)) }
+        if (connected) TextButton(onClick = { disconnect = true; erase = false }) { Text(stringResource(R.string.hc_disconnect)) }
     }
     if (sources.any { it.area == area }) Disclosure(stringResource(R.string.hc_source_history)) {
         for (rule in sources.filter { it.area == area }.sortedByDescending { it.since }) {
@@ -316,7 +268,7 @@ internal fun SourceEditor(vm: HealthViewModel, area: Area, sources: List<Source>
         onDismissRequest = { confirm = false },
         title = { Text(stringResource(R.string.hc_change)) },
         text = { Text(stringResource(R.string.hc_switch_notice, if (all) stringResource(R.string.hc_all_time)
-            else source.since.toString(), context.sourceName(origin))) },
+            else source.since.toString(), context.sourceName(Origins.HEALTH_CONNECT))) },
         confirmButton = { TextButton(onClick = { apply(source) }) { Text(stringResource(R.string.hc_apply)) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.hc_cancel)) } },
     )

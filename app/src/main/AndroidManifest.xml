@@ -45,15 +45,6 @@
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
 
-    <queries>
-        <package android:name="com.health.openscale.sync" />
-        <package android:name="com.health.openscale.sync.oss" />
-        <package android:name="malteish.waistline.connector" />
-        <package android:name="malteish.waistline.sync" />
-        <package android:name="com.maltekeil.trainlibre" />
-        <package android:name="com.rfivesix.trainlibre" />
-    </queries>
-
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
