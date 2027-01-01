@@ -152,6 +152,7 @@ fun TimeSeriesChart(
     cursor: ChartCursor? = null,
     zones: List<ChartZone> = emptyList(),
     pointPicker: ChartPointPicker? = null,
+    compactAxis: Boolean = false,
 ) {
     val density = LocalDensity.current
     val locale = LocalConfiguration.current.locales[0]
@@ -184,7 +185,32 @@ fun TimeSeriesChart(
     }
 
     val rightInset = if (series.any { it.rightAxis != null }) 38.dp else 8.dp
-    val layout = with(density) { PlotLayout(left = 44.dp.toPx(), top = 26.dp.toPx(), right = rightInset.toPx(), bottom = 20.dp.toPx()) }
+    // Measure the visible scale before drawing so the plot and touch targets share the same bounds.
+    val layout by rememberUpdatedState(
+        if (compactAxis && series.size == 1 && zones.isEmpty() && series.first().rightAxis == null) {
+            val range = viewport.visible
+            remember(series, range, labelStyle, density, locale, yUnit, measurer) {
+                val points = series.first().points
+                val visible = points.slice(visibleIndices(points, range.start, range.end))
+                val values = visible.filter { it.x in range.start..range.end }.ifEmpty { visible }
+                val scale = if (values.isEmpty()) yScale(0.0, 1.0) else yScale(values.minOf { it.y }, values.maxOf { it.y })
+                val labels = scale.ticks.map { measurer.measure(scale.label(it, locale), labelStyle).size }
+                val unit = measurer.measure(yUnit, labelStyle).size
+                val line = labels.maxOf { it.height }
+                with(density) {
+                    PlotLayout(
+                        left = maxOf(unit.width, labels.maxOf { it.width }) + 8.dp.toPx(),
+                        top = line / 2f + 4.dp.toPx() + if (yUnit.isBlank()) 0f else unit.height.toFloat(),
+                        right = rightInset.toPx(),
+                        bottom = line + 4.dp.toPx(),
+                        scale = scale,
+                    )
+                }
+            }
+        } else with(density) {
+            PlotLayout(left = 44.dp.toPx(), top = 26.dp.toPx(), right = rightInset.toPx(), bottom = 20.dp.toPx())
+        },
+    )
     fun xAt(px: Float): Long {
         val v = viewport.visible
         val w = (size.width - layout.left - layout.right).coerceAtLeast(1f)
@@ -254,14 +280,14 @@ fun TimeSeriesChart(
                         CustomAccessibilityAction(showAll) { viewport.reset(); true },
                     )
                 }
-                .pointerInput(viewport, layout) {
+                .pointerInput(viewport, density, rightInset, compactAxis) {
                     detectTapGestures(
                         onDoubleTap = { viewport.reset() },
                         onTap = { tapAt(it) },
                         onLongPress = { tapAt(it) },
                     )
                 }
-                .pointerInput(viewport, layout) {
+                .pointerInput(viewport, density, rightInset, compactAxis) {
                     // Pinch zooms; a sideways drag pans when zoomed. Vertical drags are left to the page scroll.
                     // A sideways drag is consumed even when there is nothing to pan, so it does not end as a tap.
                     awaitEachGesture {
@@ -344,7 +370,7 @@ fun TimeSeriesChart(
     }
 }
 
-private data class PlotLayout(val left: Float, val top: Float, val right: Float, val bottom: Float)
+private data class PlotLayout(val left: Float, val top: Float, val right: Float, val bottom: Float, val scale: YScale? = null)
 
 private fun DrawScope.drawChart(
     series: List<ChartSeries>,
@@ -386,7 +412,7 @@ private fun DrawScope.drawChart(
     val all = primary.filter { it.x in from..to }.ifEmpty { primary }
     // Zone limits stay in view at any zoom.
     val limits = zones.flatMap { listOf(it.from, it.to) }.filter { it.isFinite() }
-    val scale = if (all.isEmpty() && limits.isEmpty()) yScale(0.0, 1.0)
+    val scale = layout.scale ?: if (all.isEmpty() && limits.isEmpty()) yScale(0.0, 1.0)
         else yScale((all.map { it.min } + limits).min(), (all.map { it.max } + limits).max())
     fun y(v: Double, axis: YScale = scale) =
         (bottom - (v - axis.min) / (axis.max - axis.min) * (bottom - top)).toFloat()
@@ -421,7 +447,11 @@ private fun DrawScope.drawChart(
         val m = measurer.measure(text, labelStyle)
         drawText(m, topLeft = Offset(left - m.size.width - 4.dp.toPx(), yy - m.size.height / 2f))
     }
-    drawText(measurer, yUnit, Offset(0f, 0f), labelStyle)
+    if (yUnit.isNotBlank()) {
+        val unit = measurer.measure(yUnit, labelStyle)
+        val unitX = if (layout.scale == null) 0f else left - unit.size.width - 4.dp.toPx()
+        drawText(unit, topLeft = Offset(unitX, 0f))
+    }
     if (rightScale != null) {
         val style = labelStyle.copy(color = onSurface)
         val unit = measurer.measure(series[rightIndex].label, style)
