@@ -122,6 +122,11 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
     val bests = remember(sets) { personalBests(sets) }
     val metrics = metricsFor(exercise.profile)
     var metric by rememberSaveable(ref) { mutableStateOf(start?.takeIf { it in metrics } ?: metrics.firstOrNull { m -> days.any { it.value(m) != null } } ?: metrics.first()) }
+    val combined = ProgressMetric.TOP_LOAD in metrics && ProgressMetric.TOTAL_REPS in metrics &&
+        sets.any { it.set.isWorkingSet && it.set.values.loadMilli != null && (it.set.values.reps ?: 0) > 0 }
+    var mode by rememberSaveable(ref) { mutableStateOf(if (start == null && combined) LoadView.SETS else LoadView.STANDARD) }
+    var minimum by rememberSaveable(ref) { mutableStateOf(5) }
+    val view = if (combined && metric == ProgressMetric.TOP_LOAD) mode else LoadView.STANDARD
     var editing by rememberSaveable { mutableStateOf(false) }
     var merging by rememberSaveable { mutableStateOf(false) }
     var mergeInto by rememberSaveable { mutableStateOf<String?>(null) }
@@ -134,9 +139,33 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
                 Column(Modifier.fillMaxWidth()) {
                     Text(exercise.name(lang), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleLarge)
                     FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        metrics.forEach { m -> ChoiceChip(metric == m, { metric = m }, { Text(metricLabel(m)) }) }
+                        fun show(v: LoadView) { metric = ProgressMetric.TOP_LOAD; mode = v }
+                        if (combined) {
+                            ChoiceChip(view == LoadView.SETS, { show(LoadView.SETS) }, { Text(stringResource(R.string.load_sets)) })
+                            ChoiceChip(view == LoadView.MINIMUM, { show(LoadView.MINIMUM) }, { Text(stringResource(R.string.load_minimum, minimum)) })
+                            if (exercise.profile == MeasurementProfile.WEIGHT_REPS) {
+                                ChoiceChip(view == LoadView.ESTIMATE, { show(LoadView.ESTIMATE) }, { Text("e1RM") })
+                            }
+                        }
+                        metrics.forEach { m ->
+                            ChoiceChip(view == LoadView.STANDARD && metric == m, { metric = m; mode = LoadView.STANDARD }, { Text(metricLabel(m)) })
+                        }
                     }
-                    ProgressChart(days, metric, metricUnit(metric, unit), metricLabel(metric)) { id ->
+                    if (view == LoadView.MINIMUM) {
+                        FlowRow(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (n in listOf(3, 4, 5, 8, 10, 12)) {
+                                ChoiceChip(minimum == n, { minimum = n }, { Text(n.toString()) })
+                            }
+                        }
+                    }
+                    if (view == LoadView.SETS) RepLegend()
+                    val label = when (view) {
+                        LoadView.STANDARD -> metricLabel(metric)
+                        LoadView.MINIMUM -> stringResource(R.string.load_minimum, minimum)
+                        LoadView.ESTIMATE -> "e1RM"
+                        LoadView.SETS -> stringResource(R.string.load_sets)
+                    }
+                    ProgressChart(days, metric, metricUnit(metric, unit), label, byWorkout, view, minimum, exercise.profile) { id ->
                         SetDetails(byWorkout.getValue(id), exercise.profile)
                         d.workouts.firstOrNull { it.id == id }?.note?.takeIf { it.isNotBlank() }?.let {
                             Text(stringResource(R.string.strength_workout_note) + ": " + it, style = MaterialTheme.typography.bodyMedium)
@@ -145,8 +174,13 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
                 }
             }
             insetItem {
-                if (days.size == 1) Muted(stringResource(R.string.strength_progress_single))
-                else Muted(stringResource(R.string.progress_chart_hint, MAX_GAP_DAYS))
+                when (view) {
+                    LoadView.SETS -> Muted(stringResource(R.string.load_sets_hint))
+                    LoadView.MINIMUM -> Muted(stringResource(R.string.load_min_hint, minimum))
+                    LoadView.ESTIMATE -> Muted(stringResource(R.string.load_estimate_hint))
+                    LoadView.STANDARD -> if (days.size == 1) Muted(stringResource(R.string.strength_progress_single))
+                        else Muted(stringResource(R.string.progress_chart_hint, MAX_GAP_DAYS))
+                }
             }
         }
         insetItem {
@@ -189,7 +223,7 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
                 }
             }
         }
-        insetItem { ExerciseValues(exercise, d.workouts, catalogue, days, metric) }
+        insetItem { ExerciseValues(exercise, d.workouts, catalogue, days, metric, setsOnly = view != LoadView.STANDARD) }
         if (sets.isNotEmpty()) {
             insetItem { Text(stringResource(R.string.strength_all_sets), style = MaterialTheme.typography.titleMedium) }
             byWorkout.values.reversed().forEach { group ->
@@ -276,27 +310,41 @@ private fun ProgressChart(
     metric: ProgressMetric,
     unit: String,
     label: String,
+    byWorkout: Map<String, List<DatedSet>>,
+    view: LoadView,
+    minimum: Int,
+    profile: MeasurementProfile,
     details: @Composable (String) -> Unit,
 ) {
     val loc = locale()
     val zone = remember { ZoneId.systemDefault() }
     // A missing measurement removes a point, but the workout is still reachable with the arrows.
-    val measured = remember(days, metric) { days.filter { it.value(metric) != null } }
-    val points = remember(measured, metric) { measured.map { ChartPoint(it.startUtcMs, requireNotNull(it.value(metric))) } }
+    val measured = remember(days, byWorkout, metric, view, minimum) { loadPoints(days, byWorkout, metric, view, minimum) }
+    val points = remember(measured) { measured.map { it.point } }
+    val scatter = view == LoadView.SETS
+    var pickedSet by rememberSaveable { mutableStateOf<String?>(null) }
     val viewport = rememberChartViewport(days.first().startUtcMs - DAY_MS, days.last().startUtcMs + DAY_MS, 7 * DAY_MS)
-    var selectedId by rememberSaveable { mutableStateOf<String?>(days.last().workoutId) }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(measured.lastOrNull()?.day?.workoutId ?: days.last().workoutId) }
     val selectedIndex = days.indexOfFirst { it.workoutId == selectedId }
-    val index = if (selectedIndex < 0 && (points.size < 2 || selectedId != null)) days.lastIndex else selectedIndex
+    val index = if (selectedIndex < 0 && (points.isEmpty() || days.size == 1 || selectedId != null)) days.lastIndex else selectedIndex
     val day = days.getOrNull(index)
+    val picked = measured.indexOfFirst { it.day == day && it.source?.set?.set?.id == pickedSet }
+    val pointIndex = if (picked >= 0) picked else measured.indexOfFirst { it.day == day }
+    val current = measured.getOrNull(pointIndex)
     fun step(delta: Int) {
         val target = days.getOrNull(if (index < 0) days.lastIndex else index + delta) ?: return
         selectedId = target.workoutId
         viewport.show(target.startUtcMs)
     }
-    if (points.size >= 2) {
-        val series = remember(points, label) { listOf(ChartSeries(label, points, maxGapX = MAX_GAP_DAYS * DAY_MS, style = SeriesStyle.LINE)) }
+    if (points.isNotEmpty() && (scatter || days.size > 1)) {
+        val series = remember(measured, label, scatter) {
+            listOf(ChartSeries(label, points, maxGapX = MAX_GAP_DAYS * DAY_MS,
+                style = if (scatter) SeriesStyle.POINTS else SeriesStyle.LINE,
+                symbols = if (scatter) measured.map { repSymbol(requireNotNull(it.source?.set?.values?.reps)) } else emptyList(),
+            ))
+        }
         val selection = day?.let {
-            val i = measured.indexOf(it)
+            val i = pointIndex
             val hit = points.getOrNull(i)?.let { point -> SeriesHit(0, i, point) }
             ChartSelection(it.startUtcMs, listOf(hit))
         }
@@ -312,7 +360,11 @@ private fun ProgressChart(
                 tooltip = { emptyList() },
                 pointPicker = ChartPointPicker(
                     selection,
-                    pick = { result -> selectedId = result.hit(0)?.let { measured[it.pointIndex].workoutId } },
+                    pick = { result ->
+                        val hit = result.hit(0)?.let { measured[it.pointIndex] }
+                        selectedId = hit?.day?.workoutId
+                        pickedSet = hit?.source?.set?.set?.id
+                    },
                     step = ::step,
                 ),
             )
@@ -329,11 +381,17 @@ private fun ProgressChart(
                 if (shown.startKnown) Format.dateTime(shown.startUtcMs, zone) else shown.localDate,
                 style = MaterialTheme.typography.titleSmall,
             )
-            val value = shown.value(metric)?.let {
+            val value = current?.point?.y?.let {
                 val number = if (metric == ProgressMetric.TOP_LOAD) decimal(Math.round(it * 1000), loc) else it.toLong().toString()
                 if (unit.isEmpty()) number else "$number $unit"
             } ?: "–"
-            Muted("$label: $value")
+            if (!scatter || current == null) Muted("$label: $value")
+            current?.source?.let { source ->
+                val position = byWorkout.getValue(shown.workoutId).indexOf(source) + 1
+                val assumed = view == LoadView.ESTIMATE && source.set.rir == null && !source.set.flags.failure
+                Text(stringResource(R.string.load_source, position, setText(source.set.values, profile)))
+                if (assumed) Muted(stringResource(R.string.load_unknown))
+            }
             if (metric != ProgressMetric.WORKING_SETS) {
                 Muted(stringResource(R.string.strength_metric_working_sets) + ": " + shown.workingSets)
             }
@@ -345,7 +403,7 @@ private fun ProgressChart(
                     TextButton(onClick = { step(1) }, enabled = index < days.lastIndex) {
                         Text("▶", Modifier.semantics { contentDescription = next })
                     }
-                    if (points.size >= 2) {
+                    if (points.isNotEmpty()) {
                         TextButton(onClick = { selectedId = null }) { Text(stringResource(R.string.chart_close)) }
                     }
                 }

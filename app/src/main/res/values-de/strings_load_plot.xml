@@ -1,0 +1,10 @@
+<resources>
+    <string name="load_sets">Last × Wdh.</string>
+    <string name="load_reps">Wdh.</string>
+    <string name="load_minimum">Last ab %1$d Wdh.</string>
+    <string name="load_source">Satz %1$d · %2$s</string>
+    <string name="load_unknown">Reserve unbekannt. Die Schätzung nimmt an, dass keine weitere Wiederholung möglich war.</string>
+    <string name="load_sets_hint">Jeder Punkt steht für einen Arbeitssatz mit Last. Die Höhe zeigt die Last, die Farbe den Wiederholungsbereich. Bis 25 Wdh. wächst auch der Punkt. Gleiche Lasten können sich überdecken. Tippe auf ein Training für alle Sätze.</string>
+    <string name="load_min_hint">Höchste tatsächlich bewegte Last je Training bei mindestens %1$d Wiederholungen in einem Arbeitssatz. Ohne Aufwärmsätze und Drop-Teile.</string>
+    <string name="load_estimate_hint">Geschätzte Maximalkraft nach Brzycki. Pro Training zählt die höchste Schätzung aus Arbeitssätzen mit 1–10 Wiederholungen inklusive Reserve (RIR 0–2). Ohne RIR wird volle Ausbelastung angenommen. Keine Aussage über Trainingsvolumen oder Muskelaufbau.</string>
+</resources>

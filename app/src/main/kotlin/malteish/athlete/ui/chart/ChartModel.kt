@@ -35,6 +35,9 @@ enum class SeriesStyle {
 /** Visual weight; the chart picks colour and shape, so series stay distinguishable without colour. */
 enum class SeriesEmphasis { PRIMARY, SECONDARY, MARKER }
 
+/** Per-point symbol, in dp, for scatter plots. Colour and size are supplied by the caller. */
+data class PlotSymbol(val radiusDp: Float, val argb: Long)
+
 class ChartSeries(
     val label: String,
     /** Sorted by x. */
@@ -50,7 +53,10 @@ class ChartSeries(
     val showLabel: Boolean = false,
     /** A companion line with its own scale, independent of the primary zones. */
     val rightAxis: YScale? = null,
-)
+    val symbols: List<PlotSymbol> = emptyList(),
+) {
+    init { require(symbols.isEmpty() || symbols.size == points.size) }
+}
 
 /** Shaded stretch of the x axis, e.g. paused time. */
 data class ChartBand(val startX: Long, val endX: Long)
@@ -353,4 +359,22 @@ fun yScale(lo: Double, hi: Double, maxTicks: Int = 5): YScale {
     val pad = if (hi - lo < 1e-9) maxOf(abs(hi) * 0.05, 1.0) else 0.0
     val step = niceStep(hi - lo + 2 * pad, maxTicks)
     return YScale(floor((lo - pad) / step) * step, ceil((hi + pad) / step) * step, step)
+}
+
+/** Unlike a line chart, several sets share a timestamp. Hit-test both coordinates. */
+internal fun nearestSymbol(
+    points: List<ChartPoint>, tapX: Float, tapY: Float, radius: Float, range: LongRange,
+    x: (Long) -> Float, y: (Double) -> Float,
+): Int? {
+    var best: Int? = null
+    var distance = radius * radius
+    var i = lowerBound(points, range.first)
+    while (i < points.size && points[i].x <= range.last) {
+        val dx = x(points[i].x) - tapX
+        val dy = y(points[i].y) - tapY
+        val d = dx * dx + dy * dy
+        if (d <= distance) { distance = d; best = i }
+        i++
+    }
+    return best
 }

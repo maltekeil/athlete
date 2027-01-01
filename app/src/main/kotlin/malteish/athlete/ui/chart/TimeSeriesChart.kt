@@ -184,7 +184,8 @@ fun TimeSeriesChart(
         localSelection = localSelection?.let { s -> select(series, s.hits.firstNotNullOfOrNull { it }?.point?.x ?: s.x) }
     }
 
-    val rightInset = if (series.any { it.rightAxis != null }) 38.dp else 8.dp
+    val bubbles = series.singleOrNull()?.symbols?.isNotEmpty() == true
+    val rightInset = if (series.any { it.rightAxis != null }) 38.dp else if (bubbles) 13.dp else 8.dp
     // Measure the visible scale before drawing so the plot and touch targets share the same bounds.
     val layout by rememberUpdatedState(
         if (compactAxis && series.size == 1 && zones.isEmpty() && series.first().rightAxis == null) {
@@ -199,10 +200,10 @@ fun TimeSeriesChart(
                 val line = labels.maxOf { it.height }
                 with(density) {
                     PlotLayout(
-                        left = maxOf(unit.width, labels.maxOf { it.width }) + 8.dp.toPx(),
-                        top = line / 2f + 4.dp.toPx() + if (yUnit.isBlank()) 0f else unit.height.toFloat(),
+                        left = maxOf(unit.width, labels.maxOf { it.width }) + (if (bubbles) 16.dp else 8.dp).toPx(),
+                        top = maxOf(line / 2f + 4.dp.toPx(), if (bubbles) 13.dp.toPx() else 0f) + if (yUnit.isBlank()) 0f else unit.height.toFloat(),
                         right = rightInset.toPx(),
-                        bottom = line + 4.dp.toPx(),
+                        bottom = line + (if (bubbles) 14.dp else 4.dp).toPx(),
                         scale = scale,
                     )
                 }
@@ -228,6 +229,18 @@ fun TimeSeriesChart(
         val w = (size.width - layout.left - layout.right).coerceAtLeast(1f)
         val bottom = size.height - layout.bottom
         val radius = with(density) { 16.dp.toPx() }
+        val scatter = currentSeries.singleOrNull()?.takeIf { it.symbols.isNotEmpty() }
+        if (scatter != null && scale != null) {
+            val i = nearestSymbol(scatter.points, at.x, at.y, radius, v.start..v.end,
+                x = { layout.left + (it - v.start).toFloat() / v.span.coerceAtLeast(1) * w },
+                y = { (bottom - (it - scale.min) / (scale.max - scale.min) * (bottom - layout.top)).toFloat() },
+            )
+            if (i != null) {
+                val point = scatter.points[i]
+                pick(ChartSelection(point.x, listOf(SeriesHit(0, i, point))))
+            } else pick(ChartSelection(xAt(at.x), listOf(null)))
+            return
+        }
         val marker = scale?.let {
             val slack = tolerance()
             nearestMarkerX(
@@ -470,15 +483,28 @@ private fun DrawScope.drawChart(
         val m = measurer.measure(xAxis.label(t, from, to), labelStyle)
         val lx = (xx - m.size.width / 2f).coerceIn(left, size.width - m.size.width)
         if (lx > lastEnd + 4.dp.toPx()) {
-            drawText(m, topLeft = Offset(lx, bottom + 2.dp.toPx()))
+            drawText(m, topLeft = Offset(lx, bottom + (if (series.singleOrNull()?.symbols?.isNotEmpty() == true) 12.dp else 2.dp).toPx()))
             lastEnd = lx + m.size.width
         }
     }
     drawLine(muted, Offset(left, bottom), Offset(right, bottom), 1f)
 
-    val margin = 5.dp.toPx()
+    val scatter = series.singleOrNull()?.takeIf { it.symbols.isNotEmpty() }
+    val margin = if (scatter != null) 13.dp.toPx() else 5.dp.toPx()
     clipRect(left - margin, top - margin, right + margin, bottom + margin) {
         series.forEachIndexed { si, s ->
+            if (s === scatter) {
+                // Keep equal-load sets concentric. Smaller marks stay visible over larger ones.
+                val indices = visibleIndices(s.points, from, to).filter { s.points[it].x in from..to }
+                for (i in indices.sortedByDescending { s.symbols[it].radiusDp }) {
+                    val point = s.points[i]
+                    val symbol = s.symbols[i]
+                    val centre = Offset(x(point.x), y(point.y))
+                    drawCircle(Color(symbol.argb), symbol.radiusDp.dp.toPx(), centre)
+                    drawCircle(onSurface.copy(alpha = 0.6f), symbol.radiusDp.dp.toPx(), centre, style = Stroke(0.65.dp.toPx()))
+                }
+                return@forEachIndexed
+            }
             val color = when (s.emphasis) {
                 SeriesEmphasis.PRIMARY -> onSurface
                 SeriesEmphasis.SECONDARY -> secondary
@@ -536,7 +562,8 @@ private fun DrawScope.drawChart(
                 drawLine(muted, Offset(x(sel.x), top), Offset(x(sel.x), bottom), 1.dp.toPx())
             }
             sel.hits.filterNotNull().forEach { h ->
-                drawCircle(onSurface, 4.dp.toPx(), Offset(x(h.point.x), y(h.point.y, if (h.seriesIndex == rightIndex) rightScale ?: scale else scale)), style = Stroke(2.dp.toPx()))
+                val radius = scatter?.symbols?.getOrNull(h.pointIndex)?.let { (it.radiusDp + 2).dp } ?: 4.dp
+                drawCircle(onSurface, radius.toPx(), Offset(x(h.point.x), y(h.point.y, if (h.seriesIndex == rightIndex) rightScale ?: scale else scale)), style = Stroke(2.dp.toPx()))
             }
         }
     }

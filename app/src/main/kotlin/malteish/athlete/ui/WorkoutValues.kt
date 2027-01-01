@@ -167,11 +167,11 @@ internal fun WorkoutValues(activity: Activity) {
 }
 
 @Composable
-internal fun ExerciseValues(exercise: Exercise, workouts: List<Workout>, catalogue: Catalogue, days: List<ExerciseDay>, metric: ProgressMetric) {
+internal fun ExerciseValues(exercise: Exercise, workouts: List<Workout>, catalogue: Catalogue, days: List<ExerciseDay>, metric: ProgressMetric, setsOnly: Boolean = false) {
     Disclosure(stringResource(R.string.values_open)) {
         var progress by rememberSaveable(exercise.ref) { mutableStateOf(days.isNotEmpty()) }
-        ValueChoices(progress, true to R.string.strength_progress, false to R.string.q_sets) { progress = it }
-        if (progress) {
+        if (!setsOnly) ValueChoices(progress, true to R.string.strength_progress, false to R.string.q_sets) { progress = it }
+        if (progress && !setsOnly) {
             Muted(stringResource(R.string.values_progress_rule))
             MetricHelp(when (metric) {
                 ProgressMetric.TOP_LOAD -> GlossaryMetric.BEST_LOAD
