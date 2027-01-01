@@ -59,6 +59,10 @@ import malteish.athlete.ui.ActivityTypeDialog
 import malteish.athlete.ui.AppViewModel
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Format
+import malteish.athlete.ui.BIKE_NAME
+import malteish.athlete.ui.BIKE_PRESET
+import malteish.athlete.ui.Star
+import malteish.athlete.ui.quickFavorites
 import malteish.athlete.ui.LocalActivityTypes
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.Navigator
@@ -179,9 +183,11 @@ private fun PickerList(
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    val favorites = quickFavorites()
     val movements = if (onMove == null) emptyList() else {
         // An activity that is also an own exercise is logged in sets, so the list keeps that one line.
         MOVEMENTS.map { Choice(it, stringResource(movementName(it))) } +
+            (if (favorites.bike == BIKE_PRESET) listOf(Choice(BIKE_PRESET, BIKE_NAME)) else emptyList()) +
             LocalActivityTypes.current.values.filter { catalogue[it.ref] == null }.map { Choice(it.ref, it.name) }
     }
     val filtered = remember(catalogue, movements, query, lang, profile, category) {
@@ -197,12 +203,13 @@ private fun PickerList(
     }
     // A search shows every hit at once, so nothing found stays folded away.
     val rows = remember(list, open, query, order) { if (query.isBlank() && groups.isEmpty()) familyRows(list, catalogue, open) else list.map { ChoiceRow(it) } }
+    val pinned = favorites.keys.mapNotNull { key -> list.firstOrNull { it.key == key } }
     val latest = if (order != ListOrder.RECENT || query.isNotBlank()) emptyList() else recent.mapNotNull { use ->
         list.firstOrNull { it.key == use.key }?.let { it to use }
     }
     @Composable fun row(choice: Choice, detail: String, line: ChoiceRow? = null) {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { choice.exercise?.let(onPick) ?: onMove?.invoke(choice.key) }
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { choice.exercise?.let(onPick) ?: onMove?.let { favorites.select(choice.key, it) } }
                 .heightIn(min = 60.dp).padding(start = if (line?.nested == true) 24.dp else 0.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -214,6 +221,7 @@ private fun PickerList(
                 Text(choice.name, style = MaterialTheme.typography.titleMedium)
                 Muted(listOfNotNull(groups[choice.key], detail).joinToString(" · "))
             }
+            favorites.Star(choice.key, choice.name)
             if (line != null && line.variants > 0) VariantToggle(choice.name, line.variants, choice.key in open) {
                 open = if (choice.key in open) open - choice.key else open + choice.key
             }
@@ -226,11 +234,17 @@ private fun PickerList(
         ) { chosenOrder = it; state.requestScrollToItem(0) }
         CategoryFilter(category) { category = it; state.requestScrollToItem(0) }
         LazyColumn(Modifier.weight(1f), state = state, contentPadding = PaddingValues(vertical = 8.dp)) {
+            if (pinned.isNotEmpty()) {
+                item { SectionHeading(stringResource(R.string.log_favorites)) }
+                items(pinned, key = { "pin:" + it.key }) { choice ->
+                    row(choice, choice.exercise?.let { profileName(it.profile) } ?: stringResource(R.string.picker_movement))
+                }
+            }
             if (latest.isNotEmpty()) {
                 item { SectionHeading(stringResource(R.string.picker_recent)) }
                 items(latest, key = { "recent:" + it.first.key }) { (choice, use) -> row(choice, use.text(choice.exercise)) }
-                item { SectionHeading(stringResource(R.string.picker_all)) }
             }
+            if (latest.isNotEmpty() || pinned.isNotEmpty()) item { SectionHeading(stringResource(R.string.picker_all)) }
             items(rows, key = { it.choice.key }) { line ->
                 val choice = line.choice
                 val exercise = choice.exercise

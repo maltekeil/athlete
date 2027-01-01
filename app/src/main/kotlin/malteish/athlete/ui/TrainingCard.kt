@@ -148,6 +148,10 @@ fun TrainingSection(
             Text(stringResource(R.string.training_templates))
         }
     }
+    OutlinedButton(
+        onClick = { navigator.push(Route.ManualEntry) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+    ) { Text(stringResource(R.string.log_today)) }
     OutlinedButton(onClick = { navigator.push(Route.Tests) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text(stringResource(R.string.tests_title))
     }
