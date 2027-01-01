@@ -7,6 +7,10 @@ import java.util.zip.ZipInputStream
 import kotlin.test.*
 import kotlinx.coroutines.test.runTest
 import malteish.athlete.health.Area
+import malteish.athlete.recording.Sport
+import malteish.athlete.training.MaxSource
+import malteish.athlete.training.ZoneAnchor
+import malteish.athlete.training.ZoneSet
 import org.junit.Test
 
 class CoachProfileTest {
@@ -52,5 +56,30 @@ class CoachProfileTest {
             export.discard()
         }
         assertFalse(directory.exists())
+    }
+
+    @Test fun ageDoesNotReleaseBirthdayOrOtherDetails() {
+        val today = LocalDate.parse("2027-01-01")
+        assertNull(personalValue(Share.BIRTH, "29.02.2025", today))
+        assertNull(personalValue(Share.BIRTH, "02.01.2027", today))
+        assertEquals("180.5", personalValue(Share.HEIGHT, "180,5", today))
+        val values = mapOf(Share.BIRTH to personalValue(Share.BIRTH, "02.01.2000", today)!!, Share.SEX to "secret")
+        assertEquals(listOf(PersonalRow("age_years", "26")), personalRows(setOf(Share.AGE), values, emptyList(), today))
+        assertEquals(listOf(PersonalRow("birth_date", "2000-01-02")), personalRows(setOf(Share.BIRTH), values, emptyList(), today))
+        assertTrue(personalRows(emptySet(), values, emptyList(), today).isEmpty())
+    }
+
+    @Test fun pulseReferencesUseSeparateGrantsAndRespectEndAndManualValues() {
+        val end = LocalDate.parse("2027-01-01")
+        val zone = ZoneSet("private", Sport.RUNNING, end, ZoneAnchor.HEART_RATE_RESERVE,
+            restBpm = 55, maxBpm = 185, maxSource = MaxSource.ENTERED, source = "private note", threshold1Bpm = 140)
+        val zones = listOf(zone, zone.copy(validFrom = end.plusDays(1), maxBpm = 199))
+        val values = mapOf(Share.REST to "52")
+        assertEquals(listOf(PersonalRow("resting_bpm", "52")), personalRows(setOf(Share.REST), values, zones, end))
+        assertEquals(listOf(PersonalRow("max_bpm", "185", "RUNNING", "ENTERED")),
+            personalRows(setOf(Share.MAX), values, zones, end))
+        assertEquals(listOf(PersonalRow("lt1_bpm", "140", "RUNNING")),
+            personalRows(setOf(Share.THRESHOLDS), values, zones, end))
+        assertTrue(personalRows(setOf(Share.HR), values, zones, end).isEmpty())
     }
 }

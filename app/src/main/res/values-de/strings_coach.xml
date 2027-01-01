@@ -55,4 +55,15 @@
     <string name="coach_unsaved">Änderungen noch nicht im Profil gespeichert</string>
     <string name="coach_remove">Profil „%1$s“ löschen?</string>
     <string name="coach_all_strength">Alle Kraftübungen</string>
+    <string name="coach_personal">Meine Angaben für Trainer</string>
+    <string name="coach_personal_hint">Einmal für alle Profile eintragen. Leere Felder löschen den Wert. Bei leerem Pulsfeld gelten die Werte der Sportarten aus den Pulszonen am Ende des gewählten Zeitraums. Deine Pulszonen bleiben unverändert.</string>
+    <string name="coach_birth">Genaues Geburtsdatum</string>
+    <string name="coach_birth_format">Geburtsdatum (TT.MM.JJJJ)</string>
+    <string name="coach_birth_warning">Das Geburtsdatum bleibt auch bei relativen Wochen oder Tagen exakt, wenn du es freigibst. Für weniger Details nur das Alter wählen. Pulsangaben und Schwellen gelten unabhängig von der Trainingsauswahl.</string>
+    <string name="coach_age">Alter am Ende des Zeitraums</string>
+    <string name="coach_height">Körpergröße (cm)</string>
+    <string name="coach_sex">Geschlecht</string>
+    <string name="coach_max">HFmax (bpm)</string>
+    <string name="coach_rest">Ruhepuls als Referenz (bpm)</string>
+    <string name="coach_thresholds">LT1 und LT2 aus den Pulszonen je Sportart</string>
 </resources>

@@ -22,6 +22,8 @@ internal enum class CoachTime(val label: Int, val hint: Int, val column: String)
 }
 
 internal enum class Share(val label: Int) {
+    BIRTH(R.string.coach_birth), AGE(R.string.coach_age), HEIGHT(R.string.coach_height), SEX(R.string.coach_sex),
+    MAX(R.string.coach_max), REST(R.string.coach_rest), THRESHOLDS(R.string.coach_thresholds),
     NOTES(R.string.coach_notes), EFFORT(R.string.coach_effort), GPS(R.string.coach_gps),
     HR(R.string.coach_hr), ECG(R.string.coach_ecg), DFA(R.string.coach_dfa),
     WEIGHT(R.string.coach_weight), BODY(R.string.coach_body), CUSTOM(R.string.coach_custom),

@@ -65,6 +65,7 @@ fun ProfileScreen(app: AppViewModel, navigator: Navigator) {
             R.drawable.ic_sliders) { navigator.push(Route.HealthSources) }
 
         SectionHeading(stringResource(R.string.ux_profile_settings))
+        malteish.athlete.ui.strength.CoachPersonalButton()
         NavigationRow(stringResource(R.string.zones_title), icon = R.drawable.ic_pulse) { navigator.push(Route.Zones) }
         NavigationRow(stringResource(R.string.morning_title), icon = R.drawable.ic_sunrise) { navigator.push(Route.MorningProtocol) }
         NavigationRow(stringResource(R.string.glossary_title), icon = R.drawable.ic_book) { navigator.push(Route.Glossary) }

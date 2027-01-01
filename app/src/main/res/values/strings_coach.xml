@@ -55,4 +55,15 @@
     <string name="coach_unsaved">Changes have not been saved to the profile</string>
     <string name="coach_remove">Delete profile “%1$s”?</string>
     <string name="coach_all_strength">All strength exercises</string>
+    <string name="coach_personal">My details for coaches</string>
+    <string name="coach_personal_hint">Enter once for all profiles. Clear a field to delete its value. Blank pulse fields use each sport’s heart rate zone settings at the end of the selected period. Your zones stay unchanged.</string>
+    <string name="coach_birth">Exact date of birth</string>
+    <string name="coach_birth_format">Date of birth (DD.MM.YYYY)</string>
+    <string name="coach_birth_warning">Sharing a birthday always includes the exact date, even with relative weeks or days. Choose age alone for less detail. Pulse references and thresholds are independent of selected workouts.</string>
+    <string name="coach_age">Age at end of period</string>
+    <string name="coach_height">Height (cm)</string>
+    <string name="coach_sex">Sex</string>
+    <string name="coach_max">Maximum heart rate (bpm)</string>
+    <string name="coach_rest">Resting heart rate reference (bpm)</string>
+    <string name="coach_thresholds">LT1 and LT2 from heart rate zones by sport</string>
 </resources>

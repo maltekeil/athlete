@@ -133,9 +133,9 @@ internal fun CoachExportDialog(vm: StrengthViewModel, data: StrengthData, close:
                             Text(stringResource(R.string.coach_files), style = MaterialTheme.typography.titleMedium)
                             if (report.counts.isEmpty()) Text(stringResource(R.string.coach_empty))
                         }
-                        items(report.counts.toList()) { (file, rows) -> Text(stringResource(R.string.coach_rows, file, rows)) }
                         if (report.labels.any { " → " in it }) item { Muted(stringResource(R.string.coach_aliases)) }
                         items(report.labels.toList()) { Text(it) }
+                        items(report.counts.toList()) { (file, rows) -> Text(stringResource(R.string.coach_rows, file, rows)) }
                     }
                     else -> LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         item {
@@ -188,6 +188,8 @@ internal fun CoachExportDialog(vm: StrengthViewModel, data: StrengthData, close:
                                 }
                                 Muted(stringResource(profile.time.hint))
                                 Text(stringResource(R.string.coach_extras), style = MaterialTheme.typography.titleMedium)
+                                CoachPersonalButton()
+                                Muted(stringResource(R.string.coach_birth_warning))
                                 Muted(stringResource(R.string.coach_scope))
                             }
                             items(Share.entries) { field ->

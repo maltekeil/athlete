@@ -20,6 +20,7 @@ import malteish.athlete.plan.ROWING
 import malteish.athlete.plan.TableCsv
 import malteish.athlete.recording.*
 import malteish.athlete.strength.*
+import malteish.athlete.training.toZoneSet
 import malteish.athlete.ui.movementName
 import malteish.athlete.ui.training.DfaRamp
 import malteish.athlete.ui.training.DfaRecording
@@ -109,6 +110,13 @@ internal class CoachBuilder(
                 export.labels += if (local == name) name else "$local → $name"
             }
             if (!profile.weekly) {
+                val personal = personalRows(fields, context.personalValues(), db.trainingDao().zoneSets().mapNotNull { it.toZoneSet() }, to)
+                export.table("profile.csv", "metric,value,sport,source") {
+                    for (entry in personal) {
+                        row(entry.metric, entry.value, entry.sport, entry.source)
+                        export.labels += listOf(entry.metric, entry.value, entry.sport, entry.source).filter { it.isNotEmpty() }.joinToString(" · ")
+                    }
+                }
                 export.health()
                 export.activities()
             }
