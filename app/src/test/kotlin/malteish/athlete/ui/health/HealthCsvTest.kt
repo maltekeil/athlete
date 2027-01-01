@@ -30,7 +30,7 @@ class HealthCsvTest {
         assertEquals("100", rows.last()["rolling_7d [kcal]"])
         assertEquals("3", rows.last()["coverage [days]"])
         assertEquals("true", rows.last()["rolling_partial"])
-        assertEquals(Origins.CONNECTOR, rows.last()["origin"])
+        assertEquals(Origins.HEALTH_CONNECT, rows.last()["origin"])
         assertEquals(zone.id, rows.last()["zone"])
         assertEquals("1970-01-01T00:00:01Z", rows.last()["updated_utc"])
         assertTrue("2026-12-17" in TableCsv.write(table))
