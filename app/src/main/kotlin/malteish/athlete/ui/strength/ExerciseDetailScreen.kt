@@ -109,7 +109,7 @@ fun ExerciseDay.value(m: ProgressMetric): Double? = when (m) {
  * earlier sets of this variant, the earlier notes and the personal bests), with its instructions (spec 3.10).
  */
 @Composable
-fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigator, start: ProgressMetric? = null) {
+fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigator, start: ProgressMetric? = null, search: String = "") {
     val data by vm.data.collectAsStateWithLifecycle()
     val d = data ?: run { Muted("…", Modifier.padding(16.dp)); return }
     val catalogue = remember(d.exercises) { vm.catalogue(d) }
@@ -238,6 +238,8 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
         ExercisePicker(
             catalogue, onDismiss = { merging = false }, onPick = { mergeInto = it.ref; merging = false }, onCreate = null,
             createdUtcMs = vm::createdNow, accept = { canMerge(exercise, it) },
+            // The other exercise is probably called much the same. Without a match the whole list is more use.
+            initialQuery = search.takeIf { s -> catalogue.search(s, lang).any { canMerge(exercise, it) } }.orEmpty(),
         )
     }
     mergeInto?.let { catalogue[it] }?.let { target ->

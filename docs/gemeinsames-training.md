@@ -39,7 +39,7 @@ Klettern, Schwimmen, Eisbaden, Sauna, Bauarbeit: Mit **Neue Aktivität** gibst d
 
 - **Varianten** stehen eingeklappt unter ihrer Grundübung. **+5** daneben klappt fünf Varianten auf. Die Suche zeigt weiterhin alle Treffer direkt. Über der Liste filterst du nach **Kategorie**.
 - **Fertigkeiten** wie Handstand, Muscle-up oder L-Sitz findest du unter **Auswertung** als Stufen, mit dem Tag deines ersten Eintrags und deinem Bestwert. Beim Handstand trägst du die Zahl der Versuche ein und, wenn du magst, die beste Zeit.
-- **Mit anderer Übung zusammenführen** steht auf der Seite jeder eigenen Übung. Alles bisher Eingetragene wandert dauerhaft zur gewählten Übung, auch in Vorlagen und Abläufen. Angeboten werden nur Übungen, bei denen Werte und Gewichte dasselbe bedeuten. Lege vorher eine Sicherung an.
+- **Mit anderer Übung zusammenführen** steht auf der Seite jeder eigenen Übung. Alles bisher Eingetragene wandert dauerhaft zur gewählten Übung, auch in Vorlagen und Abläufen. Hast du deine Übung über die Suche geöffnet, ist die Auswahl gleich nach demselben Begriff gefiltert. Angeboten werden nur Übungen, bei denen Werte und Gewichte dasselbe bedeuten. Lege vorher eine Sicherung an.
 - **Sauna** und **Eisbaden** sind jetzt mitgeliefert. Sie zählen nicht als Training. Willst du das ändern, lege mit **Neue Aktivität** eine Aktivität gleichen Namens an und schalte **Zählt als Training** ein.
 
 ## Live-Anzeige und Trainingsgeräte ab 0.15.0

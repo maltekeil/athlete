@@ -114,7 +114,8 @@ sealed interface Route {
     data object MorningNotes : Route
     data class Workout(val id: String) : Route
     /** [metric]: what the progress chart starts with, else the first one of the exercise. */
-    data class ExerciseDetail(val ref: String, val metric: ProgressMetric? = null) : Route
+    /** [search] is what was typed to find the exercise; picking one to merge it with starts from there. */
+    data class ExerciseDetail(val ref: String, val metric: ProgressMetric? = null, val search: String = "") : Route
     data object Catalogue : Route
     data class TemplateEdit(val id: String) : Route
     data object StrengthInsights : Route
@@ -186,7 +187,7 @@ sealed interface Route {
         MorningProtocol -> "morning-protocol"
         MorningNotes -> "morning-notes"
         is Workout -> "workout:$id"
-        is ExerciseDetail -> "exercise:" + if (metric == null) ref else join(ref, metric.name)
+        is ExerciseDetail -> "exercise:" + if (metric == null && search.isEmpty()) ref else join(ref, metric?.name.orEmpty(), search.replace('|', ' '))
         Catalogue -> "catalogue"
         is TemplateEdit -> "template:$id"
         StrengthInsights -> "strength-insights"
@@ -258,8 +259,8 @@ sealed interface Route {
             s == "morning-protocol" -> MorningProtocol
             s == "morning-notes" -> MorningNotes
             s.startsWith("workout:") -> Workout(s.removePrefix("workout:"))
-            s.startsWith("exercise:") -> split(s.removePrefix("exercise:"), 2).let { (ref, metric) ->
-                ExerciseDetail(ref, ProgressMetric.entries.firstOrNull { it.name == metric })
+            s.startsWith("exercise:") -> split(s.removePrefix("exercise:"), 3).let { (ref, metric, search) ->
+                ExerciseDetail(ref, ProgressMetric.entries.firstOrNull { it.name == metric }, search)
             }
             s == "catalogue" -> Catalogue
             s.startsWith("template:") -> TemplateEdit(s.removePrefix("template:"))
@@ -577,7 +578,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                     )
                     Route.MorningNotes -> MorningNotesScreen(viewModel(), viewModel())
                     is Route.Workout -> WorkoutScreen(route.id, viewModel(), navigator)
-                    is Route.ExerciseDetail -> ExerciseDetailScreen(route.ref, viewModel(), navigator, route.metric)
+                    is Route.ExerciseDetail -> ExerciseDetailScreen(route.ref, viewModel(), navigator, route.metric, route.search)
                     Route.Catalogue -> CatalogueScreen(viewModel(), navigator)
                     is Route.TemplateEdit -> TemplateEditScreen(route.id, viewModel(), navigator)
                     Route.StrengthInsights -> StrengthInsightsScreen(viewModel(), navigator)

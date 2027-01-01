@@ -137,7 +137,11 @@ class Catalogue(custom: List<Exercise>) {
     fun search(query: String, language: String): List<Exercise> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return active(language)
-        return active(language).filter { e -> e.ref.contains(q) || e.names.values.any { it.lowercase().contains(q) } }
+        // Word by word, so "muscle up" finds "Muscle-up" and "handstand wand" finds "Handstand an der Wand".
+        val words = q.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        return active(language).filter { e ->
+            e.ref.contains(q) || words.isNotEmpty() && e.names.values.any { name -> name.lowercase().let { n -> words.all { it in n } } }
+        }
     }
 
     /** The plan exchange's catalog excerpt for exercises (spec 3.5). */

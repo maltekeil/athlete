@@ -133,7 +133,7 @@ fun CatalogueScreen(vm: StrengthViewModel, navigator: Navigator) {
         items(rows, key = { it.choice.key }) { line ->
             val e = line.choice.exercise ?: return@items
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.ExerciseDetail(e.ref)) }.heightIn(min = 56.dp)
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.ExerciseDetail(e.ref, search = query.trim())) }.heightIn(min = 56.dp)
                     .padding(start = if (line.nested) 24.dp else 0.dp).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

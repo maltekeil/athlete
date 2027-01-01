@@ -98,4 +98,5 @@ internal val EQUIPMENT_DE = mapOf(
     "rowing machine" to "Rudergerät",
     "treadmill" to "Laufband",
     "hoop" to "Reifen",
+    "horn grips" to "Griffhörnchen",
 )

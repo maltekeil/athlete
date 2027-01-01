@@ -114,6 +114,13 @@ internal val skillExercises: List<Exercise> = listOf(
         category = SKILL,
     ),
     builtin(
+        "horn-grip-muscle-up", "Horn-grip muscle-up", "Muscle-up an Hörnchen", BODYWEIGHT_REPS, TOTAL, listOf(LATS, TRICEPS), listOf(CHEST, UPPER_BACK, BICEPS, FOREARMS, ABS), "horn grips",
+        "Do a muscle-up on the short grips that stick out from a pull-up station. Keep the wrists straight, they bend back easily here.",
+        "Muscle-up an den kurzen, abstehenden Griffen einer Klimmzugstation. Die Handgelenke gerade halten, sie knicken hier leicht ab.",
+        variantOf = "muscle-up",
+        category = SKILL,
+    ),
+    builtin(
         "dragon-flag", "Dragon flag", "Dragon Flag", BODYWEIGHT_REPS, TOTAL, listOf(ABS), listOf(HIP_FLEXORS, LATS, GLUTES), "bench",
         "Hold on behind the head. Lower the straight body in one line, resting only on the shoulders, and pull it back up.",
         "Hinter dem Kopf festhalten. Den gestreckten Körper in einer Linie nur auf den Schultern liegend senken und wieder hochziehen.",
