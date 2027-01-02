@@ -64,12 +64,12 @@ fun comparisonOf(target: Session, activity: Activity?, catalogue: Catalogue): Se
 }
 
 @Composable
-fun ComparisonTable(comparison: SessionComparison, d: PlanData) = ComparisonTable(comparison) {
+fun ComparisonTable(comparison: SessionComparison, d: PlanData) = ComparisonTable(comparison, d::addedLoad) {
     if (':' in it) d.exerciseName(it) else movementName(it)
 }
 
 @Composable
-fun ComparisonTable(comparison: SessionComparison, name: @Composable (String) -> String) {
+fun ComparisonTable(comparison: SessionComparison, addedLoad: (String) -> Boolean, name: @Composable (String) -> String) {
     Row(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.compare_what), Modifier.weight(2f), style = MaterialTheme.typography.labelMedium)
         Text(stringResource(R.string.compare_planned), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
@@ -77,10 +77,11 @@ fun ComparisonTable(comparison: SessionComparison, name: @Composable (String) ->
     }
     comparison.lines.forEach { l ->
         val subject = if (l.subject == "total") stringResource(R.string.compare_total) else name(l.subject)
+        val added = l.quantity == "load" && addedLoad(l.subject)
         Row(Modifier.fillMaxWidth()) {
             Text("$subject · ${quantityText(l.quantity)}", Modifier.weight(2f), style = MaterialTheme.typography.bodySmall)
-            Text(comparisonValue(l, l.planned), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            Text(comparisonValue(l, l.actual), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            Text(comparisonValue(l, l.planned, added), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            Text(comparisonValue(l, l.actual, added), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
         }
     }
     // Planned values of a set specification are per set; the done side is the mean of the counted sets.

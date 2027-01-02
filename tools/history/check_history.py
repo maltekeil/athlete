@@ -28,13 +28,14 @@ PROFILES = {
     "reps": ("reps", set()),
     "time": ("durationSeconds", set()),
     "weight_time": ("durationSeconds", {"load"}),
+    "bodyweight_time": ("durationSeconds", {"load"}),
     "distance_weight": ("distanceMeters", {"load"}),
     "distance_time": ("distanceMeters", {"durationSeconds"}),
     "attempts_time": ("reps", {"durationSeconds"}),
 }
 CATALOG = {
     "athlete:ab-wheel-rollout": "bodyweight_reps",
-    "athlete:active-hang": "time",
+    "athlete:active-hang": "bodyweight_time",
     "athlete:advanced-tuck-front-lever": "attempts_time",
     "athlete:advanced-tuck-planche": "attempts_time",
     "athlete:archer-pull-up": "bodyweight_reps",
@@ -102,7 +103,7 @@ CATALOG = {
     "athlete:curl-press": "weight_reps",
     "athlete:curved-treadmill-walk": "time",
     "athlete:dead-bug": "reps",
-    "athlete:dead-hang": "time",
+    "athlete:dead-hang": "bodyweight_time",
     "athlete:deadlift": "weight_reps",
     "athlete:decline-bench-press": "weight_reps",
     "athlete:decline-dumbbell-press": "weight_reps",
@@ -200,7 +201,7 @@ CATALOG = {
     "athlete:one-arm-cable-row": "weight_reps",
     "athlete:one-arm-dumbbell-row": "weight_reps",
     "athlete:one-arm-handstand": "attempts_time",
-    "athlete:one-arm-hang": "time",
+    "athlete:one-arm-hang": "bodyweight_time",
     "athlete:one-arm-kettlebell-press": "weight_reps",
     "athlete:one-arm-lat-pulldown": "weight_reps",
     "athlete:one-arm-pull-up": "bodyweight_reps",
@@ -236,7 +237,7 @@ CATALOG = {
     "athlete:ring-muscle-up": "bodyweight_reps",
     "athlete:ring-pull-up": "bodyweight_reps",
     "athlete:ring-push-up": "bodyweight_reps",
-    "athlete:ring-support-hold": "time",
+    "athlete:ring-support-hold": "bodyweight_time",
     "athlete:romanian-deadlift": "weight_reps",
     "athlete:rope-jump": "time",
     "athlete:rowing-machine": "distance_time",
@@ -292,7 +293,7 @@ CATALOG = {
     "athlete:suitcase-carry": "distance_weight",
     "athlete:sumo-deadlift": "weight_reps",
     "athlete:superman-hold": "time",
-    "athlete:support-hold": "time",
+    "athlete:support-hold": "bodyweight_time",
     "athlete:suspended-glute-bridge": "bodyweight_reps",
     "athlete:suspended-rollout": "bodyweight_reps",
     "athlete:t-bar-row": "weight_reps",
@@ -435,7 +436,7 @@ def check_exercise(entry, path, report, warnings, profiles):
             report(current + ("load", "unit"), "expected kg or lb")
         amount = load.get("value")
         if isinstance(amount, (int, Decimal)):
-            if profile and amount < 0 and profile != "bodyweight_reps":
+            if profile and amount < 0 and profile not in ("bodyweight_reps", "bodyweight_time"):
                 report(current + ("load", "value"), "negative load requires a bodyweight exercise")
             if Decimal(amount).normalize().as_tuple().exponent < -MAX_LOAD_DECIMALS:
                 report(current + ("load", "value"), "at most three decimal places allowed")

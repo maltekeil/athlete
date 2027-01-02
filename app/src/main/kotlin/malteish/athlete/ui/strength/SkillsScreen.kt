@@ -29,6 +29,7 @@ import malteish.athlete.ui.ListOrder
 import malteish.athlete.ui.nameOrder
 import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.strength.DatedSet
+import malteish.athlete.strength.SetValues
 import malteish.athlete.strength.personalBests
 import malteish.athlete.strength.setsByExercise
 import malteish.athlete.strength.skillPaths
@@ -39,10 +40,17 @@ import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.dayLabel
 
-/** The best of [sets] in the one value that says most about [profile], or null if nothing was measured. */
+/** The best of [sets] in the one value that says most about [profile], or null if nothing was measured. Holds name the time with and without added weight. */
 @Composable
 internal fun bestText(sets: List<DatedSet>, profile: MeasurementProfile): String? {
     val best = personalBests(sets)
+    if (profile == MeasurementProfile.BODYWEIGHT_TIME) {
+        val free = best.durationByLoad[0]?.let { stringResource(R.string.strength_best_duration) + " " + Format.duration(it.value * 1000) }
+        // Without any of these only assisted holds are left, and the highest load is the least help.
+        val loaded = best.durationByLoad.entries.lastOrNull { it.key > 0 || free == null }
+            ?.let { (load, b) -> setText(SetValues(loadMilli = load, durationS = b.value.toInt()), profile) }
+        return listOfNotNull(free, loaded).joinToString(" · ").ifEmpty { null }
+    }
     return when {
         // Below zero is assistance, for example by a band: the highest load is the least help.
         profile == MeasurementProfile.BODYWEIGHT_REPS && (best.maxLoad?.value ?: 0L) < 0 -> stringResource(R.string.strength_best_assistance, loadText(-best.maxLoad!!.value, MeasurementProfile.WEIGHT_REPS))

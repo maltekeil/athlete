@@ -5,7 +5,7 @@ Für eigene Übungen siehe [Anleitung](ANLEITUNG.md). Die Last bei `per_side` gi
 | Referenz | Name | Profil | Last bei Gewichten | Variante von |
 |---|---|---|---|---|
 | `athlete:ab-wheel-rollout` | Bauchroller | `bodyweight_reps` | total | — |
-| `athlete:active-hang` | Aktives Hängen | `time` | — | `athlete:dead-hang` |
+| `athlete:active-hang` | Aktives Hängen | `bodyweight_time` | total | `athlete:dead-hang` |
 | `athlete:advanced-tuck-front-lever` | Front Lever gehockt, Rücken flach | `attempts_time` | — | `athlete:tuck-front-lever` |
 | `athlete:advanced-tuck-planche` | Planche gehockt, Rücken flach | `attempts_time` | — | `athlete:tuck-planche` |
 | `athlete:archer-pull-up` | Klimmzug Archer | `bodyweight_reps` | total | `athlete:pull-up` |
@@ -73,7 +73,7 @@ Für eigene Übungen siehe [Anleitung](ANLEITUNG.md). Die Last bei `per_side` gi
 | `athlete:curl-press` | Bizepscurl mit Schulterdrücken | `weight_reps` | per_side | `athlete:overhead-press` |
 | `athlete:curved-treadmill-walk` | Gehen auf dem Bogenlaufband | `time` | — | — |
 | `athlete:dead-bug` | Dead Bug | `reps` | — | — |
-| `athlete:dead-hang` | Passives Hängen | `time` | — | — |
+| `athlete:dead-hang` | Passives Hängen | `bodyweight_time` | total | — |
 | `athlete:deadlift` | Kreuzheben | `weight_reps` | total | — |
 | `athlete:decline-bench-press` | Negativbankdrücken mit Langhantel | `weight_reps` | total | `athlete:bench-press` |
 | `athlete:decline-dumbbell-press` | Negativbankdrücken mit Kurzhanteln | `weight_reps` | per_side | `athlete:bench-press` |
@@ -171,7 +171,7 @@ Für eigene Übungen siehe [Anleitung](ANLEITUNG.md). Die Last bei `per_side` gi
 | `athlete:one-arm-cable-row` | Rudern am Kabelzug einarmig | `weight_reps` | total | `athlete:barbell-row` |
 | `athlete:one-arm-dumbbell-row` | Einarmiges Kurzhantelrudern | `weight_reps` | per_side | `athlete:barbell-row` |
 | `athlete:one-arm-handstand` | Einarmiger Handstand | `attempts_time` | — | `athlete:wall-handstand` |
-| `athlete:one-arm-hang` | Einarmiges Hängen | `time` | — | `athlete:dead-hang` |
+| `athlete:one-arm-hang` | Einarmiges Hängen | `bodyweight_time` | total | `athlete:dead-hang` |
 | `athlete:one-arm-kettlebell-press` | Schulterdrücken einarmig mit Kettlebell | `weight_reps` | total | `athlete:overhead-press` |
 | `athlete:one-arm-lat-pulldown` | Latzug einarmig | `weight_reps` | total | `athlete:lat-pulldown` |
 | `athlete:one-arm-pull-up` | Einarmiger Klimmzug | `bodyweight_reps` | total | `athlete:pull-up` |
@@ -207,7 +207,7 @@ Für eigene Übungen siehe [Anleitung](ANLEITUNG.md). Die Last bei `per_side` gi
 | `athlete:ring-muscle-up` | Muscle-up an Ringen | `bodyweight_reps` | total | `athlete:muscle-up` |
 | `athlete:ring-pull-up` | Klimmzug an Ringen | `bodyweight_reps` | total | `athlete:pull-up` |
 | `athlete:ring-push-up` | Liegestütz an Ringen | `bodyweight_reps` | total | `athlete:push-up` |
-| `athlete:ring-support-hold` | Stütz an Ringen halten | `time` | — | `athlete:support-hold` |
+| `athlete:ring-support-hold` | Stütz an Ringen halten | `bodyweight_time` | total | `athlete:support-hold` |
 | `athlete:romanian-deadlift` | Rumänisches Kreuzheben | `weight_reps` | total | `athlete:deadlift` |
 | `athlete:rope-jump` | Seilspringen | `time` | — | `athlete:hopping` |
 | `athlete:rowing-machine` | Rudergerät | `distance_time` | — | — |
@@ -263,7 +263,7 @@ Für eigene Übungen siehe [Anleitung](ANLEITUNG.md). Die Last bei `per_side` gi
 | `athlete:suitcase-carry` | Einseitiges Tragen nach Strecke | `distance_weight` | total | `athlete:farmers-carry` |
 | `athlete:sumo-deadlift` | Sumo-Kreuzheben | `weight_reps` | total | `athlete:deadlift` |
 | `athlete:superman-hold` | Superman | `time` | — | `athlete:back-extension` |
-| `athlete:support-hold` | Stütz am Barren halten | `time` | — | — |
+| `athlete:support-hold` | Stütz am Barren halten | `bodyweight_time` | total | — |
 | `athlete:suspended-glute-bridge` | Brücke mit Füßen in Schlingen | `bodyweight_reps` | total | `athlete:hip-thrust` |
 | `athlete:suspended-rollout` | Ausrollen an Ringen oder Schlingen | `bodyweight_reps` | total | `athlete:ab-wheel-rollout` |
 | `athlete:t-bar-row` | T-Bar-Rudern | `weight_reps` | total | `athlete:barbell-row` |

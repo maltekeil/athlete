@@ -84,13 +84,32 @@ class WorkoutValuesTest {
 
     @Test
     fun assistanceRetainsItsSignAndIsSeparateFromTotalMass() {
-        val body = first.copy(profile = MeasurementProfile.BODYWEIGHT_REPS)
+        for (profile in listOf(MeasurementProfile.BODYWEIGHT_REPS, MeasurementProfile.BODYWEIGHT_TIME)) assistanceRetainsItsSign(first.copy(profile = profile))
+    }
+
+    private fun assistanceRetainsItsSign(body: Exercise) {
         val assisted = workout.copy(entries = listOf(WorkoutEntry("body", body.ref, sets = listOf(set("assisted", -5_250)))))
         val table = setValues(listOf(assisted), Catalogue(listOf(body)), "en", SetView.CURRENT).table { "metadata" }
         val row = table.columns.map { it.name }.zip(table.rows.single()).toMap()
         assertEquals("-5.25", row["load"])
         assertEquals("kg", row["unit"])
         assertEquals("added_or_assistance", row["convention"])
+    }
+
+    @Test
+    fun aLoadLoggedAfterTheExerciseWasChangedKeepsItsUnitInTheOriginalView() {
+        val plank = first.copy(ref = "local:plank", profile = MeasurementProfile.TIME)
+        val hang = first.copy(ref = "local:hang", profile = MeasurementProfile.BODYWEIGHT_TIME)
+        val changed = workout.copy(
+            entries = listOf(WorkoutEntry("e", plank.ref, sets = listOf(LoggedSet("s", SetValues(10_000, durationS = 30), confirmedUtcMs = 2)))),
+            corrections = listOf(StrengthCorrection("c", "e", StrengthField.EXERCISE, hang.ref, 1)),
+        )
+        val back = changed.copy(corrections = listOf(changed.corrections[0].copy(revokedUtcMs = 3), StrengthCorrection("l", "s", StrengthField.LOAD, null, 2)))
+        for (w in listOf(changed, back)) {
+            val table = setValues(listOf(w), Catalogue(listOf(plank, hang)), "en", SetView.ORIGINAL).table { "metadata" }
+            val row = table.columns.map { it.name }.zip(table.rows.single()).toMap()
+            assertEquals(listOf(plank.ref, "kg", "added_or_assistance"), listOf(row["exercise_ref"], row["unit"], row["convention"]))
+        }
     }
 
     @Test

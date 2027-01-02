@@ -55,6 +55,18 @@ class MergeExerciseTest {
         assertEquals(target.ref, exercises.getValue("local:one-hand").variantOf)
     }
 
+    @Test fun anOwnTimedHangKeepsItsTimesAmongTheBuiltinHang() = runBlocking {
+        val hang = builtin["athlete:dead-hang"]!!
+        val mine = own("hang", MeasurementProfile.TIME)
+        db.strengthDao().insertAll(StrengthData(exercises = listOf(mine), workouts = listOf(Workout("w", WorkoutState.FINISHED, 0, 60_000, "UTC", "1970-01-01", entries = listOf(
+            WorkoutEntry("a", mine.ref, sets = listOf(LoggedSet("s", SetValues(durationS = 50), confirmedUtcMs = 1))),
+            WorkoutEntry("b", hang.ref, sets = listOf(LoggedSet("t", SetValues(10_000, durationS = 30), confirmedUtcMs = 2))),
+        )))).toRows())
+        assertTrue(db.moveExercise(mine, hang, 0))
+        val bests = personalBests(setsOf(hang.ref, db.strengthDao().all().toData().workouts)).durationByLoad
+        assertEquals(mapOf(0L to 50L, 10_000L to 30L), bests.mapValues { it.value.value })
+    }
+
     @Test fun mergingIntoItsOwnVariantLeavesNoCircle() = runBlocking {
         db.strengthDao().insertAll(data().toRows())
         assertTrue(db.moveExercise(data().exercises[0], data().exercises[1], 0))
@@ -66,6 +78,11 @@ class MergeExerciseTest {
         assertFalse(canMerge(target, own("a")), "built-in exercises stay")
         assertFalse(canMerge(own("a"), own("b").copy(archived = true)))
         assertFalse(canMerge(own("a", MeasurementProfile.TIME), target))
+        val hang = builtin["athlete:dead-hang"]!!
+        assertTrue(canMerge(own("a", MeasurementProfile.TIME), hang), "a hold without a load is one with the body weight")
+        assertTrue(canMerge(own("a", MeasurementProfile.BODYWEIGHT_TIME), hang))
+        assertFalse(canMerge(own("a", MeasurementProfile.WEIGHT_TIME), hang), "its load may be the total")
+        assertFalse(canMerge(own("a", MeasurementProfile.BODYWEIGHT_TIME), builtin["athlete:plank"]!!))
         val bench = builtin["athlete:bench-press"]!!
         assertTrue(canMerge(own("a", MeasurementProfile.WEIGHT_REPS), bench))
         assertFalse(canMerge(own("a", MeasurementProfile.WEIGHT_REPS, convention = LoadConvention.PER_SIDE), bench))

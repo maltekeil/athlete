@@ -69,6 +69,7 @@ import malteish.athlete.strength.StrengthData
 import malteish.athlete.strength.StrengthField
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.WorkoutState
+import malteish.athlete.strength.canRevoke
 import malteish.athlete.strength.comparison
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.parseMilli
@@ -251,6 +252,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
             catalogue, onDismiss = { changing = null },
             onPick = { changing = null; if (e != null && it.ref != e.exerciseRef) vm.changeExercise(workout.id, entryId, it.ref) },
             onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow, profile = e?.exchangeProfile(catalogue),
+            accept = { e?.canBecome(it, catalogue) ?: true },
         )
     }
     editing?.let { (e, s) ->
@@ -463,9 +465,10 @@ internal fun CorrectionHistory(history: List<StrengthCorrection>, workout: Worko
                         else -> c.value ?: "–"
                     }
                     Text("$target · ${fieldName(c.field)}: $value", style = MaterialTheme.typography.bodyMedium)
+                    if (c.revokedUtcMs == null && !workout.canRevoke(c.id, catalogue)) Muted(stringResource(if (c.field == StrengthField.EXERCISE) R.string.strength_revoke_exercise else R.string.strength_revoke_load))
                     Muted(Format.dateTime(c.createdUtcMs, zone) + (c.revokedUtcMs?.let { " · " + stringResource(R.string.strength_revoked) } ?: ""))
                 }
-                if (c.revokedUtcMs == null) TextButton(onClick = { onRevoke(c.id) }) { Text(stringResource(R.string.action_revoke)) }
+                if (c.revokedUtcMs == null) TextButton(onClick = { onRevoke(c.id) }, enabled = workout.canRevoke(c.id, catalogue)) { Text(stringResource(R.string.action_revoke)) }
             }
         }
     }

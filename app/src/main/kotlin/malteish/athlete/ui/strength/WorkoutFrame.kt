@@ -66,6 +66,7 @@ import malteish.athlete.strength.LoadConvention
 import malteish.athlete.strength.SetFlags
 import malteish.athlete.strength.SetValues
 import malteish.athlete.strength.Workout
+import malteish.athlete.strength.isAddedLoad
 
 internal data class WeightCandidate(
     val id: String,
@@ -100,7 +101,7 @@ internal fun WorkoutFrame(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val side = record.exercise.loadConvention == LoadConvention.PER_SIDE
-                val load = decimal(record.best.loadMilli, locale())
+                val load = (if (isAddedLoad(record.exercise.profile)) "+" else "") + decimal(record.best.loadMilli, locale())
                 val name = record.exercise.name(catalogueLanguage())
                 val (title, details) = when (val best = record.best) {
                     is LiftRecord.MaxWeight ->

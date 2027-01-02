@@ -77,6 +77,9 @@ class PlanTargetTest {
         assertEquals("3 × 0:40 min", target(MeasurementProfile.TIME, SetValues(durationS = 40)))
         assertEquals("1 × 1:00:00 h", target(MeasurementProfile.TIME, SetValues(durationS = 3600), 1))
         assertEquals("3 × 0:30 min mit 12 kg je Seite", target(MeasurementProfile.WEIGHT_TIME, SetValues(12_000, durationS = 30), side = LoadConvention.PER_SIDE))
+        assertEquals("3 × 0:30 min mit +10 kg", target(MeasurementProfile.BODYWEIGHT_TIME, SetValues(10_000, durationS = 30)))
+        assertEquals("3 × 0:30 min mit -20 kg", target(MeasurementProfile.BODYWEIGHT_TIME, SetValues(-20_000, durationS = 30)))
+        assertEquals("3 × 0:30 min", target(MeasurementProfile.BODYWEIGHT_TIME, SetValues(durationS = 30)))
         assertEquals("3 × 25 m mit 24 kg", target(MeasurementProfile.DISTANCE_WEIGHT, SetValues(24_000, distanceM = 25)))
         assertEquals("3 × 400 m · 1:50 min", target(MeasurementProfile.DISTANCE_TIME, SetValues(distanceM = 400, durationS = 110)))
         assertEquals("3 × 12 mit Stufe 7", target(MeasurementProfile.MACHINE_LEVEL, SetValues(7_000, 12), side = LoadConvention.PER_SIDE))
@@ -121,6 +124,16 @@ class PlanTargetTest {
         assertEquals(600, sauna.suggestedValues(history, heat, emptyList(), plan = true)?.durationS)
         assertEquals(900, sauna.suggestedValues(history, heat, emptyList())?.durationS)
         assertEquals(480, sauna.suggestedValues(history, heat, listOf(set(seconds = 480)), plan = true)?.durationS)
+    }
+
+    @Test fun aPlannedHangOffersItsAddedWeightOrNone() {
+        val hang = catalogue["athlete:dead-hang"]!!
+        val loaded = TemplateItem(hang.ref, sets = 3, values = SetValues(10_000, durationS = 30))
+        val history = last(set(5_000, seconds = 60))
+        assertEquals(loaded.values, hang.suggestedValues(history, loaded, emptyList(), plan = true))
+        assertEquals(SetValues(7_500, durationS = 30), hang.suggestedValues(history, loaded, listOf(set(7_500, seconds = 25)), plan = true), "the changed weight stays, the time follows the plan")
+        val free = TemplateItem(hang.ref, sets = 3, values = SetValues(durationS = 30))
+        assertEquals(free.values, hang.suggestedValues(history, free, emptyList(), plan = true), "a plan without added weight means none")
     }
 
     @Test fun instructionAndOwnNoteStaySeparate() {

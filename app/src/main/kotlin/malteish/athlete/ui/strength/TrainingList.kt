@@ -99,6 +99,7 @@ import malteish.athlete.strength.StrengthData
 import malteish.athlete.strength.TemplateItem
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.asTemplate
+import malteish.athlete.strength.canReassign
 import malteish.athlete.strength.comparison
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.fromTemplate
@@ -156,6 +157,12 @@ internal fun EffectiveEntry.upToDate(drawn: SetInput, current: SetInput, stored:
 
 /** Only exercises measured alike can replace each other, also before the first set: the change can be revoked later. */
 internal fun EffectiveEntry.exchangeProfile(catalogue: Catalogue): MeasurementProfile? = catalogue[exerciseRef]?.profile
+
+/** Whether the logged sets keep their values as sets of [exercise]. Withdrawn sets and original values can come back. */
+internal fun EffectiveEntry.canBecome(exercise: Exercise, catalogue: Catalogue): Boolean {
+    val profile = exchangeProfile(catalogue) ?: return true
+    return canReassign(profile, exercise.profile, loaded = sets.any { it.values.loadMilli != null || it.set.values.loadMilli != null })
+}
 
 /** Everything a card needs besides the exercise itself. */
 private class CardActions(
@@ -453,7 +460,7 @@ internal fun TrainingList(
             catalogue, onDismiss = { changing = null },
             onPick = { changing = null; if (entry != null && it.ref != entry.exerciseRef) vm.changeExercise(id, entryId, it.ref) },
             onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow,
-            profile = entry?.exchangeProfile(catalogue),
+            profile = entry?.exchangeProfile(catalogue), accept = { entry?.canBecome(it, catalogue) ?: true },
         )
     }
     noting?.let { entryId ->

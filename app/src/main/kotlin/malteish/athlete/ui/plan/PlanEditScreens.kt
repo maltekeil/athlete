@@ -170,7 +170,7 @@ fun PlanSessionEditScreen(planId: String, key: String, weekStart: String, vm: Pl
                     if (rule == null || "durationSeconds" !in rule.forbidden) PlanTextField(stringResource(R.string.plan_set_seconds), x.seconds, { v -> updateDraft(i) { it.copy(seconds = v) } }, number = true)
                     if (rule == null || "distanceMeters" !in rule.forbidden) PlanTextField(stringResource(R.string.plan_set_meters), x.meters, { v -> updateDraft(i) { it.copy(meters = v) } }, number = true)
                     if (rule == null || rule.loadUnits.isNotEmpty()) {
-                        PlanTextField(stringResource(R.string.plan_set_load, if (rule != null && x.unit !in rule.loadUnits) rule.loadUnits.first() else x.unit), x.load, { v -> updateDraft(i) { it.copy(load = v) } }, number = true)
+                        PlanTextField(stringResource(if (d.addedLoad(x.exercise)) R.string.plan_set_added_load else R.string.plan_set_load, if (rule != null && x.unit !in rule.loadUnits) rule.loadUnits.first() else x.unit), x.load, { v -> updateDraft(i) { it.copy(load = v) } }, number = true)
                         if (rule != null && rule.loadUnits.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             rule.loadUnits.forEach { u -> ChoiceChip(selected = x.unit == u, onClick = { updateDraft(i) { it.copy(unit = u) } }, label = { Text(u) }) }
                         }

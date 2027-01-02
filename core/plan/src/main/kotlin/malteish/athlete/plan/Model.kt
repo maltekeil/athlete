@@ -21,6 +21,9 @@ enum class MeasurementProfile {
     @SerialName("reps") REPS,
     @SerialName("time") TIME,
     @SerialName("weight_time") WEIGHT_TIME,
+
+    /** A hold with the body weight: the load is added weight, negative for assistance, or left out. */
+    @SerialName("bodyweight_time") BODYWEIGHT_TIME,
     @SerialName("distance_weight") DISTANCE_WEIGHT,
     @SerialName("distance_time") DISTANCE_TIME,
     @SerialName("machine_level") MACHINE_LEVEL,

@@ -110,6 +110,10 @@ class TemplateHistoryTest {
         val plan = Routine("Pull", listOf(pullUp.copy(sets = 1), pullUp.copy(sets = 1, loadMilli = null)))
         val result = planComparison(plan, listOf(training("w", "athlete:pull-up" to listOf(SetValues(5_000, 5), SetValues(null, 5)))), catalogue)
         assertEquals(2.5 to 2.5, result.line("athlete:pull-up", "load"))
+        val hang = RoutineExercise(exercise = "athlete:dead-hang", sets = 2, durationS = 30, loadMilli = 10_000)
+        val held = planComparison(Routine("Hang", listOf(hang)), listOf(training("w", "athlete:dead-hang" to listOf(SetValues(10_000, durationS = 30), SetValues(durationS = 40)))), catalogue)
+        assertEquals(10.0 to 5.0, held.line("athlete:dead-hang", "load"))
+        assertEquals(30.0 to 35.0, held.line("athlete:dead-hang", "durationSeconds"))
     }
 
     @Test

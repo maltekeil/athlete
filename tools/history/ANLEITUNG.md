@@ -94,6 +94,7 @@ Definiere eine Referenz je Datei höchstens einmal. Wiederhole die gleiche Defin
 | `weight_reps` | `reps` | `load` |
 | `time` | `durationSeconds` | — |
 | `weight_time` | `durationSeconds` | `load` |
+| `bodyweight_time` | `durationSeconds` | `load` als Zusatzgewicht, negativ für Unterstützung |
 | `distance_weight` | `distanceMeters` | `load` |
 | `distance_time` | `distanceMeters` | `durationSeconds` |
 | `machine_level` | `reps` | `load` mit Einheit `level` |

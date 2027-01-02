@@ -27,7 +27,7 @@
       "required": ["value", "unit"],
       "additionalProperties": false,
       "properties": {
-        "value": {"type": "number", "description": "At most three decimals. Negative only for bodyweight_reps (assistance)."},
+        "value": {"type": "number", "description": "At most three decimals. Negative only for bodyweight_reps and bodyweight_time (assistance)."},
         "unit": {"enum": ["kg", "lb", "level"]}
       }
     },
@@ -38,7 +38,7 @@
       "properties": {
         "ref": {"type": "string", "pattern": "^local:[a-z0-9][a-z0-9._-]{0,63}$"},
         "name": {"$ref": "#/$defs/name"},
-        "profile": {"enum": ["weight_reps", "bodyweight_reps", "reps", "time", "weight_time", "distance_weight", "distance_time", "machine_level", "attempts_time"]},
+        "profile": {"enum": ["weight_reps", "bodyweight_reps", "reps", "time", "weight_time", "bodyweight_time", "distance_weight", "distance_time", "machine_level", "attempts_time"]},
         "loadConvention": {"enum": ["total", "per_side"], "default": "total"},
         "category": {"enum": ["strength", "skill", "mobility", "endurance", "wellness"], "default": "strength"},
         "primaryMuscles": {"type": "array", "items": {"$ref": "#/$defs/muscle"}},

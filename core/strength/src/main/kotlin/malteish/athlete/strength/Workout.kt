@@ -191,6 +191,17 @@ fun Workout.effectiveEntries(): List<EffectiveEntry> {
     return entries.map(layer::effective)
 }
 
+/** False if a set shows a load its exercise, after corrections, cannot hold: any at all, or a negative one. Withdrawn sets count, they can return. */
+fun Workout.loadsFit(catalogue: Catalogue): Boolean = effectiveEntries().all { entry ->
+    val profile = catalogue[entry.exerciseRef]?.profile
+    profile == null || entry.sets.mapNotNull { it.values.loadMilli }
+        .all { loadUnit(profile) != null && (it >= 0 || allowsNegativeLoad(profile)) }
+}
+
+/** Whether taking back the correction [id] leaves every set with an exercise that can hold its load. */
+fun Workout.canRevoke(id: String, catalogue: Catalogue): Boolean =
+    copy(corrections = corrections.map { if (it.id == id) it.copy(revokedUtcMs = it.createdUtcMs) else it }).loadsFit(catalogue)
+
 /** The stored correction value of [field] for an effective set, as [StrengthField] describes it. */
 fun storedValue(field: StrengthField, values: SetValues, rir: Double?, flags: SetFlags, withdrawn: Boolean): String? = when (field) {
     StrengthField.LOAD -> values.loadMilli?.let(::formatMilli)

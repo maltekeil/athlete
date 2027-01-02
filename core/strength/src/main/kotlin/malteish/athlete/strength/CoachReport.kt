@@ -2,7 +2,6 @@ package malteish.athlete.strength
 
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import malteish.athlete.plan.MeasurementProfile
 
 /** Relative timing and no free text by default. */
 class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private val untilInclusive: LocalDate) {
@@ -48,7 +47,7 @@ class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private 
                     val v = set.values
                     val convention = when {
                         exercise == null || v.loadMilli == null -> null
-                        exercise.profile == MeasurementProfile.BODYWEIGHT_REPS -> if (de) "Zusatzlast" else "added load"
+                        isAddedLoad(exercise.profile) -> if (de) "Zusatzlast" else "added load"
                         exercise.loadConvention == LoadConvention.PER_SIDE -> if (de) "je Seite" else "per side"
                         else -> if (de) "gesamt" else "total"
                     }

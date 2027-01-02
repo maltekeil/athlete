@@ -1,8 +1,8 @@
 package malteish.athlete.strength
 
 import malteish.athlete.plan.MeasurementProfile.BODYWEIGHT_REPS
+import malteish.athlete.plan.MeasurementProfile.BODYWEIGHT_TIME
 import malteish.athlete.plan.MeasurementProfile.REPS
-import malteish.athlete.plan.MeasurementProfile.TIME
 import malteish.athlete.plan.MeasurementProfile.WEIGHT_REPS
 import malteish.athlete.strength.ExerciseCategory.SKILL
 import malteish.athlete.strength.LoadConvention.PER_SIDE
@@ -220,12 +220,12 @@ internal val pushExercises: List<Exercise> = listOf(
         variantOf = "dip",
     ),
     builtin(
-        "support-hold", "Parallel bar support hold", "Stütz am Barren halten", TIME, TOTAL, listOf(TRICEPS), listOf(FRONT_DELTS, CHEST, LATS), "parallel bars",
+        "support-hold", "Parallel bar support hold", "Stütz am Barren halten", BODYWEIGHT_TIME, TOTAL, listOf(TRICEPS), listOf(FRONT_DELTS, CHEST, LATS), "parallel bars",
         "Hold yourself on parallel bars with straight arms. Push the shoulders down and keep the body still.",
         "Mit gestreckten Armen am Barren stützen. Die Schultern nach unten drücken und den Körper ruhig halten.",
     ),
     builtin(
-        "ring-support-hold", "Ring support hold", "Stütz an Ringen halten", TIME, TOTAL, listOf(TRICEPS), listOf(CHEST, FRONT_DELTS, ABS), "rings",
+        "ring-support-hold", "Ring support hold", "Stütz an Ringen halten", BODYWEIGHT_TIME, TOTAL, listOf(TRICEPS), listOf(CHEST, FRONT_DELTS, ABS), "rings",
         "Hold yourself above the rings with straight arms. Turn the rings out as far as you can control.",
         "Mit gestreckten Armen über den Ringen stützen. Die Ringe so weit nach außen drehen, wie es kontrolliert geht.",
         variantOf = "support-hold",

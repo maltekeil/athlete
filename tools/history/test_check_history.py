@@ -82,6 +82,14 @@ class HistoryTests(unittest.TestCase):
         self.assertFalse(errors)
         self.assertTrue(warnings)
 
+    def test_hang_with_optional_added_weight(self):
+        sets = [dict(durationSeconds=30), *(dict(durationSeconds=30, load=dict(value=value, unit="kg")) for value in (10, -20))]
+        entry = dict(exercise="athlete:dead-hang", sets=sets)
+        self.data["sessions"] = [dict(id="s1", date="2024-02-29", sport="strength", exercises=[entry])]
+        self.assertEqual(("", set()), self.check())
+        entry["exercise"] = "athlete:weighted-plank"
+        self.assertIn("negative load", self.check()[0])
+
     def test_local_profiles(self):
         definition = dict(ref="local:hold", name="Hold", profile="time")
         self.data["exercises"] = [definition]

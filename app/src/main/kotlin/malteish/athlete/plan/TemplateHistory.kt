@@ -4,6 +4,7 @@ import malteish.athlete.data.RoutineRow
 import malteish.athlete.recording.IntervalProgram
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.fromTemplate
+import malteish.athlete.strength.isAddedLoad
 import malteish.athlete.strength.loadUnit
 
 /*
@@ -57,7 +58,7 @@ class TemplateHistory(rows: List<RoutineRow>) {
 fun planComparison(target: Routine, trainings: List<Activity>, catalogue: Catalogue): SessionComparison {
     val times = trainings.size
     // Without added weight the field stays empty on both sides, which is a load of zero next to a planned one.
-    val added = target.exercises.filter { it.loadMilli != null && it.exercise?.let(catalogue::get)?.profile == MeasurementProfile.BODYWEIGHT_REPS }
+    val added = target.exercises.filter { it.loadMilli != null && it.exercise?.let(catalogue::get)?.profile?.let(::isAddedLoad) == true }
         .mapNotNull { it.exercise }.toSet()
     val specs = target.exercises.mapIndexedNotNull { index, item ->
         val ref = item.exercise ?: return@mapIndexedNotNull null

@@ -75,8 +75,10 @@ import malteish.athlete.strength.SetFlags
 import malteish.athlete.strength.SetValues
 import malteish.athlete.strength.TemplateItem
 import malteish.athlete.strength.allowedFields
+import malteish.athlete.strength.allowsNegativeLoad
 import malteish.athlete.strength.formatMilli
 import malteish.athlete.strength.formatRir
+import malteish.athlete.strength.isAddedLoad
 import malteish.athlete.strength.loadUnit
 import malteish.athlete.strength.newLocalRef
 import malteish.athlete.strength.normaliseRir
@@ -118,7 +120,7 @@ private fun loadText(milli: Long, profile: MeasurementProfile, locale: Locale, l
     val value = decimal(milli, locale)
     return when {
         profile == MeasurementProfile.MACHINE_LEVEL -> "$level $value"
-        profile == MeasurementProfile.BODYWEIGHT_REPS && milli > 0 -> "+$value kg"
+        isAddedLoad(profile) && milli > 0 -> "+$value kg"
         else -> "$value kg"
     }
 }
@@ -151,7 +153,7 @@ internal fun targetText(item: TemplateItem, exercise: Exercise, locale: Locale, 
 @Composable
 fun setText(values: SetValues, profile: MeasurementProfile): String = setsText(listOf(values), profile)
 
-/** Sets in order with a repeated load named once: "60 kg × 8, 8, 7; 50 kg × 10". */
+/** Sets in order with a repeated load named once: "60 kg × 8, 8, 7; 50 kg × 10", "+10 kg × 0:30, 0:25". */
 @Composable
 fun setsText(sets: List<SetValues>, profile: MeasurementProfile): String {
     val parts = mutableListOf<Pair<Long?, MutableList<SetValues>>>()
@@ -174,7 +176,7 @@ fun setsText(sets: List<SetValues>, profile: MeasurementProfile): String {
                     v.distanceM?.let { "$it m" },
                 ).joinToString(" · ")
             }.joinToString()
-            listOfNotNull(load, measures.ifEmpty { null }).joinToString(" · ")
+            listOfNotNull(load, measures.ifEmpty { null }).joinToString(if (profile == MeasurementProfile.BODYWEIGHT_TIME) " × " else " · ")
         }
     }.joinToString("; ")
 }
@@ -215,6 +217,7 @@ fun profileName(p: MeasurementProfile): String = stringResource(
         MeasurementProfile.REPS -> R.string.profile_reps
         MeasurementProfile.TIME -> R.string.profile_time
         MeasurementProfile.WEIGHT_TIME -> R.string.profile_weight_time
+        MeasurementProfile.BODYWEIGHT_TIME -> R.string.profile_bodyweight_time
         MeasurementProfile.DISTANCE_WEIGHT -> R.string.profile_distance_weight
         MeasurementProfile.DISTANCE_TIME -> R.string.profile_distance_time
         MeasurementProfile.MACHINE_LEVEL -> R.string.profile_machine_level
@@ -351,13 +354,13 @@ fun SetFields(draft: SetDraft, exercise: Exercise, showRir: Boolean, kind: Boole
         if ("load" in allowed) add { modifier ->
             val label = stringResource(when {
                 profile == MeasurementProfile.MACHINE_LEVEL -> R.string.strength_unit_level
-                profile == MeasurementProfile.BODYWEIGHT_REPS -> R.string.strength_kg_extra
+                isAddedLoad(profile) -> R.string.strength_kg_extra
                 exercise.loadConvention == LoadConvention.PER_SIDE -> R.string.strength_kg_side
                 else -> R.string.strength_kg
             })
             StepField(label, draft.load, KeyboardType.Decimal, modifier,
-                emptyLoad = profile == MeasurementProfile.BODYWEIGHT_REPS,
-                onMinus = { onChange(draft.copy(load = step(draft.load, -loadStep, profile == MeasurementProfile.BODYWEIGHT_REPS, loc))) },
+                emptyLoad = isAddedLoad(profile),
+                onMinus = { onChange(draft.copy(load = step(draft.load, -loadStep, allowsNegativeLoad(profile), loc))) },
                 onPlus = { onChange(draft.copy(load = step(draft.load, loadStep, true, loc))) },
                 onValue = { onChange(draft.copy(load = it)) })
         }

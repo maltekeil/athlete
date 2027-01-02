@@ -30,6 +30,7 @@ import malteish.athlete.plan.planComparison
 import malteish.athlete.plan.reordered
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.TemplateItem
+import malteish.athlete.strength.isAddedLoad
 import malteish.athlete.strength.values
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Muted
@@ -116,7 +117,7 @@ private fun Comparison(target: Routine, trainings: List<Activity>, catalogue: Ca
     // One line says enough about an exercise that was left out.
     val skipped = comparison.lines.filter { it.quantity == "sets" && it.actual == 0.0 }.map { it.subject }.toSet()
     val lines = comparison.lines.filter { it.subject !in skipped || it.quantity == "sets" || it.quantity == "trainings" }
-    ComparisonTable(comparison.copy(lines = lines)) { key -> catalogue[key]?.name(lang) ?: movementTitle(key) }
+    ComparisonTable(comparison.copy(lines = lines), { catalogue[it]?.profile?.let(::isAddedLoad) == true }) { key -> catalogue[key]?.name(lang) ?: movementTitle(key) }
 }
 
 @Composable

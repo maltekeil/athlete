@@ -635,6 +635,7 @@
     <string name="muscle_feet">Foot muscles</string>
     <string name="profile_weight_reps">Weight × reps</string>
     <string name="profile_bodyweight_reps">Body weight (added load or assistance) × reps</string>
+    <string name="profile_bodyweight_time">Body weight (added load or assistance) × time</string>
     <string name="profile_reps">Reps only</string>
     <string name="profile_time">Time</string>
     <string name="profile_weight_time">Weight × time</string>
@@ -653,6 +654,7 @@
     <string name="strength_archived">Archived</string>
     <string name="strength_best_distance">Longest distance</string>
     <string name="strength_best_duration">Longest time</string>
+    <string name="strength_best_duration_by_load">Longest time per added weight</string>
     <string name="strength_best_load">Highest load</string>
     <string name="strength_best_load_by_reps">Highest load per number of reps</string>
     <string name="strength_best_origin">measured on %1$s</string>
@@ -676,6 +678,8 @@
     <string name="strength_corrected">corrected</string>
     <string name="strength_corrections">Corrections</string>
     <string name="strength_corrections_hint">Sets are never overwritten. Every change is listed here and can be taken back.</string>
+    <string name="strength_revoke_exercise">The other exercise does not fit the weight in the sets. Change the weight first.</string>
+    <string name="strength_revoke_load">The earlier weight does not fit the current exercise. Change the exercise first.</string>
     <string name="strength_create_exercise">Create own exercise</string>
     <string name="strength_data_open">Export and import strength data, show the RIR column.</string>
     <string name="strength_data_title">Strength data</string>
@@ -735,6 +739,7 @@
     <string name="strength_metric_max_distance">Longest distance</string>
     <string name="strength_metric_max_duration">Longest time</string>
     <string name="strength_metric_top_load">Highest load</string>
+    <string name="strength_metric_unloaded_duration">Longest time without added weight</string>
     <string name="strength_metric_total_reps">Reps in total</string>
     <string name="strength_metric_working_sets">Working sets</string>
     <string name="strength_minutes_label">Duration (minutes)</string>

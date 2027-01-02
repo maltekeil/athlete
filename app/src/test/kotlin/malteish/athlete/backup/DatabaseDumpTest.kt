@@ -159,6 +159,7 @@ class DatabaseDumpTest {
             c.execSQL("INSERT INTO strength_set VALUES ('s1', '$wid', 'e1', 0, 42500, 8, NULL, NULL, 2.5, 0, 0, 0, 1765100300000, 0)")
             c.execSQL("INSERT INTO strength_set VALUES ('s2', '$wid', 'e1', 1, 42500, 8, NULL, NULL, NULL, 0, 0, 0, 1765100310000, 0)")
             c.execSQL("INSERT INTO strength_set VALUES ('s3', '$wid', 'e2', 0, 41250, 8, NULL, NULL, NULL, 0, 1, 1, 1765100400000, 0)")
+            c.execSQL("INSERT INTO strength_set VALUES ('s4', '$wid', 'e2', 1, -20000, NULL, 30, NULL, NULL, 0, 0, 0, 1765100500000, 0)")
             c.execSQL("INSERT INTO strength_correction VALUES ('c1', '$wid', 's2', 'withdrawn', 'true', 1765100315000, NULL)")
             c.execSQL("INSERT INTO strength_correction VALUES ('c2', '$wid', 's3', 'reps', '7', 1765103100000, 1765103200000)")
             c.execSQL("INSERT INTO strength_template VALUES ('upper-a', 'Upper A', NULL, 1765000000000, 0)")

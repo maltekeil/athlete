@@ -64,7 +64,8 @@ fun lastTime(exerciseRef: String, workouts: List<Workout>, currentWorkoutId: Str
 
 /**
  * The first set can use history or a template. Subsequent sets keep today's load and reps for
- * this exercise, including an intentionally empty added load. Timed and distance goals may vary.
+ * this exercise, including an intentionally empty added load. Timed and distance goals may vary, but a time
+ * held with another load the last time says nothing about today's.
  * [plan] is the exercise's profile if the template is a plan: then its values come before those of the last time.
  */
 fun prefill(index: Int, last: LastTime?, template: TemplateItem?, thisWorkout: List<EffectiveSet>, plan: MeasurementProfile? = null): SetValues? {
@@ -72,12 +73,16 @@ fun prefill(index: Int, last: LastTime?, template: TemplateItem?, thisWorkout: L
     val earlier = last?.sets?.let { it.getOrNull(index) ?: it.lastOrNull() }?.values
     val planned = if (plan != null) template?.values?.completedBy(earlier, plan) else null
     val suggested = (planned ?: earlier ?: template?.values)?.takeIf { it.presentFields().isNotEmpty() } ?: return previous
-    return if (previous == null) suggested else suggested.copy(loadMilli = previous.loadMilli, reps = previous.reps)
+    if (previous == null) return suggested
+    val otherLoad = planned == null && earlier != null && (earlier.loadMilli ?: 0) != (previous.loadMilli ?: 0)
+    return suggested.copy(
+        loadMilli = previous.loadMilli, reps = previous.reps, durationS = if (otherLoad) previous.durationS else suggested.durationS,
+    )
 }
 
 /** What a plan leaves open is taken from [earlier], except added weight: a plan without it means none. */
 private fun SetValues.completedBy(earlier: SetValues?, profile: MeasurementProfile) = SetValues(
-    loadMilli = loadMilli ?: earlier?.loadMilli.takeIf { profile != MeasurementProfile.BODYWEIGHT_REPS },
+    loadMilli = loadMilli ?: earlier?.loadMilli.takeIf { !isAddedLoad(profile) },
     reps = reps ?: earlier?.reps, durationS = durationS ?: earlier?.durationS, distanceM = distanceM ?: earlier?.distanceM,
 )
 
@@ -100,6 +105,8 @@ data class PersonalBests(
     val maxReps: Best?,
     val maxDuration: Best?,
     val maxDistance: Best?,
+    /** Longest time per load (in thousandths); 0 is the body weight alone. */
+    val durationByLoad: Map<Long, Best> = emptyMap(),
 )
 
 fun personalBests(sets: List<DatedSet>): PersonalBests {
@@ -111,6 +118,7 @@ fun personalBests(sets: List<DatedSet>): PersonalBests {
     }
     val loadByReps = sortedMapOf<Int, Best>()
     val repsByLoad = sortedMapOf<Long, Best>()
+    val durationByLoad = sortedMapOf<Long, Best>()
     var maxLoad: Best? = null
     var maxReps: Best? = null
     var maxDuration: Best? = null
@@ -121,12 +129,14 @@ fun personalBests(sets: List<DatedSet>): PersonalBests {
         maxReps = better(maxReps, v.reps?.toLong(), s)
         maxDuration = better(maxDuration, v.durationS?.toLong(), s)
         maxDistance = better(maxDistance, v.distanceM?.toLong(), s)
+        val load = v.loadMilli ?: 0
+        better(durationByLoad[load], v.durationS?.toLong(), s)?.let { durationByLoad[load] = it }
         if (v.loadMilli != null && v.reps != null && v.reps >= 1) {
             better(loadByReps[v.reps], v.loadMilli, s)?.let { loadByReps[v.reps] = it }
             better(repsByLoad[v.loadMilli], v.reps.toLong(), s)?.let { repsByLoad[v.loadMilli] = it }
         }
     }
-    return PersonalBests(loadByReps, repsByLoad, maxLoad, maxReps, maxDuration, maxDistance)
+    return PersonalBests(loadByReps, repsByLoad, maxLoad, maxReps, maxDuration, maxDistance, durationByLoad)
 }
 
 /** Per workout of one exercise: the figures the progress chart shows (spec 3.8, Kraftverlauf je Übung). */
@@ -140,6 +150,8 @@ data class ExerciseDay(
     val maxDurationS: Int?,
     val maxDistanceM: Int?,
     val startKnown: Boolean = true,
+    /** Longest time without added weight or assistance. */
+    val maxUnloadedDurationS: Int? = null,
 )
 
 fun progress(sets: List<DatedSet>): List<ExerciseDay> = sets.groupBy { it.workoutId }.values.map { day ->
@@ -155,6 +167,7 @@ fun progress(sets: List<DatedSet>): List<ExerciseDay> = sets.groupBy { it.workou
         totalReps = counted.mapNotNull { it.set.values.reps }.takeIf { it.isNotEmpty() }?.sum(),
         maxDurationS = counted.mapNotNull { it.set.values.durationS }.maxOrNull(),
         maxDistanceM = counted.mapNotNull { it.set.values.distanceM }.maxOrNull(),
+        maxUnloadedDurationS = counted.filter { (it.set.values.loadMilli ?: 0) == 0L }.mapNotNull { it.set.values.durationS }.maxOrNull(),
     )
 }.sortedBy { it.startUtcMs }
 
