@@ -1,5 +1,6 @@
 package malteish.athlete.ui.strength
 
+import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -201,11 +202,17 @@ class UnifiedViewModel @Inject constructor(
         val items = withContext(Dispatchers.IO) {
             val bytes = requireNotNull(context.contentResolver.openInputStream(uri)).use { it.readNBytes(RoutineExchange.MAX_BYTES + 1) }
             require(bytes.size <= RoutineExchange.MAX_BYTES)
-            RoutineExchange.parse(bytes.decodeToString(throwOnInvalidSequence = true)).routines.also { list ->
-                list.forEach { it.checkCatalogue(catalogue) }
-            }
+            readPlan(bytes.decodeToString(throwOnInvalidSequence = true), catalogue)
         }
         done(items)
+    }
+
+    /** Reads the clipboard once. Call it only for a tap on the import, because Android tells the user about every read. */
+    internal fun previewPasted(done: (PastedPlan) -> Unit) = runAction {
+        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
+        val copied = if (clip == null || clip.itemCount == 0) "" else clip.getItemAt(0).text?.toString()
+        val catalogue = Catalogue(strength.snapshot().exercises)
+        done(withContext(Dispatchers.Default) { readPastedPlan(copied, catalogue) })
     }
 
     fun export(uri: Uri, items: List<Routine>) = runAction {

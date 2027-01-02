@@ -88,6 +88,8 @@ Ein Lauf aus einem Plantermin oder einer Wochenvorgabe ist ein gemeinsames Train
 
 Unter **Vorlagen → Vorlagen importieren und exportieren** liest **Vorlagen und Termine importieren** einen Plan ein, den dir jemand geschrieben hat. Im Training steht auf jeder Karte die Vorgabe, etwa **Plan: 4 × 6 mit 40 kg**, und aufgeklappt der Hinweis aus dem Plan. Die Werte vom letzten Mal und deine eigene Notiz stehen getrennt darunter.
 
+Kommt der Plan als Text in einem Chat, kopierst du ihn dort vollständig und tippst auf **Aus Zwischenablage importieren**. Prüfung, Vorschau und Auswahl sind dieselben wie bei einer Datei, gespeichert wird erst danach. Leerraum außen herum und eine Codeumrandung aus drei Backticks, auch mit `json`, dürfen mitkopiert sein. Anderer Text davor oder dahinter nicht. Athlete liest die Zwischenablage nur bei diesem Tippen.
+
 - **Erster Satz:** Die Vorgabe ist eingetragen, auch wenn du zuletzt andere Werte hattest. Nennt der Plan kein Gewicht, kommt es vom letzten Mal. Bei Körpergewichtsübungen heißt kein Gewicht ohne Zusatzgewicht.
 - **Weitere Sätze:** Gewicht und Wiederholungen kommen vom letzten Satz dieses Trainings. Zeit und Strecke folgen weiter dem Plan. Die Sauna übernimmt deine letzte Dauer.
 - **Neue Fassung:** Gibt es schon eine Vorlage mit demselben Namen, wählst du in der Vorschau **Als neue Fassung** oder **Als eigene Vorlage**. Ohne deine Wahl entsteht eine eigene Vorlage. Nennt die neue Fassung keine Termine, übernimmt sie die bisherigen Tage. Bei mehreren gleichnamigen Vorlagen folgt sie auf die zuletzt angelegte. Ältere Kraftvorlagen bleiben davon unberührt.

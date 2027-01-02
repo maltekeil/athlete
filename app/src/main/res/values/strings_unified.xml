@@ -162,6 +162,12 @@
     <string name="import_copy">As a separate template</string>
     <string name="import_replace">As a new version</string>
     <string name="import_replace_all">All as new versions</string>
+    <string name="paste_import">Import from clipboard</string>
+    <string name="paste_failed">Nothing imported</string>
+    <string name="paste_empty">The clipboard is empty. Copy the whole plan first.</string>
+    <string name="paste_no_text">The clipboard holds no text. Copy the plan as text.</string>
+    <string name="paste_too_large">The copied text is too large. A plan can have up to 2 MB.</string>
+    <string name="paste_invalid">The copied text is not a valid plan. It may have been cut off when copied, or contain extra text, an unknown exercise or a value that is not allowed.</string>
     <plurals name="target_attempts">
         <item quantity="one">%1$d attempt</item>
         <item quantity="other">%1$d attempts</item>
