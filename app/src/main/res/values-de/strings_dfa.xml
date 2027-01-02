@@ -2,7 +2,7 @@
 <resources>
     <string name="dfa_title">DFA α1 · Rampentest</string>
     <string name="dfa_paths">Rampe aufnehmen oder Training auswerten</string>
-    <string name="dfa_intro">Die Abstände zwischen Herzschlägen können auf einen Belastungsübergang hinweisen. Das Ergebnis ist experimentell. Nach einer Rampe kannst du daraus deine Pulszonen übernehmen.</string>
+    <string name="dfa_intro">Die Abstände zwischen Herzschlägen können auf einen Belastungsübergang hinweisen. Das Ergebnis ist experimentell. Nach einer Rampe kannst du daraus deine Pulszonen übernehmen. Eine gestartete DFA-Rampe bleibt auch bei vorzeitigem Ende als Training erhalten.</string>
     <string name="dfa_new">Neue Rampe aufnehmen</string>
     <string name="dfa_schedule">10 min locker, dann 8 Stufen à 2 min</string>
     <string name="dfa_history">Aufnahme auswerten</string>

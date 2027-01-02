@@ -17,7 +17,7 @@ import malteish.athlete.training.TestKind
 import malteish.athlete.training.ZoneParams
 
 /** Bump when changing the content of either translation. Method revisions are separate. */
-internal const val GLOSSARY_VERSION = 1
+internal const val GLOSSARY_VERSION = 2
 
 enum class GlossaryTopic(@param:StringRes val title: Int) {
     TIME(string.glossary_topic_time),

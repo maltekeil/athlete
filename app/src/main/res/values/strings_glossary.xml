@@ -254,8 +254,8 @@
     <string name="gl_rockport_method">Measured time T in minutes to walk one mile. Kline et al. (1987) estimate with weight W in lb (kg × 2.20462), age A in years, final heart rate H in bpm and equation factor S (men 1, women 0).\n\nml/kg/min = 132.853 − 0.0769 W − 0.3877 A + 6.315 S − 3.2649 T − 0.1565 H.\n\nL/min = 6.9652 + 0.0091 W − 0.0257 A + 0.5955 S − 0.2240 T − 0.0115 H.</string>
     <string name="gl_rockport_limits">343 adults aged 30 to 69. The absolute equation had a standard error of estimate of 0.325 L/min in development and 0.355 L/min in cross-validation. Your personal error is unknown. Outside this age range only the time is reported.</string>
     <string name="gl_cooper">Cooper test · 12-minute run</string>
-    <string name="gl_cooper_method">Distance covered in twelve minutes, entered directly in metres. The recorded measurement is the result.</string>
-    <string name="gl_cooper_limits">Accuracy depends on how distance was measured. Athlete does not estimate VO₂max from this test.</string>
+    <string name="gl_cooper_method">The Cooper test helps you assess your aerobic endurance and track how it changes with training. All you need is a timer and a measured course.\n\nRun as far as you can in twelve minutes and enter the distance in metres. Covering 2,500 instead of 2,400 metres on the same track in similar weather and with comparable effort suggests better running endurance.</string>
+    <string name="gl_cooper_limits">Pacing, how you feel on the day and distance measurement accuracy also affect the result. Athlete shows the distance and does not estimate VO₂max from it.</string>
     <string name="gl_run_2400">2.4 km run</string>
     <string name="gl_run_2400_method">Time to run 2,400 m, entered directly, stored in seconds and displayed in minutes and seconds.</string>
     <string name="gl_run_2400_limits">Lower times mean faster runs. Use the same course and similar conditions for comparisons.</string>

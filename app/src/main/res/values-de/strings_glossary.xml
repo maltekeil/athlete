@@ -254,8 +254,8 @@
     <string name="gl_rockport_method">Gemessen wird die Gehzeit T in Minuten über eine Meile. Schätzung nach Kline et al. (1987) mit Gewicht W in lb (kg × 2,20462), Alter A in Jahren, Endpuls H in bpm und Gleichungsfaktor S (Männer 1, Frauen 0).\n\nml/kg/min = 132,853 − 0,0769 W − 0,3877 A + 6,315 S − 3,2649 T − 0,1565 H.\n\nL/min = 6,9652 + 0,0091 W − 0,0257 A + 0,5955 S − 0,2240 T − 0,0115 H.</string>
     <string name="gl_rockport_limits">343 Erwachsene von 30 bis 69 Jahren. Die absolute Gleichung hatte einen Standardschätzfehler von 0,325 L/min bei der Entwicklung und 0,355 L/min in der Kreuzvalidierung. Dein persönlicher Fehler ist unbekannt. Außerhalb dieser Altersgruppe bleibt die Zeit.</string>
     <string name="gl_cooper">Cooper-Test · 12-Minuten-Lauf</string>
-    <string name="gl_cooper_method">Direkt eingetragene Strecke in Metern, die du in zwölf Minuten zurückgelegt hast. Der gespeicherte Messwert ist das Ergebnis.</string>
-    <string name="gl_cooper_limits">Die Genauigkeit hängt von der Streckenmessung ab. Der Test liefert hier keine VO₂max-Schätzung.</string>
+    <string name="gl_cooper_method">Mit dem Cooper-Test kannst du deine aerobe Ausdauer einschätzen und verfolgen, wie sie sich mit dem Training verändert. Du brauchst nur eine Uhr und eine vermessene Strecke.\n\nLaufe in zwölf Minuten so weit wie möglich und trage die Strecke in Metern ein. Schaffst du auf derselben Bahn bei ähnlichem Wetter und vergleichbarem Einsatz 2.500 statt 2.400 Meter, spricht das für eine bessere Laufausdauer.</string>
+    <string name="gl_cooper_limits">Auch die Tagesform, die Tempoeinteilung und die Genauigkeit der Streckenmessung beeinflussen das Ergebnis. Athlete zeigt die gelaufene Strecke an und schätzt daraus keine VO₂max.</string>
     <string name="gl_run_2400">2,4-km-Lauf</string>
     <string name="gl_run_2400_method">Direkt eingetragene Laufzeit für 2 400 m, in Sekunden gespeichert und als Minuten und Sekunden angezeigt.</string>
     <string name="gl_run_2400_limits">Niedrigere Zeiten bedeuten schnellere Läufe. Für den Vergleich sind dieselbe Strecke und ähnliche Bedingungen wichtig.</string>

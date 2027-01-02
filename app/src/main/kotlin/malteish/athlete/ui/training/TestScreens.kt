@@ -1,5 +1,6 @@
 package malteish.athlete.ui.training
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -9,6 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,11 +54,14 @@ import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Format
 import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.MetricDialog
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.Navigator
 import malteish.athlete.ui.Route
 import malteish.athlete.ui.SectionCard
+import malteish.athlete.ui.TaskRow
+import malteish.athlete.ui.TileSurface
 import malteish.athlete.ui.plan.DateField
 import malteish.athlete.ui.plan.PlanTextField
 import malteish.athlete.ui.plan.dateText
@@ -207,6 +214,50 @@ fun zoneChangeOf(t: StoredTest, sourceText: String): ZoneChange? {
     return ZoneChange(sport, offer, bpm, sourceText)
 }
 
+@Composable
+internal fun TestTile(
+    title: String,
+    purpose: String,
+    @DrawableRes icon: Int,
+    metric: GlossaryMetric,
+    onHide: () -> Unit,
+    protocol: String,
+    action: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var explaining by rememberSaveable { mutableStateOf(false) }
+    TileSurface {
+        Column {
+            TaskRow(title, purpose, icon, expanded) { expanded = !expanded }
+            if (expanded) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(protocol, style = MaterialTheme.typography.bodyMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        action()
+                        TextButton(onClick = { explaining = true }) { Text(stringResource(R.string.tests_explain)) }
+                        IconButton(onClick = onHide) {
+                            Icon(painterResource(R.drawable.ic_visibility_off), stringResource(R.string.tests_hide))
+                        }
+                    }
+                    content()
+                }
+            }
+        }
+    }
+    if (explaining) MetricDialog(metric) { explaining = false }
+}
+
+private fun testPresentation(kind: TestKind) = when (kind) {
+    TestKind.HR_PEAK -> R.string.test_peak_purpose to R.drawable.ic_peak
+    TestKind.TIME_TRIAL_30 -> R.string.test_tt30_purpose to R.drawable.ic_stopwatch
+    TestKind.TALK -> R.string.test_talk_purpose to R.drawable.ic_pulse
+    TestKind.ROCKPORT -> R.string.test_rockport_purpose to R.drawable.ic_heart
+    TestKind.COOPER -> R.string.test_cooper_purpose to R.drawable.ic_endurance
+    TestKind.RUN_2400 -> R.string.test_2400_purpose to R.drawable.ic_flag
+    TestKind.CRITICAL_SPEED -> R.string.test_cs_purpose to R.drawable.ic_trend
+}
+
 /** The list of tests with their results (spec 3.9 "Tests"). */
 @Composable
 fun TestsScreen(vm: TrainingViewModel, navigator: Navigator) {
@@ -219,13 +270,18 @@ fun TestsScreen(vm: TrainingViewModel, navigator: Navigator) {
         DfaTestEntry(navigator)
         TestKind.entries.filter { it !in hidden }.forEach { kind ->
             androidx.compose.runtime.key(kind) {
-                Disclosure(testName(kind)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val (purpose, icon) = testPresentation(kind)
+                val history = tests.orEmpty().filter { it.kind == kind }.sortedByDescending { it.date }
+                TestTile(
+                    testName(kind), stringResource(purpose), icon, GlossaryMetric.forTest(kind),
+                    onHide = { vm.setHidden(kind, true) },
+                    protocol = testProtocol(kind),
+                    action = {
                         Button(onClick = { navigator.push(Route.TestEntry(kind.name)) }) { Text(stringResource(R.string.tests_enter)) }
-                        TextButton(onClick = { vm.setHidden(kind, true) }) { Text(stringResource(R.string.tests_hide)) }
-                    }
-                    if (tests != null) TestValues(kind, tests.orEmpty())
-                    tests.orEmpty().filter { it.kind == kind }.sortedByDescending { it.date }.forEach { t ->
+                    },
+                ) {
+                    if (history.isNotEmpty()) TestValues(kind, history)
+                    history.forEach { t ->
                         MetricRow(dateText(t.date), testSummary(t, locale), metric = GlossaryMetric.forTest(t.kind))
                         t.note?.let { Muted(it) }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

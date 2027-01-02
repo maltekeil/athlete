@@ -45,7 +45,7 @@ import malteish.athlete.sensor.SensorStatus
 
 /** A chevron points right for a destination and down/up for an inline section. */
 @Composable
-private fun TaskRow(
+internal fun TaskRow(
     title: String,
     summary: String?,
     @DrawableRes icon: Int?,

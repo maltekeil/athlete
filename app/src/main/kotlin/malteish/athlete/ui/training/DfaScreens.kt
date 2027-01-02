@@ -51,7 +51,6 @@ import malteish.athlete.ui.GlossaryMetric
 import malteish.athlete.ui.HrvEye
 import malteish.athlete.ui.HrvValues
 import malteish.athlete.ui.MachineEntry
-import malteish.athlete.ui.MetricHelp
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.NavigationRow
 import malteish.athlete.ui.Navigator
@@ -69,17 +68,15 @@ internal fun DfaTestEntry(navigator: Navigator, vm: DfaViewModel = viewModel()) 
         TextButton(onClick = { vm.hide(false) }) { Text(stringResource(R.string.tests_show, title)) }
         return
     }
-    Text(title, style = MaterialTheme.typography.titleMedium)
-    Disclosure(stringResource(R.string.dfa_new), summary = stringResource(R.string.dfa_schedule)) {
-        DfaStart(navigator, vm)
-    }
-    Disclosure(stringResource(R.string.dfa_history), summary = stringResource(R.string.dfa_required)) {
-        DfaHistory(vm)
-    }
-    Disclosure(stringResource(R.string.dfa_about)) {
-        Muted(stringResource(R.string.dfa_intro))
-        MetricHelp(GlossaryMetric.DFA)
-        TextButton(onClick = { vm.hide(true) }) { Text(stringResource(R.string.tests_hide)) }
+    TestTile(
+        title, stringResource(R.string.dfa_schedule), R.drawable.ic_insights, GlossaryMetric.DFA,
+        onHide = { vm.hide(true) },
+        protocol = stringResource(R.string.dfa_intro),
+    ) {
+        Disclosure(stringResource(R.string.dfa_new)) { DfaStart(navigator, vm) }
+        Disclosure(stringResource(R.string.dfa_history), summary = stringResource(R.string.dfa_required)) {
+            DfaHistory(vm)
+        }
     }
 }
 

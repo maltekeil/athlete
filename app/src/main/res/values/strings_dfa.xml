@@ -2,7 +2,7 @@
 <resources>
     <string name="dfa_title">DFA α1 · Ramp test</string>
     <string name="dfa_paths">Record a ramp or analyse an earlier workout</string>
-    <string name="dfa_intro">Changes in beat timing can suggest a transition in effort. The result is experimental. After a ramp you can use it for your heart rate zones.</string>
+    <string name="dfa_intro">Changes in beat timing can suggest a transition in effort. The result is experimental. After a ramp you can use it for your heart rate zones. A DFA ramp stays in your training history even if you stop early.</string>
     <string name="dfa_new">Record a new ramp</string>
     <string name="dfa_schedule">10 min easy, then 8 stages of 2 min</string>
     <string name="dfa_history">Analyse a recording</string>

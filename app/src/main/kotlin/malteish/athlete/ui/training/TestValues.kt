@@ -180,7 +180,6 @@ internal fun TestValues(kind: TestKind, tests: List<StoredTest>) {
         if (kind == TestKind.TALK || kind == TestKind.CRITICAL_SPEED) {
             ValueChoices(details, false to R.string.tests_result, true to R.string.values_inputs) { details = it }
         }
-        MetricHelp(GlossaryMetric.forTest(kind))
         if (kind == TestKind.ROCKPORT) Muted(stringResource(R.string.values_rockport_rule))
         val values = remember(kind, tests, details) { testValues(kind, tests, details) }
         if (values.rows.isEmpty()) Muted(stringResource(R.string.values_no_tests))

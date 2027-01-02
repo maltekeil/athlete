@@ -173,7 +173,7 @@
     <string name="tests_title">Tests</string>
     <string name="tests_open">Open tests</string>
     <string name="tests_training_hint">Field tests: voluntary, can be cancelled at any time.</string>
-    <string name="tests_intro">All tests are optional. A DFA ramp stays in your training history even if you stop early. Other tests are added when you save them. You can hide tests. Results are not a diagnosis.</string>
+    <string name="tests_intro">All tests are optional. Results are not a diagnosis.</string>
     <string name="tests_enter">Enter test</string>
     <string name="tests_hide">Hide</string>
     <string name="tests_hidden">Hidden tests</string>
@@ -203,7 +203,7 @@
     <string name="test_offset">Test starts after … min of active time</string>
     <string name="test_offset_invalid">Enter the start in whole minutes.</string>
     <string name="test_talk">Talk test</string>
-    <string name="test_talk_protocol">Steps of 2–3 min, each a little faster. In the last 20 s of each step read the text below aloud, then enter the heart rate and how it felt.</string>
+    <string name="test_talk_protocol">Steps of 2–3 min, each a little faster. In the last 20 s of each step read the passage in the entry form aloud, then enter the heart rate and how it felt.</string>
     <string name="test_talk_reference">Result: heart rate of the last comfortable step, a cross-check for the first ventilatory threshold. The studies found the unsure stage closest to that threshold.</string>
     <string name="test_talk_text">„Ich laufe heute in ruhigem Tempo und kann diesen Satz ohne Mühe laut vorlesen. Mein Atem ist gleichmäßig, und ich muss keine Pause machen.“</string>
     <string name="test_talk_stage">Step %1$d: %2$d bpm, %3$s</string>
@@ -227,9 +227,17 @@
     <string name="test_walk_time">Walking time %1$s</string>
     <string name="test_rockport_inputs_missing">Complete the equation inputs for a VO2max estimate</string>
     <string name="test_rockport_result">estimate %1$s ml/kg/min (relative), %2$s L/min (absolute)</string>
+    <string name="test_peak_purpose">Find your peak heart rate in a session</string>
+    <string name="test_tt30_purpose">Estimate threshold heart rate from a 30-minute effort</string>
+    <string name="test_talk_purpose">At what heart rate does talking get hard?</string>
+    <string name="test_rockport_purpose">Estimate VO₂max from a one-mile walk</string>
+    <string name="test_cooper_purpose">Test your running endurance in 12 minutes</string>
+    <string name="test_2400_purpose">Compare times over a fixed distance</string>
+    <string name="test_cs_purpose">Estimate critical speed from several runs</string>
+    <string name="tests_explain">Explanation</string>
     <string name="test_cooper">Cooper test</string>
     <string name="test_cooper_protocol">Run as far as you can in 12 min, ideally on a track.</string>
-    <string name="test_cooper_reference">Result: the distance. No VO2max estimate in this version.</string>
+    <string name="test_cooper_reference">Compare the distance with your last attempt. Running farther under similar conditions with the same effort suggests better running endurance.</string>
     <string name="test_cooper_result">%1$s m in 12 min</string>
     <string name="test_2400">2.4 km run</string>
     <string name="test_2400_protocol">Run 2.4 km as fast as you can, ideally on a track.</string>
