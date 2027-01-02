@@ -56,25 +56,30 @@ class TemplateHistory(rows: List<RoutineRow>) {
  */
 fun planComparison(target: Routine, trainings: List<Activity>, catalogue: Catalogue): SessionComparison {
     val times = trainings.size
+    // Without added weight the field stays empty on both sides, which is a load of zero next to a planned one.
+    val added = target.exercises.filter { it.loadMilli != null && it.exercise?.let(catalogue::get)?.profile == MeasurementProfile.BODYWEIGHT_REPS }
+        .mapNotNull { it.exercise }.toSet()
     val specs = target.exercises.mapIndexedNotNull { index, item ->
         val ref = item.exercise ?: return@mapIndexedNotNull null
         val unit = catalogue[ref]?.profile?.let(::loadUnit)
+        val loadMilli = item.loadMilli ?: 0L.takeIf { ref in added }
         SetSpec("$index", ref, requireNotNull(item.sets) * times, item.reps, item.durationS, item.distanceM,
-            item.loadMilli?.let { load -> unit?.let { Load(load / 1000.0, it) } })
+            loadMilli?.let { load -> unit?.let { Load(load / 1000.0, it) } })
     }
-    val loaded = specs.filter { it.load != null }.map { it.exercise }.toSet()
     val done = trainings.map { training ->
         training.actualStrength(catalogue)?.sets.orEmpty().map { set ->
-            // Without added weight the field stays empty, which is a load of zero next to a planned one.
-            val bare = set.load == null && set.exercise in loaded && catalogue[set.exercise]?.profile == MeasurementProfile.BODYWEIGHT_REPS
-            if (bare) set.copy(load = 0.0) else set
+            if (set.load == null && set.exercise in added) set.copy(load = 0.0) else set
         }
     }
     val strength = Compare.strength(Session("", "", SessionKind.STRENGTH, localDate = "", sets = specs), ActualStrength(done.flatten()))
     val moved = trainings.map { training -> training.recordings.groupBy { it.movement } }
     val plannedMoves = target.exercises.filter { it.sport != null }.groupBy { it.sport!! }
     val moves = (plannedMoves.keys + moved.flatMap { it.keys }.filterNotNull()).distinct()
-    val lines = strength.lines + moves.map { key ->
+    val measured = strength.lines.map { line ->
+        val attempts = line.quantity == "reps" && catalogue[line.subject]?.profile == MeasurementProfile.ATTEMPTS_TIME
+        if (attempts) line.copy(quantity = "attempts") else line
+    }
+    val lines = measured + moves.map { key ->
         val planned = plannedMoves[key]?.map { it.plannedSeconds() }?.takeIf { null !in it }?.sumOf { it!! * times }
         ComparisonLine(key, "seconds", "s", planned?.toDouble(), moved.sumOf { day -> day[key].orEmpty().sumOf { (it.activeMs ?: 0) / 1000 } }.toDouble())
     }

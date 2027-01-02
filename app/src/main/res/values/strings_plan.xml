@@ -87,6 +87,7 @@
     <string name="q_time">time</string>
     <string name="q_sets">sets</string>
     <string name="q_trainings">trainings</string>
+    <string name="q_attempts">attempts</string>
     <string name="q_reps">reps</string>
     <string name="q_duration">duration</string>
     <string name="q_distance">distance</string>

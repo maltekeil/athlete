@@ -77,12 +77,16 @@ fun TemplateHistoryScreen(
                 Disclosure(
                     stringResource(R.string.plan_done), summary = pluralStringResource(R.plurals.version_trainings, trainings.size, trainings.size),
                 ) { Comparison(version.routine, trainings, catalogue) }
-                trainings.forEach { training ->
-                    NavigationRow(dayLabel(training.localDate), icon = R.drawable.ic_clock) { navigator.push(Route.Workout(training.id)) }
-                }
+                TrainingRows(trainings.take(5), navigator)
+                if (trainings.size > 5) Disclosure(stringResource(R.string.version_more_trainings)) { TrainingRows(trainings.drop(5), navigator) }
             }
         }
     }
+}
+
+@Composable
+private fun TrainingRows(trainings: List<Activity>, navigator: Navigator) = trainings.forEach { training ->
+    NavigationRow(dayLabel(training.localDate), icon = R.drawable.ic_clock) { navigator.push(Route.Workout(training.id)) }
 }
 
 /** A finished training against the version it was started with, or that there was none. */
@@ -109,7 +113,10 @@ internal fun PlanAgainstTraining(activity: Activity, unified: UnifiedViewModel, 
 private fun Comparison(target: Routine, trainings: List<Activity>, catalogue: Catalogue) {
     val lang = catalogueLanguage()
     val comparison = remember(target, trainings, catalogue) { planComparison(target, trainings, catalogue) }
-    ComparisonTable(comparison) { key -> catalogue[key]?.name(lang) ?: movementTitle(key) }
+    // One line says enough about an exercise that was left out.
+    val skipped = comparison.lines.filter { it.quantity == "sets" && it.actual == 0.0 }.map { it.subject }.toSet()
+    val lines = comparison.lines.filter { it.subject !in skipped || it.quantity == "sets" || it.quantity == "trainings" }
+    ComparisonTable(comparison.copy(lines = lines)) { key -> catalogue[key]?.name(lang) ?: movementTitle(key) }
 }
 
 @Composable

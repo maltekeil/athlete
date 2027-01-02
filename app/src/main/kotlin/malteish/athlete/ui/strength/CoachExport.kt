@@ -20,6 +20,7 @@ import malteish.athlete.plan.ActivityRef
 import malteish.athlete.plan.MOVEMENTS
 import malteish.athlete.plan.PlanStore
 import malteish.athlete.plan.ROWING
+import malteish.athlete.plan.SessionKind
 import malteish.athlete.plan.TableCsv
 import malteish.athlete.plan.TemplateHistory
 import malteish.athlete.plan.movement
@@ -34,6 +35,9 @@ import malteish.athlete.ui.plan.comparisonOf
 import malteish.athlete.ui.training.DfaRamp
 import malteish.athlete.ui.training.DfaRecording
 import malteish.athlete.ui.training.analyseRamp
+
+/** Movements inside an endurance session as the plan format names them. They tell nothing about the user. */
+private val MOVEMENT_CODES = Movement.entries.map { it.code }
 
 internal fun coachCell(value: Any?): String {
     if (value is Number) return value.toString()
@@ -210,7 +214,7 @@ internal class CoachBuilder(
     private suspend fun CoachExport.plan(catalogue: Catalogue, report: CoachReport) {
         val sessions = db.planDao().enduranceSnapshot()
         val activities = Activity.build(sessions.endurance, sessions.corrections, data, sessions.log)
-            .filter { it.workout != null && it.performed && it.localDate in from..to }.sortedBy { it.startUtcMs }
+            .filter { it.performed && it.training && it.localDate in from..to }.sortedBy { it.startUtcMs }
         val history = TemplateHistory(db.unifiedDao().routineHistory().first())
         val links = PlanStore.inForce(db.planDao().links(), activities.map { ActivityRef(it.kind, it.id) }.toSet())
             .filterValues { it.targetType != LINK_QUOTA }
@@ -222,7 +226,7 @@ internal class CoachBuilder(
         // The same names as in the set table; one that only the plan mentions gets a number after those.
         fun subject(key: String): String = report.names[key] ?: own.getOrPut(key) {
             when {
-                key == "total" -> key
+                key == "total" || key in MOVEMENT_CODES -> key
                 key in MOVEMENTS -> context.getString(movementName(key))
                 key in BuiltinCatalogue.refs -> requireNotNull(catalogue[key]).name(language)
                 else -> context.getString(R.string.coach_plan_other, own.size + 1).also { labels += "${catalogue[key]?.name(language) ?: key} → $it" }
@@ -240,16 +244,21 @@ internal class CoachBuilder(
                     else -> null
                 }
                 if (comparison == null) {
-                    val done = activity.workout!!.effectiveEntries().filter { e -> e.sets.any { it.counts } }.map { it.exerciseRef } + activity.movements.mapNotNull { it.movement }
+                    val done = activity.workout?.effectiveEntries().orEmpty().filter { e -> e.sets.any { it.counts } }.map { it.exerciseRef } +
+                        activity.recordings.mapNotNull { it.movement }
                     if (done.any(profile::includes)) row(day, number, "none", null, null, null, null, null, null)
                     continue
                 }
-                val lines = comparison.lines.filter { profile.includes(it.subject) }
+                // A dated endurance session has totals over all its movements, so it is shown in full or not at all.
+                val lines = if (target == null && linked!!.session.kind != SessionKind.STRENGTH) {
+                    comparison.lines.takeIf { activity.recordings.all { profile.includes(it.movement.orEmpty()) } }.orEmpty()
+                } else comparison.lines.filter { profile.includes(it.subject) }
                 if (lines.isEmpty()) continue
                 val name = if (target != null) plan(target.template ?: target.routine.name, target.routine.name)
                     else plan(linked!!.planId, linked.session.title)
                 val version = if (target != null) target.version?.number else linked!!.planRevision
-                for (line in lines) row(day, number, name, version, subject(line.subject), line.quantity, line.planned, line.actual, line.unit)
+                for (line in lines) row(day, number, name, version, subject(line.subject), line.quantity,
+                    TableCsv.number(line.planned), TableCsv.number(line.actual), line.unit)
             }
         }
     }

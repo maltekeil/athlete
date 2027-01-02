@@ -91,10 +91,13 @@ object Compare {
     fun strength(target: Session, actual: ActualStrength?): SessionComparison {
         val lines = mutableListOf<ComparisonLine>()
         val done = actual?.sets.orEmpty().groupBy { it.exercise }
-        for ((exercise, specs) in target.sets.groupBy { it.exercise }) {
+        val wanted = target.sets.groupBy { it.exercise }
+        val extra = done.keys.filter { it !in wanted }
+        for (exercise in wanted.keys + extra) {
+            val specs = wanted[exercise].orEmpty()
             val sets = done[exercise].orEmpty()
             val counted = actual?.let { sets }
-            lines += ComparisonLine(exercise, "sets", "sets", specs.sumOf { it.sets }.toDouble(), counted?.size?.toDouble())
+            lines += ComparisonLine(exercise, "sets", "sets", specs.sumOf { it.sets }.toDouble().takeIf { exercise in wanted }, counted?.size?.toDouble())
             // Weighted by sets if the exercise is planned more than once, the same way the done side is a mean.
             fun planned(value: (SetSpec) -> Number?): Double? {
                 val given = specs.filter { value(it) != null }
@@ -115,9 +118,6 @@ object Compare {
             val unit = specs.firstNotNullOfOrNull(::load)?.unit ?: sets.firstNotNullOfOrNull { it.loadUnit }
             if (unit != null) add("load", unit, planned { s -> load(s)?.takeIf { it.unit == unit }?.value }, sets.filter { it.loadUnit == null || it.loadUnit == unit }.map { it.load })
         }
-        val planned = target.sets.map { it.exercise }.toSet()
-        val extra = done.keys.filter { it !in planned }
-        for (exercise in extra) lines += ComparisonLine(exercise, "sets", "sets", null, done.getValue(exercise).size.toDouble())
         return SessionComparison(lines, extra)
     }
 }

@@ -179,6 +179,7 @@
     <string name="version_out">Nicht mehr enthalten: %1$s</string>
     <string name="version_note">Hinweis: %1$s → %2$s</string>
     <string name="version_same">Übungen und Ziele unverändert.</string>
+    <string name="version_more_trainings">Frühere Trainings</string>
     <string name="version_other">Weitere Angaben geändert.</string>
     <string name="version_tasks">Vorgaben</string>
     <string name="version_untrained">Noch kein Training mit dieser Fassung.</string>

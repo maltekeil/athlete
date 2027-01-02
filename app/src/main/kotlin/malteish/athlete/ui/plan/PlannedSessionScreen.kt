@@ -84,7 +84,7 @@ fun ComparisonTable(comparison: SessionComparison, name: @Composable (String) ->
         }
     }
     // Planned values of a set specification are per set; the done side is the mean of the counted sets.
-    if (comparison.lines.any { it.quantity in listOf("reps", "durationSeconds", "distanceMeters", "load") && ':' in it.subject }) Muted(stringResource(R.string.compare_per_set_mean))
+    if (comparison.lines.any { it.quantity in listOf("reps", "attempts", "durationSeconds", "distanceMeters", "load") && ':' in it.subject }) Muted(stringResource(R.string.compare_per_set_mean))
     if (comparison.extraExercises.isNotEmpty()) Muted(stringResource(R.string.compare_extra))
 }
 
@@ -94,6 +94,7 @@ fun quantityText(q: String): String = stringResource(
         "seconds" -> R.string.q_time
         "sets" -> R.string.q_sets
         "trainings" -> R.string.q_trainings
+        "attempts" -> R.string.q_attempts
         "reps" -> R.string.q_reps
         "durationSeconds" -> R.string.q_duration
         "distanceMeters" -> R.string.q_distance

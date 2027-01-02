@@ -85,6 +85,8 @@ class TemplateHistoryTest {
         assertEquals(5.0 to null, result.line("athlete:pull-up", "reps"))
         assertEquals(1200.0 to 900.0, result.line("RUNNING", "seconds"))
         assertEquals(listOf("athlete:squat"), result.extraExercises)
+        assertEquals(null to 5.0, result.line("athlete:squat", "reps"))
+        assertEquals(null to 60.0, result.line("athlete:squat", "load"))
         assertTrue(result.lines.none { it.quantity == "trainings" })
     }
 
@@ -101,6 +103,13 @@ class TemplateHistoryTest {
         // A bodyweight set without added weight counts as zero next to a planned load.
         assertEquals(5.0 to 2.5, result.line("athlete:pull-up", "load"))
         assertEquals(2400.0 to 1200.0, result.line("RUNNING", "seconds"))
+    }
+
+    @Test
+    fun blocksWithAndWithoutAddedWeightAreAveragedOnBothSides() {
+        val plan = Routine("Pull", listOf(pullUp.copy(sets = 1), pullUp.copy(sets = 1, loadMilli = null)))
+        val result = planComparison(plan, listOf(training("w", "athlete:pull-up" to listOf(SetValues(5_000, 5), SetValues(null, 5)))), catalogue)
+        assertEquals(2.5 to 2.5, result.line("athlete:pull-up", "load"))
     }
 
     @Test
