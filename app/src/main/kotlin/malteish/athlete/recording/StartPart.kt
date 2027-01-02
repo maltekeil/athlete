@@ -44,7 +44,7 @@ internal suspend fun AppDatabase.startPart(
             }
             routineId?.let { key ->
                 val routine = Routine.decode(requireNotNull(unifiedDao().routine(key)).content).copy(dates = emptyList())
-                unifiedDao().save(listOf(RoutineRow(Uuid7.generate(now), owner, routine.encode())))
+                unifiedDao().save(listOf(RoutineRow(Uuid7.generate(now), owner, routine.encode(), versionId = key)))
                 strengthDao().insertEntries(
                     routine.exercises.filter { it.exercise != null }.mapIndexed { index, item ->
                         StrengthEntryEntity(Uuid7.generate(now), owner, index, item.exercise!!, item.group, null, templateMarker(index))

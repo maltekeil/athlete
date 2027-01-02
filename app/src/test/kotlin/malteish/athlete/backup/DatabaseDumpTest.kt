@@ -344,7 +344,8 @@ class DatabaseDumpTest {
                 val window = malteish.athlete.data.TimeWindow(1765000000000, 1765003600000, 1765007200000)
                 source.execSQL("INSERT INTO setting VALUES ('$editedMovement','${window.encode()}')")
                 source.execSQL("INSERT INTO training_span VALUES ('sp','$wid','e1',1765100000000,1765100300000,1,0)")
-                source.execSQL("INSERT INTO training_routine VALUES ('template',NULL,'$routine'),('copy','$wid','$routine')")
+                source.execSQL("INSERT INTO training_routine VALUES ('old',NULL,'$routine',NULL,1764000000000,1765000000001,'template')," +
+                    "('template',NULL,'$routine',NULL,1765000000001,NULL,NULL),('copy','$wid','$routine','old',NULL,NULL,NULL)")
                 val folder = File(tmp, "combined-$i")
                 val restored = BackupArchiveReader.read(ByteArrayInputStream(backup(source, key)), key, extractTo = folder)
                 open("restored-$i.db").use { target ->

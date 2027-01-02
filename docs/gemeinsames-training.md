@@ -8,7 +8,7 @@ Es gibt nur ein Training. Es kann Laufen, Kraft- und Stabilitätsübungen in bel
 2. Laufen, Gehen, Radfahren oder Rudergerät stehen in derselben Auswahl wie alle anderen Übungen. Die Einstellung ist wie beim letzten Mal vorbelegt. **Beenden** führt zurück zur Trainingsliste. Strecke, mittlere Geschwindigkeit und Leistung lassen sich auf der Seite der Bewegung nachtragen. Eine eingetragene Strecke hat Vorrang. Bei fehlender Strecke lässt sich aus Geschwindigkeit und aktiver Dauer eine Strecke berechnen. Zu jeder Zeit läuft höchstens eine Bewegungsaufzeichnung.
 3. Mit **+ Übung** weitere Übungen hinzufügen. Jede ist eine Karte, die sich unabhängig auf- und zuklappen lässt. Am Griff links lassen sich auch fertige Bewegungen verschieben. So kannst du einen nachgetragenen Handstand zwischen Radfahren und Laufen ziehen. Das geht auch beim Bearbeiten eines beendeten Trainings. Zusammenfassung und Wiederholung übernehmen die Reihenfolge. Die aufgezeichneten Zeiten bleiben erhalten.
 4. Nach dem ersten Satz öffnet der kleine Haken die Übung für weitere Eingaben. Für einen Zirkel im Trainingsmenü **Zirkel: weitere Sätze zugeklappt bestätigen** aktivieren. Dann speichert der große Haken direkt die angezeigten Werte.
-   Bei einer Zeitübung namens **Sauna** schlägt Athlete zuerst 15 Minuten vor, danach die zuletzt bestätigte Dauer. Bei anderen Zeitübungen wechseln die Tasten von 295 Sekunden auf 5 Minuten, dann auf 6 Minuten und zurück. Sekundenreste bleiben erhalten. Während du tippst, bleibt die Einheit gleich. Wenn sich der Wert exakt umrechnen lässt, kannst du **s** oder **min** wählen. Dann gilt die gewählte Einheit für diese Eingabe, auch beim Überschreiten der Fünfminutengrenze.
+   Bei einer Zeitübung namens **Sauna** schlägt Athlete zuerst 15 Minuten vor, bei einem importierten Trainerplan dessen Vorgabe, danach die zuletzt bestätigte Dauer. Bei anderen Zeitübungen wechseln die Tasten von 295 Sekunden auf 5 Minuten, dann auf 6 Minuten und zurück. Sekundenreste bleiben erhalten. Während du tippst, bleibt die Einheit gleich. Wenn sich der Wert exakt umrechnen lässt, kannst du **s** oder **min** wählen. Dann gilt die gewählte Einheit für diese Eingabe, auch beim Überschreiten der Fünfminutengrenze.
 5. **Training beenden** öffnet die Zusammenfassung. Anstrengung und Notiz sind freiwillig. **Doch weiter trainieren** setzt dasselbe Training fort; die Zeit dazwischen gilt als Pause. Übungen ohne Satz stehen nicht in der Zusammenfassung, sind beim nächsten Wiederholen aber wieder dabei, mit den Werten vom letzten Mal, an dem du sie gemacht hast. Soll eine Übung wegbleiben, wähle im Menü ihrer Karte **Entfernen**, solange sie heute keinen Satz hat.
 
 ### Sätze eintragen
@@ -83,11 +83,22 @@ Unter **Vorlagen → Vorlagen importieren und exportieren** liest **Vorlagen und
 
 - **Erster Satz:** Die Vorgabe ist eingetragen, auch wenn du zuletzt andere Werte hattest. Nennt der Plan kein Gewicht, kommt es vom letzten Mal. Bei Körpergewichtsübungen heißt kein Gewicht ohne Zusatzgewicht.
 - **Weitere Sätze:** Gewicht und Wiederholungen kommen vom letzten Satz dieses Trainings. Zeit und Strecke folgen weiter dem Plan. Die Sauna übernimmt deine letzte Dauer.
-- **Neue Fassung:** Gibt es schon eine Vorlage mit demselben Namen, wählst du in der Vorschau **Als Kopie** oder **Ersetzen**. Voreingestellt ist die Kopie. Nennt die neue Fassung keine Termine, bleiben die bisherigen Tage. Bei mehreren gleichnamigen Vorlagen ersetzt Athlete die zuletzt angelegte. Ältere Kraftvorlagen ersetzt der Import nicht. Laufende und beendete Trainings behalten ihre Kopie.
+- **Neue Fassung:** Gibt es schon eine Vorlage mit demselben Namen, wählst du in der Vorschau **Als neue Fassung** oder **Als eigene Vorlage**. Ohne deine Wahl entsteht eine eigene Vorlage. Nennt die neue Fassung keine Termine, übernimmt sie die bisherigen Tage. Bei mehreren gleichnamigen Vorlagen folgt sie auf die zuletzt angelegte. Ältere Kraftvorlagen bleiben davon unberührt.
+
+### Frühere Fassungen
+
+Ein Plan wird nie nachträglich verändert. Jede Fassung behält ihre eigene ID. Kommt eine neue, wandert die bisherige unverändert mit Enddatum ins Archiv und kennt ihre Nachfolgerin. Jedes Training speichert neben der Kopie seiner Vorgaben auch die ID seiner Fassung.
+
+- **Bearbeiten:** Hast du schon nach einer Vorlage trainiert, legt Speichern eine neue Fassung an. Vorher änderst du sie direkt. Tage sind Termine und lassen sich immer direkt ändern.
+- **Löschen:** Eine Fassung, nach der du trainiert hast, verschwindet nur aus der Liste. Ohne Training wird sie gelöscht.
+- **Übungen zusammenführen** benennt die Übung auch in früheren Fassungen um. Sätze, Lasten und Wiederholungen bleiben.
+- Vorlagen aus Versionen vor 0.40.0 haben keinen bekannten Beginn. Frühere Trainings bekommen keine nachträgliche Zuordnung.
+
+Das Archiv ist Teil der Vollsicherung.
 
 Eigene Vorlagen zeigen ihre Vorgabe als **Vorlage: …** und schlagen weiter die letzten Werte vor. Vor 0.40.0 importierte Pläne gelten als eigene Vorlagen, bis du sie neu importierst.
 
-Für den Austausch gibt es ein [Beispiel](formats/training-routines-v2.example.json) und ein [JSON-Schema](formats/training-routines-v2.schema.json). Das Format `athlete-training-routines` mit `version: 2` überträgt Vorlagen samt Terminen als eigenständige Kopien. Die Reihenfolge und der Index unterscheiden auch wiederholte Übungen. Beim Import erzeugt Athlete neue lokale IDs, außer du ersetzt eine vorhandene Vorlage. Änderungen werden nicht automatisch zwischen Geräten zusammengeführt.
+Für den Austausch gibt es ein [Beispiel](formats/training-routines-v2.example.json) und ein [JSON-Schema](formats/training-routines-v2.schema.json). Das Format `athlete-training-routines` mit `version: 2` überträgt Vorlagen samt Terminen als eigenständige Kopien. Die Reihenfolge und der Index unterscheiden auch wiederholte Übungen. Beim Import erzeugt Athlete immer neue lokale IDs. Änderungen werden nicht automatisch zwischen Geräten zusammengeführt.
 
 - Eine Datei umfasst maximal 2.000.000 Bytes, 500 Vorlagen, 200 Übungen und 730 unterschiedliche lokale Daten pro Vorlage.
 - Pro Eintrag gibt es entweder `exercise` und `sets` oder `sport`. Beim Satz gelten die bekannten Messprofile. `loadMilli` verwendet Gramm oder Tausendstel einer Gerätestufe. Eine negative Zusatzlast steht für Unterstützung. Eigene Übungen müssen im Zielkatalog vorhanden sein.

@@ -37,7 +37,7 @@
     <string name="unified_add_date">Add date</string>
     <string name="unified_missing">No heart rate samples</string>
     <string name="unified_summary">Training summary</string>
-    <string name="unified_delete_routine">Delete this routine and its dates? Recorded training stays available.</string>
+    <string name="unified_delete_routine">Delete this template and its dates from the list? If you have trained it, it stays in the archive. Recorded training stays available.</string>
     <string name="unified_timeline">Timeline</string>
     <string name="unified_use_template">Add a set template</string>
     <string name="unified_preview_info">Start an exercise to start the timer.</string>
@@ -158,10 +158,10 @@
     <string name="target_note">Instruction: %1$s</string>
     <string name="target_with_load">%1$s with %2$s</string>
     <string name="target_per_side">%1$s per side</string>
-    <string name="import_exists">A template with this name already exists.</string>
-    <string name="import_copy">As a copy</string>
-    <string name="import_replace">Replace</string>
-    <string name="import_replace_all">Replace all existing ones</string>
+    <string name="import_exists">This name already exists. With a new version, the current one goes to the archive unchanged.</string>
+    <string name="import_copy">As a separate template</string>
+    <string name="import_replace">As a new version</string>
+    <string name="import_replace_all">All as new versions</string>
     <plurals name="target_attempts">
         <item quantity="one">%1$d attempt</item>
         <item quantity="other">%1$d attempts</item>

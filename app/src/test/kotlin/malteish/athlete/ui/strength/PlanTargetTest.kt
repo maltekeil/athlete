@@ -1,7 +1,5 @@
 package malteish.athlete.ui.strength
 
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.io.File
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
@@ -9,12 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import malteish.athlete.R
-import malteish.athlete.data.AppDatabase
-import malteish.athlete.data.RoutineRow
 import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.plan.Prefill
 import malteish.athlete.plan.Routine
@@ -111,7 +104,9 @@ class PlanTargetTest {
         val history = last(set(22_500, 11))
         assertEquals(SetValues(22_500, 6), bench.suggestedValues(history, TemplateItem(bench.ref, sets = 3, values = SetValues(reps = 6)), emptyList(), plan = true))
         assertEquals(SetValues(reps = 6), pullUp.suggestedValues(history, TemplateItem(pullUp.ref, sets = 3, values = SetValues(reps = 6)), emptyList(), plan = true))
-        assertEquals(SetValues(22_500, 11), bench.suggestedValues(history, TemplateItem(bench.ref, sets = 3), emptyList(), plan = true), "sets alone are no values")
+        assertEquals(SetValues(22_500, 11), bench.suggestedValues(history, TemplateItem(bench.ref, sets = 3), emptyList(), plan = true))
+        assertEquals(SetValues(reps = 11), pullUp.suggestedValues(history, TemplateItem(pullUp.ref, sets = 3), emptyList(), plan = true), "also with sets alone")
+        assertNull(pullUp.suggestedValues(null, TemplateItem(pullUp.ref, sets = 3), emptyList(), plan = true))
     }
 
     @Test fun timesFollowThePlanInEverySet() {
@@ -152,30 +147,11 @@ class PlanTargetTest {
         read("").checkCatalogue(catalogue)
     }
 
-    @Test fun replacingTouchesOnlyTheChosenTemplateAndNoPinnedCopy() {
-        val db = Room.inMemoryDatabaseBuilder<AppDatabase>().setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
-        try {
-            runBlocking {
-                fun routine(name: String, reps: Int, dates: List<String> = emptyList()) = Routine(name, listOf(RoutineExercise("athlete:squat", sets = 3, reps = reps)), dates)
-                val dao = db.unifiedDao()
-                suspend fun stored() = dao.routines().first().map { SavedRoutine(it.id, it.workoutId, Routine.decode(it.content)) }
-                dao.save(listOf(
-                    RoutineRow("older", null, routine("A", 1).encode()), RoutineRow("newer", null, routine("A", 2, listOf("2027-02-01")).encode()),
-                    RoutineRow("pinned", "training", routine("A", 2).encode()), RoutineRow("b", null, routine("B", 3).encode()),
-                ))
-                val imported = listOf(routine("A ", 7), routine("B", 8), routine("C", 9), routine("B", 10))
-                val matches = replaceable(imported, stored())
-                assertEquals(listOf("newer", "b", null, null), matches.map { it?.id }, "a stored template is replaced once")
-                dao.saveTemplates(listOf(
-                    RoutineRow("newer", null, imported[0].replacing(matches[0]!!.routine).encode()), RoutineRow("copy", null, imported[1].encode()),
-                ))
-                val after = stored().associate { it.id to it.routine }
-                assertEquals(mapOf("older" to 1, "newer" to 7, "pinned" to 2, "b" to 3, "copy" to 8), after.mapValues { it.value.exercises.single().reps })
-                assertEquals(listOf("2027-02-01"), after.getValue("newer").dates, "days chosen in the app stay")
-                assertEquals(listOf("2027-03-01"), routine("A", 7, listOf("2027-03-01")).replacing(after.getValue("newer")).dates)
-            }
-        } finally {
-            db.close()
-        }
+    @Test fun aNewVersionMayFollowTheNewestTemplateOfItsNameOnce() {
+        fun routine(name: String, dates: List<String> = emptyList()) = Routine(name, listOf(RoutineExercise("athlete:squat", sets = 3)), dates)
+        val stored = listOf(SavedRoutine("older", null, routine("A")), SavedRoutine("newer", null, routine("A")), SavedRoutine("pinned", "training", routine("A")), SavedRoutine("b", null, routine("B")))
+        assertEquals(listOf("newer", "b", null, null), replaceable(listOf(routine("A "), routine("B"), routine("C"), routine("B")), stored).map { it?.id })
+        assertEquals(listOf("2027-02-01"), routine("A").replacing(routine("A", listOf("2027-02-01"))).dates, "days chosen in the app stay")
+        assertEquals(listOf("2027-03-01"), routine("A", listOf("2027-03-01")).replacing(routine("A", listOf("2027-02-01"))).dates)
     }
 }

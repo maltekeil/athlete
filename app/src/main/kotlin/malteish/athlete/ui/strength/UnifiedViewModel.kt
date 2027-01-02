@@ -21,15 +21,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import malteish.athlete.R
 import malteish.athlete.data.AppDatabase
-import malteish.athlete.data.RoutineRow
 import malteish.athlete.data.TrainingLog
 import malteish.athlete.data.TrainingSpan
-import malteish.athlete.data.UnifiedDao
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.Routine
 import malteish.athlete.plan.TrainingRow
 import malteish.athlete.plan.awaitSet
+import malteish.athlete.plan.removeTemplate
 import malteish.athlete.plan.reorderTraining
+import malteish.athlete.plan.saveTemplate
 import malteish.athlete.strength.asRoutine
 import malteish.athlete.strength.asStep
 import malteish.athlete.plan.RoutineExchange
@@ -48,7 +48,7 @@ import malteish.athlete.strength.checkCatalogue
 
 data class SavedRoutine(val id: String, val owner: String?, val routine: Routine)
 
-/** For each imported template the stored one of the same name it may replace: the newest, and none twice. */
+/** For each imported template the stored one of the same name it may follow as a new version: the newest, and none twice. */
 internal fun replaceable(imported: List<Routine>, stored: List<SavedRoutine>): List<SavedRoutine?> {
     val free = stored.filterTo(mutableListOf()) { it.owner == null }
     return imported.map { new -> free.lastOrNull { it.routine.name.trim() == new.name.trim() }?.also(free::remove) }
@@ -56,11 +56,6 @@ internal fun replaceable(imported: List<Routine>, stored: List<SavedRoutine>): L
 
 /** The new version of a template. Days chosen in the app stay if the file names none. */
 internal fun Routine.replacing(old: Routine): Routine = if (dates.isEmpty()) copy(dates = old.dates) else this
-
-/** Adds new templates and rewrites stored ones in place. Copies pinned to trainings are rows of their own and stay. */
-internal suspend fun UnifiedDao.saveTemplates(rows: List<RoutineRow>) {
-    for (row in rows) if (routine(row.id) == null) save(listOf(row)) else rewriteRoutine(row.id, row.content)
-}
 
 @HiltViewModel
 class UnifiedViewModel @Inject constructor(
@@ -157,9 +152,9 @@ class UnifiedViewModel @Inject constructor(
         engine.strengthPulse.value = strengthPulse.value.afterSummary(owner)
     }
 
-    fun start(routine: Routine, done: (String) -> Unit) = runAction {
-        routine.checkCatalogue(Catalogue(strength.snapshot().exercises))
-        started(strength.start(null, routine = routine), done)
+    fun start(template: SavedRoutine, done: (String) -> Unit) = runAction {
+        template.routine.checkCatalogue(Catalogue(strength.snapshot().exercises))
+        started(strength.start(null, routine = template.routine, version = template.id), done)
     }
 
     /** The same exercises again with last time's values, and the same movements between them. */
@@ -182,18 +177,21 @@ class UnifiedViewModel @Inject constructor(
         }
     }
 
-    fun save(items: List<Routine>, replace: String? = null, done: () -> Unit = {}) = save(items.map { replace to it }, done)
+    fun save(items: List<Routine>, replace: String? = null, done: () -> Unit = {}) = store(items.map { replace to it }, always = false, done)
 
-    /** Each template with the ID of the stored one it replaces, or null to add it. */
-    fun save(items: List<Pair<String?, Routine>>, done: () -> Unit) = runAction {
+    /** Each template with the ID of the version it follows, or null for one of its own. Every one gets a row of its own. */
+    fun import(items: List<Pair<String?, Routine>>, done: () -> Unit) = store(items, always = true, done)
+
+    private fun store(items: List<Pair<String?, Routine>>, always: Boolean, done: () -> Unit) = runAction {
         val catalogue = Catalogue(strength.snapshot().exercises)
         items.forEach { (_, routine) -> routine.checkCatalogue(catalogue) }
-        val rows = items.map { (replace, routine) -> RoutineRow(replace ?: id(), null, routine.encode()) }
-        db.withWriteTransaction { timeline.saveTemplates(rows) }
+        db.withWriteTransaction {
+            for ((replaces, routine) in items) timeline.saveTemplate(routine, replaces, always, id(), engine.clock.nowUtcMs())
+        }
         done()
     }
 
-    fun delete(id: String) = runAction { timeline.deleteRoutine(id) }
+    fun delete(id: String) = runAction { db.withWriteTransaction { timeline.removeTemplate(id, engine.clock.nowUtcMs()) } }
 
     fun preview(uri: Uri, done: (List<Routine>) -> Unit) = runAction {
         val catalogue = Catalogue(strength.snapshot().exercises)

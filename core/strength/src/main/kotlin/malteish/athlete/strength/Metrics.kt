@@ -70,8 +70,8 @@ fun lastTime(exerciseRef: String, workouts: List<Workout>, currentWorkoutId: Str
 fun prefill(index: Int, last: LastTime?, template: TemplateItem?, thisWorkout: List<EffectiveSet>, plan: MeasurementProfile? = null): SetValues? {
     val previous = thisWorkout.lastOrNull { it.counts }?.values
     val earlier = last?.sets?.let { it.getOrNull(index) ?: it.lastOrNull() }?.values
-    val target = template?.values?.takeIf { it.presentFields().isNotEmpty() }
-    val suggested = (if (plan != null && target != null) target.completedBy(earlier, plan) else earlier ?: target) ?: return previous
+    val planned = if (plan != null) template?.values?.completedBy(earlier, plan) else null
+    val suggested = (planned ?: earlier ?: template?.values)?.takeIf { it.presentFields().isNotEmpty() } ?: return previous
     return if (previous == null) suggested else suggested.copy(loadMilli = previous.loadMilli, reps = previous.reps)
 }
 

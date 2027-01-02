@@ -100,9 +100,9 @@ class StrengthRepository @Inject constructor(
 
     /**
      * Returns the existing or new active workout, or null if a restore has been staged. Together with [repeat], a
-     * [routine] only adds the movements between the repeated exercises.
+     * [routine] only adds the movements between the repeated exercises. [version] is the stored template it comes from.
      */
-    suspend fun start(template: Template?, zone: ZoneId = ZoneId.systemDefault(), repeat: Workout? = null, routine: Routine? = null, first: String? = null): String? =
+    suspend fun start(template: Template?, zone: ZoneId = ZoneId.systemDefault(), repeat: Workout? = null, routine: Routine? = null, first: String? = null, version: String? = null): String? =
         RestoreSwitch.recordingStart.withLock {
             require(listOfNotNull(repeat ?: routine, template, first).size <= 1)
             dao.activeWorkout()?.let { return@withLock it.id }
@@ -118,7 +118,7 @@ class StrengthRepository @Inject constructor(
             database.withWriteTransaction {
                 val started = dao.startWorkout(StrengthData(workouts = listOf(w)).toRows())
                 if (started == w.id) {
-                    if (routine != null) database.unifiedDao().save(listOf(RoutineRow(id(), w.id, routine.copy(dates = emptyList()).encode())))
+                    if (routine != null) database.unifiedDao().save(listOf(RoutineRow(id(), w.id, routine.copy(dates = emptyList()).encode(), version)))
                     database.awaitSet(w.id, start)
                 }
                 started

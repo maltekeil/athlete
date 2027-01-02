@@ -110,7 +110,7 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
                 TemplateCard(
                     row.routine.name, contents, nextDays(row.routine.dates, today), free,
                     onEdit = { navigator.push(Route.RoutineEdit(row.id)) }, onDays = { choosing = row.id },
-                ) { unified.start(row.routine) { navigator.training(it) } }
+                ) { unified.start(row) { navigator.training(it) } }
             })
         } + templates.mapNotNull { template ->
             val contents = template.items.joinToString(" · ") { catalogue[it.exerciseRef]?.name(lang) ?: it.exerciseRef }
@@ -157,7 +157,7 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
         }
     }
     preview?.let { candidates ->
-        val existing = remember(candidates) { replaceable(candidates, saved) }
+        val existing = remember(candidates, saved) { replaceable(candidates, saved) }
         var replace by remember(candidates) { mutableStateOf(emptySet<String>()) }
         val items = candidates.zip(existing) { new, old -> if (old != null && old.id in replace) old.id to new.replacing(old.routine) else null to new }
         AlertDialog(
@@ -182,7 +182,7 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { unified.save(items) { preview = null } }) { Text(stringResource(R.string.action_save)) } },
+            confirmButton = { TextButton(onClick = { unified.import(items) { preview = null } }) { Text(stringResource(R.string.action_save)) } },
             dismissButton = { TextButton(onClick = { preview = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }

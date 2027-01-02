@@ -242,8 +242,8 @@ internal fun TrainingList(
 
     // An imported plan is trained as written; own templates keep suggesting what was done the last time.
     val coached = routine?.prefill == Prefill.PLAN
-    fun target(entry: EffectiveEntry): TemplateItem? =
-        prescriptions[entry.entry.id]?.let { source?.items?.getOrNull(it) }?.takeIf { it.exerciseRef == entry.exerciseRef }
+    fun target(entry: EffectiveEntry): TemplateItem? = prescriptions[entry.entry.id]?.let { source?.items?.getOrNull(it) }
+        ?.takeIf { it.exerciseRef == entry.exerciseRef && (!coached || entry.entry.fromTemplate) }
 
     fun suggestedDraft(entry: EffectiveEntry, exercise: Exercise): SetDraft {
         val n = entry.sets.count { it.counts }

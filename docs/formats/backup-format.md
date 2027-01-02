@@ -279,6 +279,13 @@ exist or is not finished, where one workout is claimed by two stored weeks (of t
 same check on the data it is about to write before every backup: a backup that a restore would refuse is not
 written, not reported as made, and no older backup is removed for it. `formatVersion` stays 1.
 
+Schema version 21 keeps versions of reusable templates in `training_routine`. A row without `workout_id` is one version
+with an ID of its own: in use from `from_ms` until `until_ms` (UTC milliseconds), followed by the version `next_id`.
+`until_ms` is null while it is in use; `next_id` is null if nothing followed. A copy pinned to a training names the
+version it was started from in `version_id`. All four are null in rows from before: their history is unknown and is
+not guessed. Once trained or replaced, a version is never rewritten, except that merging two exercises renames the
+reference in it, and that the days of the version in use may change.
+
 ## Health data from database version 14
 
 `health_source` stores effective dates, origins and time zones per area. `health_read`

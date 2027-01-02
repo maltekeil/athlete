@@ -37,7 +37,7 @@
     <string name="unified_add_date">Termin hinzufügen</string>
     <string name="unified_missing">Keine Pulswerte</string>
     <string name="unified_summary">Trainingsübersicht</string>
-    <string name="unified_delete_routine">Vorlage und zugehörige Termine löschen? Aufgezeichnete Trainings bleiben erhalten.</string>
+    <string name="unified_delete_routine">Vorlage und zugehörige Termine aus der Liste löschen? Hast du schon danach trainiert, bleibt sie im Archiv. Aufgezeichnete Trainings bleiben erhalten.</string>
     <string name="unified_timeline">Zeitlicher Ablauf</string>
     <string name="unified_use_template">Satzvorlage einfügen</string>
     <string name="unified_preview_info">Die Uhr beginnt mit dem Start der ersten Übung.</string>
@@ -158,10 +158,10 @@
     <string name="target_note">Hinweis: %1$s</string>
     <string name="target_with_load">%1$s mit %2$s</string>
     <string name="target_per_side">%1$s je Seite</string>
-    <string name="import_exists">Eine Vorlage mit diesem Namen gibt es schon.</string>
-    <string name="import_copy">Als Kopie</string>
-    <string name="import_replace">Ersetzen</string>
-    <string name="import_replace_all">Alle vorhandenen ersetzen</string>
+    <string name="import_exists">Diesen Namen gibt es schon. Als neue Fassung kommt die bisherige unverändert ins Archiv.</string>
+    <string name="import_copy">Als eigene Vorlage</string>
+    <string name="import_replace">Als neue Fassung</string>
+    <string name="import_replace_all">Alle als neue Fassung</string>
     <plurals name="target_attempts">
         <item quantity="one">%1$d Versuch</item>
         <item quantity="other">%1$d Versuche</item>
