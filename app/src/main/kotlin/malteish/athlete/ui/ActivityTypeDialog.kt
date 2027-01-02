@@ -33,6 +33,9 @@ private const val MAX_NAME_LENGTH = 200
 
 @HiltViewModel
 class ActivityTypeViewModel @Inject constructor(private val types: ActivityTypeDao, private val strength: StrengthDao) : ViewModel() {
+    suspend fun ensureBike(): String =
+        types.all().firstOrNull { isEBike(it.name) }?.ref ?: save(null, BIKE_NAME, true)
+
     /** Stores the activity and returns its reference. */
     suspend fun save(existing: ActivityType?, name: String, training: Boolean): String {
         val type = existing?.copy(name = name.trim(), training = training) ?: newActivityType(

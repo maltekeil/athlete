@@ -150,17 +150,18 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
     val now = vm.now()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
 
-    var movement by rememberSaveable { mutableStateOf(Sport.RUNNING.name) }
+    val favorites = quickFavorites()
+    var movement by rememberSaveable { mutableStateOf(Sport.WALKING.name) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     val types = LocalActivityTypes.current
     var outdoor by rememberSaveable { mutableStateOf(true) }
     var dateEpochDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
-    var timeKnown by rememberSaveable { mutableStateOf(true) }
+    var timeKnown by rememberSaveable { mutableStateOf(false) }
     var minuteOfDay by rememberSaveable {
         mutableStateOf(Instant.ofEpochMilli(now).atZone(zone).toLocalTime().let { it.hour * 60 + it.minute }.let { (it - 60).coerceAtLeast(0) })
     }
-    var durationMin by rememberSaveable { mutableStateOf("45") }
+    var durationMin by rememberSaveable { mutableStateOf("") }
     var distanceKm by rememberSaveable { mutableStateOf("") }
     var rpe by rememberSaveable { mutableStateOf<Int?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
@@ -196,14 +197,28 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(stringResource(R.string.manual_what)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (Sport.entries.map { it.name } + types.keys).forEach { key ->
-                    ChoiceChip(selected = movement == key, onClick = { movement = key }, label = { Text(movementTitle(key)) })
+            val choices = (Sport.entries.map { it.name } + types.keys + favorites.bike).distinct()
+            val pinned = favorites.keys.filter { it in choices }
+            @Composable fun activity(key: String) {
+                val name = if (key == BIKE_PRESET) BIKE_NAME else movementTitle(key)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ChoiceChip(selected = movement == key, onClick = {
+                        favorites.select(key) { movement = it }
+                    }, label = { Text(name) })
+                    favorites.Star(key, name)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { naming = true }) { Text(stringResource(R.string.activity_new)) }
-                if (movement in types) TextButton(onClick = { editing = true }) { Text(stringResource(R.string.activity_edit)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (pinned + movement).distinct().forEach { activity(it) }
+            }
+            Disclosure(stringResource(R.string.log_all)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    choices.filter { it !in pinned && it != movement }.forEach { activity(it) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { naming = true }) { Text(stringResource(R.string.activity_new)) }
+                    if (movement in types) TextButton(onClick = { editing = true }) { Text(stringResource(R.string.activity_edit)) }
+                }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceChip(selected = outdoor, onClick = { outdoor = true }, label = { Text(stringResource(R.string.env_outdoor)) })
@@ -222,6 +237,8 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
             }
             if (durationKnown) ChoiceChip(selected = !timeKnown, onClick = { timeKnown = !timeKnown }, label = { Text(stringResource(R.string.manual_time_unknown)) })
             NumberField(stringResource(R.string.manual_duration_min), durationMin, Modifier.fillMaxWidth()) { durationMin = it }
+            NumberField(stringResource(R.string.log_distance), distanceKm, Modifier.fillMaxWidth(), decimal = true) { distanceKm = it }
+            if (distanceInvalid) Text(stringResource(R.string.edit_distance_invalid), color = MaterialTheme.colorScheme.error)
             if (!durationKnown) Muted(stringResource(R.string.manual_no_duration))
             when (problem) {
                 ManualSession.Problem.DURATION -> Text(stringResource(R.string.manual_problem_duration), color = MaterialTheme.colorScheme.error)
@@ -230,8 +247,6 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
             }
         }
         Disclosure(stringResource(R.string.manual_optional), summary = if (distanceInvalid) stringResource(R.string.edit_distance_invalid) else null) {
-            NumberField(stringResource(R.string.edit_distance_km), distanceKm, Modifier.fillMaxWidth(), decimal = true) { distanceKm = it }
-            if (distanceInvalid) Text(stringResource(R.string.edit_distance_invalid), color = MaterialTheme.colorScheme.error)
             Text(stringResource(R.string.edit_rpe), style = MaterialTheme.typography.titleSmall)
             RpeChooser(rpe) { rpe = it }
             OutlinedTextField(
