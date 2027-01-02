@@ -180,7 +180,7 @@ class UnifiedViewModel @Inject constructor(
     fun save(items: List<Routine>, replace: String? = null, done: () -> Unit = {}) = store(items.map { replace to it }, always = false, done)
 
     /** Each template with the ID of the version it follows, or null for one of its own. Every one gets a row of its own. */
-    fun import(items: List<Pair<String?, Routine>>, done: () -> Unit) = store(items, always = true, done)
+    fun import(items: List<Pair<String?, Routine>>) = store(items, always = true) {}
 
     private fun store(items: List<Pair<String?, Routine>>, always: Boolean, done: () -> Unit) = runAction {
         val catalogue = Catalogue(strength.snapshot().exercises)

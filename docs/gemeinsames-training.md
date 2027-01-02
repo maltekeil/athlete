@@ -89,7 +89,7 @@ Unter **Vorlagen → Vorlagen importieren und exportieren** liest **Vorlagen und
 
 Ein Plan wird nie nachträglich verändert. Jede Fassung behält ihre eigene ID. Kommt eine neue, wandert die bisherige unverändert mit Enddatum ins Archiv und kennt ihre Nachfolgerin. Jedes Training speichert neben der Kopie seiner Vorgaben auch die ID seiner Fassung.
 
-- **Bearbeiten:** Hast du schon nach einer Vorlage trainiert, legt Speichern eine neue Fassung an. Vorher änderst du sie direkt. Tage sind Termine und lassen sich immer direkt ändern.
+- **Bearbeiten:** Hast du schon nach einer Vorlage trainiert, legt Speichern eine neue Fassung an. Vorher, oder wenn du alle Trainings danach gelöscht hast, änderst du sie direkt. Tage sind Termine und lassen sich immer direkt ändern.
 - **Löschen:** Eine Fassung, nach der du trainiert hast, verschwindet nur aus der Liste. Ohne Training wird sie gelöscht.
 - **Übungen zusammenführen** benennt die Übung auch in früheren Fassungen um. Sätze, Lasten und Wiederholungen bleiben.
 - Vorlagen aus Versionen vor 0.40.0 haben keinen bekannten Beginn. Frühere Trainings bekommen keine nachträgliche Zuordnung.

@@ -169,7 +169,7 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
                         Text(stringResource(R.string.import_replace_all))
                     }
                     items.zip(existing) { (_, routine), old ->
-                        Text(routine.name, style = MaterialTheme.typography.titleMedium)
+                        Text(routine.name, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
                         if (old != null) {
                             Muted(stringResource(R.string.import_exists))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,7 +182,8 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { unified.import(items) { preview = null } }) { Text(stringResource(R.string.action_save)) } },
+            // Closing first keeps a second tap from importing everything twice.
+            confirmButton = { TextButton(onClick = { preview = null; unified.import(items) }) { Text(stringResource(R.string.action_save)) } },
             dismissButton = { TextButton(onClick = { preview = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
