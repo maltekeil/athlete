@@ -23,7 +23,7 @@
     <string name="unified_import">Vorlagen und Termine importieren</string>
     <string name="unified_export">Vorlagen und Termine exportieren</string>
     <string name="unified_exported">Vorlagen und Termine exportiert</string>
-    <string name="unified_preview">Als neue Vorlagen hinzufügen?</string>
+    <string name="unified_preview">Vorlagen importieren?</string>
     <string name="unified_remove">Entfernen</string>
     <string name="unified_edit">Bearbeiten</string>
     <string name="unified_done">Erfasst</string>
@@ -152,5 +152,18 @@
     <plurals name="summary_sets">
         <item quantity="one">%1$d Satz</item>
         <item quantity="other">%1$d Sätze</item>
+    </plurals>
+    <string name="target_plan">Plan: %1$s</string>
+    <string name="target_template">Vorlage: %1$s</string>
+    <string name="target_note">Hinweis: %1$s</string>
+    <string name="target_with_load">%1$s mit %2$s</string>
+    <string name="target_per_side">%1$s je Seite</string>
+    <string name="import_exists">Eine Vorlage mit diesem Namen gibt es schon.</string>
+    <string name="import_copy">Als Kopie</string>
+    <string name="import_replace">Ersetzen</string>
+    <string name="import_replace_all">Alle vorhandenen ersetzen</string>
+    <plurals name="target_attempts">
+        <item quantity="one">%1$d Versuch</item>
+        <item quantity="other">%1$d Versuche</item>
     </plurals>
 </resources>

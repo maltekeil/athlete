@@ -23,7 +23,7 @@
     <string name="unified_import">Import routines and dates</string>
     <string name="unified_export">Export routines and dates</string>
     <string name="unified_exported">Routines and dates exported</string>
-    <string name="unified_preview">Add as new routines?</string>
+    <string name="unified_preview">Import templates?</string>
     <string name="unified_remove">Remove</string>
     <string name="unified_edit">Edit</string>
     <string name="unified_done">Recorded</string>
@@ -152,5 +152,18 @@
     <plurals name="summary_sets">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
+    </plurals>
+    <string name="target_plan">Plan: %1$s</string>
+    <string name="target_template">Template: %1$s</string>
+    <string name="target_note">Instruction: %1$s</string>
+    <string name="target_with_load">%1$s with %2$s</string>
+    <string name="target_per_side">%1$s per side</string>
+    <string name="import_exists">A template with this name already exists.</string>
+    <string name="import_copy">As a copy</string>
+    <string name="import_replace">Replace</string>
+    <string name="import_replace_all">Replace all existing ones</string>
+    <plurals name="target_attempts">
+        <item quantity="one">%1$d attempt</item>
+        <item quantity="other">%1$d attempts</item>
     </plurals>
 </resources>

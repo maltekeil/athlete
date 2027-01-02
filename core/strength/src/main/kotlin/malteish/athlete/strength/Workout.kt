@@ -273,6 +273,9 @@ private const val TEMPLATE_MARKER = "item."
 /** Kept with an entry as its source, so it finds its prescription again after exercises were moved or removed. */
 fun templateMarker(index: Int): String = TEMPLATE_MARKER + index
 
+/** False for a repeated training and for exercises added on the way: nothing was prescribed for them. */
+val WorkoutEntry.fromTemplate: Boolean get() = sourceEntryId?.startsWith(TEMPLATE_MARKER) == true
+
 /**
  * The prescription each entry was started from, as entry id to index in [refs]. Entries without a marker (repeated
  * trainings, and trainings started before markers existed) take the first free prescription of the same exercise.

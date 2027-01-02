@@ -39,6 +39,7 @@ import malteish.athlete.plan.Activity
 import malteish.athlete.plan.Routine
 import malteish.athlete.strength.asRoutine
 import malteish.athlete.ui.AppViewModel
+import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.NavigationRow
@@ -156,18 +157,32 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
         }
     }
     preview?.let { candidates ->
+        val existing = remember(candidates) { replaceable(candidates, saved) }
+        var replace by remember(candidates) { mutableStateOf(emptySet<String>()) }
+        val items = candidates.zip(existing) { new, old -> if (old != null && old.id in replace) old.id to new.replacing(old.routine) else null to new }
         AlertDialog(
             onDismissRequest = { preview = null }, title = { Text(stringResource(R.string.unified_preview)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    candidates.forEach { routine ->
+                    val matches = existing.filterNotNull().map { it.id }.toSet()
+                    if (matches.size > 1) TextButton(onClick = { replace = matches }, enabled = replace != matches) {
+                        Text(stringResource(R.string.import_replace_all))
+                    }
+                    items.zip(existing) { (_, routine), old ->
                         Text(routine.name, style = MaterialTheme.typography.titleMedium)
+                        if (old != null) {
+                            Muted(stringResource(R.string.import_exists))
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ChoiceChip(old.id !in replace, { replace = replace - old.id }, { Text(stringResource(R.string.import_copy)) })
+                                ChoiceChip(old.id in replace, { replace = replace + old.id }, { Text(stringResource(R.string.import_replace)) })
+                            }
+                        }
                         nextDays(routine.dates, today)?.let { Muted(it) }
                         Text(routine.names(catalogue, lang))
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { unified.save(candidates) { preview = null } }) { Text(stringResource(R.string.action_save)) } },
+            confirmButton = { TextButton(onClick = { unified.save(items) { preview = null } }) { Text(stringResource(R.string.action_save)) } },
             dismissButton = { TextButton(onClick = { preview = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }

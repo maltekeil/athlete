@@ -13,7 +13,7 @@ Es gibt nur ein Training. Es kann Laufen, Kraft- und Stabilitätsübungen in bel
 
 ### Sätze eintragen
 
-Für den ersten Satz schlägt Athlete die letzten Werte der Übung oder die Vorgaben der Vorlage vor. Danach übernimmt die Eingabe Gewicht und Wiederholungen vom letzten bestätigten Satz dieser Übung. Waren es früher sechs Wiederholungen und heute drei, steht beim nächsten Satz wieder drei. Die sechs bleiben als Vergleich sichtbar. **Sätze vom letzten Mal übernehmen** im Menü der Übung legt die ganze Folge zum Bearbeiten vor.
+Für den ersten Satz schlägt Athlete bei eigenen Vorlagen die letzten Werte der Übung vor, ohne Verlauf die der Vorlage. Bei einem [importierten Trainerplan](#trainerplan-importieren) gilt zuerst dessen Vorgabe. Danach übernimmt die Eingabe Gewicht und Wiederholungen vom letzten bestätigten Satz dieser Übung. Waren es früher sechs Wiederholungen und heute drei, steht beim nächsten Satz wieder drei. Die sechs bleiben als Vergleich sichtbar. **Sätze vom letzten Mal übernehmen** im Menü der Übung legt die ganze Folge zum Bearbeiten vor.
 
 In der offenen Karte stehen Gewicht und Wiederholungen direkt über **Satz bestätigen**. Nach dem Speichern steigt ein Häkchen auf, und die nächste Taste bleibt unter dem Finger. Eingetragene Sätze stehen der Reihe nach ohne vorangestellte Nummer, etwa **50 kg × 6**. Negative Werte für Unterstützung bleiben möglich.
 
@@ -77,10 +77,21 @@ Der Reiter **Plan** zeigt die Woche Tag für Tag: beendete Trainings und was ans
 
 Ein Lauf aus einem Plantermin oder einer Wochenvorgabe ist ein gemeinsames Training. Danach lassen sich weitere Übungen hinzufügen. Die Soll-Fassung hängt am ganzen Training: Termin oder Vorgabe zählen genau einmal, sobald das Training beendet ist. Die Laufminuten gehen wie bisher in den Wochenumfang ein. Früher aufgezeichnete Einheiten behalten ihre Zuordnung.
 
-Für den Austausch gibt es ein [Beispiel](formats/training-routines-v2.example.json) und ein [JSON-Schema](formats/training-routines-v2.schema.json). Das Format `athlete-training-routines` mit `version: 2` überträgt Vorlagen samt Terminen als eigenständige Kopien. Die Reihenfolge und der Index unterscheiden auch wiederholte Übungen. Beim Import erzeugt Athlete neue lokale IDs. Ein erneuter Import erzeugt weitere Kopien. Das vermeidet ein unbeabsichtigtes Überschreiben lokaler Vorlagen. Änderungen werden nicht automatisch zwischen Geräten zusammengeführt.
+### Trainerplan importieren
+
+Unter **Vorlagen → Vorlagen importieren und exportieren** liest **Vorlagen und Termine importieren** einen Plan ein, den dir jemand geschrieben hat. Im Training steht auf jeder Karte die Vorgabe, etwa **Plan: 4 × 6 mit 40 kg**, und aufgeklappt der Hinweis aus dem Plan. Die Werte vom letzten Mal und deine eigene Notiz stehen getrennt darunter.
+
+- **Erster Satz:** Die Vorgabe ist eingetragen, auch wenn du zuletzt andere Werte hattest. Nennt der Plan kein Gewicht, kommt es vom letzten Mal. Bei Körpergewichtsübungen heißt kein Gewicht ohne Zusatzgewicht.
+- **Weitere Sätze:** Gewicht und Wiederholungen kommen vom letzten Satz dieses Trainings. Zeit und Strecke folgen weiter dem Plan. Die Sauna übernimmt deine letzte Dauer.
+- **Neue Fassung:** Gibt es schon eine Vorlage mit demselben Namen, wählst du in der Vorschau **Als Kopie** oder **Ersetzen**. Voreingestellt ist die Kopie. Nennt die neue Fassung keine Termine, bleiben die bisherigen Tage. Bei mehreren gleichnamigen Vorlagen ersetzt Athlete die zuletzt angelegte. Ältere Kraftvorlagen ersetzt der Import nicht. Laufende und beendete Trainings behalten ihre Kopie.
+
+Eigene Vorlagen zeigen ihre Vorgabe als **Vorlage: …** und schlagen weiter die letzten Werte vor. Vor 0.40.0 importierte Pläne gelten als eigene Vorlagen, bis du sie neu importierst.
+
+Für den Austausch gibt es ein [Beispiel](formats/training-routines-v2.example.json) und ein [JSON-Schema](formats/training-routines-v2.schema.json). Das Format `athlete-training-routines` mit `version: 2` überträgt Vorlagen samt Terminen als eigenständige Kopien. Die Reihenfolge und der Index unterscheiden auch wiederholte Übungen. Beim Import erzeugt Athlete neue lokale IDs, außer du ersetzt eine vorhandene Vorlage. Änderungen werden nicht automatisch zwischen Geräten zusammengeführt.
 
 - Eine Datei umfasst maximal 2.000.000 Bytes, 500 Vorlagen, 200 Übungen und 730 unterschiedliche lokale Daten pro Vorlage.
 - Pro Eintrag gibt es entweder `exercise` und `sets` oder `sport`. Beim Satz gelten die bekannten Messprofile. `loadMilli` verwendet Gramm oder Tausendstel einer Gerätestufe. Eine negative Zusatzlast steht für Unterstützung. Eigene Übungen müssen im Zielkatalog vorhanden sein.
+- `prefill` je Vorlage ist freiwillig und wird ab 0.40.0 gelesen. `"plan"` belegt den ersten Satz mit der Vorgabe, `"last"` mit den letzten Werten. Ohne das Feld gilt eine Datei als Plan. Athlete schreibt es beim Export immer mit, eigene Vorlagen bekommen `"last"`. Ältere Versionen lehnen Dateien mit diesem Feld ab. Exporte aus Versionen vor 0.40.0 enthalten es nicht und gelten deshalb beim Import als Plan.
 - Bewegungen unterstützen `RUNNING`, `WALKING`, `CYCLING`, `OTHER` und `ROWING`. `ROWING` bezeichnet hier das Rudergerät drinnen. Ein Programm wie `run 1200` empfiehlt 20 Minuten Laufen. Das Programmende allein stoppt keine Aufzeichnung.
 - Unbekannte Versionen, fehlerhafte Felder, ungeeignete Profile und ungültige Programme verhindern die Übernahme. Erst nach der Vorschau wird die gesamte Auswahl in einer Transaktion gespeichert.
 - Enthält der Auswertungszeitraum gemeinsame Aufzeichnungen, verwendet der [Bericht](formats/evaluation-format.md) die Kennung `athlete-evaluation/2`. Das Feld `sections` enthält die geordneten Bewegungen. Die Felder `activeSeconds`, `strengthSeconds` und `transitionSeconds` des Trainings beschreiben Übungszeit, Kraftzeit und Wechselzeit. Die Auswahl von Notizen, Kennzahlen und Standort gilt auch für Untereinträge.

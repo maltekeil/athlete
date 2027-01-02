@@ -24,6 +24,7 @@ import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.RoutineRow
 import malteish.athlete.data.TrainingLog
 import malteish.athlete.data.TrainingSpan
+import malteish.athlete.data.UnifiedDao
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.Routine
 import malteish.athlete.plan.TrainingRow
@@ -46,6 +47,20 @@ import malteish.athlete.strength.StrengthRepository
 import malteish.athlete.strength.checkCatalogue
 
 data class SavedRoutine(val id: String, val owner: String?, val routine: Routine)
+
+/** For each imported template the stored one of the same name it may replace: the newest, and none twice. */
+internal fun replaceable(imported: List<Routine>, stored: List<SavedRoutine>): List<SavedRoutine?> {
+    val free = stored.filterTo(mutableListOf()) { it.owner == null }
+    return imported.map { new -> free.lastOrNull { it.routine.name.trim() == new.name.trim() }?.also(free::remove) }
+}
+
+/** The new version of a template. Days chosen in the app stay if the file names none. */
+internal fun Routine.replacing(old: Routine): Routine = if (dates.isEmpty()) copy(dates = old.dates) else this
+
+/** Adds new templates and rewrites stored ones in place. Copies pinned to trainings are rows of their own and stay. */
+internal suspend fun UnifiedDao.saveTemplates(rows: List<RoutineRow>) {
+    for (row in rows) if (routine(row.id) == null) save(listOf(row)) else rewriteRoutine(row.id, row.content)
+}
 
 @HiltViewModel
 class UnifiedViewModel @Inject constructor(
@@ -167,11 +182,14 @@ class UnifiedViewModel @Inject constructor(
         }
     }
 
-    fun save(items: List<Routine>, replace: String? = null, done: () -> Unit = {}) = runAction {
+    fun save(items: List<Routine>, replace: String? = null, done: () -> Unit = {}) = save(items.map { replace to it }, done)
+
+    /** Each template with the ID of the stored one it replaces, or null to add it. */
+    fun save(items: List<Pair<String?, Routine>>, done: () -> Unit) = runAction {
         val catalogue = Catalogue(strength.snapshot().exercises)
-        items.forEach { it.checkCatalogue(catalogue) }
-        val rows = items.map { RoutineRow(replace ?: id(), null, it.encode()) }
-        db.withWriteTransaction { timeline.save(rows) }
+        items.forEach { (_, routine) -> routine.checkCatalogue(catalogue) }
+        val rows = items.map { (replace, routine) -> RoutineRow(replace ?: id(), null, routine.encode()) }
+        db.withWriteTransaction { timeline.saveTemplates(rows) }
         done()
     }
 
