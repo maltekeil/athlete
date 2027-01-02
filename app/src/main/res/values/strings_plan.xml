@@ -86,6 +86,8 @@
     <string name="compare_per_set_mean">Reps, time, distance and load are per set; “Done” is the average of the counted sets.</string>
     <string name="q_time">time</string>
     <string name="q_sets">sets</string>
+    <string name="q_trainings">trainings</string>
+    <string name="q_attempts">attempts</string>
     <string name="q_reps">reps</string>
     <string name="q_duration">duration</string>
     <string name="q_distance">distance</string>

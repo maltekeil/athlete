@@ -99,6 +99,17 @@ Ein Plan wird nie nachträglich verändert. Jede Fassung behält ihre eigene ID.
 - **Bearbeiten:** Hast du schon nach einer Vorlage trainiert, legt Speichern eine neue Fassung an. Vorher, oder wenn du alle Trainings danach gelöscht hast, änderst du sie direkt. Tage sind Termine und lassen sich immer direkt ändern.
 - **Löschen:** Eine Fassung, nach der du trainiert hast, verschwindet nur aus der Liste. Ohne Training wird sie gelöscht.
 - **Übungen zusammenführen** benennt die Übung auch in früheren Fassungen um. Sätze, Lasten und Wiederholungen bleiben.
+
+### Rückblick auf einen Plan
+
+**Rückblick** steht an jeder Vorlage, nach der du schon trainiert hast oder zu der es eine frühere Fassung gibt. Vorlagen, die nicht mehr in der Liste stehen, findest du darunter bei **Nicht mehr genutzte Vorlagen**.
+
+- Jede Fassung zeigt ihren Zeitraum, ihre Vorgaben und was sich gegenüber der vorigen geändert hat.
+- **Plan und Training** stellt für alle Trainings einer Fassung zusammen, was vorgesehen war und was du gemacht hast. Sätze und Zeiten werden addiert. Wiederholungen, Dauer, Strecke und Last gelten je Satz, bei mehreren Sätzen als Durchschnitt. Aufwärmsätze und Drop-Teile zählen nicht mit.
+- Dasselbe steht in jedem beendeten Training. Ausgelassene Übungen erscheinen mit 0 Sätzen, zusätzliche ohne geplanten Wert.
+- Maßstab ist immer die Fassung, mit der das Training gestartet wurde. Eine Bewertung gibt es nicht.
+- Bewegungen ohne Programm und Programme mit Strecken haben keine geplante Zeit.
+- Trainings ohne gespeichertes Ziel heißen **Ohne Plan**. Das gilt auch für wiederholte Trainings. Bei Trainings von vor Version 0.40.0 fehlt die Fassung. War ihr Ziel schon gespeichert, erscheint der Vergleich trotzdem. Reine Bewegungstrainings aus dieser Zeit lassen sich nicht von wiederholten Trainings unterscheiden und heißen deshalb **Ohne Plan**. Trainings aus einem datierten Plan vergleichst du wie bisher beim zugeordneten Termin.
 - Vorlagen aus Versionen vor 0.40.0 haben keinen bekannten Beginn. Frühere Trainings bekommen keine nachträgliche Zuordnung.
 
 Das Archiv ist Teil der Vollsicherung.
@@ -139,6 +150,7 @@ Ein neues Profil benennen, die Freigaben einstellen und **Profil speichern** wä
 - **Alles freigeben** aktiviert alle im Dialog aufgeführten Datenarten einschließlich Kalenderdatum, Kommentaren, GPS und EKG. **Alle Übungen und Aktivitäten** allein erweitert nur die Übungsauswahl, auch für künftige Einträge. Bei einer Einzelauswahl bleiben neue Übungen ausgeschlossen.
 - Relative Wochen oder Tage verbergen Kalenderdaten in den Zeitspalten. Freitext, eigene Messfelder und GPS können trotzdem persönliche Informationen verraten. Eigene Übungen und Aktivitäten erhalten Ersatznamen. Trainingsnotizen zu mehreren Kraftübungen erscheinen nur, wenn alle enthaltenen Satzübungen ausgewählt sind.
 - Trainingspuls und GPS folgen den gewählten Aufzeichnungen. Durchgehende Kraftsignale erfordern die Gesamtauswahl. Die DFA-α1-Auswertung verwendet den Standardabschnitt geführter Rampentests und enthält eigene Pulswerte. Morgenmessungen enthalten Ruhepuls und HRV unabhängig von der Trainingspulsfreigabe. Körperwerte und Nährstoffe stammen aus den lokal verfügbaren Daten der jeweils gewählten Quelle. Die Freigabe für Gewicht umfasst auch Körpergewicht aus Trainings.
+- **Planziele und Planfassung je Training** ergänzt `plan.csv`. Jede Zeile nennt Training, Plan, Fassung, Übung oder Bewegung, Größe (`sets`, `reps`, bei Versuchen `attempts`, `load`, `durationSeconds`, `distanceMeters`, bei Bewegungen `seconds`), geplanten und tatsächlichen Wert und Einheit. `training` ist die Trainingsnummer aus `sets.csv` und bleibt leer, wenn dort kein Satz steht. Pläne heißen in der Datei „Plan 1“, „Plan 2“. Bei Terminen aus einem datierten Plan steht unter `version` dessen Revision. Datierte Ausdauertermine erscheinen nur, wenn alle Bewegungen des Trainings freigegeben sind. Ihre Abschnitte tragen die Kürzel des Planformats (`run`, `walk`), die Summe heißt `total`. Trainings ohne gespeichertes Ziel stehen mit `none` unter `plan`.
 - **Export prüfen** zeigt die enthaltenen Tabellen, Zeilenzahlen und Übungsnamen. Eine Tabelle wird als CSV gespeichert, mehrere als ZIP mit CSV-Dateien. Die Nummer in den Signaldateinamen verweist auf die Spalte `session` in `activities.csv`. Die App versendet nichts. Bereits gespeicherte Dateien bleiben beim Löschen eines Profils erhalten.
 
 ### Persönliche Angaben und Pulsreferenzen

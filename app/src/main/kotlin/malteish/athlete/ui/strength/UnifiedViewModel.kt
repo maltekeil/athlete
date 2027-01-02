@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -25,6 +26,7 @@ import malteish.athlete.data.TrainingLog
 import malteish.athlete.data.TrainingSpan
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.Routine
+import malteish.athlete.plan.TemplateHistory
 import malteish.athlete.plan.TrainingRow
 import malteish.athlete.plan.awaitSet
 import malteish.athlete.plan.removeTemplate
@@ -71,6 +73,7 @@ class UnifiedViewModel @Inject constructor(
     val routines = timeline.routines().map { rows ->
         rows.map { SavedRoutine(it.id, it.workoutId, Routine.decode(it.content)) }
     }.stateIn(viewModelScope, subscribed, emptyList())
+    val history = timeline.routineHistory().map(::TemplateHistory).flowOn(Dispatchers.Default).stateIn(viewModelScope, subscribed, null)
     val live = engine.live
     internal val strengthPulse = engine.strengthPulse.asStateFlow()
     fun samples(id: String) = timeline.pulse(id)

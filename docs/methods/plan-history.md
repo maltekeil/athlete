@@ -24,3 +24,9 @@ Beispiel für einen Lauf am Mittwoch mit dem Titel „Tempo“. Wird der Titel a
 Für die automatische Zählung eines beendeten Trainings ohne frühere Zuordnung müssen alle passenden Vorgaben zu genau einem Plan gehören. Gilt eine Vorgabe auch nur an einem Wochentag, bleibt die volle Wochenzahl maßgeblich. Eine bis Mittwoch gültige Vorgabe von zwei Läufen verlangt daher zwei Läufe. Sind sämtliche gültigen Tage pausiert, zählt der offene Rest als pausiert.
 
 Die Regressionstests in `LocalEditsTest`, `QuotaTest` und `PlanStoreTest` verwenden künstliche Pläne, Trainingseinträge und Zeitpunkte.
+
+## Fassungen von Trainingsvorlagen
+
+Importierte und eigene Trainingsvorlagen haben eigene Fassungen mit ID, Zeitraum und Nachfolgerin, siehe [Frühere Fassungen](../gemeinsames-training.md#frühere-fassungen). Der Rückblick vergleicht sie mit derselben Rechnung wie Termine eines datierten Plans (`Compare.strength`). Für mehrere Trainings einer Fassung wird die geplante Satzzahl mit der Anzahl der Trainings multipliziert. Kommt eine Übung mehrmals im Plan vor, ist der geplante Wert je Satz der nach Sätzen gewichtete Durchschnitt. Ein Satz mit dem eigenen Körpergewicht ohne Zusatzlast zählt als 0 kg, wenn der Plan eine Zusatzlast nennt.
+
+Die Regressionstests in `TemplateHistoryTest` verwenden künstliche Vorlagen und Trainings.

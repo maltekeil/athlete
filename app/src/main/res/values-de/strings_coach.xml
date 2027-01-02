@@ -22,6 +22,9 @@
     <string name="coach_date_hint">Lokales Datum ohne Uhrzeit.</string>
     <string name="coach_notes">Kommentare zu freigegebenen Einträgen</string>
     <string name="coach_effort">Anstrengung (RPE)</string>
+    <string name="coach_plan">Planziele und Planfassung je Training</string>
+    <string name="coach_plan_alias">Plan %1$d</string>
+    <string name="coach_plan_other">Weitere Angabe %1$d</string>
     <string name="coach_gps">GPS-Route mit Koordinaten</string>
     <string name="coach_hr">Herzfrequenz im Training (HF)</string>
     <string name="coach_ecg">EKG-Rohsignal</string>

@@ -158,6 +158,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                 ) { Text(stringResource(R.string.unified_repeat)) }
             }
             if (activity != null) item { TrainingSummary(activity, unified, log, catalogue) }
+            if (activity != null && activity.performed) item { PlanAgainstTraining(activity, unified, planVm, catalogue, navigator) }
             items(cards, key = { it.row.key }) { card ->
                 val id = when (val row = card.row) {
                     is TrainingRow.Moved -> {

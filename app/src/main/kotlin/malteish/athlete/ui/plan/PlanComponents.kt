@@ -34,9 +34,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -104,13 +106,15 @@ fun dateText(date: LocalDate): String = DateTimeFormatter.ofLocalizedDate(Format
 fun dateText(text: String): String = runCatching { dateText(LocalDate.parse(text)) }.getOrDefault(text)
 
 /** A planned/actual value for display, with its unit. */
+@Composable
 fun comparisonValue(line: ComparisonLine, value: Double?): String {
     if (value == null) return "–"
+    val text = TableCsv.number(value, when (line.unit) { "m" -> 0; "sets", "reps", "trainings" -> 1; else -> 2 }).orEmpty()
+        .replace('.', DecimalFormatSymbols.getInstance(LocalConfiguration.current.locales[0]).decimalSeparator)
     return when (line.unit) {
         "s" -> durationText(Math.round(value).toInt())
-        "m" -> TableCsv.number(value, 0) + " m"
-        "sets", "reps" -> TableCsv.number(value, 1)!!
-        else -> TableCsv.number(value, 2) + " " + line.unit
+        "sets", "reps", "trainings" -> text
+        else -> text + " " + line.unit
     }
 }
 

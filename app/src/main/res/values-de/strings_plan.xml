@@ -85,6 +85,8 @@
     <string name="compare_per_set_mean">Wiederholungen, Dauer, Strecke und Last gelten je Satz; „Gemacht“ ist der Durchschnitt der gezählten Sätze.</string>
     <string name="q_time">Zeit</string>
     <string name="q_sets">Sätze</string>
+    <string name="q_trainings">Trainings</string>
+    <string name="q_attempts">Versuche</string>
     <string name="q_reps">Wiederholungen</string>
     <string name="q_duration">Dauer</string>
     <string name="q_distance">Strecke</string>
