@@ -283,15 +283,10 @@ fun StrengthInsightsScreen(vm: StrengthViewModel, navigator: Navigator) {
     val list = remember(filtered, groups, order, lang, usage) {
         orderedChoices(filtered, lang, order, groups, if (byCount) frequency else latest)
     }
-    var coach by rememberSaveable { mutableStateOf(false) }
-    if (coach) CoachExportDialog(vm, d) { coach = false }
     val weeks = remember(d) { weeklyWorkingSets(d.workouts, catalogue).entries.take(8) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.strength_exercises_trained), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { coach = true }) { Text(stringResource(R.string.coach_title)) }
-            }
+            Text(stringResource(R.string.strength_exercises_trained), style = MaterialTheme.typography.titleMedium)
         }
         if (usage.isEmpty()) item { Muted(stringResource(R.string.strength_no_sets_yet)) }
         else {
@@ -332,9 +327,6 @@ fun StrengthInsightsScreen(vm: StrengthViewModel, navigator: Navigator) {
 /** Profile → strength data: export (JSON, CSV), import (JSON) and the RIR setting (spec 3.2, 4). */
 @Composable
 fun StrengthDataScreen(vm: StrengthViewModel) {
-    val strengthData by vm.data.collectAsStateWithLifecycle()
-    var coach by rememberSaveable { mutableStateOf(false) }
-    if (coach) strengthData?.let { CoachExportDialog(vm, it) { coach = false } }
     val showRir by vm.showRir.collectAsStateWithLifecycle()
     val import by vm.import.collectAsStateWithLifecycle()
     val lang = catalogueLanguage()
@@ -358,9 +350,6 @@ fun StrengthDataScreen(vm: StrengthViewModel) {
             }
         }
         SectionCard(stringResource(R.string.strength_export)) {
-            OutlinedButton(onClick = { coach = true }, enabled = strengthData != null, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.coach_title))
-            }
             Muted(stringResource(R.string.strength_export_info))
             Muted(stringResource(R.string.unified_set_export))
             OutlinedButton(onClick = { exportJson.launch("athlete-strength-$today.json") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.strength_export_json)) }

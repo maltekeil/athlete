@@ -102,7 +102,9 @@ Bei einem verbundenen Polar H10 im Profil den Gurt öffnen und unter **H10-Funke
 
 ## Trainer-Export
 
-Unter **Trainer-Export** ein neues Profil benennen, die Freigaben einstellen und **Profil speichern** wählen. Über den Namen lässt es sich wieder öffnen, ändern, umbenennen oder löschen. Profile bleiben lokal auf diesem Gerät und sind nicht Teil der Vollsicherung. Der Zeitraum gilt für die aktuelle Datei. Änderungen an einer Auswahl kannst du auch einmalig exportieren, ohne das Profil zu überschreiben.
+Unter **Auswertung → Trainer-Export** direkt unter **Zeiträume vergleichen** kannst du unter anderem Krafttraining, Ausdauer, Ernährung und Gewichtsverlauf auswählen.
+
+Ein neues Profil benennen, die Freigaben einstellen und **Profil speichern** wählen. Über den Namen lässt es sich wieder öffnen, ändern, umbenennen oder löschen. Profile bleiben lokal auf diesem Gerät und sind nicht Teil der Vollsicherung. Der Zeitraum gilt für die aktuelle Datei. **Gesamter Zeitraum** setzt beide Datumsfelder auf den ersten und letzten gespeicherten Tag aus abgeschlossenen Trainings, Morgenmessungen mit Ergebnis und Gesundheitswerten. Die Freigaben bleiben unverändert. **Alles freigeben** ändert dagegen die Datenauswahl. Änderungen an einer Auswahl kannst du auch einmalig exportieren, ohne das Profil zu überschreiben.
 
 - Für den **Kreuzheben-Verlauf** zuerst **Nur Wochensummen je Kraftübung** einschalten. Über **Einzeln auswählen** nach Kreuzheben suchen und die gewünschte Variante markieren. Woche 1 beginnt am gewählten Startdatum. Jede Woche mit Training bekommt pro Übung eine Zeile. Gezählt werden alle gültigen Sätze einschließlich Aufwärmen und Drop-Teilen. Die höchste Last ist die höchste eingetragene Last.
 - **Alles freigeben** aktiviert alle im Dialog aufgeführten Datenarten einschließlich Kalenderdatum, Kommentaren, GPS und EKG. **Alle Übungen und Aktivitäten** allein erweitert nur die Übungsauswahl, auch für künftige Einträge. Bei einer Einzelauswahl bleiben neue Übungen ausgeschlossen.
@@ -112,6 +114,6 @@ Unter **Trainer-Export** ein neues Profil benennen, die Freigaben einstellen und
 
 ### Persönliche Angaben und Pulsreferenzen
 
-Unter **Profil → Meine Angaben für Trainer** oder direkt im Trainer-Export kannst du Geburtsdatum, Größe, Geschlecht, HFmax und Ruhepuls hinterlegen. Die Angaben bleiben lokal außerhalb der Vollsicherung. Für jeden Trainer wählst du die Felder einzeln. **Alter am Ende des Zeitraums** gibt nur volle Jahre weiter. Ein freigegebenes Geburtsdatum bleibt auch bei relativen Zeitangaben exakt.
+Unter **Auswertung → Trainer-Export → Meine Angaben für Trainer** kannst du Geburtsdatum, Größe, Geschlecht, HFmax und Ruhepuls hinterlegen. Die Angaben gelten nur für Trainer-Exporte und bleiben lokal außerhalb der Vollsicherung. Geschlecht ist ein optionales Freitextfeld. Für jeden Trainer wählst du die Felder einzeln. **Alter am Ende des Zeitraums** gibt nur volle Jahre weiter. Ein freigegebenes Geburtsdatum bleibt auch bei relativen Zeitangaben exakt.
 
 Bei leeren Pulsfeldern verwendet der Export die zum Enddatum gültigen Werte der Pulszonen je Sportart. Manuelle Angaben im Trainer-Export haben Vorrang und ändern keine Pulszonen. LT1 und LT2 aus den Zonen kannst du zusätzlich freigeben. Diese Referenzen sind unabhängig von der Trainingsauswahl, von Pulsaufzeichnungen und von den Ergebnissen der Morgenmessungen. Die Vorschau zeigt die tatsächlichen Profilwerte vor dem Speichern.

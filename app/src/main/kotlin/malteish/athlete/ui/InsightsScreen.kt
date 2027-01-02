@@ -62,6 +62,7 @@ import malteish.athlete.ui.chart.Sparkline
 import malteish.athlete.ui.health.rememberToday
 import malteish.athlete.ui.plan.PlanViewModel
 import malteish.athlete.ui.plan.openActivity
+import malteish.athlete.ui.strength.CoachExportDialog
 import malteish.athlete.ui.strength.ProgressMetric
 import malteish.athlete.ui.strength.StrengthViewModel
 import malteish.athlete.ui.strength.catalogueLanguage
@@ -89,6 +90,8 @@ fun InsightsScreen(
     val overview by produceState<Overview?>(null, all, catalogue, today) {
         value = withContext(Dispatchers.Default) { Overview(all, catalogue, today) }
     }
+    var showCoachExport by rememberSaveable { mutableStateOf(false) }
+    if (showCoachExport) CoachExportDialog(strength, d) { showCoachExport = false }
     val shown = overview ?: return
     val done = shown.done
     val exercises = shown.exercises
@@ -105,6 +108,10 @@ fun InsightsScreen(
             stringResource(R.string.period_comparison_title), stringResource(R.string.period_comparison_short),
             R.drawable.ic_insights, emphasized = true,
         ) { navigator.push(Route.PeriodComparison) }
+        NavigationRow(
+            stringResource(R.string.coach_title), stringResource(R.string.coach_export_short),
+            R.drawable.ic_export, emphasized = true,
+        ) { showCoachExport = true }
         if (exercises.isNotEmpty()) StrengthCard(exercises, today, navigator)
         movement?.let { MovementCard(it, today) { navigator.push(Route.Sessions(enduranceOnly = true)) } }
         if (done.isNotEmpty()) Column {

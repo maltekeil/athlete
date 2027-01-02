@@ -164,6 +164,8 @@ class StrengthViewModel @Inject constructor(
         change.apply()
     }
 
+    internal suspend fun coachDates() = database.healthDao().coachDates()
+
     internal suspend fun prepareCoach(data: StrengthData, from: LocalDate, to: LocalDate, profile: CoachProfile, lang: String) =
         withContext(Dispatchers.IO) { CoachBuilder(context, database, data, from, to, profile, lang).build() }
 

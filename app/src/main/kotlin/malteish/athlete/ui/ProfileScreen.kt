@@ -65,7 +65,6 @@ fun ProfileScreen(app: AppViewModel, navigator: Navigator) {
             }
         }
         MenuSection(stringResource(R.string.ux_profile_settings)) {
-            malteish.athlete.ui.strength.CoachPersonalButton(asMenuRow = true)
             MenuRow(stringResource(R.string.zones_title), R.drawable.ic_heart) { navigator.push(Route.Zones) }
             MenuRow(stringResource(R.string.morning_title), R.drawable.ic_sunrise) { navigator.push(Route.MorningProtocol) }
             MenuRow(stringResource(R.string.glossary_title), R.drawable.ic_book) { navigator.push(Route.Glossary) }

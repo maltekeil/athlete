@@ -58,6 +58,7 @@ internal fun CoachExportDialog(vm: StrengthViewModel, data: StrengthData, close:
     val catalogue = remember(data.exercises) { vm.catalogue(data) }
     var from by rememberSaveable { mutableStateOf(LocalDate.now().minusMonths(5).withDayOfMonth(1)) }
     var end by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    val dates by produceState<malteish.athlete.data.CoachDates?>(null, vm) { value = vm.coachDates() }
     var profiles by remember { mutableStateOf(vm.coachProfiles()) }
     var previous by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -139,6 +140,7 @@ internal fun CoachExportDialog(vm: StrengthViewModel, data: StrengthData, close:
                     }
                     else -> LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         item {
+                            CoachPersonalButton()
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ChoiceChip(previous == null, { select(null) }, { Text(stringResource(R.string.coach_new)) })
                                 profiles.keys.forEach { key -> ChoiceChip(previous == key, { select(key) }, { Text(key) }) }
@@ -161,6 +163,14 @@ internal fun CoachExportDialog(vm: StrengthViewModel, data: StrengthData, close:
                                 DateBound(stringResource(R.string.coach_from), from, Modifier.weight(1f)) { from = it }
                                 DateBound(stringResource(R.string.coach_to), end, Modifier.weight(1f)) { end = it }
                             }
+                            val first = dates?.firstDay
+                            val last = dates?.lastDay
+                            if (first != null && last != null) {
+                                OutlinedButton(onClick = {
+                                    from = LocalDate.parse(first)
+                                    end = LocalDate.parse(last)
+                                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.coach_all_dates)) }
+                            } else if (dates != null) Muted(stringResource(R.string.coach_no_dates))
                             if (end < from) Text(stringResource(R.string.coach_range), color = MaterialTheme.colorScheme.error)
                             FlowRow {
                                 TextButton(onClick = { profile = CoachProfile.full }) { Text(stringResource(R.string.coach_full)) }
@@ -188,7 +198,6 @@ internal fun CoachExportDialog(vm: StrengthViewModel, data: StrengthData, close:
                                 }
                                 Muted(stringResource(profile.time.hint))
                                 Text(stringResource(R.string.coach_extras), style = MaterialTheme.typography.titleMedium)
-                                CoachPersonalButton()
                                 Muted(stringResource(R.string.coach_birth_warning))
                                 Muted(stringResource(R.string.coach_scope))
                             }

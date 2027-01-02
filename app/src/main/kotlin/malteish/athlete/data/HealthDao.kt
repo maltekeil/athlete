@@ -26,8 +26,27 @@ data class HealthDocumentEntity(
     val digest: String, val content: ByteArray, val updated: Long,
 )
 
+data class CoachDates(val firstDay: String?, val lastDay: String?)
+
 @Dao
 interface HealthDao {
+    /** Use recorded local days across all sources, independently of the coach's sharing permissions. */
+    @Query("""
+        SELECT MIN(day) AS firstDay, MAX(day) AS lastDay FROM (
+            SELECT day FROM health_value
+            UNION ALL SELECT local_date FROM strength_workout WHERE state = 'finished'
+            UNION ALL SELECT s.local_date FROM session s
+                LEFT JOIN training_part p ON p.session_id = s.id
+                LEFT JOIN strength_workout w ON w.id = p.workout_id
+                WHERE s.state = 'FINISHED' AND (p.session_id IS NULL OR w.state = 'finished')
+            UNION ALL SELECT m.local_date FROM morning_measurement m
+                JOIN morning_result r ON r.measurement_id = m.id
+                WHERE m.state != 'RECORDING' AND r.validity IS NOT NULL
+        )
+    """)
+    suspend fun coachDates(): CoachDates
+
+
     @Query(
         "SELECT EXISTS(SELECT 1 FROM health_value) OR EXISTS(SELECT 1 FROM health_source) " +
             "OR EXISTS(SELECT 1 FROM health_document) OR EXISTS(SELECT 1 FROM health_read) " +

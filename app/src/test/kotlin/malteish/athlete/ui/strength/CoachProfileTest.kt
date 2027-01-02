@@ -14,6 +14,14 @@ import malteish.athlete.training.ZoneSet
 import org.junit.Test
 
 class CoachProfileTest {
+    @Test fun sexIsOptionalAndOnlyExportedWhenShared() {
+        val today = LocalDate.of(2027, 1, 2)
+        assertNull(personalValue(Share.SEX, "", today))
+        val values = mapOf(Share.SEX to personalValue(Share.SEX, "  free text  ", today)!!)
+        assertTrue(personalRows(emptySet(), values, emptyList(), today).isEmpty())
+        assertEquals(listOf(PersonalRow("sex", "free text")), personalRows(setOf(Share.SEX), values, emptyList(), today))
+    }
+
     @Test fun profilesAreIndependentAndSelectionsSurviveSerialization() {
         val minimal = CoachProfile(selected = setOf("athlete:deadlift"), weekly = true)
         val cardio = CoachProfile(selected = setOf("WALKING", "RUNNING", "local:a,b"), fields = setOf(Share.HR, Share.WEIGHT))

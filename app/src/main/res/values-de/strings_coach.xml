@@ -1,5 +1,8 @@
 <resources>
     <string name="coach_title">Trainer-Export</string>
+    <string name="coach_export_short">Kraft, Ausdauer, Ernährung und Gewichtsverlauf auswählen.</string>
+    <string name="coach_all_dates">Gesamter Zeitraum</string>
+    <string name="coach_no_dates">Noch keine Einträge mit Datum vorhanden.</string>
     <string name="coach_from">Von</string>
     <string name="coach_to">Bis</string>
     <string name="coach_range">Das Enddatum liegt vor dem Startdatum.</string>
@@ -56,7 +59,7 @@
     <string name="coach_remove">Profil „%1$s“ löschen?</string>
     <string name="coach_all_strength">Alle Kraftübungen</string>
     <string name="coach_personal">Meine Angaben für Trainer</string>
-    <string name="coach_personal_hint">Einmal für alle Profile eintragen. Leere Felder löschen den Wert. Bei leerem Pulsfeld gelten die Werte der Sportarten aus den Pulszonen am Ende des gewählten Zeitraums. Deine Pulszonen bleiben unverändert.</string>
+    <string name="coach_personal_hint">Nur für Trainer-Exporte. Du wählst für jedes Trainerprofil einzeln, welche Angaben du teilst. Leere Felder löschen den Wert. Bei leerem Pulsfeld gelten die Werte der Sportarten aus den Pulszonen am Ende des gewählten Zeitraums. Deine Pulszonen bleiben unverändert.</string>
     <string name="coach_birth">Genaues Geburtsdatum</string>
     <string name="coach_birth_format">Geburtsdatum (TT.MM.JJJJ)</string>
     <string name="coach_birth_warning">Das Geburtsdatum bleibt auch bei relativen Wochen oder Tagen exakt, wenn du es freigibst. Für weniger Details nur das Alter wählen. Pulsangaben und Schwellen gelten unabhängig von der Trainingsauswahl.</string>

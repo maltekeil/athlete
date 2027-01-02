@@ -1,5 +1,8 @@
 <resources>
     <string name="coach_title">Coach export</string>
+    <string name="coach_export_short">Choose strength training, endurance, nutrition and weight history.</string>
+    <string name="coach_all_dates">Entire date range</string>
+    <string name="coach_no_dates">No dated entries yet.</string>
     <string name="coach_from">From</string>
     <string name="coach_to">To</string>
     <string name="coach_range">End date is before start date.</string>
@@ -56,7 +59,7 @@
     <string name="coach_remove">Delete profile “%1$s”?</string>
     <string name="coach_all_strength">All strength exercises</string>
     <string name="coach_personal">My details for coaches</string>
-    <string name="coach_personal_hint">Enter once for all profiles. Clear a field to delete its value. Blank pulse fields use each sport’s heart rate zone settings at the end of the selected period. Your zones stay unchanged.</string>
+    <string name="coach_personal_hint">For coach exports only. Choose which details to share separately for each coach profile. Clear a field to delete its value. Blank pulse fields use each sport’s heart rate zone settings at the end of the selected period. Your zones stay unchanged.</string>
     <string name="coach_birth">Exact date of birth</string>
     <string name="coach_birth_format">Date of birth (DD.MM.YYYY)</string>
     <string name="coach_birth_warning">Sharing a birthday always includes the exact date, even with relative weeks or days. Choose age alone for less detail. Pulse references and thresholds are independent of selected workouts.</string>
