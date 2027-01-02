@@ -1,5 +1,5 @@
 <resources>
-    <string name="log_today">Log for today</string>
+    <string name="log_activity">Log activity</string>
     <string name="log_favorites">Favorites</string>
     <string name="log_all">All activities</string>
     <string name="pin_add">Add %1$s to favorites</string>

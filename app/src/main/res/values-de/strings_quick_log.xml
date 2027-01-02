@@ -1,5 +1,5 @@
 <resources>
-    <string name="log_today">Für heute nachtragen</string>
+    <string name="log_activity">Nachtragen</string>
     <string name="log_favorites">Favoriten</string>
     <string name="log_all">Alle Aktivitäten</string>
     <string name="pin_add">%1$s zu Favoriten hinzufügen</string>
