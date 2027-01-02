@@ -166,4 +166,27 @@
         <item quantity="one">%1$d attempt</item>
         <item quantity="other">%1$d attempts</item>
     </plurals>
+    <string name="template_past">Look back</string>
+    <string name="template_ended">Templates no longer in use</string>
+    <string name="version_number">Version %1$d</string>
+    <string name="version_since">since %1$s</string>
+    <string name="version_until">until %1$s</string>
+    <string name="version_start_unknown">Start not recorded</string>
+    <string name="version_changes">Changes from version %1$d</string>
+    <string name="version_renamed">Name: %1$s → %2$s</string>
+    <string name="version_order">Order of the exercises changed.</string>
+    <string name="version_new">New: %1$s</string>
+    <string name="version_out">No longer included: %1$s</string>
+    <string name="version_note">Instruction: %1$s → %2$s</string>
+    <string name="version_same">Exercises and targets unchanged.</string>
+    <string name="version_other">Other details changed.</string>
+    <string name="version_tasks">What it asks for</string>
+    <string name="version_untrained">No training with this version yet.</string>
+    <string name="plan_done">Plan and training</string>
+    <string name="plan_done_unknown">Version not recorded</string>
+    <string name="training_without_plan">Without a plan</string>
+    <plurals name="version_trainings">
+        <item quantity="one">%1$d training</item>
+        <item quantity="other">%1$d trainings</item>
+    </plurals>
 </resources>

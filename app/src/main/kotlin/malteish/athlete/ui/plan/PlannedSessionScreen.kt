@@ -64,18 +64,19 @@ fun comparisonOf(target: Session, activity: Activity?, catalogue: Catalogue): Se
 }
 
 @Composable
-fun ComparisonTable(comparison: SessionComparison, d: PlanData) {
+fun ComparisonTable(comparison: SessionComparison, d: PlanData) = ComparisonTable(comparison) {
+    if (':' in it) d.exerciseName(it) else movementName(it)
+}
+
+@Composable
+fun ComparisonTable(comparison: SessionComparison, name: @Composable (String) -> String) {
     Row(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.compare_what), Modifier.weight(2f), style = MaterialTheme.typography.labelMedium)
         Text(stringResource(R.string.compare_planned), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
         Text(stringResource(R.string.compare_actual), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
     }
     comparison.lines.forEach { l ->
-        val subject = when {
-            l.subject == "total" -> stringResource(R.string.compare_total)
-            ':' in l.subject -> d.exerciseName(l.subject)
-            else -> movementName(l.subject)
-        }
+        val subject = if (l.subject == "total") stringResource(R.string.compare_total) else name(l.subject)
         Row(Modifier.fillMaxWidth()) {
             Text("$subject · ${quantityText(l.quantity)}", Modifier.weight(2f), style = MaterialTheme.typography.bodySmall)
             Text(comparisonValue(l, l.planned), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -83,7 +84,7 @@ fun ComparisonTable(comparison: SessionComparison, d: PlanData) {
         }
     }
     // Planned values of a set specification are per set; the done side is the mean of the counted sets.
-    if (comparison.lines.any { ':' in it.subject && it.quantity != "sets" }) Muted(stringResource(R.string.compare_per_set_mean))
+    if (comparison.lines.any { it.quantity in listOf("reps", "durationSeconds", "distanceMeters", "load") && ':' in it.subject }) Muted(stringResource(R.string.compare_per_set_mean))
     if (comparison.extraExercises.isNotEmpty()) Muted(stringResource(R.string.compare_extra))
 }
 
@@ -92,6 +93,7 @@ fun quantityText(q: String): String = stringResource(
     when (q) {
         "seconds" -> R.string.q_time
         "sets" -> R.string.q_sets
+        "trainings" -> R.string.q_trainings
         "reps" -> R.string.q_reps
         "durationSeconds" -> R.string.q_duration
         "distanceMeters" -> R.string.q_distance

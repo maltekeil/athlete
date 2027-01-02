@@ -84,6 +84,7 @@ sealed interface Route {
     data class Main(val tab: Tab) : Route
     /** Editor of a template; [id] empty: a new one, with [day] as its first day if given. */
     data class RoutineEdit(val id: String, val day: String = "") : Route
+    data class TemplatePast(val id: String) : Route
     data class GuidedMovement(val id: String, val step: Int) : Route
     /** Setup of one movement ([malteish.athlete.plan.MOVEMENTS]). */
     data class Movement(val key: String, val treadmill: Boolean = false) : Route
@@ -161,6 +162,7 @@ sealed interface Route {
     fun encode(): String = when (this) {
         is Main -> "main:${tab.name}"
         is RoutineEdit -> "routine:" + join(id, day)
+        is TemplatePast -> "past:$id"
         is GuidedMovement -> "guided:$id:$step"
         is Movement -> if (treadmill) "treadmill" else "movement:$key"
         NewTraining -> "new-training"
@@ -228,6 +230,7 @@ sealed interface Route {
     companion object {
         fun decode(s: String): Route = when {
             s.startsWith("main:") -> Main(Tab.entries.firstOrNull { it.name == s.removePrefix("main:") } ?: Tab.START)
+            s.startsWith("past:") -> TemplatePast(s.removePrefix("past:"))
             s.startsWith("routine:") -> split(s.removePrefix("routine:"), 2).let { RoutineEdit(it[0], it[1]) }
             s.startsWith("guided:") -> GuidedMovement(s.removePrefix("guided:").substringBeforeLast(":"), s.substringAfterLast(":").toIntOrNull() ?: 0)
             s == "treadmill" -> Movement(Sport.RUNNING.name, treadmill = true)
@@ -539,6 +542,7 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                         Tab.PLAN -> malteish.athlete.ui.plan.PlanWeekScreen(app, viewModel(), navigator)
                     }
                     is Route.RoutineEdit -> malteish.athlete.ui.strength.RoutineEditScreen(route.id, route.day, navigator)
+                    is Route.TemplatePast -> malteish.athlete.ui.strength.TemplateHistoryScreen(route.id, viewModel(), navigator)
                     is Route.GuidedMovement -> EnduranceStartScreen(app, navigator, guided = route)
                     is Route.Movement -> if (route.treadmill) TreadmillScreen(app, navigator) else EnduranceStartScreen(app, navigator, movement = route.key)
                     Route.NewTraining -> malteish.athlete.ui.strength.NewTrainingScreen(viewModel(), navigator)
@@ -649,6 +653,7 @@ private fun titleOf(route: Route): Int = when (route) {
     is Route.Summary -> R.string.unified_title
     Route.StrengthStart -> R.string.strength_templates
     is Route.RoutineEdit -> R.string.strength_template_title
+    is Route.TemplatePast -> R.string.template_past
     Route.WholePlan -> R.string.plan_whole
     is Route.GuidedMovement -> R.string.unified_movement
     Route.Live -> R.string.title_live

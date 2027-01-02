@@ -22,6 +22,9 @@
     <string name="coach_date_hint">Local date without time of day.</string>
     <string name="coach_notes">Comments on included entries</string>
     <string name="coach_effort">Perceived exertion (RPE)</string>
+    <string name="coach_plan">Plan targets and version per training</string>
+    <string name="coach_plan_alias">Plan %1$d</string>
+    <string name="coach_plan_other">Other item %1$d</string>
     <string name="coach_gps">GPS route with coordinates</string>
     <string name="coach_hr">Training heart rate</string>
     <string name="coach_ecg">Raw ECG</string>

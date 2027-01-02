@@ -109,7 +109,7 @@ fun comparisonValue(line: ComparisonLine, value: Double?): String {
     return when (line.unit) {
         "s" -> durationText(Math.round(value).toInt())
         "m" -> TableCsv.number(value, 0) + " m"
-        "sets", "reps" -> TableCsv.number(value, 1)!!
+        "sets", "reps", "trainings" -> TableCsv.number(value, 1)!!
         else -> TableCsv.number(value, 2) + " " + line.unit
     }
 }

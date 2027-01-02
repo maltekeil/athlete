@@ -15,13 +15,22 @@ import malteish.athlete.data.*
 import malteish.athlete.health.leadingReadings
 import malteish.athlete.health.model
 import malteish.athlete.hrv.Dfa
+import malteish.athlete.plan.Activity
+import malteish.athlete.plan.ActivityRef
 import malteish.athlete.plan.MOVEMENTS
+import malteish.athlete.plan.PlanStore
 import malteish.athlete.plan.ROWING
 import malteish.athlete.plan.TableCsv
+import malteish.athlete.plan.TemplateHistory
+import malteish.athlete.plan.movement
+import malteish.athlete.plan.performed
+import malteish.athlete.plan.planComparison
+import malteish.athlete.plan.targetVersionFromJson
 import malteish.athlete.recording.*
 import malteish.athlete.strength.*
 import malteish.athlete.training.toZoneSet
 import malteish.athlete.ui.movementName
+import malteish.athlete.ui.plan.comparisonOf
 import malteish.athlete.ui.training.DfaRamp
 import malteish.athlete.ui.training.DfaRecording
 import malteish.athlete.ui.training.analyseRamp
@@ -119,6 +128,7 @@ internal class CoachBuilder(
                 }
                 export.health()
                 export.activities()
+                if (Share.PLAN in fields) export.plan(catalogue, report)
             }
             return export
         } catch (error: Throwable) {
@@ -192,6 +202,54 @@ internal class CoachBuilder(
                     layer.movementDistanceM(summary?.takeIf { it.algorithmVersion > 0 }?.distanceM, active),
                     *(if (effort) arrayOf(layer.rpe()) else emptyArray()), *(if (notes) arrayOf(layer.note()) else emptyArray()))
                 signals(session, index)
+            }
+        }
+    }
+
+    /** What each training was started with against what was done. Trainings without a stored plan say so. */
+    private suspend fun CoachExport.plan(catalogue: Catalogue, report: CoachReport) {
+        val sessions = db.planDao().enduranceSnapshot()
+        val activities = Activity.build(sessions.endurance, sessions.corrections, data, sessions.log)
+            .filter { it.workout != null && it.performed && it.localDate in from..to }.sortedBy { it.startUtcMs }
+        val history = TemplateHistory(db.unifiedDao().routineHistory().first())
+        val links = PlanStore.inForce(db.planDao().links(), activities.map { ActivityRef(it.kind, it.id) }.toSet())
+            .filterValues { it.targetType != LINK_QUOTA }
+        val plans = mutableMapOf<String, String>()
+        val own = mutableMapOf<String, String>()
+        fun plan(key: String, name: String) = plans.getOrPut(key) {
+            context.getString(R.string.coach_plan_alias, plans.size + 1).also { labels += "$name → $it" }
+        }
+        // The same names as in the set table; one that only the plan mentions gets a number after those.
+        fun subject(key: String): String = report.names[key] ?: own.getOrPut(key) {
+            when {
+                key == "total" -> key
+                key in MOVEMENTS -> context.getString(movementName(key))
+                key in BuiltinCatalogue.refs -> requireNotNull(catalogue[key]).name(language)
+                else -> context.getString(R.string.coach_plan_other, own.size + 1).also { labels += "${catalogue[key]?.name(language) ?: key} → $it" }
+            }
+        }
+        table("plan.csv", "$column,training,plan,version,subject,quantity,planned,actual,unit") {
+            for (activity in activities) {
+                val day = date(activity.localDate.toString())
+                val number = report.sessions[activity.id]
+                val target = history.target(activity)
+                val linked = links[ActivityRef(activity.kind, activity.id)]?.let { runCatching { targetVersionFromJson(it.target) }.getOrNull() }
+                val comparison = when {
+                    target != null -> planComparison(target.routine, listOf(activity), catalogue)
+                    linked != null -> comparisonOf(linked.session, activity, catalogue)
+                    else -> null
+                }
+                if (comparison == null) {
+                    val done = activity.workout!!.effectiveEntries().filter { e -> e.sets.any { it.counts } }.map { it.exerciseRef } + activity.movements.mapNotNull { it.movement }
+                    if (done.any(profile::includes)) row(day, number, "none", null, null, null, null, null, null)
+                    continue
+                }
+                val lines = comparison.lines.filter { profile.includes(it.subject) }
+                if (lines.isEmpty()) continue
+                val name = if (target != null) plan(target.template ?: target.routine.name, target.routine.name)
+                    else plan(linked!!.planId, linked.session.title)
+                val version = if (target != null) target.version?.number else linked!!.planRevision
+                for (line in lines) row(day, number, name, version, subject(line.subject), line.quantity, line.planned, line.actual, line.unit)
             }
         }
     }

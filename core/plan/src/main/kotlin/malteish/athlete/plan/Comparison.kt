@@ -95,20 +95,25 @@ object Compare {
             val sets = done[exercise].orEmpty()
             val counted = actual?.let { sets }
             lines += ComparisonLine(exercise, "sets", "sets", specs.sumOf { it.sets }.toDouble(), counted?.size?.toDouble())
-            val spec = specs.first()
-            fun add(quantity: String, unit: String, planned: Number?, values: List<Number?>) {
+            // Weighted by sets if the exercise is planned more than once, the same way the done side is a mean.
+            fun planned(value: (SetSpec) -> Number?): Double? {
+                val given = specs.filter { value(it) != null }
+                if (given.isEmpty()) return null
+                return given.sumOf { value(it)!!.toDouble() * it.sets } / given.sumOf { it.sets }
+            }
+            fun add(quantity: String, unit: String, planned: Double?, values: List<Number?>) {
                 if (planned == null && values.all { it == null }) return
                 // Several actual sets: the line shows their mean, the table and export list each set.
                 val numbers = values.filterNotNull().map { it.toDouble() }
-                lines += ComparisonLine(exercise, quantity, unit, planned?.toDouble(), if (actual == null || numbers.isEmpty()) null else numbers.average())
+                lines += ComparisonLine(exercise, quantity, unit, planned, if (actual == null || numbers.isEmpty()) null else numbers.average())
             }
-            add("reps", "reps", spec.reps, sets.map { it.reps })
-            add("durationSeconds", "s", spec.durationSeconds, sets.map { it.durationSeconds })
-            add("distanceMeters", "m", spec.distanceMeters, sets.map { it.distanceMeters })
+            add("reps", "reps", planned { it.reps }, sets.map { it.reps })
+            add("durationSeconds", "s", planned { it.durationSeconds }, sets.map { it.durationSeconds })
+            add("distanceMeters", "m", planned { it.distanceMeters }, sets.map { it.distanceMeters })
             // Recorded loads are in kg; a plan may give pounds, which are converted so both sides share one unit.
-            val plannedLoad = spec.load?.let { if (it.unit == "lb") Load(it.value * KG_PER_LB, "kg") else it }
-            val unit = plannedLoad?.unit ?: sets.firstNotNullOfOrNull { it.loadUnit }
-            if (unit != null) add("load", unit, plannedLoad?.value, sets.filter { it.loadUnit == null || it.loadUnit == unit }.map { it.load })
+            fun load(spec: SetSpec) = spec.load?.let { if (it.unit == "lb") Load(it.value * KG_PER_LB, "kg") else it }
+            val unit = specs.firstNotNullOfOrNull(::load)?.unit ?: sets.firstNotNullOfOrNull { it.loadUnit }
+            if (unit != null) add("load", unit, planned { s -> load(s)?.takeIf { it.unit == unit }?.value }, sets.filter { it.loadUnit == null || it.loadUnit == unit }.map { it.load })
         }
         val planned = target.sets.map { it.exercise }.toSet()
         val extra = done.keys.filter { it !in planned }
