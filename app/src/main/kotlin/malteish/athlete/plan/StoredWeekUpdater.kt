@@ -12,6 +12,7 @@ import malteish.athlete.data.SessionCorrectionEntity
 import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
 import malteish.athlete.data.StrengthRows
+import malteish.athlete.data.StrengthEntryEntity
 import malteish.athlete.data.StrengthWorkoutEntity
 import malteish.athlete.data.TrainingSpan
 import malteish.athlete.recording.SessionState
@@ -78,8 +79,10 @@ class StoredWeekUpdater @Inject constructor(private val database: AppDatabase) {
     }
 
     /** A strength workout entered by hand. */
-    suspend fun insertManualWorkout(workout: StrengthWorkoutEntity) = change {
+    suspend fun insertManualWorkout(workout: StrengthWorkoutEntity, first: StrengthEntryEntity? = null) = change {
+        require(first == null || first.workoutId == workout.id)
         database.strengthDao().insertWorkout(workout)
+        if (first != null) database.strengthDao().appendEntry(first)
         activity(ACTIVITY_STRENGTH, workout.id)
     }
 

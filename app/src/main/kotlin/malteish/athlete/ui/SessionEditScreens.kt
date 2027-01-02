@@ -80,6 +80,9 @@ import malteish.athlete.recording.CorrectionLayer
 import malteish.athlete.recording.RecordingEngine
 import malteish.athlete.recording.SessionSummaries
 import malteish.athlete.recording.Sport
+import malteish.athlete.ui.strength.ExercisePicker
+import malteish.athlete.ui.strength.StrengthViewModel
+import malteish.athlete.ui.strength.catalogueLanguage
 
 /** Lets screens deep in the tree navigate without passing the navigator through every signature. */
 val LocalNavigator = compositionLocalOf<Navigator?> { null }
@@ -143,7 +146,7 @@ class SessionEditViewModel @Inject constructor(
 /** Enter a past session without sensor data (spec 3.3). Overlapping sessions are shown before saving. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ManualEntryScreen(onSaved: (String) -> Unit) {
+fun ManualEntryScreen(onSaved: (String) -> Unit, onWorkoutSaved: (String) -> Unit) {
     val vm: ManualEntryViewModel = viewModel()
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
@@ -152,7 +155,20 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
 
     val favorites = quickFavorites()
     var movement by rememberSaveable { mutableStateOf(Sport.WALKING.name) }
-    var naming by rememberSaveable { mutableStateOf(false) }
+    val strength: StrengthViewModel = viewModel()
+    val data by strength.data.collectAsStateWithLifecycle()
+    val catalogue = remember(data?.exercises) { strength.catalogue(data) }
+    val language = catalogueLanguage()
+    // The manual session format stores sports and custom activities, without a machine subtype.
+    val sports = remember { Sport.entries.map { it.name } }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var exerciseRef by rememberSaveable { mutableStateOf<String?>(null) }
+    val sets = exerciseRef != null
+    fun chooseMovement(key: String) {
+        movement = key
+        exerciseRef = null
+        picking = false
+    }
     var editing by rememberSaveable { mutableStateOf(false) }
     val types = LocalActivityTypes.current
     var outdoor by rememberSaveable { mutableStateOf(true) }
@@ -178,9 +194,9 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
     val distanceInvalid = distanceKm.isNotBlank() && distanceStored == null
     // Without a duration only the day is stored: a start alone would look like a measured time.
     val durationKnown = durationMin.isNotBlank()
-    val minutes = durationMin.trim().toLongOrNull()
+    val minutes = durationMin.trim().toLongOrNull()?.takeIf { it in 1L..1440L }
     val entry = if (durationKnown && minutes == null) null else ManualSession(
-        sport = movementSport(movement), outdoor = outdoor, date = date, startTime = time.takeIf { timeKnown && durationKnown },
+        sport = movementSport(movement), outdoor = outdoor, date = date, startTime = time.takeIf { (sets || timeKnown) && durationKnown },
         durationMs = minutes?.let { it * 60_000 }, zone = zone, distanceM = distanceStored, rpe = rpe?.toString(),
         note = CorrectionField.NOTE.validate(note)?.takeIf { it.isNotEmpty() }, activity = ownActivity(movement),
     )
@@ -197,32 +213,29 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(stringResource(R.string.manual_what)) {
-            val choices = (Sport.entries.map { it.name } + types.keys + favorites.bike).distinct()
-            val pinned = favorites.keys.filter { it in choices }
-            @Composable fun activity(key: String) {
-                val name = if (key == BIKE_PRESET) BIKE_NAME else movementTitle(key)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ChoiceChip(selected = movement == key, onClick = {
-                        favorites.select(key) { movement = it }
-                    }, label = { Text(name) })
-                    favorites.Star(key, name)
+            OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.log_all))
+            }
+            val pins = favorites.keys.filter { it in sports || it == BIKE_PRESET || it in types || catalogue[it]?.archived == false }
+            val selected = exerciseRef ?: movement
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (pins + selected).distinct().forEach { key ->
+                    val exercise = catalogue[key]
+                    val name = exercise?.name(language) ?: if (key == BIKE_PRESET) BIKE_NAME else movementTitle(key)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ChoiceChip(selected = selected == key, onClick = {
+                            if (exercise != null) exerciseRef = key else favorites.select(key, ::chooseMovement)
+                        }, label = { Text(name) })
+                        favorites.Star(key, name)
+                    }
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (pinned + movement).distinct().forEach { activity(it) }
-            }
-            Disclosure(stringResource(R.string.log_all)) {
+            if (!sets) {
+                if (movement in types) TextButton(onClick = { editing = true }) { Text(stringResource(R.string.activity_edit)) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    choices.filter { it !in pinned && it != movement }.forEach { activity(it) }
+                    ChoiceChip(selected = outdoor, onClick = { outdoor = true }, label = { Text(stringResource(R.string.env_outdoor)) })
+                    ChoiceChip(selected = !outdoor, onClick = { outdoor = false }, label = { Text(stringResource(R.string.env_indoor)) })
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { naming = true }) { Text(stringResource(R.string.activity_new)) }
-                    if (movement in types) TextButton(onClick = { editing = true }) { Text(stringResource(R.string.activity_edit)) }
-                }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip(selected = outdoor, onClick = { outdoor = true }, label = { Text(stringResource(R.string.env_outdoor)) })
-                ChoiceChip(selected = !outdoor, onClick = { outdoor = false }, label = { Text(stringResource(R.string.env_indoor)) })
             }
         }
         SectionCard(stringResource(R.string.manual_when)) {
@@ -231,22 +244,23 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
                 OutlinedButton(onClick = { pickDate = true }) {
                     Text(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date))
                 }
-                if (timeKnown && durationKnown) OutlinedButton(onClick = { pickTime = true }) {
+                if (sets || (timeKnown && durationKnown)) OutlinedButton(onClick = { pickTime = true }) {
                     Text(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time))
                 }
             }
-            if (durationKnown) ChoiceChip(selected = !timeKnown, onClick = { timeKnown = !timeKnown }, label = { Text(stringResource(R.string.manual_time_unknown)) })
+            if (!sets && durationKnown) ChoiceChip(selected = !timeKnown, onClick = { timeKnown = !timeKnown }, label = { Text(stringResource(R.string.manual_time_unknown)) })
             NumberField(stringResource(R.string.manual_duration_min), durationMin, Modifier.fillMaxWidth()) { durationMin = it }
-            NumberField(stringResource(R.string.log_distance), distanceKm, Modifier.fillMaxWidth(), decimal = true) { distanceKm = it }
-            if (distanceInvalid) Text(stringResource(R.string.edit_distance_invalid), color = MaterialTheme.colorScheme.error)
-            if (!durationKnown) Muted(stringResource(R.string.manual_no_duration))
+            if (!sets) NumberField(stringResource(R.string.log_distance), distanceKm, Modifier.fillMaxWidth(), decimal = true) { distanceKm = it }
+            if (!sets && distanceInvalid) Text(stringResource(R.string.edit_distance_invalid), color = MaterialTheme.colorScheme.error)
+            if (sets) Muted(stringResource(R.string.log_sets_hint))
+            else if (!durationKnown) Muted(stringResource(R.string.manual_no_duration))
             when (problem) {
                 ManualSession.Problem.DURATION -> Text(stringResource(R.string.manual_problem_duration), color = MaterialTheme.colorScheme.error)
                 ManualSession.Problem.IN_FUTURE -> Text(stringResource(R.string.manual_problem_future), color = MaterialTheme.colorScheme.error)
                 null -> Unit
             }
         }
-        Disclosure(stringResource(R.string.manual_optional), summary = if (distanceInvalid) stringResource(R.string.edit_distance_invalid) else null) {
+        if (!sets) Disclosure(stringResource(R.string.manual_optional), summary = if (distanceInvalid) stringResource(R.string.edit_distance_invalid) else null) {
             Text(stringResource(R.string.edit_rpe), style = MaterialTheme.typography.titleSmall)
             RpeChooser(rpe) { rpe = it }
             OutlinedTextField(
@@ -256,22 +270,35 @@ fun ManualEntryScreen(onSaved: (String) -> Unit) {
             )
         }
         Button(
-            enabled = entry != null && problem == null && !distanceInvalid && !saving,
+            enabled = entry != null && problem == null && !saving &&
+                (if (sets) minutes != null && exerciseRef?.let { catalogue[it] } != null else !distanceInvalid),
             onClick = {
                 val e = entry ?: return@Button
+                val first = exerciseRef
+                if (first != null) {
+                    val duration = minutes?.toInt() ?: return@Button
+                    saving = true
+                    strength.createManual(date, time, duration, first, onWorkoutSaved)
+                    return@Button
+                }
                 scope.launch {
                     val overlap = vm.overlapping(e)
                     if (overlap.isEmpty()) save(e) else duplicates = overlap.map { s -> describe(s) }
                 }
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) { Text(stringResource(R.string.action_save)) }
-        Muted(stringResource(R.string.manual_explain))
+        ) { Text(stringResource(if (sets) R.string.log_sets else R.string.action_save)) }
+        if (!sets) Muted(stringResource(R.string.manual_explain))
     }
 
-    if (naming || editing) ActivityTypeDialog(types[movement].takeIf { editing }, onDismiss = { naming = false; editing = false }) {
+    if (picking) ExercisePicker(
+        catalogue, onDismiss = { picking = false },
+        onPick = { exerciseRef = it.ref; picking = false },
+        onCreate = { strength.saveExercise(it) }, createdUtcMs = strength::createdNow,
+        onMove = ::chooseMovement, movementKeys = sports, title = stringResource(R.string.log_all),
+    )
+    if (editing) ActivityTypeDialog(types[movement], onDismiss = { editing = false }) {
         movement = it
-        naming = false
         editing = false
     }
     if (pickDate) {

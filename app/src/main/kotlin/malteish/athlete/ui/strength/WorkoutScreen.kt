@@ -123,7 +123,9 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
     // Exercises that were not done are left out, unless they were added here to enter their sets.
     var added by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val entries = workout.effectiveEntries().filter { it.sets.isNotEmpty() || workout.manual || it.entry.id in added }
-    var addingLater by rememberSaveable { mutableStateOf<String?>(null) }
+    var addingLater by rememberSaveable(workout.id) {
+        mutableStateOf(entries.singleOrNull()?.takeIf { workout.manual && it.sets.isEmpty() }?.entry?.id)
+    }
     var picking by rememberSaveable { mutableStateOf(false) }
     var changing by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Pair<EffectiveEntry, EffectiveSet>?>(null) }

@@ -228,8 +228,10 @@ class WorkoutScreenTest {
     @Test
     fun movementsAreFoundTogetherWithExercises() {
         val catalogue = Catalogue(emptyList())
-        val movements = listOf(Choice("RUNNING", "Laufen"), Choice("ROWING", "Rudergerät"))
+        val movements = listOf(Choice("RUNNING", "Laufen"), Choice("ROWING", "Rudergerät"), Choice("WALKING", "Gehen/Wandern"))
         fun find(query: String) = choices(catalogue.search(query, "de"), movements, query, "de").map { it.key }
+        assertTrue("WALKING" in find("gehen"))
+        assertTrue("athlete:bench-press" in find("bankdrücken"))
         assertTrue("RUNNING" in find("lauf"))
         assertFalse("ROWING" in find("lauf"))
         val all = find("")

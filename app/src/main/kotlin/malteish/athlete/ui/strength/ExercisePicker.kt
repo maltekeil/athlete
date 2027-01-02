@@ -172,7 +172,7 @@ private fun RecentUse.text(exercise: Exercise?): String = listOfNotNull(
 private fun PickerList(
     catalogue: Catalogue, recent: List<RecentUse>, profile: MeasurementProfile?, createdUtcMs: () -> Long,
     onPick: (Exercise) -> Unit, onMove: ((String) -> Unit)?, onCreate: ((Exercise) -> Unit)?, modifier: Modifier = Modifier,
-    accept: (Exercise) -> Boolean = { true }, initialQuery: String = "",
+    accept: (Exercise) -> Boolean = { true }, initialQuery: String = "", movementKeys: List<String> = MOVEMENTS,
 ) {
     val lang = catalogueLanguage()
     var query by rememberSaveable { mutableStateOf(initialQuery) }
@@ -186,7 +186,7 @@ private fun PickerList(
     val favorites = quickFavorites()
     val movements = if (onMove == null) emptyList() else {
         // An activity that is also an own exercise is logged in sets, so the list keeps that one line.
-        MOVEMENTS.map { Choice(it, stringResource(movementName(it))) } +
+        movementKeys.map { Choice(it, stringResource(movementName(it))) } +
             (if (favorites.bike == BIKE_PRESET) listOf(Choice(BIKE_PRESET, BIKE_NAME)) else emptyList()) +
             LocalActivityTypes.current.values.filter { catalogue[it.ref] == null }.map { Choice(it.ref, it.name) }
     }
@@ -289,18 +289,19 @@ fun ExercisePicker(
     catalogue: Catalogue, onDismiss: () -> Unit, onPick: (Exercise) -> Unit, onCreate: ((Exercise) -> Unit)?,
     createdUtcMs: () -> Long, profile: MeasurementProfile? = null, recent: List<RecentUse> = emptyList(),
     onMove: ((String) -> Unit)? = null, accept: (Exercise) -> Boolean = { true }, initialQuery: String = "",
+    movementKeys: List<String> = MOVEMENTS, title: String? = null,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(if (onMove != null) R.string.unified_add else R.string.strength_pick_title),
+                        title ?: stringResource(if (onMove != null) R.string.unified_add else R.string.strength_pick_title),
                         Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
                     )
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
                 }
-                PickerList(catalogue, recent, profile, createdUtcMs, onPick, onMove, onCreate, Modifier.weight(1f), accept, initialQuery)
+                PickerList(catalogue, recent, profile, createdUtcMs, onPick, onMove, onCreate, Modifier.weight(1f), accept, initialQuery, movementKeys)
             }
         }
     }
