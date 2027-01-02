@@ -83,7 +83,7 @@ The same profiles as in the plan exchange. They decide which fields a set or tem
 | `attempts_time` | `reps` = number of attempts | none; `durationSeconds` optional = best hold among them | `distanceMeters`, `load` |
 
 The hangs (`athlete:dead-hang`, `athlete:active-hang`, `athlete:one-arm-hang`) and support holds
-(`athlete:support-hold`, `athlete:ring-support-hold`) are `bodyweight_time`; up to version 0.40 they were `time`. Files that only give
+(`athlete:support-hold`, `athlete:ring-support-hold`) are `bodyweight_time`; up to version 0.41 they were `time`. Files that only give
 `durationSeconds` for them stay valid. 30 s of hanging with a 10 kg belt is
 `{"exercise": "athlete:dead-hang", "sets": 3, "durationSeconds": 30, "load": {"value": 10, "unit": "kg"}}` in a template.
 
@@ -169,7 +169,7 @@ not decide which correction applies, so a device clock that was set back cannot 
 | `rir` | set | `"2"` or `"2.5"`. |
 | `flags` | set | `warmup`, `drop`, `failure` comma-separated in this order, or `""`. |
 | `withdrawn` | set | `"true"`: the set does not count (a mis-confirmation or a set that did not happen); `"false"` puts it back. Pressing *Undo* right after confirming writes this. |
-| `exercise` | entry | Reference of another exercise with the same profile, when the wrong one was picked. `time`, `weight_time` and `bodyweight_time` may replace each other, as long as no set keeps a load under a `time` exercise. |
+| `exercise` | entry | Reference of another exercise with the same profile, when the wrong one was picked. `time`, `weight_time` and `bodyweight_time` may replace each other, as long as no set keeps a load under a `time` exercise or a negative one under `weight_time`. |
 | `rpe` | workout | Rating of perceived exertion of the whole workout, a whole number `"0"` to `"10"`; `null` removes it. `created` is the time of rating (spec 3.9). |
 
 ## Example

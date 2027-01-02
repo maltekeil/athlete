@@ -116,6 +116,9 @@ class WeightedHoldTest {
             corrections = listOf(StrengthCorrection("c", "w-e", StrengthField.EXERCISE, hang, 1)))
         val data = StrengthData(workouts = listOf(merged))
         assertEquals(data.canonical(), import(exportStrength(data, catalogue, 0)).canonical())
+        assertFalse(merged.canRevoke("c", catalogue), "a weighted plank cannot hold assistance")
+        val revoked = merged.copy(corrections = merged.corrections.map { it.copy(revokedUtcMs = 2) })
+        assertIs<StrengthImport.Invalid>(importStrength(exportStrength(StrengthData(workouts = listOf(revoked)), catalogue, 0), StrengthData(), 0))
     }
 
     @Test

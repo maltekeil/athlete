@@ -34,12 +34,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
 import malteish.athlete.R
 import malteish.athlete.plan.ComparisonLine
 import malteish.athlete.plan.DataTable
@@ -106,14 +109,19 @@ fun sessionContent(session: Session, data: PlanData): String = when {
 fun dateText(date: LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(date)
 fun dateText(text: String): String = runCatching { dateText(LocalDate.parse(text)) }.getOrDefault(text)
 
-/** A planned/actual value for display, with its unit. */
-fun comparisonValue(line: ComparisonLine, value: Double?, added: Boolean = false): String {
+/** A planned/actual value for display, with its unit and a plus for [added] weight. */
+@Composable
+fun comparisonValue(line: ComparisonLine, value: Double?, added: Boolean = false): String =
+    comparisonValue(line, value, added, LocalConfiguration.current.locales[0])
+
+internal fun comparisonValue(line: ComparisonLine, value: Double?, added: Boolean, locale: Locale): String {
     if (value == null) return "–"
+    val text = TableCsv.number(value, when (line.unit) { "m" -> 0; "sets", "reps", "trainings" -> 1; else -> 2 }).orEmpty()
+        .replace('.', DecimalFormatSymbols.getInstance(locale).decimalSeparator)
     return when (line.unit) {
         "s" -> durationText(Math.round(value).toInt())
-        "m" -> TableCsv.number(value, 0) + " m"
-        "sets", "reps" -> TableCsv.number(value, 1)!!
-        else -> (if (added && value > 0) "+" else "") + TableCsv.number(value, 2) + " " + line.unit
+        "sets", "reps", "trainings" -> text
+        else -> (if (added && value > 0) "+" else "") + text + " " + line.unit
     }
 }
 

@@ -104,9 +104,12 @@ class WorkoutValuesTest {
             entries = listOf(WorkoutEntry("e", plank.ref, sets = listOf(LoggedSet("s", SetValues(10_000, durationS = 30), confirmedUtcMs = 2)))),
             corrections = listOf(StrengthCorrection("c", "e", StrengthField.EXERCISE, hang.ref, 1)),
         )
-        val table = setValues(listOf(changed), Catalogue(listOf(plank, hang)), "en", SetView.ORIGINAL).table { "metadata" }
-        val row = table.columns.map { it.name }.zip(table.rows.single()).toMap()
-        assertEquals(listOf(plank.ref, "kg", "added_or_assistance"), listOf(row["exercise_ref"], row["unit"], row["convention"]))
+        val back = changed.copy(corrections = listOf(changed.corrections[0].copy(revokedUtcMs = 3), StrengthCorrection("l", "s", StrengthField.LOAD, null, 2)))
+        for (w in listOf(changed, back)) {
+            val table = setValues(listOf(w), Catalogue(listOf(plank, hang)), "en", SetView.ORIGINAL).table { "metadata" }
+            val row = table.columns.map { it.name }.zip(table.rows.single()).toMap()
+            assertEquals(listOf(plank.ref, "kg", "added_or_assistance"), listOf(row["exercise_ref"], row["unit"], row["convention"]))
+        }
     }
 
     @Test

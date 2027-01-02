@@ -21,14 +21,15 @@ class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private 
         val de = language == "de"
         val names = linkedMapOf<String, String>()
         var alias = 0
-        var session = 0
+        val numbers = linkedMapOf<String, Int>()
         val rows = mutableListOf<List<String?>>()
         val length = ChronoUnit.DAYS.between(from, untilInclusive)
         val totals = linkedMapOf<Pair<Long, String>, MutableList<SetValues>>()
         for ((offset, all, workout) in sessions) {
             val entries = all.filter { it.exerciseRef in selected }
             if (entries.isEmpty()) continue
-            session++
+            numbers[workout.id] = numbers.size + 1
+            val session = numbers.size
             // Re-number only the visible subset. Never reveal skipped positions or original group IDs.
             val groups = entries.mapNotNull { it.entry.supersetGroup }.groupingBy { it }.eachCount()
                 .filterValues { it > 1 }.keys.withIndex().associate { it.value to it.index + 1 }
@@ -75,7 +76,7 @@ class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private 
                 rows += listOf(week.toString(), names[ref], sets.size.toString(), sum { it.reps }, max?.let(::formatMilli),
                     max?.let { catalogue[ref]?.profile?.let(::loadUnit) }, sum { it.durationS }, sum { it.distanceM })
             }
-            return CoachReport(names, session, columns, rows)
+            return CoachReport(names, numbers, columns, rows)
         }
         val header = if (de) {
             listOf("Woche", "Wochen gesamt") + (if (daily) listOf("Tag", "Tage gesamt") else emptyList()) +
@@ -89,17 +90,19 @@ class CoachPeriod(workouts: List<Workout>, private val from: LocalDate, private 
         val extra = (if (exact) listOf(if (de) "Datum" else "Date") else emptyList()) +
             (if (effort) listOf("RPE") else emptyList()) +
             (if (comments) (if (de) listOf("Übungsnotiz", "Trainingsnotiz") else listOf("Exercise note", "Workout note")) else emptyList())
-        return CoachReport(names, session, header + extra, rows)
+        return CoachReport(names, numbers, header + extra, rows)
     }
 }
 
 class CoachReport internal constructor(
     /** Local preview only. Keys must never be serialized. */
     val names: Map<String, String>,
-    val sessionCount: Int,
+    /** Number of each training in the table, by its local ID. The ID must never be serialized. */
+    val sessions: Map<String, Int>,
     private val header: List<String>,
     private val rows: List<List<String?>>,
 ) {
+    val sessionCount get() = sessions.size
     val setCount get() = rows.size
 
     fun toCsv(): String = buildString {

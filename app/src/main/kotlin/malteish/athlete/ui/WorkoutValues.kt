@@ -18,6 +18,7 @@ import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.Exercise
 import malteish.athlete.strength.ExerciseDay
 import malteish.athlete.strength.LoadConvention
+import malteish.athlete.strength.StrengthField
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.formatMilli
@@ -50,8 +51,9 @@ internal fun setValues(
                 if (exerciseRef != null && exerciseRef != entry.exerciseRef) continue
                 val ref = if (original) entry.entry.exerciseRef else entry.exerciseRef
                 val exercise = catalogue[ref]
-                // A load logged after the exercise was changed belongs to the new one.
-                val loaded = exercise?.takeIf { loadUnit(it.profile) != null } ?: catalogue[entry.exerciseRef]
+                // A load logged after the exercise was changed belongs to the new one, even if the change was taken back.
+                val changedTo = w.corrections.filter { it.targetId == entry.entry.id && it.field == StrengthField.EXERCISE }.mapNotNull { it.value }
+                val loaded = (listOf(ref, entry.exerciseRef) + changedTo).firstNotNullOfOrNull { key -> catalogue[key]?.takeIf { loadUnit(it.profile) != null } }
                 val unit = loaded?.profile?.let(::loadUnit)
                 for (s in entry.sets) {
                     if (!original && !s.counts) continue

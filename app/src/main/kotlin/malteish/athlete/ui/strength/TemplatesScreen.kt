@@ -63,6 +63,7 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
     val morning by app.morningLive.collectAsStateWithLifecycle()
     val live by app.live.collectAsStateWithLifecycle()
     val saved by unified.routines.collectAsStateWithLifecycle()
+    val history by unified.history.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(ListOrder.AZ) }
     val terms = remember(query) { searchTerms(query) }
@@ -110,6 +111,7 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
                 TemplateCard(
                     row.routine.name, contents, nextDays(row.routine.dates, today), free,
                     onEdit = { navigator.push(Route.RoutineEdit(row.id)) }, onDays = { choosing = row.id },
+                    onPast = { navigator.push(Route.TemplatePast(row.id)) }.takeIf { history?.hasPast(row.id) == true },
                 ) { unified.start(row) { navigator.training(it) } }
             })
         } + templates.mapNotNull { template ->
@@ -137,6 +139,11 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
             NavigationRow(stringResource(R.string.unified_import)) { read.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
             if (routines.isNotEmpty()) NavigationRow(stringResource(R.string.unified_export)) { write.launch("athlete-training-$today.json") }
             NavigationRow(stringResource(R.string.strength_data_title)) { navigator.push(Route.StrengthData) }
+        }
+        val ended = history?.ended.orEmpty().filter { matches(it.routine.name, it.routine.names(catalogue, lang)) }
+            .sortedWith(nameOrder(lang, order) { it.routine.name })
+        if (ended.isNotEmpty()) Disclosure(stringResource(R.string.template_ended)) {
+            ended.forEach { version -> NavigationRow(version.routine.name, period(version)) { navigator.push(Route.TemplatePast(version.id)) } }
         }
         if (visibleArchived.isNotEmpty()) Disclosure(stringResource(R.string.template_archived)) {
             (if (order == ListOrder.SIZE) visibleArchived.sortedByDescending { it.items.size } else visibleArchived).forEach { t -> NavigationRow(t.name) { navigator.push(Route.TemplateEdit(t.id)) } }
@@ -191,7 +198,8 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
 
 @Composable
 private fun TemplateCard(
-    name: String, content: String, days: String?, enabled: Boolean, onEdit: () -> Unit, onDays: (() -> Unit)?, onStart: () -> Unit,
+    name: String, content: String, days: String?, enabled: Boolean, onEdit: () -> Unit, onDays: (() -> Unit)?,
+    onPast: (() -> Unit)? = null, onStart: () -> Unit,
 ) = SectionCard(name) {
     Muted(content)
     if (days != null) Text(days, style = MaterialTheme.typography.bodyMedium)
@@ -199,6 +207,7 @@ private fun TemplateCard(
         Button(onClick = onStart, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ux_attempt_start)) }
         TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.unified_edit)) }
         if (onDays != null) TextButton(onClick = onDays, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.template_days)) }
+        if (onPast != null) TextButton(onClick = onPast, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.template_past)) }
     }
 }
 

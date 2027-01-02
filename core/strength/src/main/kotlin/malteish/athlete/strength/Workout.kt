@@ -191,10 +191,11 @@ fun Workout.effectiveEntries(): List<EffectiveEntry> {
     return entries.map(layer::effective)
 }
 
-/** False if a set shows a load although its exercise, after corrections, is measured without one. Withdrawn sets count, they can return. */
+/** False if a set shows a load its exercise, after corrections, cannot hold: any at all, or a negative one. Withdrawn sets count, they can return. */
 fun Workout.loadsFit(catalogue: Catalogue): Boolean = effectiveEntries().all { entry ->
     val profile = catalogue[entry.exerciseRef]?.profile
-    profile == null || loadUnit(profile) != null || entry.sets.none { it.values.loadMilli != null }
+    profile == null || entry.sets.mapNotNull { it.values.loadMilli }
+        .all { loadUnit(profile) != null && (it >= 0 || allowsNegativeLoad(profile)) }
 }
 
 /** Whether taking back the correction [id] leaves every set with an exercise that can hold its load. */

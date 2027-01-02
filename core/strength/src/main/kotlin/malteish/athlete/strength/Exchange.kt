@@ -612,7 +612,7 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
         }
     }
     if (errors.isEmpty()) workouts.forEachIndexed { i, w ->
-        if (!w.loadsFit(catalogue)) errors += PlanError("/workouts/$i/exercises", ErrorCode.INVALID_COMBINATION, "After its corrections, a set has a load although its exercise has none.", expected = "no load, or an exercise with one")
+        if (!w.loadsFit(catalogue)) errors += PlanError("/workouts/$i/exercises", ErrorCode.INVALID_COMBINATION, "After its corrections, a set has a load its exercise cannot hold.", expected = "a load that fits the exercise")
     }
     if (errors.isNotEmpty()) return StrengthImport.Invalid(errors)
 

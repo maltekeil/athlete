@@ -205,6 +205,10 @@ interface UnifiedDao {
     @Query("SELECT * FROM training_routine WHERE until_ms IS NULL ORDER BY rowid")
     fun routines(): Flow<List<RoutineRow>>
 
+    /** The same with the archive, to look back on. */
+    @Query("SELECT * FROM training_routine ORDER BY rowid")
+    fun routineHistory(): Flow<List<RoutineRow>>
+
     @Query("SELECT * FROM training_routine WHERE content LIKE '%\"' || :ref || '\"%'")
     suspend fun routinesNaming(ref: String): List<RoutineRow>
 

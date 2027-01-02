@@ -159,6 +159,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
                 ) { Text(stringResource(R.string.unified_repeat)) }
             }
             if (activity != null) item { TrainingSummary(activity, unified, log, catalogue) }
+            if (activity != null && activity.performed) item { PlanAgainstTraining(activity, unified, planVm, catalogue, navigator) }
             items(cards, key = { it.row.key }) { card ->
                 val id = when (val row = card.row) {
                     is TrainingRow.Moved -> {
@@ -464,7 +465,7 @@ internal fun CorrectionHistory(history: List<StrengthCorrection>, workout: Worko
                         else -> c.value ?: "–"
                     }
                     Text("$target · ${fieldName(c.field)}: $value", style = MaterialTheme.typography.bodyMedium)
-                    if (c.revokedUtcMs == null && !workout.canRevoke(c.id, catalogue)) Muted(stringResource(R.string.strength_revoke_load))
+                    if (c.revokedUtcMs == null && !workout.canRevoke(c.id, catalogue)) Muted(stringResource(if (c.field == StrengthField.EXERCISE) R.string.strength_revoke_exercise else R.string.strength_revoke_load))
                     Muted(Format.dateTime(c.createdUtcMs, zone) + (c.revokedUtcMs?.let { " · " + stringResource(R.string.strength_revoked) } ?: ""))
                 }
                 if (c.revokedUtcMs == null) TextButton(onClick = { onRevoke(c.id) }, enabled = workout.canRevoke(c.id, catalogue)) { Text(stringResource(R.string.action_revoke)) }
