@@ -13,7 +13,6 @@ import java.time.Instant
 import malteish.athlete.R
 import malteish.athlete.plan.Activity
 import malteish.athlete.plan.LEVEL_UNIT
-import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.plan.TableCsv
 import malteish.athlete.strength.Catalogue
 import malteish.athlete.strength.Exercise
@@ -23,6 +22,7 @@ import malteish.athlete.strength.Workout
 import malteish.athlete.strength.effectiveEntries
 import malteish.athlete.strength.formatMilli
 import malteish.athlete.strength.formatRir
+import malteish.athlete.strength.isAddedLoad
 import malteish.athlete.strength.loadUnit
 import malteish.athlete.training.SubjectiveLoads
 import malteish.athlete.ui.strength.ProgressMetric
@@ -34,7 +34,7 @@ import malteish.athlete.ui.strength.value
 internal enum class SetView { CURRENT, WORKING, ORIGINAL }
 
 private fun Exercise.weightType(): String? = when {
-    profile == MeasurementProfile.BODYWEIGHT_REPS -> "added_or_assistance"
+    isAddedLoad(profile) -> "added_or_assistance"
     loadUnit(profile) == "kg" -> loadConvention.id
     else -> null
 }
@@ -128,6 +128,7 @@ internal fun exerciseValues(exercise: Exercise, days: List<ExerciseDay>, metric:
         ProgressMetric.TOTAL_REPS -> ValueColumn("total_reps", R.string.strength_metric_total_reps, "count")
         ProgressMetric.WORKING_SETS -> ValueColumn("working_sets", R.string.strength_metric_working_sets, "count")
         ProgressMetric.MAX_DURATION -> ValueColumn("max_duration", R.string.strength_metric_max_duration, "s")
+        ProgressMetric.UNLOADED_DURATION -> ValueColumn("max_duration_without_load", R.string.strength_metric_unloaded_duration, "s")
         ProgressMetric.MAX_DISTANCE -> ValueColumn("max_distance", R.string.strength_metric_max_distance, "m")
     }
     return DetailValues(
@@ -177,7 +178,7 @@ internal fun ExerciseValues(exercise: Exercise, workouts: List<Workout>, catalog
                 ProgressMetric.TOP_LOAD -> GlossaryMetric.BEST_LOAD
                 ProgressMetric.TOTAL_REPS -> GlossaryMetric.REPS
                 ProgressMetric.WORKING_SETS -> GlossaryMetric.WORK_SETS
-                ProgressMetric.MAX_DURATION -> GlossaryMetric.BEST_DURATION
+                ProgressMetric.MAX_DURATION, ProgressMetric.UNLOADED_DURATION -> GlossaryMetric.BEST_DURATION
                 ProgressMetric.MAX_DISTANCE -> GlossaryMetric.BEST_DISTANCE
             })
             ValuesTable(remember(exercise, days, metric) { exerciseValues(exercise, days, metric) }, metricLabel(metric))

@@ -75,6 +75,21 @@ class InsightsModelTest {
     }
 
     @Test
+    fun aHangWithAddedWeightDoesNotReplaceTheLongestTimeWithoutIt() {
+        val hang = "athlete:dead-hang"
+        fun held(load: Long?, seconds: Int) = SetValues(load, durationS = seconds) to SetFlags()
+        fun trend(vararg last: Pair<SetValues, SetFlags>) = strengthTrends(build(listOf(
+            workout("a", "2026-12-14", hang to listOf(held(null, 60))), workout("b", "2026-12-21", hang to last.toList()),
+        )), catalogue, today).single()
+        val mixed = trend(held(10_000, 30), held(-20_000, 90), held(null, 65))
+        assertEquals(ProgressMetric.UNLOADED_DURATION, mixed.metric)
+        assertEquals(listOf<Double?>(60.0, 65.0), mixed.values())
+        val loaded = trend(held(10_000, 30))
+        assertEquals(ProgressMetric.TOP_LOAD, loaded.metric)
+        assertEquals(listOf<Double?>(10.0), loaded.values())
+    }
+
+    @Test
     fun repsOrTimeStandInForAMissingLoad() {
         val all = build(listOf(
             workout("a", "2026-12-14", body to listOf(kg(null, 10), kg(null, 9)), timed to listOf(SetValues(durationS = 30) to SetFlags())),

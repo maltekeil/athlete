@@ -254,6 +254,7 @@ private fun StrengthTrend.text(day: ExerciseDay): String = when (metric) {
     ProgressMetric.TOP_LOAD -> loadText(day.topLoadMilli ?: 0, exercise.profile)
     ProgressMetric.TOTAL_REPS -> stringResource(R.string.strength_reps_value, day.totalReps ?: 0)
     ProgressMetric.MAX_DURATION -> Format.duration((day.maxDurationS ?: 0) * 1000L)
+    ProgressMetric.UNLOADED_DURATION -> Format.duration((day.maxUnloadedDurationS ?: 0) * 1000L)
     ProgressMetric.MAX_DISTANCE -> "${day.maxDistanceM ?: 0} m"
     ProgressMetric.WORKING_SETS -> day.workingSets.toString()
 }

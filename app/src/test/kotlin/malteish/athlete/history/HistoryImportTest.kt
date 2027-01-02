@@ -203,6 +203,15 @@ class HistoryImportTest {
         assertNull(store.archive.fingerprint("note"))
     }
 
+    @Test fun hangsImportWithAndWithoutAddedWeight() = runBlocking {
+        fun set(load: String) = """{"durationSeconds":30$load}"""
+        fun kg(value: Int) = ""","load":{"value":$value,"unit":"kg"}"""
+        store.save(store.preview(file("""{"id":"h","date":"2020-05-01","sport":"strength","exercises":[
+            {"exercise":"athlete:dead-hang","sets":[${set("")},${set(kg(10))},${set(kg(-20))}]}]}""")))
+        val sets = db.strengthDao().all().toData().workouts.single().entries.single().sets
+        assertEquals(listOf(null, 10_000L, -20_000L).map { SetValues(it, durationS = 30) }, sets.map { it.values })
+    }
+
     @Test fun conflictAfterPreviewLeavesNoPartialImport() = runBlocking {
         val first = store.preview(file("$lift,$run", note))
         store.save(store.preview(file(run.replace("1234.5", "1000"))))

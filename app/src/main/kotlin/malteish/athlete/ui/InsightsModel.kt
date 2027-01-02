@@ -28,7 +28,7 @@ private fun firstWeek(today: LocalDate): LocalDate = Volumes.weekStart(today).mi
 /** One exercise over the last weeks, one value per training. [days] is never empty and always has the [metric]. */
 internal data class StrengthTrend(val exercise: Exercise, val metric: ProgressMetric, val days: List<ExerciseDay>)
 
-/** The exercises done most recently. Load comes first; reps, time or distance stand in where trainings have no load. */
+/** The exercises done most recently. Load comes first; reps, time or distance stand in where trainings have no load. Holds with the body weight start with the time without added weight. */
 internal fun strengthTrends(activities: List<Activity>, catalogue: Catalogue, today: LocalDate, limit: Int = 3): List<StrengthTrend> {
     val recent = activities.filter { it.localDate >= firstWeek(today) && it.performed }
     val types = activities.firstOrNull()?.types.orEmpty()

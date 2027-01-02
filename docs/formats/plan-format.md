@@ -265,6 +265,7 @@ have (`loadUnits`).
 | `reps` | `reps` | none | `durationSeconds`, `distanceMeters`, `load` |
 | `time` | `durationSeconds` | none | `reps`, `distanceMeters`, `load` |
 | `weight_time` | `durationSeconds` | optional, `kg` or `lb` | `reps`, `distanceMeters` |
+| `bodyweight_time` | `durationSeconds` | optional added load, `kg` or `lb` | `reps`, `distanceMeters` |
 | `distance_weight` | `distanceMeters` | optional, `kg` or `lb` | `reps`, `durationSeconds` |
 | `distance_time` | `distanceMeters` | none | `reps`, `load` |
 | `machine_level` | `reps` | optional, unit `level` | `durationSeconds`, `distanceMeters` |

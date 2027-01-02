@@ -475,7 +475,7 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
                 errors += PlanError("$p/$it", ErrorCode.INVALID_COMBINATION, "An exercise with profile '${profileId(profile)}' has no '$it'.", o[it], expected = "only the fields of the profile", allowed = allowedFields(profile))
             }
             if (v.loadMilli != null && v.loadMilli < 0 && !allowsNegativeLoad(profile)) {
-                errors += PlanError("$p/load/value", ErrorCode.INVALID_VALUE, "Only bodyweight_reps exercises may have a negative load (assistance).", o["load"], expected = "number of at least 0")
+                errors += PlanError("$p/load/value", ErrorCode.INVALID_VALUE, "Only bodyweight_reps and bodyweight_time exercises may have a negative load (assistance).", o["load"], expected = "number of at least 0")
             }
         }
         return v
@@ -562,7 +562,13 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
             val entryId = r.key("$ep/id", eo["id"])
             unique(seenObjects, entryId, "$ep/id", eo["id"])
             val ref = r.ref("$ep/exercise", eo["exercise"], catalogue.refs)
-            val profile = profile(ref)
+            // Sets logged after the exercise was changed from a plain time to a hold may carry added weight.
+            val profile = profile(ref)?.let { own ->
+                val changedTo = (eo["corrections"] as? JsonArray).orEmpty().mapNotNull {
+                    profile((((it as? JsonObject)?.get("value")) as? JsonPrimitive)?.content)
+                }
+                if (own == MeasurementProfile.TIME && MeasurementProfile.BODYWEIGHT_TIME in changedTo) MeasurementProfile.BODYWEIGHT_TIME else own
+            }
             val group = r.int("$ep/superset", eo["superset"], 1, 1000)
             val sourceEntryId = eo["sourceEntry"]?.let { r.key("$ep/sourceEntry", it) }
             val entryNote = r.string("$ep/note", eo["note"], TEXT_MAX)
@@ -663,7 +669,7 @@ private fun validCorrectionValue(field: StrengthField, value: String, profile: M
     StrengthField.RIR -> value.toDoubleOrNull()?.let(::normaliseRir)?.let { formatRir(it) == value } == true
     StrengthField.FLAGS -> SetFlags.decode(value)?.encode() == value
     StrengthField.WITHDRAWN -> value == "true" || value == "false"
-    StrengthField.EXERCISE -> catalogue[value]?.let { profile == null || it.profile == profile } == true
+    StrengthField.EXERCISE -> catalogue[value]?.let { profile == null || canReassign(profile, it.profile, loaded = false) } == true
     StrengthField.RPE -> value.toIntOrNull()?.let { it in 0..10 && it.toString() == value } == true
 }
 
@@ -673,6 +679,6 @@ private fun correctionExpectation(field: StrengthField): String = when (field) {
     StrengthField.RIR -> "number from 0 to 10 in half steps as text, e.g. \"2.5\""
     StrengthField.FLAGS -> "comma-separated list of warmup, drop, failure in this order, or \"\""
     StrengthField.WITHDRAWN -> "\"true\" or \"false\""
-    StrengthField.EXERCISE -> "reference of an exercise with the same measurement profile"
+    StrengthField.EXERCISE -> "reference of an exercise with the same measurement profile; time and bodyweight_time may replace each other"
     StrengthField.RPE -> "whole number from 0 to 10 as text, e.g. \"6\""
 }

@@ -633,6 +633,7 @@
     <string name="muscle_feet">Fußmuskeln</string>
     <string name="profile_weight_reps">Gewicht × Wdh.</string>
     <string name="profile_bodyweight_reps">Körpergewicht (Zusatzlast oder Unterstützung) × Wdh.</string>
+    <string name="profile_bodyweight_time">Körpergewicht (Zusatzlast oder Unterstützung) × Zeit</string>
     <string name="profile_reps">Nur Wdh.</string>
     <string name="profile_time">Zeit</string>
     <string name="profile_weight_time">Gewicht × Zeit</string>
@@ -651,6 +652,7 @@
     <string name="strength_archived">Archiviert</string>
     <string name="strength_best_distance">Längste Distanz</string>
     <string name="strength_best_duration">Längste Zeit</string>
+    <string name="strength_best_duration_by_load">Längste Zeit je Zusatzgewicht</string>
     <string name="strength_best_load">Höchste Last</string>
     <string name="strength_best_load_by_reps">Höchste Last je Wiederholungszahl</string>
     <string name="strength_best_origin">gemessen am %1$s</string>
@@ -733,6 +735,7 @@
     <string name="strength_metric_max_distance">Längste Distanz</string>
     <string name="strength_metric_max_duration">Längste Zeit</string>
     <string name="strength_metric_top_load">Höchste Last</string>
+    <string name="strength_metric_unloaded_duration">Längste Zeit ohne Zusatzgewicht</string>
     <string name="strength_metric_total_reps">Wdh. gesamt</string>
     <string name="strength_metric_working_sets">Arbeitssätze</string>
     <string name="strength_minutes_label">Dauer (Minuten)</string>

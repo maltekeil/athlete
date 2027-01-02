@@ -84,7 +84,10 @@ class WorkoutValuesTest {
 
     @Test
     fun assistanceRetainsItsSignAndIsSeparateFromTotalMass() {
-        val body = first.copy(profile = MeasurementProfile.BODYWEIGHT_REPS)
+        for (profile in listOf(MeasurementProfile.BODYWEIGHT_REPS, MeasurementProfile.BODYWEIGHT_TIME)) assistanceRetainsItsSign(first.copy(profile = profile))
+    }
+
+    private fun assistanceRetainsItsSign(body: Exercise) {
         val assisted = workout.copy(entries = listOf(WorkoutEntry("body", body.ref, sets = listOf(set("assisted", -5_250)))))
         val table = setValues(listOf(assisted), Catalogue(listOf(body)), "en", SetView.CURRENT).table { "metadata" }
         val row = table.columns.map { it.name }.zip(table.rows.single()).toMap()

@@ -250,6 +250,7 @@ private fun FinishedTraining(workout: Workout, d: StrengthData, vm: StrengthView
             catalogue, onDismiss = { changing = null },
             onPick = { changing = null; if (e != null && it.ref != e.exerciseRef) vm.changeExercise(workout.id, entryId, it.ref) },
             onCreate = { vm.saveExercise(it) }, createdUtcMs = vm::createdNow, profile = e?.exchangeProfile(catalogue),
+            accept = { e?.canBecome(it, catalogue) ?: true },
         )
     }
     editing?.let { (e, s) ->

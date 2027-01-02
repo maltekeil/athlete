@@ -209,6 +209,33 @@ class WorkoutScreenTest {
     }
 
     @Test
+    fun aHangWithAddedWeightIsNotExchangedForAPlainTime() {
+        val catalogue = Catalogue(emptyList())
+        val plank = catalogue["athlete:plank"]!!
+        val support = catalogue["athlete:support-hold"]!!
+        fun entry(ref: String, set: EffectiveSet) = EffectiveEntry(WorkoutEntry("1", ref, sets = listOf(set.set)), ref, false, listOf(set))
+        val free = timedSet("s", 30)
+        val loaded = free.copy(values = free.values.copy(loadMilli = 10_000), withdrawn = true)
+        assertTrue(entry("athlete:dead-hang", free).canBecome(plank, catalogue))
+        assertFalse(entry("athlete:dead-hang", loaded).canBecome(plank, catalogue))
+        assertTrue(entry("athlete:dead-hang", loaded).canBecome(support, catalogue))
+        assertTrue(entry("athlete:plank", free).canBecome(support, catalogue))
+        assertFalse(entry("athlete:plank", free).canBecome(catalogue["athlete:pull-up"]!!, catalogue))
+    }
+
+    @Test
+    fun addedWeightOfAHangIsTypedLikeThatOfAPullUp() {
+        val profile = MeasurementProfile.BODYWEIGHT_TIME
+        for ((text, load) in listOf("" to null, "10" to 10_000L, "-20,5" to -20_500L)) {
+            val draft = SetDraft(load = text, duration = "30")
+            assertTrue(draft.valid(profile), text)
+            assertEquals(SetValues(load, durationS = 30), draft.values())
+            assertEquals(text, SetDraft.of(draft.values(), Locale.GERMAN).load)
+        }
+        assertFalse(SetDraft(load = "-20", duration = "30").valid(MeasurementProfile.WEIGHT_TIME))
+    }
+
+    @Test
     fun variantsAreFoldedUnderTheirFamily() {
         val own = Exercise("local:my-squat", mapOf("und" to "Meine Kniebeuge"), MeasurementProfile.REPS, LoadConvention.TOTAL, variantOf = "athlete:front-squat", custom = true)
         val catalogue = Catalogue(listOf(own))

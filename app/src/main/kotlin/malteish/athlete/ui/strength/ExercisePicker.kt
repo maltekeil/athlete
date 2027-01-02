@@ -190,9 +190,9 @@ private fun PickerList(
             (if (favorites.bike == BIKE_PRESET) listOf(Choice(BIKE_PRESET, BIKE_NAME)) else emptyList()) +
             LocalActivityTypes.current.values.filter { catalogue[it.ref] == null }.map { Choice(it.ref, it.name) }
     }
-    val filtered = remember(catalogue, movements, query, lang, profile, category) {
+    val filtered = remember(catalogue, movements, query, lang, category) {
         val exercises = catalogue.all.filter { !it.archived &&
-            (profile == null || it.profile == profile) && (category == null || it.category == category) && accept(it)
+            (category == null || it.category == category) && accept(it)
         }
         // Movements are endurance, whatever the user named them.
         choices(exercises, movements.takeIf { category == null || category == ExerciseCategory.ENDURANCE }.orEmpty(), query, lang)
@@ -281,7 +281,7 @@ private fun PickerList(
 }
 
 /**
- * Full-screen picker. [profile] limits the list (changing the exercise of logged sets keeps the profile); movements are
+ * Full-screen picker. [accept] limits the list and [profile] fixes that of a new exercise (changing the exercise of logged sets keeps their values); movements are
  * offered only with [onMove]. Own exercises can be created here.
  */
 @Composable

@@ -1,8 +1,8 @@
 package malteish.athlete.strength
 
 import malteish.athlete.plan.MeasurementProfile.BODYWEIGHT_REPS
+import malteish.athlete.plan.MeasurementProfile.BODYWEIGHT_TIME
 import malteish.athlete.plan.MeasurementProfile.REPS
-import malteish.athlete.plan.MeasurementProfile.TIME
 import malteish.athlete.plan.MeasurementProfile.WEIGHT_REPS
 import malteish.athlete.strength.ExerciseCategory.SKILL
 import malteish.athlete.strength.LoadConvention.PER_SIDE
@@ -156,18 +156,18 @@ internal val pullExercises: List<Exercise> = listOf(
         variantOf = "lat-pulldown",
     ),
     builtin(
-        "dead-hang", "Dead hang", "Passives Hängen", TIME, TOTAL, listOf(FOREARMS), listOf(LATS), "pull-up bar",
+        "dead-hang", "Dead hang", "Passives Hängen", BODYWEIGHT_TIME, TOTAL, listOf(FOREARMS), listOf(LATS), "pull-up bar",
         "Hang from a bar with straight arms and relaxed shoulders. The time is how long you hold on.",
         "Mit gestreckten Armen und lockeren Schultern an einer Stange hängen. Die Zeit ist, wie lange du dich hältst.",
     ),
     builtin(
-        "active-hang", "Active hang", "Aktives Hängen", TIME, TOTAL, listOf(LATS, UPPER_BACK), listOf(FOREARMS), "pull-up bar",
+        "active-hang", "Active hang", "Aktives Hängen", BODYWEIGHT_TIME, TOTAL, listOf(LATS, UPPER_BACK), listOf(FOREARMS), "pull-up bar",
         "Hang from the bar with the shoulder blades pulled down and the body under tension.",
         "An der Stange hängen, die Schulterblätter nach unten gezogen, der Körper unter Spannung.",
         variantOf = "dead-hang",
     ),
     builtin(
-        "one-arm-hang", "One-arm hang", "Einarmiges Hängen", TIME, TOTAL, listOf(FOREARMS), listOf(LATS, OBLIQUES), "pull-up bar",
+        "one-arm-hang", "One-arm hang", "Einarmiges Hängen", BODYWEIGHT_TIME, TOTAL, listOf(FOREARMS), listOf(LATS, OBLIQUES), "pull-up bar",
         "Hang from the bar with one hand. The time is that of one side.",
         "Mit einer Hand an der Stange hängen. Die Zeit gilt für eine Seite.",
         variantOf = "dead-hang",

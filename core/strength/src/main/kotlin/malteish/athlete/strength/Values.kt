@@ -9,7 +9,8 @@ import malteish.athlete.plan.PROFILE_RULES
 /**
  * What one set measured. Loads are stored exactly as thousandths of their unit ([loadMilli]): grams for mass
  * profiles, thousandths of a level for `machine_level`. Decimal loads such as 1.25 kg are therefore exact
- * (spec 11, stage 2: "Dezimallast"). For `bodyweight_reps` the load is added weight, negative for assistance.
+ * (spec 11, stage 2: "Dezimallast"). For `bodyweight_reps` and
+ * `bodyweight_time` the load is added weight, negative for assistance.
  */
 data class SetValues(
     val loadMilli: Long? = null,
@@ -81,8 +82,23 @@ fun canMerge(from: Exercise, to: Exercise): Boolean {
     return fits && ("load" !in fields || sameLoad)
 }
 
+/** Whether the load comes on top of the body weight, so that none means the body weight alone. */
+fun isAddedLoad(profile: MeasurementProfile): Boolean =
+    profile == MeasurementProfile.BODYWEIGHT_REPS || profile == MeasurementProfile.BODYWEIGHT_TIME
+
 /** Whether a load may be negative (assistance). */
-fun allowsNegativeLoad(profile: MeasurementProfile): Boolean = profile == MeasurementProfile.BODYWEIGHT_REPS
+fun allowsNegativeLoad(profile: MeasurementProfile): Boolean = isAddedLoad(profile)
+
+/**
+ * Whether logged sets can be reassigned between exercises of these profiles. Holds without a load fit both time
+ * profiles; [loaded] sets need one that has a load.
+ */
+fun canReassign(from: MeasurementProfile, to: MeasurementProfile, loaded: Boolean): Boolean = when (from) {
+    to -> true
+    MeasurementProfile.TIME -> to == MeasurementProfile.BODYWEIGHT_TIME
+    MeasurementProfile.BODYWEIGHT_TIME -> to == MeasurementProfile.TIME && !loaded
+    else -> false
+}
 
 /** Why [values] are not a valid set for [profile], or null. Used for input and for import. */
 fun problem(values: SetValues, profile: MeasurementProfile): String? {

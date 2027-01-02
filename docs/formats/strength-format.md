@@ -76,10 +76,16 @@ The same profiles as in the plan exchange. They decide which fields a set or tem
 | `reps` | `reps` | none | `durationSeconds`, `distanceMeters`, `load` |
 | `time` | `durationSeconds` | none | `reps`, `distanceMeters`, `load` |
 | `weight_time` | `durationSeconds` | optional, `kg` or `lb` | `reps`, `distanceMeters` |
+| `bodyweight_time` | `durationSeconds` | optional added load, `kg` or `lb`; **negative = assistance** | `reps`, `distanceMeters` |
 | `distance_weight` | `distanceMeters` | optional, `kg` or `lb` | `reps`, `durationSeconds` |
 | `distance_time` | `distanceMeters` | none | `reps`, `load` |
 | `machine_level` | `reps` | optional, unit `level` (never converted to kg) | `durationSeconds`, `distanceMeters` |
 | `attempts_time` | `reps` = number of attempts | none; `durationSeconds` optional = best hold among them | `distanceMeters`, `load` |
+
+The hangs (`athlete:dead-hang`, `athlete:active-hang`, `athlete:one-arm-hang`) and support holds
+(`athlete:support-hold`, `athlete:ring-support-hold`) are `bodyweight_time`; up to version 0.39 they were `time`. Files that only give
+`durationSeconds` for them stay valid. 30 s of hanging with a 10 kg belt is
+`{"exercise": "athlete:dead-hang", "sets": 3, "durationSeconds": 30, "load": {"value": 10, "unit": "kg"}}` in a template.
 
 A `load` is `{"value": number, "unit": "kg" | "lb" | "level"}`. Pounds are converted to kilograms on import
 (1 lb = 0.45359237 kg, rounded to the gram); exports always write `kg`. A body weight is a load in `kg` or `lb`.
@@ -96,7 +102,8 @@ A `load` is `{"value": number, "unit": "kg" | "lb" | "level"}`. Pounds are conve
 | `exercises` | no | Lines in order: `exercise` (reference, required), `sets` (1 to 50, required), `superset` (group number, see below), the starting values `load`, `reps`, `durationSeconds`, `distanceMeters` as the profile allows (none is required), `note`. |
 
 The first set uses the last matching workout or, if absent, the template. Subsequent sets keep the load and
-repetitions from the last counted set of that exercise in this workout. Explicitly copied sets keep their
+repetitions from the last counted set of that exercise in this workout. They also keep its time if the last
+matching workout used another load. Explicitly copied sets keep their
 individual values until edited or discarded.
 
 ### Workout (`workouts`)
@@ -162,7 +169,7 @@ not decide which correction applies, so a device clock that was set back cannot 
 | `rir` | set | `"2"` or `"2.5"`. |
 | `flags` | set | `warmup`, `drop`, `failure` comma-separated in this order, or `""`. |
 | `withdrawn` | set | `"true"`: the set does not count (a mis-confirmation or a set that did not happen); `"false"` puts it back. Pressing *Undo* right after confirming writes this. |
-| `exercise` | entry | Reference of another exercise with the same profile, when the wrong one was picked. |
+| `exercise` | entry | Reference of another exercise with the same profile, when the wrong one was picked. `time` and `bodyweight_time` may replace each other. |
 | `rpe` | workout | Rating of perceived exertion of the whole workout, a whole number `"0"` to `"10"`; `null` removes it. `created` is the time of rating (spec 3.9). |
 
 ## Example
@@ -309,7 +316,7 @@ document as sent), `code`, `message`, `value`, `expected`, `allowed`.
 | `missing_field` | A required field is absent; for a set, a field its profile requires. | Add it. |
 | `unknown_field` | No such field here. `allowed` lists the fields. | Remove it or use the right name. |
 | `wrong_type` | Wrong JSON type. | Write the type in `expected`. |
-| `invalid_value` | Value out of range, malformed time, date, zone or id, or a negative load outside `bodyweight_reps`. | Stay within `expected`. |
+| `invalid_value` | Value out of range, malformed time, date, zone or id, or a negative load outside `bodyweight_reps` and `bodyweight_time`. | Stay within `expected`. |
 | `unknown_reference` | The exercise reference is not in the catalog. | Use one from `allowed`, or define the `local:` exercise in `exercises`; do not invent one. |
 | `duplicate_id` | An id is used twice in the document. | Give each object its own id. |
 | `wrong_unit` | The load unit does not fit the exercise. | Use one from `allowed`. |

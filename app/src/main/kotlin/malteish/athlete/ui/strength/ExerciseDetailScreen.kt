@@ -45,6 +45,7 @@ import malteish.athlete.strength.allowedFields
 import malteish.athlete.strength.canMerge
 import malteish.athlete.strength.equipmentName
 import malteish.athlete.strength.hasStoredSets
+import malteish.athlete.strength.isAddedLoad
 import malteish.athlete.strength.personalBests
 import malteish.athlete.strength.progress
 import malteish.athlete.strength.setsByExercise
@@ -81,9 +82,11 @@ private fun LazyListScope.insetItem(key: String? = null, content: @Composable ()
 }
 
 /** What the progress chart of an exercise shows; one series at a time (spec 3.8). */
-enum class ProgressMetric { TOP_LOAD, TOTAL_REPS, WORKING_SETS, MAX_DURATION, MAX_DISTANCE }
+enum class ProgressMetric { TOP_LOAD, TOTAL_REPS, WORKING_SETS, MAX_DURATION, UNLOADED_DURATION, MAX_DISTANCE }
 
 fun metricsFor(profile: MeasurementProfile): List<ProgressMetric> {
+    // A time with added weight or assistance is not comparable with one without, so it is no point of the same line.
+    if (profile == MeasurementProfile.BODYWEIGHT_TIME) return listOf(ProgressMetric.UNLOADED_DURATION, ProgressMetric.TOP_LOAD, ProgressMetric.WORKING_SETS)
     val f = allowedFields(profile)
     return buildList {
         if ("load" in f) add(ProgressMetric.TOP_LOAD)
@@ -101,6 +104,7 @@ fun ExerciseDay.value(m: ProgressMetric): Double? = when (m) {
     ProgressMetric.TOTAL_REPS -> totalReps?.toDouble()
     ProgressMetric.WORKING_SETS -> workingSets.toDouble()
     ProgressMetric.MAX_DURATION -> maxDurationS?.toDouble()
+    ProgressMetric.UNLOADED_DURATION -> maxUnloadedDurationS?.toDouble()
     ProgressMetric.MAX_DISTANCE -> maxDistanceM?.toDouble()
 }
 
@@ -186,7 +190,7 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
         insetItem {
             SectionCard(if (days.isEmpty()) exercise.name(lang) else stringResource(R.string.progress_exercise_info)) {
                 Muted(listOfNotNull(categoryName(exercise.category), profileName(exercise.profile), exercise.ref, stringResource(R.string.strength_archived).takeIf { exercise.archived }).joinToString(" · "))
-                if (exercise.profile == MeasurementProfile.BODYWEIGHT_REPS) {
+                if (isAddedLoad(exercise.profile)) {
                     Muted(stringResource(R.string.values_added_weight))
                 } else if (loadUnitIsMass(exercise.profile)) {
                     Muted(stringResource(if (exercise.loadConvention == LoadConvention.PER_SIDE) R.string.strength_convention_per_side else R.string.strength_convention_total))
@@ -205,9 +209,16 @@ fun ExerciseDetailScreen(ref: String, vm: StrengthViewModel, navigator: Navigato
             Disclosure(stringResource(R.string.strength_bests)) {
                 Muted(stringResource(R.string.strength_bests_info))
                 if (sets.isEmpty()) Muted(stringResource(R.string.strength_no_sets_yet))
-                bests.maxLoad?.let { BestRow(stringResource(R.string.strength_best_load), decimal(it.value, loc) + " " + unit, it) }
+                bests.maxLoad?.let { BestRow(stringResource(R.string.strength_best_load), if (isAddedLoad(exercise.profile)) loadText(it.value, exercise.profile) else decimal(it.value, loc) + " " + unit, it) }
                 bests.maxReps?.let { BestRow(stringResource(R.string.strength_best_reps), it.value.toString(), it) }
-                bests.maxDuration?.let { BestRow(stringResource(R.string.strength_best_duration), malteish.athlete.ui.Format.duration(it.value * 1000), it) }
+                if (exercise.profile == MeasurementProfile.BODYWEIGHT_TIME) {
+                    bests.durationByLoad[0]?.let { BestRow(stringResource(R.string.strength_metric_unloaded_duration), Format.duration(it.value * 1000), it) }
+                    val loaded = bests.durationByLoad.filterKeys { it != 0L }
+                    if (loaded.isNotEmpty()) Text(stringResource(R.string.strength_best_duration_by_load), style = MaterialTheme.typography.titleSmall)
+                    loaded.entries.reversed().forEach { (load, b) -> BestRow(loadText(load, exercise.profile), Format.duration(b.value * 1000), b) }
+                } else {
+                    bests.maxDuration?.let { BestRow(stringResource(R.string.strength_best_duration), Format.duration(it.value * 1000), it) }
+                }
                 bests.maxDistance?.let { BestRow(stringResource(R.string.strength_best_distance), "${it.value} m", it) }
                 if (bests.loadByReps.isNotEmpty()) {
                     Text(stringResource(R.string.strength_best_load_by_reps), style = MaterialTheme.typography.titleSmall)
@@ -290,6 +301,7 @@ internal fun metricLabel(m: ProgressMetric): String = stringResource(
         ProgressMetric.TOTAL_REPS -> R.string.strength_metric_total_reps
         ProgressMetric.WORKING_SETS -> R.string.strength_metric_working_sets
         ProgressMetric.MAX_DURATION -> R.string.strength_metric_max_duration
+        ProgressMetric.UNLOADED_DURATION -> R.string.strength_metric_unloaded_duration
         ProgressMetric.MAX_DISTANCE -> R.string.strength_metric_max_distance
     },
 )
@@ -297,7 +309,7 @@ internal fun metricLabel(m: ProgressMetric): String = stringResource(
 private fun metricUnit(m: ProgressMetric, loadUnit: String): String = when (m) {
     ProgressMetric.TOP_LOAD -> loadUnit
     ProgressMetric.TOTAL_REPS, ProgressMetric.WORKING_SETS -> ""
-    ProgressMetric.MAX_DURATION -> "s"
+    ProgressMetric.MAX_DURATION, ProgressMetric.UNLOADED_DURATION -> "s"
     ProgressMetric.MAX_DISTANCE -> "m"
 }
 
@@ -384,6 +396,7 @@ private fun ProgressChart(
                 style = MaterialTheme.typography.titleSmall,
             )
             val value = current?.point?.y?.let {
+                if (metric == ProgressMetric.TOP_LOAD && isAddedLoad(profile)) return@let loadText(Math.round(it * 1000), profile)
                 val number = if (metric == ProgressMetric.TOP_LOAD) decimal(Math.round(it * 1000), loc) else it.toLong().toString()
                 if (unit.isEmpty()) number else "$number $unit"
             } ?: "–"

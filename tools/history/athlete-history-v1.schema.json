@@ -76,7 +76,7 @@
       "properties": {
         "value": {
           "type": "number",
-          "description": "At most three decimals. Negative only for bodyweight_reps (assistance)."
+          "description": "At most three decimals. Negative only for bodyweight_reps and bodyweight_time (assistance)."
         },
         "unit": {
           "enum": [
@@ -325,6 +325,7 @@
             "reps",
             "time",
             "weight_time",
+            "bodyweight_time",
             "distance_weight",
             "distance_time",
             "machine_level",

@@ -371,15 +371,18 @@ const profiles = {
   reps:["Wiederholungen","reps"],
   time:["Zeit","durationSeconds"],
   weight_time:["Gewicht und Zeit","durationSeconds","load"],
+  bodyweight_time:["Körpergewicht und Zeit","durationSeconds","load"],
   distance_weight:["Strecke und Gewicht","distanceMeters","load"],
   distance_time:["Strecke und Zeit","distanceMeters","durationSeconds"],
   machine_level:["Gerätestufe und Wiederholungen","reps","load"],
   attempts_time:["Versuche und beste Zeit","reps","durationSeconds"]
 };
+// The load is added weight, negative for assistance.
+const bodyweightProfiles = ["bodyweight_reps","bodyweight_time"];
 // Mirror KATALOG.md so the single file also works from file:// without fetching resources.
 const builtins = [
   ["athlete:ab-wheel-rollout", "Bauchroller", "bodyweight_reps"],
-  ["athlete:active-hang", "Aktives Hängen", "time"],
+  ["athlete:active-hang", "Aktives Hängen", "bodyweight_time"],
   ["athlete:advanced-tuck-front-lever", "Front Lever gehockt, Rücken flach", "attempts_time"],
   ["athlete:advanced-tuck-planche", "Planche gehockt, Rücken flach", "attempts_time"],
   ["athlete:archer-pull-up", "Klimmzug Archer", "bodyweight_reps"],
@@ -447,7 +450,7 @@ const builtins = [
   ["athlete:curl-press", "Bizepscurl mit Schulterdrücken", "weight_reps", "per_side"],
   ["athlete:curved-treadmill-walk", "Gehen auf dem Bogenlaufband", "time"],
   ["athlete:dead-bug", "Dead Bug", "reps"],
-  ["athlete:dead-hang", "Passives Hängen", "time"],
+  ["athlete:dead-hang", "Passives Hängen", "bodyweight_time"],
   ["athlete:deadlift", "Kreuzheben", "weight_reps"],
   ["athlete:decline-bench-press", "Negativbankdrücken mit Langhantel", "weight_reps"],
   ["athlete:decline-dumbbell-press", "Negativbankdrücken mit Kurzhanteln", "weight_reps", "per_side"],
@@ -545,7 +548,7 @@ const builtins = [
   ["athlete:one-arm-cable-row", "Rudern am Kabelzug einarmig", "weight_reps"],
   ["athlete:one-arm-dumbbell-row", "Einarmiges Kurzhantelrudern", "weight_reps", "per_side"],
   ["athlete:one-arm-handstand", "Einarmiger Handstand", "attempts_time"],
-  ["athlete:one-arm-hang", "Einarmiges Hängen", "time"],
+  ["athlete:one-arm-hang", "Einarmiges Hängen", "bodyweight_time"],
   ["athlete:one-arm-kettlebell-press", "Schulterdrücken einarmig mit Kettlebell", "weight_reps"],
   ["athlete:one-arm-lat-pulldown", "Latzug einarmig", "weight_reps"],
   ["athlete:one-arm-pull-up", "Einarmiger Klimmzug", "bodyweight_reps"],
@@ -581,7 +584,7 @@ const builtins = [
   ["athlete:ring-muscle-up", "Muscle-up an Ringen", "bodyweight_reps"],
   ["athlete:ring-pull-up", "Klimmzug an Ringen", "bodyweight_reps"],
   ["athlete:ring-push-up", "Liegestütz an Ringen", "bodyweight_reps"],
-  ["athlete:ring-support-hold", "Stütz an Ringen halten", "time"],
+  ["athlete:ring-support-hold", "Stütz an Ringen halten", "bodyweight_time"],
   ["athlete:romanian-deadlift", "Rumänisches Kreuzheben", "weight_reps"],
   ["athlete:rope-jump", "Seilspringen", "time"],
   ["athlete:rowing-machine", "Rudergerät", "distance_time"],
@@ -637,7 +640,7 @@ const builtins = [
   ["athlete:suitcase-carry", "Einseitiges Tragen nach Strecke", "distance_weight"],
   ["athlete:sumo-deadlift", "Sumo-Kreuzheben", "weight_reps"],
   ["athlete:superman-hold", "Superman", "time"],
-  ["athlete:support-hold", "Stütz am Barren halten", "time"],
+  ["athlete:support-hold", "Stütz am Barren halten", "bodyweight_time"],
   ["athlete:suspended-glute-bridge", "Brücke mit Füßen in Schlingen", "bodyweight_reps"],
   ["athlete:suspended-rollout", "Ausrollen an Ringen oder Schlingen", "bodyweight_reps"],
   ["athlete:t-bar-row", "T-Bar-Rudern", "weight_reps"],
@@ -837,7 +840,7 @@ function renderExercises() {
   byId("exercises").innerHTML = draft.exercises.map((entry,index) => {
     const {name,profile,loadConvention} = lookup(entry.exercise);
     const [label,required,optional] = profiles[profile];
-    let detail = profile==="bodyweight_reps"?"Zusatzgewicht, negativ bei Unterstützung":label;
+    let detail = bodyweightProfiles.includes(profile)?"Zusatzgewicht, negativ bei Unterstützung":label;
     if (optional==="load" && profile!=="machine_level") detail += loadConvention==="per_side"?" · pro Seite":" · gesamt";
     return `<section class="exercise" data-index="${index}">
       <div class="between">
@@ -1204,7 +1207,7 @@ function exerciseData(entry) {
     if (optional==="load" && row.load) {
       const unit = profile==="machine_level"?"level":row.unit || "kg";
       const limit = unit==="lb"?4409245.243:2000000;
-      const value = decimal(row.load,label+(unit==="level"?"Stufe":"Last"),profile==="bodyweight_reps"?-limit:0,limit,3);
+      const value = decimal(row.load,label+(unit==="level"?"Stufe":"Last"),bodyweightProfiles.includes(profile)?-limit:0,limit,3);
       set.load = {value,unit};
     }
     if (row.rir) {

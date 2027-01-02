@@ -106,6 +106,15 @@ class UnifiedTrainingTest {
         assertEquals(null, result.strengthMs)
     }
 
+    @Test fun aRoutineMayHangWithAddedWeightAssistanceOrNeither() {
+        for (load in listOf(null, 10_000L, -20_000L)) {
+            val routine = Routine("Hang", listOf(RoutineExercise(exercise = "athlete:dead-hang", sets = 3, durationS = 30, loadMilli = load)))
+            val decoded = RoutineExchange.parse(RoutineExchange.of(listOf(routine)).encode()).routines.single()
+            decoded.checkCatalogue(Catalogue(emptyList()))
+            assertEquals(SetValues(load, durationS = 30), decoded.asTemplate().items.single().values)
+        }
+    }
+
     @Test fun orderedExchangeValidatesEntireFileBeforeImport() {
         val routine = Routine("Studio", listOf(
             RoutineExercise(sport = "RUNNING", role = "warmup", program = "run 1200"),

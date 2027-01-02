@@ -64,6 +64,9 @@ class StrengthMappingTest {
                         ),
                     ),
                     WorkoutEntry("e2", "local:ring-row", 1, null, listOf(LoggedSet("s4", SetValues(loadMilli = -5_000, reps = 10), confirmedUtcMs = t0 + 4))),
+                    WorkoutEntry("e3", "athlete:dead-hang", sets = listOf(null, 10_000L, -20_000L).mapIndexed { i, load ->
+                        LoggedSet("h$i", SetValues(load, durationS = 30), confirmedUtcMs = t0 + 8 + i)
+                    }),
                 ),
                 corrections = listOf(
                     StrengthCorrection("c1", "s2", StrengthField.WITHDRAWN, "true", t0 + 5),
