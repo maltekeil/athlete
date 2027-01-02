@@ -1,8 +1,19 @@
 package malteish.athlete.plan
 
 import java.time.LocalDate
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+
+/** Which values a training started from a routine offers for the first set of an exercise. */
+@Serializable
+enum class Prefill {
+    /** What the routine asks for: a plan someone wrote for the coming weeks. */
+    @SerialName("plan") PLAN,
+
+    /** What was done the last time: a routine saved from a training often holds outdated loads. */
+    @SerialName("last") LAST,
+}
 
 /** Ordered exercise prescriptions. A plan may schedule a reusable routine on several local dates.
  * Its appointments carry no assertion about quota credit or completion. */
@@ -11,6 +22,8 @@ data class Routine(
     val name: String,
     val exercises: List<RoutineExercise>,
     val dates: List<String> = emptyList(),
+    /** Null for the user's own routines, which behave like [Prefill.LAST]. */
+    val prefill: Prefill? = null,
 ) {
     fun validate() {
         require(name.isNotBlank() && name.length <= 200)
@@ -74,7 +87,8 @@ data class RoutineExchange(val format: String, val version: Int, val routines: L
         internal val json = Json { encodeDefaults = true; explicitNulls = false; prettyPrint = true }
         const val MAX_BYTES = 2_000_000
         private const val FORMAT = "athlete-training-routines"
-        fun of(routines: List<Routine>) = RoutineExchange(FORMAT, 2, routines).also {
+        /** Own routines say so in the file, because one that says nothing is read as a plan. */
+        fun of(routines: List<Routine>) = RoutineExchange(FORMAT, 2, routines.map { it.copy(prefill = it.prefill ?: Prefill.LAST) }).also {
             require(routines.size in 1..500)
             routines.forEach(Routine::validate)
         }
@@ -82,7 +96,7 @@ data class RoutineExchange(val format: String, val version: Int, val routines: L
             require(text.toByteArray().size <= MAX_BYTES)
             val read = json.decodeFromString(serializer(), text)
             require(read.format == FORMAT && read.version == 2)
-            return of(read.routines)
+            return of(read.routines.map { it.copy(prefill = it.prefill ?: Prefill.PLAN) })
         }
     }
 }

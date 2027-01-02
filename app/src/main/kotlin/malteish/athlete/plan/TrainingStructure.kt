@@ -168,6 +168,7 @@ internal data class Combination(val selected: StructureSource, val neighbour: St
         both.all { it.assigned } -> StructureProblem.TWO_PLANS
         both.all { it.extras != null } -> StructureProblem.EXTRAS
         both.mapNotNull { it.routine?.content }.distinct().size > 1 ||
+            both.mapNotNull { it.routine?.versionId }.distinct().size > 1 ||
             both.mapNotNull { it.header.templateId }.distinct().size > 1 ||
             both.any { it.routine != null } && both.any { it.header.templateId != null } -> StructureProblem.TWO_TEMPLATES
         both.mapNotNull { it.header.bodyWeightG }.distinct().size > 1 -> StructureProblem.WEIGHT

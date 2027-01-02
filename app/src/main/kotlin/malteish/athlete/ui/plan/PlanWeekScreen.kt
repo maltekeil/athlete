@@ -159,7 +159,7 @@ fun PlanWeekScreen(
                                         if (session.kind == SessionKind.STRENGTH) vm.startStrength(p.planId, session.key) { navigator.training(it) }
                                         else navigator.push(Route.PlannedSession(p.planId, session.key))
                                     }
-                                    is DayEntry.Template -> unified.start(entry.row.routine) { navigator.training(it) }
+                                    is DayEntry.Template -> unified.start(entry.row) { navigator.training(it) }
                                 }
                             },
                         )

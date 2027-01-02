@@ -57,12 +57,13 @@ import malteish.athlete.ui.plan.todayAppointments
 import malteish.athlete.ui.strength.StrengthViewModel
 import malteish.athlete.ui.strength.UnifiedViewModel
 import malteish.athlete.ui.strength.catalogueLanguage
+import malteish.athlete.ui.strength.SavedRoutine
 import malteish.athlete.ui.strength.sourceName
 
 /** What the training card offers, in this order: the plan's session, the dated template, the last training again. */
 private sealed interface Offer {
     data class Planned(val plan: PlanInfo, val session: Session) : Offer
-    data class Dated(val routine: Routine) : Offer
+    data class Dated(val template: SavedRoutine) : Offer
     data class Again(val activity: Activity) : Offer
 }
 
@@ -93,9 +94,8 @@ fun TrainingSection(
     val appointments = todayAppointments(p, pausedDays, now)
     // A template already trained today is not offered for the same day again.
     val due = remember(all, routines, today) { dueTemplates(routines, all, today) }
-    val dated = due.map { it.routine }
     val planned = appointments.firstOrNull { it.second.kind != SessionKind.EVENT }
-    val offer = planned?.let { Offer.Planned(it.first, it.second) } ?: dated.firstOrNull()?.let { Offer.Dated(it) }
+    val offer = planned?.let { Offer.Planned(it.first, it.second) } ?: due.firstOrNull()?.let { Offer.Dated(it) }
         ?: remember(all) { lastTraining(all) }?.let { Offer.Again(it) }
     val open = { id: String -> navigator.training(id) }
 
@@ -127,9 +127,9 @@ fun TrainingSection(
             else navigator.push(Route.PlannedSession(offer.plan.planId, offer.session.key))
         }
         is Offer.Dated -> Offered(
-            stringResource(R.string.training_from_template), offer.routine.name, offer.routine.names(catalogue, lang),
+            stringResource(R.string.training_from_template), offer.template.routine.name, offer.template.routine.names(catalogue, lang),
             stringResource(R.string.ux_attempt_start), free,
-        ) { unified.start(offer.routine, open) }
+        ) { unified.start(offer.template, open) }
         is Offer.Again -> {
             val like = likeLabel(offer.activity.localDate, today)
             val name = offer.activity.workout?.let { sourceName(it, d, routines) }
@@ -156,7 +156,7 @@ fun TrainingSection(
         Text(stringResource(R.string.tests_title))
     }
     val further = appointments.filter { running || it != planned }
-    val furtherDated = due.filter { running || offer != Offer.Dated(it.routine) }
+    val furtherDated = due.filter { running || offer != Offer.Dated(it) }
     if (further.isNotEmpty() || furtherDated.isNotEmpty()) {
         SectionHeading(stringResource(R.string.ux_today_appointments))
         further.forEach { (info, session) -> AppointmentRow(info, session, navigator) }

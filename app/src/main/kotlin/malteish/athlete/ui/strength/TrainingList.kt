@@ -73,6 +73,7 @@ import malteish.athlete.plan.Activity
 import malteish.athlete.plan.KIND_STRENGTH
 import malteish.athlete.plan.MeasurementProfile
 import malteish.athlete.plan.Move
+import malteish.athlete.plan.Prefill
 import malteish.athlete.plan.ROWING
 import malteish.athlete.plan.RoutineExercise
 import malteish.athlete.plan.TrainingRow
@@ -95,10 +96,12 @@ import malteish.athlete.strength.Exercise
 import malteish.athlete.strength.LastTime
 import malteish.athlete.strength.StrengthCorrections
 import malteish.athlete.strength.StrengthData
+import malteish.athlete.strength.TemplateItem
 import malteish.athlete.strength.Workout
 import malteish.athlete.strength.asTemplate
 import malteish.athlete.strength.comparison
 import malteish.athlete.strength.effectiveEntries
+import malteish.athlete.strength.fromTemplate
 import malteish.athlete.strength.lastLiveSet
 import malteish.athlete.strength.latestPerformed
 import malteish.athlete.strength.liveRecord
@@ -237,12 +240,16 @@ internal fun TrainingList(
         }
     }
 
+    // An imported plan is trained as written; own templates keep suggesting what was done the last time.
+    val coached = routine?.prefill == Prefill.PLAN
+    fun target(entry: EffectiveEntry): TemplateItem? = prescriptions[entry.entry.id]?.let { source?.items?.getOrNull(it) }
+        ?.takeIf { it.exerciseRef == entry.exerciseRef && (!coached || entry.entry.fromTemplate) }
+
     fun suggestedDraft(entry: EffectiveEntry, exercise: Exercise): SetDraft {
         val n = entry.sets.count { it.counts }
         val last = comparisons[entry.entry.id]
-        val item = prescriptions[entry.entry.id]?.let { source?.items?.getOrNull(it) }?.takeIf { it.exerciseRef == entry.exerciseRef }
         return SetDraft.of(
-            exercise.suggestedValues(last, item, entry.sets), loc, flags = last.suggestedFlags(n), exercise = exercise,
+            exercise.suggestedValues(last, target(entry), entry.sets, coached), loc, flags = last.suggestedFlags(n), exercise = exercise,
         )
     }
 
@@ -351,7 +358,8 @@ internal fun TrainingList(
                         val group = entry.entry.supersetGroup
                         val linked = group != null && storedIndex > 0 && workout.entries[storedIndex - 1].supersetGroup == group
                         ExerciseCard(
-                            entry, exercise, name, comparisons[row.entry], draft, showRir,
+                            entry, exercise, name, target(entry)?.takeIf { entry.entry.fromTemplate }, plan = coached || (routine == null && template == null),
+                            comparisons[row.entry], draft, showRir,
                             open = row.entry in open, quickSets = quickSets, input = input, onInput = { setInput(inputKey, it) },
                             rest = entry.restMs(now), receipt = receipts[row.entry], position = position,
                             card = card,
@@ -531,7 +539,8 @@ internal fun MovementCard(
 
 @Composable
 private fun ExerciseCard(
-    entry: EffectiveEntry, exercise: Exercise, name: String, last: LastTime?, draft: SetDraft, showRir: Boolean, open: Boolean, quickSets: Boolean,
+    entry: EffectiveEntry, exercise: Exercise, name: String, target: TemplateItem?, plan: Boolean,
+    last: LastTime?, draft: SetDraft, showRir: Boolean, open: Boolean, quickSets: Boolean,
     input: SetInput, onInput: (SetInput) -> Unit, rest: Long?,
     receipt: SetReceipt?, position: SetButtonPosition, card: TrainingCard, actions: CardActions,
 ) {
@@ -555,6 +564,10 @@ private fun ExerciseCard(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
+                if (target != null) Text(
+                    stringResource(if (plan) R.string.target_plan else R.string.target_template, targetText(target, exercise)),
+                    style = MaterialTheme.typography.bodyMedium.tabular(), color = colors.primary,
+                )
                 if (!open) {
                     val summary = if (logged == null) next else stringResource(
                         R.string.training_logged_set, number - 1, setText(logged.values, exercise.profile),
@@ -589,6 +602,7 @@ private fun ExerciseCard(
             }
         }
         if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            target?.note?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.target_note, it), style = MaterialTheme.typography.bodyMedium) }
             if (last != null && last.sets.isNotEmpty()) {
                 Muted(dayLabel(last.localDate) + ": " + setsText(last.sets.map { it.values }, exercise.profile))
             }

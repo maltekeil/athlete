@@ -43,12 +43,23 @@ data class TrainingSpan(
     val focus: Boolean = false,
 )
 
-/** A reusable programme or its independent, immutable copy pinned to a training. */
+/**
+ * A version of a reusable programme or its independent, immutable copy pinned to a training. Once trained or replaced,
+ * a version is never rewritten (only merging two exercises renames a reference in it): a change is a row of its own.
+ */
 @Entity(tableName = "training_routine", indices = [Index("workout_id", unique = true)])
 data class RoutineRow(
     @PrimaryKey val id: String,
     @ColumnInfo(name = "workout_id") val workoutId: String?,
     val content: String,
+    /** Pinned copy: the version the training was started from. Null if unknown, and for a repeated training. */
+    @ColumnInfo(name = "version_id") val versionId: String? = null,
+    /** Version: in use from then on. Null if stored before versions were kept. */
+    @ColumnInfo(name = "from_ms") val fromMs: Long? = null,
+    /** Version: in the archive since then. Null while it is in use. */
+    @ColumnInfo(name = "until_ms") val untilMs: Long? = null,
+    /** Archived version: the one that followed, or null if it was only taken out of use. */
+    @ColumnInfo(name = "next_id") val nextId: String? = null,
 )
 
 val MIGRATION_14_15_SQL = listOf(
@@ -190,7 +201,8 @@ interface UnifiedDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveSpans(rows: List<TrainingSpan>)
 
-    @Query("SELECT * FROM training_routine ORDER BY rowid")
+    /** Templates in use and pinned copies, without the archive. */
+    @Query("SELECT * FROM training_routine WHERE until_ms IS NULL ORDER BY rowid")
     fun routines(): Flow<List<RoutineRow>>
 
     @Query("SELECT * FROM training_routine WHERE content LIKE '%\"' || :ref || '\"%'")
@@ -207,8 +219,17 @@ interface UnifiedDao {
 
     @Upsert suspend fun save(rows: List<RoutineRow>)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM training_routine WHERE version_id=:id)")
+    suspend fun trained(id: String): Boolean
+
+    @Query("UPDATE training_routine SET until_ms=:now, next_id=:next WHERE id=:id AND workout_id IS NULL AND until_ms IS NULL")
+    suspend fun archive(id: String, now: Long, next: String?)
+
     @Query("DELETE FROM training_routine WHERE id=:id AND workout_id IS NULL")
     suspend fun deleteRoutine(id: String)
+
+    @Query("UPDATE training_routine SET next_id=NULL WHERE next_id=:id")
+    suspend fun forgetNext(id: String)
 
     @Query("""SELECT h.* FROM hr_sample h JOIN training_part p ON p.session_id=h.session_id
               JOIN session s ON s.id=h.session_id WHERE p.workout_id=:id
