@@ -70,6 +70,7 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
     var manual by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<List<Routine>?>(null) }
+    var pasteProblem by remember { mutableStateOf<PastedPlan.Problem?>(null) }
     val today = rememberToday()
     val active = vm.active(data)
     val moving = live.sessionId != null && live.part?.pulseOnly != true
@@ -137,6 +138,14 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
         NavigationRow(stringResource(R.string.strength_add_past), icon = R.drawable.ic_note) { manual = true }
         Disclosure(stringResource(R.string.template_files), icon = R.drawable.ic_sliders) {
             NavigationRow(stringResource(R.string.unified_import)) { read.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+            NavigationRow(stringResource(R.string.paste_import)) {
+                unified.previewPasted { pasted ->
+                    when (pasted) {
+                        is PastedPlan.Read -> preview = pasted.routines
+                        is PastedPlan.Problem -> pasteProblem = pasted
+                    }
+                }
+            }
             if (routines.isNotEmpty()) NavigationRow(stringResource(R.string.unified_export)) { write.launch("athlete-training-$today.json") }
             NavigationRow(stringResource(R.string.strength_data_title)) { navigator.push(Route.StrengthData) }
         }
@@ -162,6 +171,14 @@ fun TemplatesScreen(app: AppViewModel, vm: StrengthViewModel, navigator: Navigat
             choosing = null
             unified.save(listOf(routine?.routine?.copy(dates = dates) ?: template!!.dated(dates)), routine?.id)
         }
+    }
+    pasteProblem?.let { problem ->
+        AlertDialog(
+            onDismissRequest = { pasteProblem = null },
+            title = { Text(stringResource(R.string.paste_failed)) },
+            text = { Text(stringResource(problem.message)) },
+            confirmButton = { TextButton(onClick = { pasteProblem = null }) { Text(stringResource(android.R.string.ok)) } },
+        )
     }
     preview?.let { candidates ->
         val existing = remember(candidates, saved) { replaceable(candidates, saved) }

@@ -162,6 +162,12 @@
     <string name="import_copy">Als eigene Vorlage</string>
     <string name="import_replace">Als neue Fassung</string>
     <string name="import_replace_all">Alle als neue Fassung</string>
+    <string name="paste_import">Aus Zwischenablage importieren</string>
+    <string name="paste_failed">Nichts importiert</string>
+    <string name="paste_empty">Die Zwischenablage ist leer. Kopiere zuerst den ganzen Plan.</string>
+    <string name="paste_no_text">In der Zwischenablage ist kein Text. Kopiere den Plan als Text.</string>
+    <string name="paste_too_large">Der kopierte Text ist zu groß. Ein Plan darf höchstens 2 MB haben.</string>
+    <string name="paste_invalid">Der kopierte Text ist kein gültiger Plan. Vielleicht wurde er beim Kopieren abgeschnitten, enthält zusätzlichen Text, eine unbekannte Übung oder einen unzulässigen Wert.</string>
     <plurals name="target_attempts">
         <item quantity="one">%1$d Versuch</item>
         <item quantity="other">%1$d Versuche</item>
