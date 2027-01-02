@@ -23,19 +23,20 @@ internal sealed interface PastedPlan {
 internal fun readPastedPlan(copied: String?, catalogue: Catalogue): PastedPlan {
     if (copied == null) return PastedPlan.Problem.NO_TEXT
     if (copied.isBlank()) return PastedPlan.Problem.EMPTY
-    val text = withoutCodeFence(copied)
-    if (text.toByteArray().size > RoutineExchange.MAX_BYTES) return PastedPlan.Problem.TOO_LARGE
+    if (copied.toByteArray().size > RoutineExchange.MAX_BYTES) return PastedPlan.Problem.TOO_LARGE
     return try {
-        PastedPlan.Read(readPlan(text, catalogue))
+        PastedPlan.Read(readPlan(withoutCodeFence(copied), catalogue))
     } catch (_: Exception) {
         // The message quotes the copied text, so the exception goes no further than this, not into the log either.
         PastedPlan.Problem.INVALID
     }
 }
 
-/** Takes off blank space around the text and a complete ``` or ```json fence. Anything else stays for the parser to refuse. */
+/** Takes off blank space around the text and a code fence on lines of its own. Anything else stays for the parser to refuse. */
 private fun withoutCodeFence(copied: String): String {
     val text = copied.trim()
-    val inside = text.removeSurrounding("```")
-    return if (inside.length == text.length) text else inside.removePrefix("json").trim()
+    val opening = text.substringBefore('\n').trimEnd()
+    val closing = text.substringAfterLast('\n').trim()
+    val fenced = (opening == "```" || opening == "```json") && closing == "```"
+    return if (fenced) text.substringAfter('\n').substringBeforeLast('\n') else text
 }

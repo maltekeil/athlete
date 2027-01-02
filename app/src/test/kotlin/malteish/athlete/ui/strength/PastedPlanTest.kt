@@ -38,18 +38,15 @@ class PastedPlanTest {
     @Test fun nothingBeyondTheFenceIsRepaired() {
         for (copied in listOf(
             "Hier ist der Plan:\n$plan", "$plan\nViel Erfolg!", "```json\n$plan", "$plan\n```", "json\n$plan", "```kotlin\n$plan\n```",
-            "```", "``````", "{}", plan.replace("\"version\": 2", "\"version\": 3"), plan.replace("2027-01-05", "5.1.2027"),
+            "```json\n$plan```", "```json $plan\n```", "```$plan```", "```", "``````", "```\n```", "{}", plan.replace("\"version\": 2", "\"version\": 3"), plan.replace("2027-01-05", "5.1.2027"),
             plan.replace("athlete:pull-up", "athlete:not-an-exercise"), plan.replace("run 1200", "run fast"),
         )) assertEquals(Problem.INVALID, read(copied), copied.take(24))
     }
 
-    @Test fun sizeLimitIsTheOneForFilesAndCountsBytesOfThePlan() {
+    @Test fun sizeLimitCountsBytesOfTheCopiedTextLikeThoseOfAFile() {
         val room = RoutineExchange.MAX_BYTES - plan.toByteArray().size
-        // Blank space inside the object belongs to the plan, blank space and the fence around it do not.
-        fun padded(extra: Int) = plan.dropLast(1) + " ".repeat(extra) + "}"
-        assertIs<PastedPlan.Read>(read(padded(room)))
-        assertIs<PastedPlan.Read>(read("```json\n${padded(room)}\n```"))
-        assertEquals(Problem.TOO_LARGE, read(padded(room + 1)))
+        assertIs<PastedPlan.Read>(read(plan + " ".repeat(room)))
+        assertEquals(Problem.TOO_LARGE, read(plan + " ".repeat(room + 1)))
         assertEquals(Problem.TOO_LARGE, read("ä".repeat(RoutineExchange.MAX_BYTES / 2 + 1)))
     }
 }

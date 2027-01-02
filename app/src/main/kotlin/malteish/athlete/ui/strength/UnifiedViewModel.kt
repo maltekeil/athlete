@@ -12,6 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
@@ -207,12 +208,27 @@ class UnifiedViewModel @Inject constructor(
         done(items)
     }
 
-    /** Reads the clipboard once. Call it only for a tap on the import, because Android tells the user about every read. */
-    internal fun previewPasted(done: (PastedPlan) -> Unit) = runAction {
+    private var pasting: Job? = null
+
+    /**
+     * Reads the clipboard at once, so call it only for a tap on the import. Checking the text may wait for another action,
+     * further taps until then do nothing.
+     */
+    internal fun previewPasted(done: (PastedPlan) -> Unit) {
+        if (pasting?.isActive == true) return
+        val copied = copiedText()
+        pasting = runAction {
+            val catalogue = Catalogue(strength.snapshot().exercises)
+            done(withContext(Dispatchers.Default) { readPastedPlan(copied, catalogue) })
+        }
+    }
+
+    /** Empty if nothing was copied, null if it is not text or Android does not hand it over. */
+    private fun copiedText(): String? = try {
         val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
-        val copied = if (clip == null || clip.itemCount == 0) "" else clip.getItemAt(0).text?.toString()
-        val catalogue = Catalogue(strength.snapshot().exercises)
-        done(withContext(Dispatchers.Default) { readPastedPlan(copied, catalogue) })
+        if (clip == null || clip.itemCount == 0) "" else clip.getItemAt(0).text?.toString()
+    } catch (_: RuntimeException) {
+        null
     }
 
     fun export(uri: Uri, items: List<Routine>) = runAction {
