@@ -24,6 +24,7 @@ import malteish.athlete.data.LinkedStart
 import malteish.athlete.data.PlanLinkEntity
 import malteish.athlete.data.PlanWeekEntity
 import malteish.athlete.data.SessionEntity
+import malteish.athlete.data.StrengthEntryEntity
 import malteish.athlete.data.StrengthRows
 import malteish.athlete.data.StrengthTemplateEntity
 import malteish.athlete.data.StrengthWorkoutEntity
@@ -100,6 +101,18 @@ class PlanStoreTest {
         clock = ms("2027-02-09T12:00:00Z")
         store.closeWeeks()
         assertEquals(listOf("r1" to "easy-run", "w1" to "strength"), counted())
+    }
+
+    @Test
+    fun manualBenchPressOpensWithTheChosenExerciseAndNoInventedSets() = runBlocking {
+        val workout = lift("manual", "2027-02-03")
+        val bench = StrengthEntryEntity("first", workout.id, 0, "athlete:bench-press", null, null)
+        weeks.insertManualWorkout(workout, bench)
+        val rows = db.strengthDao().all()
+        assertEquals(listOf(workout), rows.workouts)
+        assertEquals(listOf(bench), rows.entries)
+        assertTrue(rows.sets.isEmpty())
+        assertNull(db.strengthDao().activeWorkout())
     }
 
     @Test

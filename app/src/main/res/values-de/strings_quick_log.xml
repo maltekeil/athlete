@@ -1,7 +1,9 @@
 <resources>
-    <string name="log_today">Für heute nachtragen</string>
+    <string name="log_activity">Nachtragen</string>
     <string name="log_favorites">Favoriten</string>
-    <string name="log_all">Alle Aktivitäten</string>
+    <string name="log_all">Aktivitäten und Übungen suchen</string>
+    <string name="log_sets">Speichern und Sätze eintragen</string>
+    <string name="log_sets_hint">Für Übungen mit Sätzen sind Beginn und Dauer erforderlich. Danach kannst du Sätze und weitere Übungen ergänzen.</string>
     <string name="pin_add">%1$s zu Favoriten hinzufügen</string>
     <string name="pin_remove">%1$s aus Favoriten entfernen</string>
     <string name="log_distance">Strecke in km (optional)</string>

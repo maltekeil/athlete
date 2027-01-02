@@ -2,6 +2,13 @@
 
 Es gibt nur ein Training. Es kann Laufen, Kraft- und Stabilitätsübungen in beliebiger Reihenfolge enthalten.
 
+## Eine Aktivität nachtragen
+
+Wähle auf der Startseite **Nachtragen**. Das Datum steht auf heute und lässt sich ändern. Unter **Aktivitäten und Übungen suchen** findest du Gehen/Wandern und Bankdrücken in derselben Liste. Mit dem Stern legst du Favoriten für das Nachtragen und für neue Trainings fest.
+
+- Für einen Spaziergang ist **Gehen/Wandern** schon ausgewählt. Dauer und Strecke kannst du offenlassen.
+- Wähle **Bankdrücken**, prüfe den Beginn und gib die Dauer des Trainings ein. **Speichern und Sätze eintragen** öffnet die Übung. Trage Gewicht und Wiederholungen ein und bestätige den Satz. Weitere Übungen kannst du im selben Training ergänzen.
+
 ## Im Studio
 
 1. Auf Start die Trainingskarte starten. Sie bietet den heutigen Termin oder das letzte Training an. **Neues Training** öffnet die Auswahl; die erste gewählte Übung startet das Training. Feste Abläufe liegen unter **Vorlagen**.

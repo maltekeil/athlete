@@ -76,8 +76,8 @@ class StrengthViewModel @Inject constructor(
         }
     }
 
-    fun createManual(date: LocalDate, time: LocalTime, minutes: Int, onCreated: (String) -> Unit) {
-        viewModelScope.launch { onCreated(repository.createManual(date, time, minutes)) }
+    fun createManual(date: LocalDate, time: LocalTime, minutes: Int, first: String? = null, onCreated: (String) -> Unit) {
+        viewModelScope.launch { onCreated(repository.createManual(date, time, minutes, first = first)) }
     }
 
     fun finish(id: String) = launch { repository.finish(id) }

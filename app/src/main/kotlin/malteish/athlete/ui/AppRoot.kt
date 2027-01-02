@@ -560,9 +560,10 @@ private fun MainScaffold(app: AppViewModel, navigator: Navigator, route: Route, 
                         val status by app.status.collectAsStateWithLifecycle()
                         StatusScreen(status)
                     }
-                    Route.ManualEntry -> ManualEntryScreen(onSaved = { id ->
-                        navigator.replaceTop(Route.Detail(id))
-                    })
+                    Route.ManualEntry -> ManualEntryScreen(
+                        onSaved = { navigator.replaceTop(Route.Detail(it)) },
+                        onWorkoutSaved = { navigator.replaceTop(Route.Workout(it)) },
+                    )
                     is Route.EditSession -> SessionEditScreen(route.sessionId)
                     Route.Data -> DataScreen(app, navigator)
                     Route.Live -> Unit

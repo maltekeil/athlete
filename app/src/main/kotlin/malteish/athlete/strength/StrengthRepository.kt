@@ -166,14 +166,15 @@ class StrengthRepository @Inject constructor(
         }
 
     /** A past workout entered afterwards (spec 3.3); its sets are added on its page. */
-    suspend fun createManual(date: LocalDate, startTime: LocalTime, durationMin: Int, zone: ZoneId = ZoneId.systemDefault()): String {
+    suspend fun createManual(date: LocalDate, startTime: LocalTime, durationMin: Int, zone: ZoneId = ZoneId.systemDefault(), first: String? = null): String {
         val start = date.atTime(startTime).atZone(zone).toInstant().toEpochMilli()
         val w = Workout(
             id = id(), state = WorkoutState.FINISHED, startUtcMs = start, endUtcMs = start + durationMin * 60_000L,
             timeZone = zone.id, localDate = date.toString(), manual = true,
         )
         // Finished workouts dated in a stored plan week update that week in the same transaction (spec 3.4).
-        weeks.insertManualWorkout(w.toEntity())
+        val entry = first?.let { StrengthEntryEntity(id(), w.id, 0, it, null, null) }
+        weeks.insertManualWorkout(w.toEntity(), entry)
         return w.id
     }
 
