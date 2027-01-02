@@ -3,6 +3,7 @@ package malteish.athlete.strength
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
+import malteish.athlete.plan.MeasurementProfile
 
 /** One counted set of one exercise with the workout it belongs to. */
 data class DatedSet(val workoutId: String, val localDate: String, val startUtcMs: Long, val entryNote: String?, val set: EffectiveSet, val startKnown: Boolean = true)
@@ -65,19 +66,25 @@ fun lastTime(exerciseRef: String, workouts: List<Workout>, currentWorkoutId: Str
  * The first set can use history or a template. Subsequent sets keep today's load and reps for
  * this exercise, including an intentionally empty added load. Timed and distance goals may vary, but a time
  * held with another load the last time says nothing about today's.
+ * [plan] is the exercise's profile if the template is a plan: then its values come before those of the last time.
  */
-fun prefill(index: Int, last: LastTime?, template: TemplateItem?, thisWorkout: List<EffectiveSet>): SetValues? {
+fun prefill(index: Int, last: LastTime?, template: TemplateItem?, thisWorkout: List<EffectiveSet>, plan: MeasurementProfile? = null): SetValues? {
     val previous = thisWorkout.lastOrNull { it.counts }?.values
     val earlier = last?.sets?.let { it.getOrNull(index) ?: it.lastOrNull() }?.values
-    val suggested = earlier
-        ?: template?.values?.takeIf { it.presentFields().isNotEmpty() }
-        ?: return previous
+    val planned = if (plan != null) template?.values?.completedBy(earlier, plan) else null
+    val suggested = (planned ?: earlier ?: template?.values)?.takeIf { it.presentFields().isNotEmpty() } ?: return previous
     if (previous == null) return suggested
-    val otherLoad = earlier != null && (earlier.loadMilli ?: 0) != (previous.loadMilli ?: 0)
+    val otherLoad = planned == null && earlier != null && (earlier.loadMilli ?: 0) != (previous.loadMilli ?: 0)
     return suggested.copy(
         loadMilli = previous.loadMilli, reps = previous.reps, durationS = if (otherLoad) previous.durationS else suggested.durationS,
     )
 }
+
+/** What a plan leaves open is taken from [earlier], except added weight: a plan without it means none. */
+private fun SetValues.completedBy(earlier: SetValues?, profile: MeasurementProfile) = SetValues(
+    loadMilli = loadMilli ?: earlier?.loadMilli.takeIf { !isAddedLoad(profile) },
+    reps = reps ?: earlier?.reps, durationS = durationS ?: earlier?.durationS, distanceM = distanceM ?: earlier?.distanceM,
+)
 
 /** A weight that was moved: no warm-up and no failed attempt. Sets measured by time or distance have no reps. */
 private val EffectiveSet.lifted: Boolean get() = counts && !flags.warmup && values.reps != 0

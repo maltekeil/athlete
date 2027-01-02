@@ -678,6 +678,7 @@
     <string name="strength_corrected">corrected</string>
     <string name="strength_corrections">Corrections</string>
     <string name="strength_corrections_hint">Sets are never overwritten. Every change is listed here and can be taken back.</string>
+    <string name="strength_revoke_load">Remove the weight from the sets first, the other exercise has none.</string>
     <string name="strength_create_exercise">Create own exercise</string>
     <string name="strength_data_open">Export and import strength data, show the RIR column.</string>
     <string name="strength_data_title">Strength data</string>

@@ -464,6 +464,18 @@ class MigrationTest {
     }
 
     @Test
+    fun migration20To21KeepsTemplatesInUseWithoutAnInventedHistory() = withConnection { db ->
+        createFromSchema(db, version = 20)
+        db.execSQL("INSERT INTO training_routine VALUES ('t', NULL, '{}'), ('c', 'w', '{}')")
+        AppDatabase.MIGRATION_20_21.migrate(db)
+        assertSchema(db, version = 21)
+        db.prepare("SELECT COUNT(*) FROM training_routine WHERE version_id IS NULL AND from_ms IS NULL AND until_ms IS NULL AND next_id IS NULL").use { row ->
+            check(row.step())
+            assertEquals(2L, row.getLong(0))
+        }
+    }
+
+    @Test
     fun fullChainFromVersion1() = withConnection { connection ->
         createFromSchema(connection, version = 1)
         AppDatabase.MIGRATIONS.forEach { it.migrate(connection) }

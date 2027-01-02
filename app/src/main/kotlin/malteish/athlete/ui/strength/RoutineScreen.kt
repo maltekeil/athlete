@@ -200,7 +200,7 @@ private fun RoutineEditor(
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 BigButton(
-                    stringResource(R.string.action_save), onClick = { onSave(Routine(name.trim(), steps, dates.sorted())) },
+                    stringResource(R.string.action_save), onClick = { onSave(Routine(name.trim(), steps, dates.sorted(), old?.prefill)) },
                     enabled = name.isNotBlank() && steps.isNotEmpty(),
                 )
             }

@@ -97,6 +97,19 @@ class WorkoutValuesTest {
     }
 
     @Test
+    fun aLoadLoggedAfterTheExerciseWasChangedKeepsItsUnitInTheOriginalView() {
+        val plank = first.copy(ref = "local:plank", profile = MeasurementProfile.TIME)
+        val hang = first.copy(ref = "local:hang", profile = MeasurementProfile.BODYWEIGHT_TIME)
+        val changed = workout.copy(
+            entries = listOf(WorkoutEntry("e", plank.ref, sets = listOf(LoggedSet("s", SetValues(10_000, durationS = 30), confirmedUtcMs = 2)))),
+            corrections = listOf(StrengthCorrection("c", "e", StrengthField.EXERCISE, hang.ref, 1)),
+        )
+        val table = setValues(listOf(changed), Catalogue(listOf(plank, hang)), "en", SetView.ORIGINAL).table { "metadata" }
+        val row = table.columns.map { it.name }.zip(table.rows.single()).toMap()
+        assertEquals(listOf(plank.ref, "kg", "added_or_assistance"), listOf(row["exercise_ref"], row["unit"], row["convention"]))
+    }
+
+    @Test
     fun chartTableUsesItsMetricAndPreservesMissingDays() {
         val days = progress(setsOf(other.ref, listOf(workout)))
         val load = exerciseValues(other, days + days.single().copy(topLoadMilli = null), ProgressMetric.TOP_LOAD)

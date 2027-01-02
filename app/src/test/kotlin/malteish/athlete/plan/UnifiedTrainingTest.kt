@@ -124,7 +124,7 @@ class UnifiedTrainingTest {
         val encoded = RoutineExchange.of(listOf(routine)).encode()
         val decoded = RoutineExchange.parse(encoded).routines.single()
         decoded.checkCatalogue(Catalogue(emptyList()))
-        assertEquals(routine, decoded)
+        assertEquals(routine.copy(prefill = Prefill.LAST), decoded)
         assertEquals(42500L, decoded.asTemplate().items.single().values.loadMilli)
         assertFails { RoutineExchange.parse(encoded.replace("ROWING", "FAKE")) }
         assertFails { RoutineExchange.parse(encoded.replace(day, "2026-02-31")) }

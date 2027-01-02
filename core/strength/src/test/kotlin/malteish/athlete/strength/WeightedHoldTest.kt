@@ -95,6 +95,30 @@ class WeightedHoldTest {
     }
 
     @Test
+    fun aChangeIsOnlyTakenBackWhenNoSetKeepsALoadWithoutItsField() {
+        val change = StrengthCorrection("c", "w-e", StrengthField.EXERCISE, hang, 1)
+        val free = workout("w", "athlete:plank", SetValues(durationS = 30), corrections = listOf(change))
+        assertTrue(free.canRevoke("c", catalogue))
+        val loaded = workout("w", "athlete:plank", SetValues(10_000, durationS = 30), corrections = listOf(change))
+        assertFalse(loaded.canRevoke("c", catalogue))
+        val emptied = loaded.copy(corrections = listOf(change, StrengthCorrection("l", "w-s0", StrengthField.LOAD, null, 2)))
+        assertTrue(emptied.canRevoke("c", catalogue))
+        val back = emptied.copy(corrections = listOf(change.copy(revokedUtcMs = 3), emptied.corrections[1]))
+        assertFalse(back.canRevoke("l", catalogue), "the removed weight would come back to a plank")
+        assertEquals(StrengthData(workouts = listOf(back)).canonical(), import(exportStrength(StrengthData(workouts = listOf(back)), catalogue, 0)).canonical())
+        val broken = loaded.copy(corrections = listOf(change.copy(revokedUtcMs = 3)))
+        assertIs<StrengthImport.Invalid>(importStrength(exportStrength(StrengthData(workouts = listOf(broken)), catalogue, 0), StrengthData(), 0))
+    }
+
+    @Test
+    fun aHoldMergedIntoAWeightedOneStaysImportable() {
+        val merged = workout("w", "athlete:weighted-plank", SetValues(durationS = 30), SetValues(-5_000, durationS = 20),
+            corrections = listOf(StrengthCorrection("c", "w-e", StrengthField.EXERCISE, hang, 1)))
+        val data = StrengthData(workouts = listOf(merged))
+        assertEquals(data.canonical(), import(exportStrength(data, catalogue, 0)).canonical())
+    }
+
+    @Test
     fun onlyHoldsWithoutWeightBecomeAPlainTime() {
         assertTrue(canReassign(TIME, BODYWEIGHT_TIME, loaded = false))
         assertTrue(canReassign(BODYWEIGHT_TIME, TIME, loaded = false))

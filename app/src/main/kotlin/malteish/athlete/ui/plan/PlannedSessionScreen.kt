@@ -76,10 +76,11 @@ fun ComparisonTable(comparison: SessionComparison, d: PlanData) {
             ':' in l.subject -> d.exerciseName(l.subject)
             else -> movementName(l.subject)
         }
+        val added = l.quantity == "load" && d.addedLoad(l.subject)
         Row(Modifier.fillMaxWidth()) {
             Text("$subject · ${quantityText(l.quantity)}", Modifier.weight(2f), style = MaterialTheme.typography.bodySmall)
-            Text(comparisonValue(l, l.planned), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            Text(comparisonValue(l, l.actual), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            Text(comparisonValue(l, l.planned, added), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            Text(comparisonValue(l, l.actual, added), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
         }
     }
     // Planned values of a set specification are per set; the done side is the mean of the counted sets.

@@ -17,6 +17,7 @@ import malteish.athlete.backup.DatabaseDump
 import malteish.athlete.data.AppDatabase
 import malteish.athlete.data.HrSampleEntity
 import malteish.athlete.data.LocationFixEntity
+import malteish.athlete.data.RoutineRow
 import malteish.athlete.data.SessionCorrectionEntity
 import malteish.athlete.data.SessionEntity
 import malteish.athlete.data.SessionEventEntity
@@ -274,6 +275,21 @@ class TrainingStructureTest {
         assertEquals(listOf(20L, 40L), sessions.events("w").filter { it.type == "LAP" }.map { it.seq })
         val second = timeline.finishedRefs().last().id
         assertTrue(sessions.events(second).none { it.type == "LAP" })
+    }
+
+    @Test
+    fun trainingsOfTwoTemplateVersionsStayApartEvenIfBothAskForTheSame() = runBlocking {
+        lift("a", 0, 100, 30)
+        lift("b", 110, 200, 150)
+        val content = Routine("Push", listOf(RoutineExercise("athlete:squat"))).encode()
+        timeline.save(listOf(RoutineRow("copy-a", "a", content, versionId = "v1"), RoutineRow("copy-b", "b", content, versionId = "v2")))
+        assertEquals(StructureProblem.TWO_TEMPLATES, join(workout("a")).problem)
+        timeline.removeSnapshot("b")
+        timeline.save(listOf(RoutineRow("copy-b", "b", content, versionId = "v1")))
+        val same = join(workout("a"))
+        assertEquals(null, same.problem)
+        assertTrue(editor.merge(same))
+        assertEquals("v1", db.unifiedDao().routinesNaming("athlete:squat").single().versionId)
     }
 
     @Test

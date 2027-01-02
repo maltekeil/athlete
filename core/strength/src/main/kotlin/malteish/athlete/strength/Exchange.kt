@@ -562,12 +562,13 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
             val entryId = r.key("$ep/id", eo["id"])
             unique(seenObjects, entryId, "$ep/id", eo["id"])
             val ref = r.ref("$ep/exercise", eo["exercise"], catalogue.refs)
-            // Sets logged after the exercise was changed from a plain time to a hold may carry added weight.
+            // Sets logged after the exercise was changed from a plain time to another hold may carry its load.
             val profile = profile(ref)?.let { own ->
                 val changedTo = (eo["corrections"] as? JsonArray).orEmpty().mapNotNull {
                     profile((((it as? JsonObject)?.get("value")) as? JsonPrimitive)?.content)
                 }
-                if (own == MeasurementProfile.TIME && MeasurementProfile.BODYWEIGHT_TIME in changedTo) MeasurementProfile.BODYWEIGHT_TIME else own
+                if (own !in HOLDS) own
+                else listOf(MeasurementProfile.BODYWEIGHT_TIME, MeasurementProfile.WEIGHT_TIME).firstOrNull { it == own || it in changedTo } ?: own
             }
             val group = r.int("$ep/superset", eo["superset"], 1, 1000)
             val sourceEntryId = eo["sourceEntry"]?.let { r.key("$ep/sourceEntry", it) }
@@ -609,6 +610,9 @@ fun importStrength(text: String, existing: StrengthData, nowUtcMs: Long): Streng
             if (anchor != null) workouts += Workout(id, state, anchor, end ?: seconds?.let { anchor + it * 1000L },
                 zone, date, templateId, note, bodyWeight, manual, entries, corrections, startKnown = start != null)
         }
+    }
+    if (errors.isEmpty()) workouts.forEachIndexed { i, w ->
+        if (!w.loadsFit(catalogue)) errors += PlanError("/workouts/$i/exercises", ErrorCode.INVALID_COMBINATION, "After its corrections, a set has a load although its exercise has none.", expected = "no load, or an exercise with one")
     }
     if (errors.isNotEmpty()) return StrengthImport.Invalid(errors)
 
@@ -661,6 +665,9 @@ private fun conflict(path: String, what: String) = PlanError(
     expected = "an id that is new, or the same content as in the app",
 )
 
+/** Profiles that need only a time. Corrections between them exist where built-in exercises gained a load or own ones were merged. */
+private val HOLDS = setOf(MeasurementProfile.TIME, MeasurementProfile.WEIGHT_TIME, MeasurementProfile.BODYWEIGHT_TIME)
+
 private fun validCorrectionValue(field: StrengthField, value: String, profile: MeasurementProfile?, catalogue: Catalogue): Boolean = when (field) {
     StrengthField.LOAD -> parseMilli(value)?.let { profile == null || it >= 0 || allowsNegativeLoad(profile) } == true && formatMilli(parseMilli(value)!!) == value
     StrengthField.REPS -> value.toIntOrNull()?.let { it in 0..SetLimits.MAX_REPS && it.toString() == value } == true
@@ -669,7 +676,7 @@ private fun validCorrectionValue(field: StrengthField, value: String, profile: M
     StrengthField.RIR -> value.toDoubleOrNull()?.let(::normaliseRir)?.let { formatRir(it) == value } == true
     StrengthField.FLAGS -> SetFlags.decode(value)?.encode() == value
     StrengthField.WITHDRAWN -> value == "true" || value == "false"
-    StrengthField.EXERCISE -> catalogue[value]?.let { profile == null || canReassign(profile, it.profile, loaded = false) } == true
+    StrengthField.EXERCISE -> catalogue[value]?.let { profile == null || it.profile == profile || profile in HOLDS && it.profile in HOLDS } == true
     StrengthField.RPE -> value.toIntOrNull()?.let { it in 0..10 && it.toString() == value } == true
 }
 
@@ -679,6 +686,6 @@ private fun correctionExpectation(field: StrengthField): String = when (field) {
     StrengthField.RIR -> "number from 0 to 10 in half steps as text, e.g. \"2.5\""
     StrengthField.FLAGS -> "comma-separated list of warmup, drop, failure in this order, or \"\""
     StrengthField.WITHDRAWN -> "\"true\" or \"false\""
-    StrengthField.EXERCISE -> "reference of an exercise with the same measurement profile; time and bodyweight_time may replace each other"
+    StrengthField.EXERCISE -> "reference of an exercise with the same measurement profile; time, weight_time and bodyweight_time may replace each other"
     StrengthField.RPE -> "whole number from 0 to 10 as text, e.g. \"6\""
 }

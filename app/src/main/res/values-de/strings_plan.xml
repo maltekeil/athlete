@@ -127,6 +127,7 @@
     <string name="plan_set_seconds">Sekunden</string>
     <string name="plan_set_meters">Meter</string>
     <string name="plan_set_load">Last (%s)</string>
+    <string name="plan_set_added_load">Zusatzgewicht (%s), − für Unterstützung</string>
     <string name="plan_set_remove">Entfernen</string>
     <string name="plan_set_add">Übung hinzufügen</string>
     <string name="plan_steps">Schritte</string>

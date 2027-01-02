@@ -51,6 +51,7 @@ import malteish.athlete.plan.TableCsv
 import malteish.athlete.recording.Announcer
 import malteish.athlete.recording.Movement
 import malteish.athlete.strength.formatMilli
+import malteish.athlete.strength.isAddedLoad
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.SectionCard
 import malteish.athlete.ui.rememberKeepAboveKeyboard
@@ -85,17 +86,19 @@ fun durationText(seconds: Int): String = when {
     else -> "$seconds s"
 }
 
-/** "3 × 5 · 60 kg" for a set specification. */
-fun setSpecText(sets: Int, reps: Int?, durationSeconds: Int?, distanceMeters: Int?, load: Double?, unit: String?): String = buildList {
+/** "3 × 5 · 60 kg" for a set specification, "3 × 30 s · +10 kg" with [added] weight. */
+fun setSpecText(sets: Int, reps: Int?, durationSeconds: Int?, distanceMeters: Int?, load: Double?, unit: String?, added: Boolean = false): String = buildList {
     add("$sets × " + listOfNotNull(reps?.toString(), durationSeconds?.let(::durationText), distanceMeters?.let { "$it m" }).joinToString(" "))
-    if (load != null) add(formatMilli(Math.round(load * 1000)) + " " + unit.orEmpty())
+    if (load != null) add((if (added && load > 0) "+" else "") + formatMilli(Math.round(load * 1000)) + " " + unit.orEmpty())
 }.joinToString(" · ")
+
+internal fun PlanData.addedLoad(exercise: String): Boolean = catalog.exercise(exercise)?.profile?.let(::isAddedLoad) == true
 
 @Composable
 fun sessionContent(session: Session, data: PlanData): String = when {
     session.steps.isNotEmpty() -> stepsDescription(session.steps)
     session.sets.isNotEmpty() -> session.sets.joinToString("; ") { s ->
-        data.exerciseName(s.exercise) + " " + setSpecText(s.sets, s.reps, s.durationSeconds, s.distanceMeters, s.load?.value, s.load?.unit)
+        data.exerciseName(s.exercise) + " " + setSpecText(s.sets, s.reps, s.durationSeconds, s.distanceMeters, s.load?.value, s.load?.unit, data.addedLoad(s.exercise))
     }
     else -> ""
 }
@@ -104,13 +107,13 @@ fun dateText(date: LocalDate): String = DateTimeFormatter.ofLocalizedDate(Format
 fun dateText(text: String): String = runCatching { dateText(LocalDate.parse(text)) }.getOrDefault(text)
 
 /** A planned/actual value for display, with its unit. */
-fun comparisonValue(line: ComparisonLine, value: Double?): String {
+fun comparisonValue(line: ComparisonLine, value: Double?, added: Boolean = false): String {
     if (value == null) return "–"
     return when (line.unit) {
         "s" -> durationText(Math.round(value).toInt())
         "m" -> TableCsv.number(value, 0) + " m"
         "sets", "reps" -> TableCsv.number(value, 1)!!
-        else -> TableCsv.number(value, 2) + " " + line.unit
+        else -> (if (added && value > 0) "+" else "") + TableCsv.number(value, 2) + " " + line.unit
     }
 }
 

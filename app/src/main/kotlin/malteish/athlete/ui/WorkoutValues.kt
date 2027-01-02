@@ -50,7 +50,9 @@ internal fun setValues(
                 if (exerciseRef != null && exerciseRef != entry.exerciseRef) continue
                 val ref = if (original) entry.entry.exerciseRef else entry.exerciseRef
                 val exercise = catalogue[ref]
-                val unit = exercise?.profile?.let(::loadUnit)
+                // A load logged after the exercise was changed belongs to the new one.
+                val loaded = exercise?.takeIf { loadUnit(it.profile) != null } ?: catalogue[entry.exerciseRef]
+                val unit = loaded?.profile?.let(::loadUnit)
                 for (s in entry.sets) {
                     if (!original && !s.counts) continue
                     if (mode == SetView.WORKING && !s.isWorkingSet) continue
@@ -63,7 +65,7 @@ internal fun setValues(
                         values.reps?.toString(), values.durationS?.toString(), values.distanceM?.toString(),
                         rir?.let(::formatRir), flags.encode().ifEmpty { null },
                         (entry.exerciseCorrected || s.corrected.isNotEmpty()).toString(), s.withdrawn.toString(),
-                        exercise?.weightType()?.takeIf { values.loadMilli != null },
+                        loaded?.weightType()?.takeIf { values.loadMilli != null },
                         (w.manual || s.set.addedLater).toString(), Instant.ofEpochMilli(s.set.confirmedUtcMs).toString(),
                         entry.entry.note, ref, w.id, s.set.id,
                     ))

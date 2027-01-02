@@ -191,6 +191,16 @@ fun Workout.effectiveEntries(): List<EffectiveEntry> {
     return entries.map(layer::effective)
 }
 
+/** False if a set shows a load although its exercise, after corrections, is measured without one. Withdrawn sets count, they can return. */
+fun Workout.loadsFit(catalogue: Catalogue): Boolean = effectiveEntries().all { entry ->
+    val profile = catalogue[entry.exerciseRef]?.profile
+    profile == null || loadUnit(profile) != null || entry.sets.none { it.values.loadMilli != null }
+}
+
+/** Whether taking back the correction [id] leaves every set with an exercise that can hold its load. */
+fun Workout.canRevoke(id: String, catalogue: Catalogue): Boolean =
+    copy(corrections = corrections.map { if (it.id == id) it.copy(revokedUtcMs = it.createdUtcMs) else it }).loadsFit(catalogue)
+
 /** The stored correction value of [field] for an effective set, as [StrengthField] describes it. */
 fun storedValue(field: StrengthField, values: SetValues, rir: Double?, flags: SetFlags, withdrawn: Boolean): String? = when (field) {
     StrengthField.LOAD -> values.loadMilli?.let(::formatMilli)
@@ -272,6 +282,9 @@ private const val TEMPLATE_MARKER = "item."
 
 /** Kept with an entry as its source, so it finds its prescription again after exercises were moved or removed. */
 fun templateMarker(index: Int): String = TEMPLATE_MARKER + index
+
+/** False for a repeated training and for exercises added on the way: nothing was prescribed for them. */
+val WorkoutEntry.fromTemplate: Boolean get() = sourceEntryId?.startsWith(TEMPLATE_MARKER) == true
 
 /**
  * The prescription each entry was started from, as entry id to index in [refs]. Entries without a marker (repeated

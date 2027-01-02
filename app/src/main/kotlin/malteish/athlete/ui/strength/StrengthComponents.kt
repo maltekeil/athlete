@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -113,13 +114,40 @@ fun unitLabel(profile: MeasurementProfile, levelText: String): String = when (lo
 
 /** A load as it is read aloud: "60 kg", "+10 kg" on top of the body weight, "Stufe 7" on a machine. */
 @Composable
-fun loadText(milli: Long, profile: MeasurementProfile): String {
-    val value = decimal(milli, locale())
+fun loadText(milli: Long, profile: MeasurementProfile): String = loadText(milli, profile, locale(), stringResource(R.string.strength_unit_level))
+
+private fun loadText(milli: Long, profile: MeasurementProfile, locale: Locale, level: String): String {
+    val value = decimal(milli, locale)
     return when {
-        profile == MeasurementProfile.MACHINE_LEVEL -> stringResource(R.string.strength_unit_level) + " " + value
+        profile == MeasurementProfile.MACHINE_LEVEL -> "$level $value"
         isAddedLoad(profile) && milli > 0 -> "+$value kg"
         else -> "$value kg"
     }
+}
+
+/** A text resource with its arguments; a plural takes its quantity from the first one. */
+internal typealias Texts = (id: Int, args: Array<Any>) -> String
+
+/** What a template asks for, e.g. "5 × 6 mit 32,5 kg", "3 × 0:40 min" or just "3 Sätze". */
+@Composable
+internal fun targetText(item: TemplateItem, exercise: Exercise): String {
+    val resources = LocalResources.current
+    return targetText(item, exercise, locale()) { id, args ->
+        if (id == R.plurals.target_attempts || id == R.plurals.summary_sets) resources.getQuantityString(id, args.first() as Int, *args) else resources.getString(id, *args)
+    }
+}
+
+internal fun targetText(item: TemplateItem, exercise: Exercise, locale: Locale, text: Texts): String {
+    val v = item.values
+    val measures = listOfNotNull(
+        v.reps?.let { if (exercise.profile == MeasurementProfile.ATTEMPTS_TIME) text(R.plurals.target_attempts, arrayOf(it)) else it.toString() },
+        v.distanceM?.let { "$it m" },
+        v.durationS?.let { malteish.athlete.ui.Format.duration(it * 1000L) + if (it < 3600) " min" else " h" },
+    ).joinToString(" · ")
+    val sets = if (measures.isEmpty()) text(R.plurals.summary_sets, arrayOf(item.sets)) else "${item.sets} × $measures"
+    val load = v.loadMilli?.let { loadText(it, exercise.profile, locale, text(R.string.strength_unit_level, emptyArray())) } ?: return sets
+    val side = exercise.loadConvention == LoadConvention.PER_SIDE && loadUnit(exercise.profile) == "kg"
+    return text(R.string.target_with_load, arrayOf(sets, if (side) text(R.string.target_per_side, arrayOf(load)) else load))
 }
 
 @Composable
@@ -212,9 +240,10 @@ fun categoryName(c: ExerciseCategory): String = stringResource(
 private val Exercise.isSauna: Boolean
     get() = profile == MeasurementProfile.TIME && names.values.any { it.trim().equals("Sauna", ignoreCase = true) }
 
-internal fun Exercise.suggestedValues(last: LastTime?, item: TemplateItem?, sets: List<EffectiveSet>): SetValues? {
-    if (isSauna) return SetValues(durationS = sets.lastOrNull { it.counts }?.values?.durationS ?: 15 * 60)
-    return prefill(sets.count { it.counts }, last, item, sets)
+/** [plan]: [item] comes from a plan, so it is offered before what was done the last time. */
+internal fun Exercise.suggestedValues(last: LastTime?, item: TemplateItem?, sets: List<EffectiveSet>, plan: Boolean = false): SetValues? {
+    if (isSauna) return SetValues(durationS = sets.lastOrNull { it.counts }?.values?.durationS ?: item?.values?.durationS?.takeIf { plan } ?: (15 * 60))
+    return prefill(sets.count { it.counts }, last, item, sets, profile.takeIf { plan })
 }
 
 /** Text of the input row of one set; kept as text so a half-typed "42," is not lost. */

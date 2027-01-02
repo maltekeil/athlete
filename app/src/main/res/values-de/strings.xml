@@ -676,6 +676,7 @@
     <string name="strength_corrected">korrigiert</string>
     <string name="strength_corrections">Korrekturen</string>
     <string name="strength_corrections_hint">Sätze werden nie überschrieben. Jede Änderung steht hier und lässt sich zurücknehmen.</string>
+    <string name="strength_revoke_load">Nimm zuerst das Gewicht aus den Sätzen, die andere Übung hat keins.</string>
     <string name="strength_create_exercise">Eigene Übung anlegen</string>
     <string name="strength_data_open">Kraftdaten exportieren und importieren, RIR-Spalte einblenden.</string>
     <string name="strength_data_title">Kraftdaten</string>
