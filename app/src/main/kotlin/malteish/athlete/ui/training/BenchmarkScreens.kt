@@ -1,6 +1,5 @@
 package malteish.athlete.ui.training
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -23,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +44,8 @@ import malteish.athlete.training.Protocol
 import malteish.athlete.ui.ChoiceChip
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.GlossaryMetric
+import malteish.athlete.ui.NavigationRow
+import malteish.athlete.ui.SectionHeading
 import malteish.athlete.ui.MetricRow
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.Navigator
@@ -102,17 +102,18 @@ fun BenchmarksScreen(vm: BenchmarkViewModel, navigator: Navigator) {
         val all = list
         if (all == null) Muted("…") else if (all.isEmpty()) Muted(stringResource(R.string.benchmarks_empty))
         for ((archived, group) in all.orEmpty().groupBy { it.archived }.toSortedMap()) {
-            SectionCard(stringResource(if (archived) R.string.benchmarks_archived else R.string.benchmarks_active)) {
-                group.forEach { b ->
-                    val best = Benchmarks.best(b, b.current.number)
-                    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.BenchmarkDetail(b.id)) }.padding(vertical = 6.dp)) {
-                        Text(b.name, style = MaterialTheme.typography.titleSmall)
-                        Muted(
-                            stringResource(R.string.benchmark_line, b.current.number, b.resultsOf(b.current.number).size, directionText(b.direction)) +
-                                (best?.let { " · " + stringResource(R.string.benchmark_best, num(locale, it.value), b.unit, dateText(it.date)) } ?: ""),
-                        )
-                    }
-                }
+            SectionHeading(stringResource(if (archived) R.string.benchmarks_archived else R.string.benchmarks_active))
+            group.forEach { benchmark ->
+                val version = benchmark.current.number
+                val best = Benchmarks.best(benchmark, version)
+                val details = stringResource(R.string.benchmark_line, version, benchmark.resultsOf(version).size, directionText(benchmark.direction))
+                val record = best?.let { stringResource(R.string.benchmark_best, num(locale, it.value), benchmark.unit, dateText(it.date)) }
+                NavigationRow(
+                    title = benchmark.name,
+                    summary = listOfNotNull(record, details).joinToString("\n"),
+                    icon = if (best == null) R.drawable.ic_flag else R.drawable.ic_peak,
+                    emphasized = true,
+                ) { navigator.push(Route.BenchmarkDetail(benchmark.id)) }
             }
         }
     }

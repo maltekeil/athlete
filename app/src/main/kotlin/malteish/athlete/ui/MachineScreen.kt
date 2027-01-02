@@ -356,7 +356,7 @@ internal fun MachineHistory(machine: FitnessMachine) {
     val history by machine.history.collectAsStateWithLifecycle()
     val status by machine.reportStatus.collectAsStateWithLifecycle()
     if (history.isNotEmpty()) {
-        Disclosure(stringResource(R.string.machine_history, history.size)) {
+        Disclosure(stringResource(R.string.machine_history, history.size), icon = R.drawable.ic_bluetooth_machine) {
             Muted(stringResource(R.string.machine_history_note))
             OutlinedButton(onClick = { context.copyMachineReport(history.visitReport(false)) }) {
                 Text(stringResource(R.string.machine_copy))

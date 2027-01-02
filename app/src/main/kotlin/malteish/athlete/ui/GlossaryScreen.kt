@@ -54,6 +54,20 @@ private fun otherLanguage(): Resources {
     }
 }
 
+private fun GlossaryTopic.icon(): Int = when (this) {
+    GlossaryTopic.TIME -> R.drawable.ic_clock
+    GlossaryTopic.ROUTE -> R.drawable.ic_endurance
+    GlossaryTopic.DEVICES -> R.drawable.ic_bluetooth_machine
+    GlossaryTopic.STRENGTH -> R.drawable.ic_dumbbell
+    GlossaryTopic.HEART -> R.drawable.ic_heart
+    GlossaryTopic.HRV -> R.drawable.ic_sunrise
+    GlossaryTopic.LOAD -> R.drawable.ic_trend
+    GlossaryTopic.TESTS -> R.drawable.ic_stopwatch
+    GlossaryTopic.PLAN -> R.drawable.ic_plan
+    GlossaryTopic.BODY -> R.drawable.ic_profile
+    GlossaryTopic.FOOD -> R.drawable.ic_meal
+}
+
 @Composable
 fun GlossaryScreen() {
     val resources = LocalResources.current
@@ -91,7 +105,7 @@ fun GlossaryScreen() {
                 )
             }
         }
-        LazyColumn(state = list) {
+        LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (matches.isEmpty()) item {
                 Muted(stringResource(R.string.glossary_empty))
                 TextButton(onClick = { query = ""; topic = null; focus.clearFocus() }) {
@@ -103,7 +117,13 @@ fun GlossaryScreen() {
                 val translated = second.getString(metric.title)
                 NavigationRow(
                     title = title,
-                    summary = if (query.isNotBlank() && translated != title) translated else stringResource(metric.topic.title),
+                    icon = metric.topic.icon(),
+                    emphasized = true,
+                    summary = when {
+                        query.isNotBlank() && translated != title -> translated
+                        topic == null -> stringResource(metric.topic.title)
+                        else -> null
+                    },
                 ) {
                     focus.clearFocus()
                     open = metric

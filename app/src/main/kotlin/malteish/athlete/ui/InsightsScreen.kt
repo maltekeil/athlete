@@ -103,36 +103,37 @@ fun InsightsScreen(
         ) { navigator.push(Route.Sessions()) }
         NavigationRow(
             stringResource(R.string.period_comparison_title), stringResource(R.string.period_comparison_short),
-            R.drawable.ic_insights,
+            R.drawable.ic_insights, emphasized = true,
         ) { navigator.push(Route.PeriodComparison) }
         if (exercises.isNotEmpty()) StrengthCard(exercises, today, navigator)
         movement?.let { MovementCard(it, today) { navigator.push(Route.Sessions(enduranceOnly = true)) } }
-        Column {
-            if (done.isNotEmpty()) SectionHeading(stringResource(R.string.insights_last_trainings))
+        if (done.isNotEmpty()) Column {
+            SectionHeading(stringResource(R.string.insights_last_trainings))
             done.take(3).forEach { TrainingLine(it, catalogue, today, navigator) }
         }
-        Column {
-            SectionHeading(stringResource(R.string.insights_more))
-            // Without a card above, strength and endurance are reached from here.
-            Destinations(
-                navigator,
-                *listOfNotNull(
-                    (R.string.strength_insights_title to Route.StrengthInsights).takeIf { exercises.isEmpty() },
-                    (R.string.training_endurance to Route.Sessions(enduranceOnly = true)).takeIf { movement == null },
-                    R.string.skills_title to Route.Skills,
-                    R.string.tests_title to Route.Tests,
-                    R.string.benchmarks_title to Route.Benchmarks,
-                    R.string.similar_title to Route.SimilarHr,
-                    R.string.load_title to Route.Load,
-                    R.string.days_title to Route.Days,
-                    R.string.hc_body to Route.HealthTrend(),
-                    R.string.hc_nutrition to Route.HealthTrend("NUTRITION"),
-                    R.string.hc_steps to Route.Steps,
-                    R.string.hc_day_title to Route.HealthDay(),
-                    R.string.morning_title to Route.MorningTrend,
-                    R.string.insights_morning_compare to Route.MorningNotes,
-                ).toTypedArray(),
-            )
+        MenuSection(stringResource(R.string.insights_performance)) {
+            if (exercises.isEmpty()) MenuRow(stringResource(R.string.strength_insights_title), R.drawable.ic_dumbbell) {
+                navigator.push(Route.StrengthInsights)
+            }
+            if (movement == null) MenuRow(stringResource(R.string.training_endurance), R.drawable.ic_endurance) {
+                navigator.push(Route.Sessions(enduranceOnly = true))
+            }
+            MenuRow(stringResource(R.string.skills_title), R.drawable.ic_peak) { navigator.push(Route.Skills) }
+            MenuRow(stringResource(R.string.tests_title), R.drawable.ic_stopwatch) { navigator.push(Route.Tests) }
+            MenuRow(stringResource(R.string.benchmarks_title), R.drawable.ic_flag) { navigator.push(Route.Benchmarks) }
+            MenuRow(stringResource(R.string.similar_title), R.drawable.ic_heart) { navigator.push(Route.SimilarHr) }
+        }
+        MenuSection(stringResource(R.string.insights_recovery)) {
+            MenuRow(stringResource(R.string.load_title), R.drawable.ic_trend) { navigator.push(Route.Load) }
+            MenuRow(stringResource(R.string.days_title), R.drawable.ic_plan) { navigator.push(Route.Days) }
+            MenuRow(stringResource(R.string.morning_title), R.drawable.ic_sunrise) { navigator.push(Route.MorningTrend) }
+            MenuRow(stringResource(R.string.insights_morning_compare), R.drawable.ic_note) { navigator.push(Route.MorningNotes) }
+        }
+        MenuSection(stringResource(R.string.insights_daily)) {
+            MenuRow(stringResource(R.string.hc_body), R.drawable.ic_profile) { navigator.push(Route.HealthTrend()) }
+            MenuRow(stringResource(R.string.hc_nutrition), R.drawable.ic_meal) { navigator.push(Route.HealthTrend("NUTRITION")) }
+            MenuRow(stringResource(R.string.hc_steps), R.drawable.ic_endurance) { navigator.push(Route.Steps) }
+            MenuRow(stringResource(R.string.hc_day_title), R.drawable.ic_today) { navigator.push(Route.HealthDay()) }
         }
     }
 }

@@ -78,9 +78,11 @@ internal fun personalRows(
 }
 
 @Composable
-internal fun CoachPersonalButton() {
+internal fun CoachPersonalButton(asMenuRow: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+    if (asMenuRow) {
+        malteish.athlete.ui.MenuRow(stringResource(R.string.coach_personal), R.drawable.ic_profile) { open = true }
+    } else OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.coach_personal))
     }
     if (open) PersonalEditor { open = false }

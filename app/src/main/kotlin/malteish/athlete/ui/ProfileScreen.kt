@@ -52,43 +52,43 @@ fun ProfileScreen(app: AppViewModel, navigator: Navigator) {
     val locale = LocalConfiguration.current.locales[0]
     val storage by produceState<Pair<Long, Long>?>(null) { value = app.storage() }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading(stringResource(R.string.ux_profile_devices))
-        val status = stringResource(sensor.statusText())
-        val battery = sensor.batteryPercent?.let { stringResource(R.string.sensor_battery, it) }
-        NavigationRow(
-            sensor.device?.name ?: stringResource(R.string.title_sensor),
-            listOfNotNull(status, battery).joinToString(" · "), R.drawable.ic_pulse, emphasized = true,
-        ) { navigator.push(Route.Sensor) }
-
-        MachineHistory(app.machine)
-        NavigationRow(stringResource(R.string.hc_sources), stringResource(R.string.hc_sources_hint),
-            R.drawable.ic_sliders) { navigator.push(Route.HealthSources) }
-
-        SectionHeading(stringResource(R.string.ux_profile_settings))
-        malteish.athlete.ui.strength.CoachPersonalButton()
-        NavigationRow(stringResource(R.string.zones_title), icon = R.drawable.ic_pulse) { navigator.push(Route.Zones) }
-        NavigationRow(stringResource(R.string.morning_title), icon = R.drawable.ic_sunrise) { navigator.push(Route.MorningProtocol) }
-        NavigationRow(stringResource(R.string.glossary_title), icon = R.drawable.ic_book) { navigator.push(Route.Glossary) }
-
-        SectionHeading(stringResource(R.string.ux_profile_admin))
-        val backup by app.backupStatus.collectAsStateWithLifecycle()
-        NavigationRow(
-            stringResource(R.string.profile_data),
-            backup.lastSuccessUtcMs?.let { stringResource(R.string.backup_last_success) + " · " + Format.dateTime(it) }
-                ?: stringResource(R.string.backup_never),
-            R.drawable.ic_note,
-        ) { navigator.push(Route.Data) }
-        NavigationRow(stringResource(R.string.strength_data_title), stringResource(R.string.strength_data_open), R.drawable.ic_dumbbell) {
-            navigator.push(Route.StrengthData)
+        MenuSection(stringResource(R.string.ux_profile_devices)) {
+            val status = stringResource(sensor.statusText())
+            val battery = sensor.batteryPercent?.let { stringResource(R.string.sensor_battery, it) }
+            MenuRow(
+                sensor.device?.name ?: stringResource(R.string.title_sensor),
+                R.drawable.ic_pulse, listOfNotNull(status, battery).joinToString(" · "),
+            ) { navigator.push(Route.Sensor) }
+            MachineHistory(app.machine)
+            MenuRow(stringResource(R.string.hc_sources), R.drawable.ic_sliders, stringResource(R.string.hc_sources_hint)) {
+                navigator.push(Route.HealthSources)
+            }
         }
-        PermissionsCard()
-        Disclosure(stringResource(R.string.profile_storage), icon = R.drawable.ic_sliders) {
-            val s = storage
-            MetricRow(stringResource(R.string.storage_database), s?.let { Format.bytes(it.first, locale) } ?: "…")
-            MetricRow(stringResource(R.string.storage_raw), s?.let { Format.bytes(it.second, locale) } ?: "…")
-            Muted(stringResource(R.string.storage_hint))
+        MenuSection(stringResource(R.string.ux_profile_settings)) {
+            malteish.athlete.ui.strength.CoachPersonalButton(asMenuRow = true)
+            MenuRow(stringResource(R.string.zones_title), R.drawable.ic_heart) { navigator.push(Route.Zones) }
+            MenuRow(stringResource(R.string.morning_title), R.drawable.ic_sunrise) { navigator.push(Route.MorningProtocol) }
+            MenuRow(stringResource(R.string.glossary_title), R.drawable.ic_book) { navigator.push(Route.Glossary) }
         }
-        NavigationRow(stringResource(R.string.title_about), icon = R.drawable.ic_book) { navigator.push(Route.About) }
+        MenuSection(stringResource(R.string.ux_profile_admin)) {
+            val backup by app.backupStatus.collectAsStateWithLifecycle()
+            MenuRow(
+                stringResource(R.string.profile_data), R.drawable.ic_note,
+                backup.lastSuccessUtcMs?.let { stringResource(R.string.backup_last_success) + " · " + Format.dateTime(it) }
+                    ?: stringResource(R.string.backup_never),
+            ) { navigator.push(Route.Data) }
+            MenuRow(stringResource(R.string.strength_data_title), R.drawable.ic_dumbbell, stringResource(R.string.strength_data_open)) {
+                navigator.push(Route.StrengthData)
+            }
+            PermissionsCard()
+            Disclosure(stringResource(R.string.profile_storage), icon = R.drawable.ic_sliders) {
+                val s = storage
+                MetricRow(stringResource(R.string.storage_database), s?.let { Format.bytes(it.first, locale) } ?: "…")
+                MetricRow(stringResource(R.string.storage_raw), s?.let { Format.bytes(it.second, locale) } ?: "…")
+                Muted(stringResource(R.string.storage_hint))
+            }
+            MenuRow(stringResource(R.string.title_about), R.drawable.ic_book) { navigator.push(Route.About) }
+        }
     }
 }
 

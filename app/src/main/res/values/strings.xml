@@ -129,7 +129,9 @@
     <!-- Insights and detail -->
     <string name="insights_timeline">All trainings</string>
     <string name="insights_empty">No trainings yet.</string>
-    <string name="insights_more">More insights</string>
+    <string name="insights_performance">Training and performance</string>
+    <string name="insights_recovery">Load and recovery</string>
+    <string name="insights_daily">Body and daily activity</string>
     <string name="detail_missing">This session no longer exists.</string>
     <string name="detail_live">This session is still recording; figures are preliminary.</string>
     <string name="detail_figures">Figures</string>

@@ -127,7 +127,9 @@
     <!-- Insights and detail -->
     <string name="insights_timeline">Alle Trainings</string>
     <string name="insights_empty">Noch keine Trainings.</string>
-    <string name="insights_more">Weitere Auswertungen</string>
+    <string name="insights_performance">Training und Leistung</string>
+    <string name="insights_recovery">Belastung und Erholung</string>
+    <string name="insights_daily">Körper und Alltag</string>
     <string name="detail_missing">Diese Einheit gibt es nicht mehr.</string>
     <string name="detail_live">Diese Einheit wird noch aufgezeichnet; die Zahlen sind vorläufig.</string>
     <string name="detail_figures">Kennzahlen</string>

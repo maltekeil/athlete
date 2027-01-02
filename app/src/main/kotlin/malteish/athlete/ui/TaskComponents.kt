@@ -34,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -236,12 +237,26 @@ fun ChoicePair(first: String, second: String, firstSelected: Boolean, onSelect: 
     }
 }
 
-/** A short list of destinations inside an existing section. */
+/** Keep related actions together without adding an extra navigation step. */
 @Composable
-fun Destinations(navigator: Navigator, vararg items: Pair<Int, Route>) {
-    Column {
-        items.forEach { (title, route) ->
-            TaskRow(stringResource(title), null, null, null) { navigator.push(route) }
+internal fun MenuSection(title: String, content: @Composable () -> Unit) {
+    TileSurface {
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Text(
+                title, Modifier.padding(horizontal = 16.dp, vertical = 10.dp).semantics { heading() },
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            )
+            content()
         }
     }
+}
+
+@Composable
+internal fun MenuRow(
+    title: String,
+    @DrawableRes icon: Int,
+    summary: String? = null,
+    onClick: () -> Unit,
+) {
+    TaskRow(title, summary, icon, expanded = null, onClick = onClick)
 }

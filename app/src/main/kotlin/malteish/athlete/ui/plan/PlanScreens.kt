@@ -45,7 +45,7 @@ import malteish.athlete.plan.RevisionSource
 import malteish.athlete.plan.Session
 import malteish.athlete.plan.SessionKind
 import malteish.athlete.plan.Week
-import malteish.athlete.ui.Destinations
+import malteish.athlete.ui.MenuRow
 import malteish.athlete.ui.Disclosure
 import malteish.athlete.ui.Muted
 import malteish.athlete.ui.NavigationRow
@@ -80,15 +80,16 @@ fun WholePlanScreen(vm: PlanViewModel, navigator: Navigator) {
                 Text(stringResource(R.string.plan_import))
             }
         }
-        NavigationRow(stringResource(R.string.plan_calendar), icon = R.drawable.ic_plan) { navigator.push(Route.PlanCalendar) }
-        NavigationRow(stringResource(R.string.volumes_title), icon = R.drawable.ic_insights) { navigator.push(Route.WeeklyVolumes) }
+        NavigationRow(stringResource(R.string.plan_calendar), icon = R.drawable.ic_plan, emphasized = true) { navigator.push(Route.PlanCalendar) }
+        NavigationRow(stringResource(R.string.volumes_title), icon = R.drawable.ic_insights, emphasized = true) { navigator.push(Route.WeeklyVolumes) }
         Disclosure(stringResource(R.string.ux_goals_phases), icon = R.drawable.ic_flag) {
             GoalsCard(vm, navigator)
-            plans.forEach { plan -> NavigationRow(plan.plan.name) { navigator.push(Route.PlanStructure(plan.planId)) } }
-            Destinations(navigator, R.string.abilities_title to Route.Abilities)
+            plans.forEach { plan -> MenuRow(plan.plan.name, R.drawable.ic_plan) { navigator.push(Route.PlanStructure(plan.planId)) } }
+            MenuRow(stringResource(R.string.abilities_title), R.drawable.ic_peak) { navigator.push(Route.Abilities) }
         }
         Disclosure(stringResource(R.string.plan_views), icon = R.drawable.ic_trend) {
-            Destinations(navigator, R.string.plan_vs_actual to Route.PlanVsActual, R.string.eval_title to Route.EvaluationExport)
+            MenuRow(stringResource(R.string.plan_vs_actual), R.drawable.ic_check) { navigator.push(Route.PlanVsActual) }
+            MenuRow(stringResource(R.string.eval_title), R.drawable.ic_note) { navigator.push(Route.EvaluationExport) }
         }
     }
     if (creating) {
